@@ -36,7 +36,7 @@ Neither tells you which of its answers to trust.
 
 **02 — Your documents, with sources.** Drop in PDF, Word, PowerPoint, Excel, CSV, LaTeX, web pages or notes, into a library or beside one question. Ask in plain language. Every claim points at the passage that states it, the answer says which of its sentences are *not* in those passages, and a map shows what your documents talk about.
 
-**03 — It remembers, and shows what it remembers.** Tell it something in one chat and ask in another. What you say about yourself ("call me …", "I prefer …", "my manager is …", "remember that …") becomes a memory file you can read, edit and delete, every change is logged and can be undone, and your preferences apply to every answer. Private chats and rooms are never remembered.
+**03 — It remembers, and shows what it remembers.** Tell it something in one chat and ask in another. What you say about yourself ("call me …", "I prefer …", "my manager is …", "remember that …") becomes a memory file you can read, edit and delete, every change is logged and can be undone, and your preferences apply to every answer. Private chats and rooms are never remembered. And it learns *when* to use its memory: one rule for everyone ("look when the question says *my*") misses "any ideas for dinner tonight?" from someone who said they are vegetarian, and reads old notes for "explain how my laptop battery works". While the machine is idle, the assistant writes a small rule program for you from your own words: when your earlier chats are read and with which words, which notes stay out because you changed your mind or asked to forget them, and a one-line reminder of your likes and limits for a request they bear on. It calls no model, runs in a third of a millisecond, and you can read it, try a question against it and delete it under Memory. After HyperHarness (Notre Dame, UC Santa Barbara and Microsoft); [how it works](docs/research/hyperharness_assessment.md).
 
 **04 — Everything in one place.** Documents, memories, skills and saved chats live in one tree with an address for each (`nafs://…`). Every folder and document has a one-line summary and an overview made without a model, a search can stay inside one folder, and a library can be compiled into a wiki, a map of its terms or a report.
 
@@ -67,6 +67,7 @@ Measured on one shared 4-core Intel i3-8100. Every figure comes from a stored ru
 | **14 of 14** | live checks of the memory pass: a fact is found from another chat by its words or its meaning, and is gone when you forget it |
 | **0.7 s** | to the first word of a later turn in a quick conversation, where it was 4.3 s; 2.4 s where it was 18.6 s when the reasoning model answers (median of 9 and of 6 turns) |
 | **0.1 s** | to answer a maths problem asked again with other numbers, from working kept as code (24 of 24 right, no model); 20.8 s on the usual path and 85.5 s from the reasoning model. Near-miss questions such as an area asked where a perimeter was kept: 0 of 14 answered |
+| **41.5 → 100 %** | of requests get the right notes from memory, and nothing they must not hold, with each person's own rules instead of one rule for everyone (40 held-out practice users, 400 requests; 13.5 → 40 % when requests use words the history never did) |
 | **12 of 12** | small Python functions pass their tests on the code agent's first step, where 1 of 12 did before a change to its instructions (median 7.9 s a step) |
 
 The rest, including what did not work, is in [features and measured results](docs/features_and_results.md).
@@ -104,6 +105,25 @@ flowchart LR
 ```
 
 The gate escalates only when the error it expects to save is worth the waiting time. Where a checker exists its verdict is final; agreement between samples is a hint, never proof.
+
+## New: a personal harness for the memory
+
+After HyperHarness (Tan et al., University of Notre Dame, UC Santa Barbara and Microsoft, [arXiv 2611.29062](https://arxiv.org/abs/2611.29062)): instead of one memory procedure for everyone, each person gets a small program written from their own history. It decides, for each request, whether earlier conversations are read, with which queries and how deep (`route`); which records stay out (`keep`: statements the person later reversed, things they asked to forget); and what short guidance goes to the model (`guidance`: their stated likes, limits and facts, in their own words). The program is JSON run by a fixed Rust interpreter under a step budget, with no model call on the request path. It is written in milliseconds by rule, or improved by the reasoning model while the machine is idle; either way a host check refuses it unless every word of its guidance comes from the person's history and nothing in it addresses the assistant's rules. Any deletion in the memory deletes the program, which is then written again from what remains.
+
+The procedure that writes everyone's programs (the *generator*) was chosen once with HyperHarness's rule, a change kept only when the average over 40 practice users rises, and then frozen. On 40 held-out users whose names, tastes and wording share nothing with the practice users:
+
+| Requests whose prompt got the right notes (%) | One rule for everyone | Own rules |
+|---|---|---|
+| A stated fact ("what's my dog called?") | 100 | 100 |
+| The newer of two statements ("which city do I live in?") | 50 | 100 |
+| A stated limit or like, for a request for a suggestion ("any ideas for dinner tonight?", "suggest something for the weekend") | 25 | 100 |
+| Nothing for a plain task ("explain how my laptop battery works") | 57.5 | 100 |
+| Nothing the person asked to forget | 0 | 100 |
+| **All requests** | **41.5** | **100** |
+
+With the right notes the quick model also answers better: asked to pick one of three options for 12 of these users, it was right 53 times in 60 with each person's rules against 44 without (12 requests right only with the rules, 3 only without); its remaining misses are a soy allergy answered with tofu or edamame, the limit in the prompt but not connected to the ingredient. On a plain task it now reads no notes, and its first word came after 0.42 s instead of 1.52 s (median, busy machine).
+
+On a harder set (requests in words the history never used, statements about other people mixed in) it is 40 % against 13.5 %: a request that shares no word with what the person said is missed by both. The frozen generator opens the memory for a request that asks for a suggestion or says "my", not for any mention of a subject ("what would be a nice dinner tonight?" reads nothing): routing by subject never raised the practice users' average, so the rule left it out. The practice users were written for this test. [Assessment](docs/research/hyperharness_assessment.md) · [Specification](docs/spec/personal_harness_spec.md) · [Decision 030](docs/decisions/030-personal-harness-phase40.md) · [Measurements](benchmarks/persona_phase40/).
 
 ## New: two inference engines, chosen per model
 

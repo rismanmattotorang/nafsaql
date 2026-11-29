@@ -710,6 +710,51 @@
       },
       "additionalProperties": false
     },
+    "persona": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "build": {
+          "type": "boolean"
+        },
+        "constructor": {
+          "type": "string"
+        },
+        "min_episodes": {
+          "type": "integer"
+        },
+        "rebuild_after": {
+          "type": "integer"
+        },
+        "poll_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "repairs": {
+          "type": "integer"
+        },
+        "digest_chars": {
+          "type": "integer"
+        },
+        "build_thinking_budget": {
+          "type": "integer"
+        },
+        "build_max_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "build_idle_timeout_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "generator": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
     "verifiers": {
       "type": "object",
       "properties": {

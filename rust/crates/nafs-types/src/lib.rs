@@ -324,6 +324,10 @@ pub struct ChatRequest {
     /// as ephemeral and kept out of the operational alerts (OR-004), which describe the live service.
     #[serde(skip)]
     pub lab: bool,
+    /// Phase 40, evaluation only: personal context (recalled records and guidance, already delimited) assembled for
+    /// a supplied history, put where the memory of earlier conversations goes. Never read from HTTP.
+    #[serde(skip)]
+    pub personal_context: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

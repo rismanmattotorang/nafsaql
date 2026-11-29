@@ -49,6 +49,9 @@ pub struct Config {
     /// Reasoning cache (Phase 38, after CPU-ARC): System 2's answers kept as code that System 1 can run again.
     #[serde(default)]
     pub arc: ArcCfg,
+    /// Personal harness (Phase 40, after HyperHarness): a per-person rule program for what to recall and how to use it.
+    #[serde(default)]
+    pub persona: PersonaCfg,
     #[serde(skip)]
     pub hash: String,
     /// Phase 35: things in the file that are not wrong enough to refuse it but that the person should know: keys
@@ -660,6 +663,57 @@ impl Default for ArcCfg {
             queue_cap: 64,
             max_entries: 500,
             run_timeout_s: 10,
+        }
+    }
+}
+
+/// The personal harness (Phase 40, after HyperHarness, arXiv 2611.29062): the person's history of conversations is
+/// turned, once and while the machine is idle, into a small rule program that decides for each later request whether
+/// earlier conversations are read, with which queries and how deep, which found records are left out, and what short
+/// guidance goes with them. The program is data run by a fixed interpreter: no model is called on the request path.
+/// Without a program the memory of earlier conversations works as before (`[recall]`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PersonaCfg {
+    pub enabled: bool,
+    /// Build and rebuild the program while no request is in flight.
+    pub build: bool,
+    /// Who writes the program: "rules" (no model, milliseconds) or "model" (System 2 improves the rules program;
+    /// minutes of idle time, accepted only after the host check).
+    pub constructor: String,
+    /// Fewest remembered items before a program is built.
+    pub min_episodes: usize,
+    /// Build again once this many items have been remembered since the last build.
+    pub rebuild_after: usize,
+    /// Seconds between looks at whether a build is due.
+    pub poll_s: u64,
+    /// Rounds in which a refused model program is returned with the reason.
+    pub repairs: u32,
+    /// Most characters of the history digest the construction model reads.
+    pub digest_chars: usize,
+    pub build_thinking_budget: u32,
+    pub build_max_tokens: u32,
+    /// Seconds System 2's stream may stay silent during a build (it reads a prompt of about 1,700 tokens first, which
+    /// takes minutes on a busy host); a build runs only while the machine is idle and any request cancels it.
+    pub build_idle_timeout_s: u64,
+    /// The frozen generator (JSON); the built-in one is used when the file is absent.
+    pub generator: String,
+}
+impl Default for PersonaCfg {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            build: true,
+            constructor: "rules".into(),
+            min_episodes: 6,
+            rebuild_after: 10,
+            poll_s: 30,
+            repairs: 2,
+            digest_chars: 4000,
+            build_thinking_budget: 512,
+            build_max_tokens: 3072,
+            build_idle_timeout_s: 900,
+            generator: "config/persona_generator.json".into(),
         }
     }
 }

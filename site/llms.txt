@@ -15,7 +15,7 @@ Facts for readers of this file:
 ## Site
 
 - [Product](index.html): what it is, measured proof with conditions, what is new in 0.2.0, limits, quick start
-- [How it works](how-it-works.html): models and gate, checkers, knowledge, memory, context filesystem, engine, code agent
+- [How it works](how-it-works.html): models and gate, checkers, knowledge, memory and the personal harness, context filesystem, engine, code agent
 - [Use cases](use-cases.html): sixteen researched cases, each with the evidence of the need and the limit
 - [Evidence](evidence.html): every headline number with method and the stored run behind it; what did not work
 - [Docs](docs.html): requirements, install, run, stop, and a map of the documentation
@@ -44,3 +44,8 @@ Facts for readers of this file:
 - [Assumptions](https://github.com/rismanmattotorang/nafsaql/blob/main/ASSUMPTIONS.md): every judgement call and its impact if wrong
 - [Benchmarks](https://github.com/rismanmattotorang/nafsaql/tree/main/benchmarks): the stored runs
 - [Licence](https://github.com/rismanmattotorang/nafsaql/blob/main/LICENSE): Apache License 2.0
+
+## Since 0.2.0
+
+- [Decision 030](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/decisions/030-personal-harness-phase40.md): a personal harness after HyperHarness (arXiv 2611.29062): each person's own rules for when the memory of earlier chats is read, what is left out and what short guidance goes with it, written from their own words with no model; measured on 40 held-out practice users
+- [HyperHarness assessment](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/research/hyperharness_assessment.md) and [specification](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/personal_harness_spec.md)

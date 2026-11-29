@@ -252,6 +252,8 @@ impl Store {
             params![kind, key],
         )
         .map_err(st)?;
+        // Phase 40: a deletion in the memory drops the personal harness; it is built again from what remains.
+        tx.execute("DELETE FROM persona", []).map_err(st)?;
         let row = Self::record_diff(
             &tx,
             None,

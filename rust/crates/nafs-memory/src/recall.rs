@@ -190,15 +190,29 @@ pub struct Recalled {
     pub similarity: Option<f32>,
 }
 
-struct Episode {
-    id: String,
-    conversation_id: Option<String>,
-    created_at: String,
-    kind: String,
-    text: String,
-    importance: f64,
-    access_count: i64,
-    vector: Option<Vec<f32>>,
+/// One stored episode, as the ranking reads it.
+#[derive(Debug, Clone)]
+pub struct Episode {
+    pub id: String,
+    pub conversation_id: Option<String>,
+    /// RFC 3339.
+    pub created_at: String,
+    /// "turn", "window" or "note".
+    pub kind: String,
+    pub text: String,
+    pub importance: f64,
+    pub access_count: i64,
+    pub vector: Option<Vec<f32>>,
+}
+
+impl Episode {
+    /// Days between its creation and `now` (0 when the date cannot be read or lies ahead).
+    pub fn age_days(&self, now: OffsetDateTime) -> f64 {
+        nafs_types::parse_rfc3339(&self.created_at)
+            .map(|t| (now - t).whole_seconds() as f64 / 86_400.0)
+            .unwrap_or(0.0)
+            .max(0.0)
+    }
 }
 
 // ---------------- Text helpers ----------------
@@ -492,6 +506,170 @@ pub(crate) const SCHEMA: &str = "
     CREATE INDEX IF NOT EXISTS idx_episodes_conv ON episodes(conversation_id);
 ";
 
+/// Whether `e` repeats `o`: a window that contains a turn of the same conversation (or the turn it contains), or
+/// the same statement by its words and numbers.
+pub fn repeats(
+    e: &Episode,
+    e_toks: &[String],
+    o: &Episode,
+    o_toks: &[String],
+    jaccard: f64,
+) -> bool {
+    let contained = e.conversation_id.is_some()
+        && e.conversation_id == o.conversation_id
+        && ((e.kind == "window" && o.kind == "turn" && e.text.contains(&o.text))
+            || (e.kind == "turn" && o.kind == "window" && o.text.contains(&e.text)));
+    contained || same_statement(e_toks, o_toks, jaccard)
+}
+
+/// The tokens the duplicate test compares.
+pub fn statement_tokens(text: &str) -> Vec<String> {
+    dedup_tokens(text)
+}
+
+/// What `eps` say about `query`, best first, as (index into `eps`, item with its whole text).
+///
+/// Words are matched by BM25; when `query_vector` is given, episodes that have a vector are also matched by cosine,
+/// and the two rankings are fused by reciprocal rank. A candidate that asks the opposite question is dropped, then
+/// everything below the elbow of the relevance curve. What remains is ordered by relevance, importance and age,
+/// cleared of duplicates, and cut to `opts.limit` items. No character budget is applied here.
+pub fn rank_episodes(
+    eps: &[Episode],
+    query: &str,
+    query_vector: Option<&[f32]>,
+    opts: &RecallOpts,
+    now: OffsetDateTime,
+) -> Vec<(usize, Recalled)> {
+    if opts.limit == 0 || eps.is_empty() {
+        return vec![];
+    }
+    // The two arms.
+    let docs: Vec<Vec<String>> = eps.iter().map(|e| tokens(&e.text, RECALL_STOP)).collect();
+    let lex = bm25_normalised(&docs, &tokens(query, RECALL_STOP));
+    let sims: Vec<Option<f32>> = eps
+        .iter()
+        .map(|e| match (query_vector, &e.vector) {
+            (Some(q), Some(v)) => cosine(q, v),
+            _ => None,
+        })
+        .collect();
+    let top = |mut ranked: Vec<(usize, f64)>| {
+        ranked.sort_by(desc);
+        ranked.truncate(opts.candidates);
+        ranked
+    };
+    let by_words = top((0..eps.len())
+        .filter(|&i| lex[i] > 0.0)
+        .map(|i| (i, lex[i]))
+        .collect());
+    let pool: Vec<usize> = if query_vector.is_some() {
+        let by_vector = top(sims
+            .iter()
+            .enumerate()
+            .filter_map(|(i, s)| s.map(|s| (i, f64::from(s))))
+            .collect());
+        let mut rrf: HashMap<usize, f64> = HashMap::new();
+        for ranking in [&by_words, &by_vector] {
+            for (rank, (i, _)) in ranking.iter().enumerate() {
+                *rrf.entry(*i).or_default() += 1.0 / (RRF_K + rank as f64 + 1.0);
+            }
+        }
+        top(rrf.into_iter().collect())
+            .into_iter()
+            .map(|(i, _)| i)
+            .collect()
+    } else {
+        by_words.into_iter().map(|(i, _)| i).collect()
+    };
+    // Relevance; a stored answer to the opposite question is not a hit, however close the words.
+    let mut relevant: Vec<(usize, f64)> = pool
+        .into_iter()
+        .filter(|&i| {
+            !question_lines(&eps[i])
+                .iter()
+                .any(|q| polarity_conflict(query, q))
+        })
+        .map(|i| {
+            let rel = match sims[i] {
+                Some(s) => lex[i].max(similarity_relevance(s)),
+                None => lex[i],
+            };
+            (i, rel)
+        })
+        .collect();
+    relevant.sort_by(desc);
+    let threshold = elbow_threshold(
+        &relevant.iter().map(|r| r.1).collect::<Vec<_>>(),
+        opts.min_score,
+    );
+    // Importance and age.
+    let mut scored: Vec<(usize, f64)> = relevant
+        .into_iter()
+        .filter(|(_, rel)| *rel >= threshold)
+        .map(|(i, rel)| {
+            let e = &eps[i];
+            let decay =
+                (-std::f64::consts::LN_2 * e.age_days(now) / opts.half_life_days.max(1e-9)).exp();
+            (i, rel * (0.5 + e.importance) * decay)
+        })
+        .collect();
+    scored.sort_by(desc);
+    // Duplicates, then the limit.
+    let mut kept: Vec<(usize, f64, Vec<String>)> = Vec::new();
+    for (i, score) in scored {
+        if kept.len() >= opts.limit {
+            break;
+        }
+        let e = &eps[i];
+        let toks = dedup_tokens(&e.text);
+        let duplicate = kept
+            .iter()
+            .any(|(k, _, ktoks)| repeats(e, &toks, &eps[*k], ktoks, opts.dedup_jaccard));
+        if !duplicate {
+            kept.push((i, score, toks));
+        }
+    }
+    kept.into_iter()
+        .map(|(i, score, _)| {
+            let e = &eps[i];
+            (
+                i,
+                Recalled {
+                    id: Uuid::parse_str(&e.id).unwrap_or_default(),
+                    conversation_id: e
+                        .conversation_id
+                        .as_deref()
+                        .and_then(|c| Uuid::parse_str(c).ok()),
+                    created_at: e.created_at.clone(),
+                    kind: e.kind.clone(),
+                    text: e.text.clone(),
+                    score,
+                    lexical: lex[i],
+                    similarity: sims[i],
+                },
+            )
+        })
+        .collect()
+}
+
+/// Cut ranked items to `budget` characters: the first is always returned (clipped if it must be), and the list ends
+/// at the first item that does not fit.
+pub fn pack_budget(ranked: Vec<Recalled>, budget: usize) -> Vec<Recalled> {
+    let mut out: Vec<Recalled> = Vec::new();
+    let mut used = 0usize;
+    for mut r in ranked {
+        let chars = r.text.chars().count();
+        if out.is_empty() && chars > budget {
+            r.text = clip_chars(&r.text, budget);
+        } else if used + chars > budget {
+            break;
+        }
+        used += r.text.chars().count();
+        out.push(r);
+    }
+    out
+}
+
 impl Store {
     // ---------------- Recall: writing ----------------
 
@@ -645,12 +823,9 @@ impl Store {
 
     /// Find what earlier conversations said about `query`.
     ///
-    /// Episodes of `exclude_conv` are left out (the current conversation is already in the prompt). Words are
-    /// matched by BM25; when `query_vector` is given, episodes that have a vector are also matched by cosine, and
-    /// the two rankings are fused by reciprocal rank. A candidate that asks the opposite question is dropped, then
-    /// everything below the elbow of the relevance curve. What remains is ordered by relevance, importance and
-    /// age, cleared of duplicates, and cut to `opts.limit` items and `opts.budget_chars` characters (the first
-    /// item is always returned, clipped if it must be). Returned items have their access count raised.
+    /// Episodes of `exclude_conv` are left out (the current conversation is already in the prompt). The ranking is
+    /// [`rank_episodes`]; what it returns is cut to `opts.budget_chars` characters (the first item is always
+    /// returned, clipped if it must be). Returned items have their access count raised.
     pub fn recall(
         &self,
         query: &str,
@@ -662,146 +837,37 @@ impl Store {
         if opts.limit == 0 {
             return Ok(vec![]);
         }
+        let eps = self.episodes_except(exclude_conv)?;
+        let ranked = rank_episodes(&eps, query, query_vector, opts, now);
+        let out = pack_budget(
+            ranked.into_iter().map(|(_, r)| r).collect(),
+            opts.budget_chars,
+        );
+        self.mark_recalled(&out, now)?;
+        Ok(out)
+    }
+
+    /// Every episode except those of `exclude_conv`.
+    pub fn episodes_except(&self, exclude_conv: Option<Uuid>) -> Result<Vec<Episode>> {
         let excluded = exclude_conv.map(|x| x.to_string());
-        let eps: Vec<Episode> = self
+        Ok(self
             .load_episodes("")?
             .into_iter()
             .filter(|e| excluded.is_none() || e.conversation_id != excluded)
-            .collect();
-        if eps.is_empty() {
-            return Ok(vec![]);
-        }
-        // The two arms.
-        let docs: Vec<Vec<String>> = eps.iter().map(|e| tokens(&e.text, RECALL_STOP)).collect();
-        let lex = bm25_normalised(&docs, &tokens(query, RECALL_STOP));
-        let sims: Vec<Option<f32>> = eps
-            .iter()
-            .map(|e| match (query_vector, &e.vector) {
-                (Some(q), Some(v)) => cosine(q, v),
-                _ => None,
-            })
-            .collect();
-        let top = |mut ranked: Vec<(usize, f64)>| {
-            ranked.sort_by(desc);
-            ranked.truncate(opts.candidates);
-            ranked
-        };
-        let by_words = top((0..eps.len())
-            .filter(|&i| lex[i] > 0.0)
-            .map(|i| (i, lex[i]))
-            .collect());
-        let pool: Vec<usize> = if query_vector.is_some() {
-            let by_vector = top(sims
-                .iter()
-                .enumerate()
-                .filter_map(|(i, s)| s.map(|s| (i, f64::from(s))))
-                .collect());
-            let mut rrf: HashMap<usize, f64> = HashMap::new();
-            for ranking in [&by_words, &by_vector] {
-                for (rank, (i, _)) in ranking.iter().enumerate() {
-                    *rrf.entry(*i).or_default() += 1.0 / (RRF_K + rank as f64 + 1.0);
-                }
-            }
-            top(rrf.into_iter().collect())
-                .into_iter()
-                .map(|(i, _)| i)
-                .collect()
-        } else {
-            by_words.into_iter().map(|(i, _)| i).collect()
-        };
-        // Relevance; a stored answer to the opposite question is not a hit, however close the words.
-        let mut relevant: Vec<(usize, f64)> = pool
-            .into_iter()
-            .filter(|&i| {
-                !question_lines(&eps[i])
-                    .iter()
-                    .any(|q| polarity_conflict(query, q))
-            })
-            .map(|i| {
-                let rel = match sims[i] {
-                    Some(s) => lex[i].max(similarity_relevance(s)),
-                    None => lex[i],
-                };
-                (i, rel)
-            })
-            .collect();
-        relevant.sort_by(desc);
-        let threshold = elbow_threshold(
-            &relevant.iter().map(|r| r.1).collect::<Vec<_>>(),
-            opts.min_score,
-        );
-        // Importance and age.
-        let mut scored: Vec<(usize, f64)> = relevant
-            .into_iter()
-            .filter(|(_, rel)| *rel >= threshold)
-            .map(|(i, rel)| {
-                let e = &eps[i];
-                let age_days = nafs_types::parse_rfc3339(&e.created_at)
-                    .map(|t| (now - t).whole_seconds() as f64 / 86_400.0)
-                    .unwrap_or(0.0)
-                    .max(0.0);
-                let decay =
-                    (-std::f64::consts::LN_2 * age_days / opts.half_life_days.max(1e-9)).exp();
-                (i, rel * (0.5 + e.importance) * decay)
-            })
-            .collect();
-        scored.sort_by(desc);
-        // Duplicates, then the limit and the budget.
-        let mut kept: Vec<(usize, f64, Vec<String>)> = Vec::new();
-        for (i, score) in scored {
-            if kept.len() >= opts.limit {
-                break;
-            }
-            let e = &eps[i];
-            let toks = dedup_tokens(&e.text);
-            let duplicate = kept.iter().any(|(k, _, ktoks)| {
-                let o = &eps[*k];
-                let contained = e.conversation_id.is_some()
-                    && e.conversation_id == o.conversation_id
-                    && ((e.kind == "window" && o.kind == "turn" && e.text.contains(&o.text))
-                        || (e.kind == "turn" && o.kind == "window" && o.text.contains(&e.text)));
-                contained || same_statement(&toks, ktoks, opts.dedup_jaccard)
-            });
-            if !duplicate {
-                kept.push((i, score, toks));
-            }
-        }
-        let mut out: Vec<Recalled> = Vec::new();
-        let mut used = 0usize;
-        for (i, score, _) in kept {
-            let e = &eps[i];
-            let chars = e.text.chars().count();
-            let text = if out.is_empty() && chars > opts.budget_chars {
-                clip_chars(&e.text, opts.budget_chars)
-            } else if used + chars > opts.budget_chars {
-                break;
-            } else {
-                e.text.clone()
-            };
-            used += text.chars().count();
-            out.push(Recalled {
-                id: Uuid::parse_str(&e.id).unwrap_or_default(),
-                conversation_id: e
-                    .conversation_id
-                    .as_deref()
-                    .and_then(|c| Uuid::parse_str(c).ok()),
-                created_at: e.created_at.clone(),
-                kind: e.kind.clone(),
-                text,
-                score,
-                lexical: lex[i],
-                similarity: sims[i],
-            });
-        }
+            .collect())
+    }
+
+    /// Raise the access count of what a prompt was given.
+    pub fn mark_recalled(&self, items: &[Recalled], now: OffsetDateTime) -> Result<()> {
         let (c, now_s) = (self.db(), now.to_rfc3339());
-        for r in &out {
+        for r in items {
             c.execute(
                 "UPDATE episodes SET access_count = access_count + 1, last_accessed = ?2 WHERE id = ?1",
                 params![r.id.to_string(), now_s],
             )
             .map_err(st)?;
         }
-        Ok(out)
+        Ok(())
     }
 
     // ---------------- Recall: management ----------------
@@ -830,19 +896,24 @@ impl Store {
 
     /// Forget one episode.
     pub fn forget_episode(&self, id: Uuid) -> Result<()> {
-        let n = self
-            .db()
+        let c = self.db();
+        let n = c
             .execute("DELETE FROM episodes WHERE id=?1", params![id.to_string()])
             .map_err(st)?;
         if n == 0 {
             return Err(NafsError::NotFound(format!("episode {id}")));
         }
-        Ok(())
+        // The personal harness was written from this memory (Phase 40).
+        Store::persona_forget_tx(&c, n)
     }
 
     /// Forget everything remembered. Returns the number of episodes removed.
     pub fn forget_all_episodes(&self) -> Result<usize> {
-        self.db().execute("DELETE FROM episodes", []).map_err(st)
+        let c = self.db();
+        let n = c.execute("DELETE FROM episodes", []).map_err(st)?;
+        // Forgetting everything forgets the program too, whether or not an episode was left.
+        c.execute("DELETE FROM persona", []).map_err(st)?;
+        Ok(n)
     }
 
     /// Keep at most `max` episodes: the ones never recalled go first, oldest first, then the least recalled. Notes

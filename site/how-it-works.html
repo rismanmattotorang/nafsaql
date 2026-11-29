@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How it works · Nafs-Aql</title>
-<meta name="description" content="The architecture of Nafs-Aql: two models and a gate, exact checkers, knowledge with citations and a support check, inspectable memory, a context filesystem, the Smiley Core and Peregrine engines and the code agent.">
+<meta name="description" content="The architecture of Nafs-Aql: two models and a gate, exact checkers, knowledge with citations and a support check, inspectable memory with a personal harness, a context filesystem, the Smiley Core and Peregrine engines and the code agent.">
 <meta name="color-scheme" content="light dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nafs-Aql">
 <meta property="og:title" content="How Nafs-Aql works">
-<meta property="og:description" content="The architecture of Nafs-Aql: two models and a gate, exact checkers, knowledge with citations and a support check, inspectable memory, a context filesystem, the Smiley Core and Peregrine engines and the code agent.">
+<meta property="og:description" content="The architecture of Nafs-Aql: two models and a gate, exact checkers, knowledge with citations and a support check, inspectable memory with a personal harness, a context filesystem, the Smiley Core and Peregrine engines and the code agent.">
 <meta property="og:image" content="assets/img/chat.png">
 <meta property="og:image:alt" content="The Nafs-Aql chat page showing an answer with a numbered source and the passages it was answered from.">
 <meta name="twitter:card" content="summary_large_image">
@@ -311,6 +311,25 @@
         </ul>
         <p><strong>Measured:</strong> 14 of 14 live checks pass. A fact is found from another chat by its words or its meaning, and is gone when you forget it. Reading the notes costs 0.13 to 0.58 s when it happens, and nothing otherwise.</p>
         <p><strong>Where it stops:</strong> recall quality over a long history has not been measured. The experimental memory-token module is not used: the trained module gave the same memory whatever was asked, and the gateway recognises that and answers from passages instead.</p>
+      </div>
+    </div>
+    <div class="split" style="margin-top:28px">
+      <div>
+        <span class="eyebrow">New · Personal harness</span>
+        <h3 style="margin-top:8px">Your own rules for when to look, written from what you said.</h3>
+        <p>One rule for everyone ("look when the question says <em>my</em>") misses "any ideas for dinner tonight?" from someone who said they are vegetarian, and reads old notes for "explain how my laptop battery works". So, while the machine is idle, the assistant writes a small rule program for you from your own words: when your earlier chats are read and with which words, which notes are left out because you changed your mind or asked to forget them, and a short reminder of what you said (likes, limits, facts) for a request it bears on.</p>
+        <p>After HyperHarness (Notre Dame, UC Santa Barbara and Microsoft, 2026): the procedure that writes everyone's rules was chosen once, on 40 practice users, and then frozen. Writing yours takes milliseconds and calls no model; the reasoning model can improve it while the machine is idle, and a host check refuses any rule that is not in your own words.</p>
+      </div>
+      <div class="card">
+        <h3>What it changes</h3>
+        <ul>
+          <li><strong>It looks when it matters,</strong> also without "I" or "my", for a request your words bear on.</li>
+          <li><strong>It leaves memory alone</strong> for a plain task that needs nothing personal.</li>
+          <li><strong>It keeps up with you.</strong> "I live in Bandung now" replaces "I live in Jakarta"; "please forget …" takes the notes out.</li>
+          <li><strong>You can read and delete it</strong> in Settings → Memory, and try a question against it. Forgetting any note deletes the rules; they are written again from what is left.</li>
+        </ul>
+        <p><strong>Measured:</strong> on 40 held-out practice users with other names, tastes and wording, the right notes reached the prompt for 100&nbsp;% of requests against 41.5&nbsp;% with the one-rule-for-everyone memory; 0.3&nbsp;ms per request, no model.</p>
+        <p><strong>Where it stops:</strong> it opens your memory for a request that asks for a suggestion or says "my", not for any mention of a subject ("what would be a nice dinner tonight?" reads nothing). When a request shares no word with what you said ("what is my pet named?" after "my rabbit's name is Kelinci") it cannot match: 40&nbsp;% against 13.5&nbsp;% on such a set. The practice users were written for this test, not drawn from real people.</p>
       </div>
     </div>
   </div>

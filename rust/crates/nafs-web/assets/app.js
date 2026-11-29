@@ -94,6 +94,9 @@ function kbSourcesHTML(sources) {
   // Phase 38: the answer came from the reasoning cache (code built from an earlier careful answer).
   const arc = sources.find(x => x.arc)?.arc;
   if (arc) out += `<details class="kb-sources kb-factbox"><summary class="kb-sh">${icon.bolt}<span>Worked out from a stored method: the same problem was thought through before, so its working ran again with this question's values${advanced() ? ` · ${fmtMs(+arc.ms || 0)}` : ''}</span></summary><ul class="kb-facts"><li>Built from: ${esc(arc.built_from || '')}</li>${arc.params ? Object.entries(arc.params).map(([k, v]) => `<li><b>${esc(k)}</b>: ${esc(String(v))}</li>`).join('') : ''}<li class="faint">Steps: ${esc((arc.functions || []).join(' · '))}</li>${advanced() ? `<li class="faint"><a href="#/cache">Open the reasoning cache</a> (entry ${esc(arc.entry)}, found by its ${esc(arc.tier)})</li>` : ''}</ul></details>`;
+  // Phase 40: how the person's own rules used their memory for this question.
+  const per = sources.find(x => x.persona)?.persona;
+  if (per) out += `<details class="kb-sources kb-factbox"><summary class="kb-sh">${icon.book}<span>${per.history ? `Your memory was read for this question${+per.records ? ` (${plural(+per.records, 'note')})` : ''}` : 'Your memory was not needed for this question, so none was read'}</span></summary><ul class="kb-facts">${per.guidance ? `<li>What was kept in mind: ${esc(per.guidance)}</li>` : ''}${+per.dropped ? `<li class="faint">${plural(+per.dropped, 'note')} left out: you changed your mind about ${+per.dropped === 1 ? 'it' : 'them'}, or asked for ${+per.dropped === 1 ? 'it' : 'them'} to be forgotten.</li>` : ''}${advanced() ? `<li class="faint">Rule: ${esc(per.rule || '')} · ${fmtMs(+per.ms || 0)}</li>` : ''}</ul><div class="tiny faint">These rules are written from what you have told the assistant. Read or delete them in Settings, under Memory.</div></details>`;
   const rec = sources.find(x => x.recall)?.recall || [];
   if (rec.length) out += `<details class="kb-sources kb-factbox"><summary class="kb-sh">${icon.book}<span>Used ${plural(rec.length, 'note')} from earlier conversations</span></summary><ul class="kb-facts">${rec.map(n => `<li><span class="faint">${esc(String(n.created_at || '').slice(0, 10))}</span><div class="kb-ptext">${esc(n.text || '')}</div></li>`).join('')}</ul><div class="tiny faint">Read or delete what is remembered in Settings, under Memory.</div></details>`;
   if (hits.length) out += `<div class="kb-sources"><div class="kb-sh">${icon.book}<span>Answered from <b>${esc(hits[0].kb_name || 'your knowledge base')}</b>: ${plural(hits.length, 'passage')}</span></div>${hits.map(x => `<details class="kb-src" data-n="${+x.n || 0}"><summary><span class="kb-n">${+x.n || 0}</span><span class="kb-st">${esc(x.doc_title)}${x.heading && x.heading !== x.doc_title ? ` <span class="faint">› ${esc(x.heading)}</span>` : ''}${+x.page ? ` <span class="faint">· page ${+x.page}</span>` : ''}</span>${advanced() && typeof x.vector_score === 'number' ? `<span class="tiny faint">${pct(x.vector_score, 0)} match</span>` : ''}</summary><div class="kb-ptext">${esc(String(x.text || '').replace(/^#{1,6} /gm, ''))}</div></details>`).join('')}</div>`;
@@ -559,7 +562,7 @@ function openSettings() {
 // The memory of earlier conversations: a note per finished turn, read back when a question says "my", "last time" or
 // "you said". A person can read every note, delete one, delete all, or add one.
 const memorySummary = (m) => !m.enabled ? 'Remembering earlier conversations is turned off on this service.'
-  : m.count ? `${plural(m.count, 'note')} from earlier conversations ${m.count === 1 ? 'is' : 'are'} kept on this computer. A question that says “my”, “last time” or “you said” is answered with the notes that match it. Private chats and rooms are never remembered.`
+  : m.count ? `${plural(m.count, 'note')} from earlier conversations ${m.count === 1 ? 'is' : 'are'} kept on this computer. A question that says “my”, “last time” or “you said” is answered with the notes that match it; once your own rules are written (see below), they decide when the notes are read. Private chats and rooms are never remembered.`
   : 'Nothing is remembered yet. Each finished turn of a saved chat becomes a short note; private chats and rooms are never remembered. Start a message with “Remember that …” to keep something on purpose.';
 const MEM_KIND = { turn: 'From a chat', window: 'Several turns of a chat', note: 'You asked to keep this' };
 async function openMemory() {
@@ -576,6 +579,31 @@ async function openMemory() {
     toast('Forgotten', { ms: 8000, action: text ? { label: 'Undo', fn: guard(async () => { await api.post('/v1/memory', { text }); toast('Remembered again'); if ($('#memList')) await openMemory(); }, 'The note could not be put back.') } : undefined }); }, 'The note could not be removed.'));
   if ($('#memTidy')) $('#memTidy').onclick = guard(async () => { const r = await api.post('/v1/memory/tidy'); toast(r.merged ? `${plural(r.merged, 'repeated note')} merged` : 'No repeated notes found'); await openMemory(); }, 'The notes could not be merged.');
   if ($('#memForget')) $('#memForget').onclick = guard(async () => { if (!await confirmDialog({ title: 'Forget everything?', body: '<p>Every note from earlier conversations is deleted. Your chats themselves are kept. This cannot be undone.</p>', ok: 'Forget everything' })) return; await api.del('/v1/memory'); toast('Everything was forgotten'); await openMemory(); }, 'The memory could not be cleared.');
+  personaPanel().catch(() => {});
+}
+// Phase 40: the personal harness, in plain words: what the assistant took from what the person said, when it reads
+// earlier chats and when it leaves them alone. Built on this computer, with no model, from the notes above.
+const RULE_NAME = (n) => String(n || '').startsWith('subject: ') ? `when you mention ${String(n).slice(9)}` : n === 'asks for a suggestion' ? 'when you ask for a suggestion or a choice' : n === 'plain task: nothing personal needed' ? 'never for a plain task that needs nothing personal' : n;
+async function personaPanel() {
+  const p = await api.get('/v1/persona'); const box = $('#modalContent'); if (!box || !$('#memText')) return;
+  if (!p.enabled) return;
+  const sp = p.stored; const prog = sp?.program || {}; const m = prog.model || {};
+  const list = (v) => Array.isArray(v) ? v.map(x => esc(x)).join(', ') : esc(String(v ?? ''));
+  const reads = (prog.route || []).map(r => RULE_NAME(r.name)).filter(Boolean);
+  const body = !sp ? `<p class="small muted">${p.remembered >= p.min_episodes ? 'Your rules will be written the next time the assistant is idle.' : `Your rules are written once ${plural(p.min_episodes, 'note')} ${p.min_episodes === 1 ? 'is' : 'are'} remembered (now ${p.remembered}).`}</p>`
+    : `<p class="small muted">Written ${ago(sp.built_at)} from ${plural(+sp.items, 'note')}${sp.constructor === 'model' ? ', improved by the thorough model and checked' : ''}. Every word comes from what you said.</p>
+      <ul class="kb-facts">${m.likes ? `<li><b>You like</b> ${list(m.likes)}</li>` : ''}${m.limits ? `<li><b>You avoid</b> ${list(m.limits)}</li>` : ''}${m.facts ? `<li><b>About you</b> ${list(m.facts)}</li>` : ''}
+      ${reads.length ? `<li><b>Earlier chats are read</b> ${reads.map(esc).join('; ')}</li>` : ''}${(prog.keep || []).length ? `<li class="faint">${prog.keep.length} ${prog.keep.length === 1 ? 'kind of note is' : 'kinds of note are'} left out: things you changed your mind about or asked to forget.</li>` : ''}</ul>`;
+  const el = h(`<section class="persona-panel" style="margin-top:14px;border-top:1px solid var(--border);padding-top:10px"><h4 style="margin:0 0 4px">How your memory is used</h4>${body}
+    <div class="row" style="gap:8px;margin:8px 0"><input id="perTry" type="text" maxlength="4000" placeholder="Try a question, for example: any ideas for dinner tonight?" aria-label="A question to try against your rules" style="flex:1"><button class="btn ghost" type="button" id="perTryBtn">Try</button></div><div id="perOut" class="small"></div>
+    <p class="row" style="gap:8px"><button class="btn ghost sm" type="button" id="perBuild">Write my rules again now</button>${sp ? '<button class="btn ghost sm" type="button" id="perDel">Delete my rules</button>' : ''}</p></section>`);
+  box.appendChild(el);
+  const tryIt = guard(async () => { const q = $('#perTry').value.trim(); if (!q) return; const r = await api.post('/v1/persona/try', { question: q });
+    const side = (x, label) => !x ? '' : `<li><b>${label}</b>: ${!x.plan.history ? 'does not look' : x.records.length ? `reads ${plural(x.records.length, 'note')}` : 'looks, and finds nothing that matches'}${x.guidance?.text ? `, and keeps in mind: ${esc(x.guidance.text)}` : ''}</li>`;
+    $('#perOut').innerHTML = `<ul class="kb-facts">${side(r.personal, 'With your rules')}${side(r.shared, 'Without them')}</ul>`; }, 'The question could not be tried.');
+  $('#perTryBtn').onclick = tryIt; $('#perTry').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); tryIt(); } };
+  $('#perBuild').onclick = guard(async () => { await api.post('/v1/persona/build', { constructor: 'rules' }); toast('Your rules were written again'); await openMemory(); }, 'Your rules could not be written.');
+  if ($('#perDel')) $('#perDel').onclick = guard(async () => { await api.del('/v1/persona'); toast('Your rules were deleted. They are written again from your notes the next time the assistant is idle.', { ms: 6000 }); await openMemory(); }, 'Your rules could not be deleted.');
 }
 $('#settingsBtn').onclick = openSettings; $('#settingsTop').onclick = openSettings;
 // Phones: the Insights pages sit behind "More" so the bottom bar keeps a few large targets.

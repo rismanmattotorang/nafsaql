@@ -2312,6 +2312,7 @@ dependencies = [
  "nafs-context",
  "nafs-harness",
  "nafs-memory",
+ "nafs-persona",
  "nafs-types",
  "nafs-verify",
  "regex",
@@ -2365,6 +2366,7 @@ dependencies = [
  "nafs-kb",
  "nafs-memorilla",
  "nafs-memory",
+ "nafs-persona",
  "nafs-types",
  "nafs-verify",
  "nafs-web",
@@ -2436,12 +2438,23 @@ name = "nafs-memory"
 version = "0.2.0"
 dependencies = [
  "nafs-context",
+ "nafs-persona",
  "nafs-types",
  "rusqlite",
  "serde",
  "serde_json",
  "time",
  "uuid",
+]
+
+[[package]]
+name = "nafs-persona"
+version = "0.2.0"
+dependencies = [
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
 ]
 
 [[package]]

@@ -1,4 +1,4 @@
-# Nafs-Aql API reference (v1.8.0)
+# Nafs-Aql API reference (v1.9.0)
 
 Generated from `api/openapi.yaml` by `scripts/gen_api_reference.py`; do not edit by hand.
 
@@ -11,6 +11,8 @@ Version 1.2 (Phase 2) adds the rubric judge, the audit stream and self-model (Pr
 Version 1.3 (Phases 3-4) adds human feedback, review and opt-out (Tazkiya), Both-trial preferences, the gates dashboard, drift monitoring, the load-test protocol, McNemar/Bonferroni statistics and report export.
 Version 1.4 (Phase 5) adds alerts with a drill, lab insights, resumable evaluation runs, retrieval memory (retrieve / retrieved) and the security posture in /v1/system.
 
+Version 1.9 (Phase 40) adds the personal harness (after HyperHarness): /v1/persona, /v1/persona/build, /v1/persona/try, /v1/persona/generator and the evaluation routes /v1/persona/bench/{construct,context,answer}; a chat reply that used it carries a "persona" source row.
+Version 1.6 (Phase 39) adds the Peregrine engine, per-role engine selection on /v1/system/backend and the engine comparison POST /v1/bench/engines.
 Version 1.5 (Phase 7) adds per-stage latency in usage.stages (queue, prefill, decode and KV-cache reuse for model stages) and GET /v1/perf/stages, the latency breakdown by stage.
 
 Authentication: send `Authorization: Bearer <token>` when the gateway runs with `NAFS_AUTH_TOKENS`. Browser requests must be same-origin (cross-origin requests get 403).
@@ -74,6 +76,14 @@ Request body: `status`* (* = required).
 Responses: `200`, `403`, `404`.
 
 ## bench
+
+### `POST /v1/bench/engines`
+
+Phase 39: compare the inference engines (Smiley Core, Peregrine, ...) on System 1 and System 2 directly, interleaved per round; time to first token, prefill and decode tokens/s, wall time, correctness, paired sign test
+
+Request body: `engines`, `roles`, `rounds`, `s1_max_tokens`, `s2_max_tokens`, `s2_thinking_budget` (* = required).
+
+Responses: `202`.
 
 ### `GET /v1/bench/prompt-sets`
 
@@ -773,6 +783,66 @@ Run the oldest pending audit now (normally done by the idle worker)
 
 Responses: `200`, `503`, `403`.
 
+## persona
+
+### `DELETE /v1/persona`
+
+Delete the stored program (it is written again from the memory at the next idle moment)
+
+Responses: `200`, `403`.
+
+### `GET /v1/persona`
+
+The stored program with its build record and check report, the digest summary, whether a build is due, and the generator in force
+
+Responses: `200`, `403`.
+
+### `POST /v1/persona/bench/answer`
+
+One quick-model answer with an arm's personal context where the memory goes (evaluation traffic, not stored)
+
+Request body: `history`*, `request`*, `arm`*, `question`, `max_tokens`, `program` (* = required).
+
+Responses: `200`, `400`, `403`.
+
+### `POST /v1/persona/bench/construct`
+
+Digest, rules program and check report for a supplied history; with constructor=model also the thorough model's program (evaluation; reads no stored data)
+
+Request body: `history`*, `constructor`, `generator` (* = required).
+
+Responses: `200`, `400`, `403`.
+
+### `POST /v1/persona/bench/context`
+
+The context an arm (shared, rules or a given program) assembles for one request over a supplied history
+
+Request body: `history`*, `request`*, `arm`*, `program`, `generator` (* = required).
+
+Responses: `200`, `400`, `403`.
+
+### `POST /v1/persona/build`
+
+Write the program now, by rule (milliseconds, no model) or with the thorough model after the rules program (minutes; stored only after the host check)
+
+Request body: `constructor` (* = required).
+
+Responses: `200`, `400`, `403`.
+
+### `GET /v1/persona/generator`
+
+The frozen generator in force, its hash, the initial generator's hash and the host limits
+
+Responses: `200`, `403`.
+
+### `POST /v1/persona/try`
+
+What the stored program would give a question (plan, records, guidance) beside the shared workflow; no model, nothing stored
+
+Request body: `question`* (* = required).
+
+Responses: `200`, `400`, `403`.
+
 ## phase4
 
 ### `GET /v1/drift`
@@ -899,9 +969,9 @@ Responses: `200`, `403`.
 
 ### `POST /v1/system/backend`
 
-Switch the active backend set at runtime (llama | vllm) Refused with 503 when the target backend is not reachable, unless force is true.
+Switch the active backend set at runtime (smiley | peregrine | llama | vllm), for both roles or per role (Phase 39). Refused with 503 when a target server is not reachable, unless force is true.
 
-Request body: `name`*, `force` (* = required).
+Request body: `name`, `system1`, `system2`, `force` (* = required).
 
 Responses: `200`, `400`, `403`, `503`.
 

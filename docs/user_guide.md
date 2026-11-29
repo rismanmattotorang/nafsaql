@@ -139,6 +139,18 @@ The assistant keeps a short note of each finished turn of your saved chats, so t
 
 Turn the whole feature off with `[recall] enabled = false` in the configuration.
 
+### Your own rules for using the memory
+
+Once six notes are remembered, the assistant writes a small set of rules for you, from your own words, the next time it is idle (in milliseconds; no model). With them:
+
+- **It looks when your words bear on the request,** even without *my*: someone who said "I'm vegetarian" gets that remembered for "any ideas for dinner tonight?", and someone who said "I'm allergic to peanuts" for "recommend a snack for the road".
+- **It leaves the memory alone for a plain task** ("explain how my laptop battery works"), so the answer is not slowed down or steered by unrelated notes.
+- **It keeps up with you.** "I live in Bandung now" replaces "I live in Jakarta"; "I've stopped drinking coffee" replaces "I love coffee"; "please forget what I said about …" keeps those notes out.
+- **See, try and delete.** *Settings → Memory* shows *How your memory is used*: what it took from what you said (likes, limits, facts), when earlier chats are read, how many kinds of note are left out. Type a question to see what the rules would read for it, beside what the one-rule-for-everyone memory would read. *Write my rules again now* and *Delete my rules* are there too. Forgetting any note, or a chat, deletes the rules; they are written again from what is left.
+- An answer that used the rules says so under it (*Your memory was read for this question*, or *Your memory was not needed for this question*), with the short reminder it was given.
+
+The rules only ever quote what you said: a rule whose words are not in your own history is refused. Turn them off with `[persona] enabled = false`; the memory then works as described above. `[persona] constructor = "model"` lets the reasoning model improve the rules while the machine is idle (minutes per build; checked the same way before use).
+
 ## Privacy
 
 Chats may be used to improve answers, after personal details are removed and a person has reviewed them. To keep a chat out, open the chat's menu (the three dots above it) and choose **Don't use to improve answers**. Chats are kept for 90 days by default.

@@ -16,6 +16,7 @@ nafs-verify = { path = "../nafs-verify" }
 nafs-harness = { path = "../nafs-harness" }
 nafs-memory = { path = "../nafs-memory" }
 nafs-context = { path = "../nafs-context" }
+nafs-persona = { path = "../nafs-persona" }
 rust-stemmers = "1.2.0"
 tokio = { workspace = true }
 reqwest = { workspace = true }

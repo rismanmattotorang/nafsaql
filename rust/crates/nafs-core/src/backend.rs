@@ -53,6 +53,9 @@ pub struct GenRequest {
     /// The token that marks those positions (`[knowledge] memory_placeholder`). The server defaults to
     /// `<|fim_pad|>`, so it must be told whenever the gateway was configured with another one.
     pub memory_placeholder: Option<String>,
+    /// How long the stream may stay silent before the request fails, in place of `[backend_retry]
+    /// stream_idle_timeout_ms` (Phase 40: an idle-time build may read a long prompt on a busy host).
+    pub idle_timeout_ms: Option<u64>,
 }
 
 /// Early-escalation thresholds on the draft's token log-probs. `below_mean` is the P7-T03 rule (running
@@ -479,7 +482,10 @@ impl Backend {
         body["n"] = json!(n);
         let resp = cancellable(req, self.post(&body)).await?;
         let mut events = resp.bytes_stream().eventsource();
-        let idle = Duration::from_millis(self.retry.stream_idle_timeout_ms);
+        let idle = Duration::from_millis(
+            req.idle_timeout_ms
+                .unwrap_or(self.retry.stream_idle_timeout_ms),
+        );
         let mut outs: Vec<GenOutput> = (0..n).map(|_| GenOutput::default()).collect();
         let mut splits: Vec<ThinkSplitter> = (0..n).map(|_| ThinkSplitter::default()).collect();
         let mut deltas = vec![0u32; n];
@@ -652,7 +658,10 @@ impl Backend {
         let resp = cancellable(req, self.post(&self.body(req, true))).await?;
         let mut events = resp.bytes_stream().eventsource();
         let mut out = GenOutput::default();
-        let idle = Duration::from_millis(self.retry.stream_idle_timeout_ms);
+        let idle = Duration::from_millis(
+            req.idle_timeout_ms
+                .unwrap_or(self.retry.stream_idle_timeout_ms),
+        );
         let mut split = ThinkSplitter::default();
         let mut window = req
             .early_stop

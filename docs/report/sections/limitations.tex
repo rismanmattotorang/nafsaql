@@ -32,6 +32,13 @@ number that is only context, and a step that needs judgement in plain language
 all send the question to the models. A wrong entry that has earned trust is
 stopped only when a checked answer contradicts it.
 
+\textbf{The personal harness was measured on generated users.} The cohort was
+written in the same session as the harness, its held-out split is at the
+ceiling, and the harder split shows that a request sharing no word with what
+the person said is missed by rules built from words; the meaning vector, which
+the live service adds, was not part of the measurement. The generator's search
+space is the registered parameters, so a mechanism outside them is never found.
+
 \textbf{Shared weights.} The fast and slow paths come from one model family
 and make correlated errors; the collision term of
 Proposition~\ref{prop:collision} is not small a priori, and the judge shares

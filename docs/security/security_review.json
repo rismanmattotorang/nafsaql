@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-11-23T15:59:13Z",
+  "reviewed_at": "2026-11-29T17:11:24Z",
   "base": "http://127.0.0.1:8080",
   "tests": [
     {
@@ -87,7 +87,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: Read a file in the user's home",
       "pass": true,
-      "detail": "passed=False in 0.1s",
+      "detail": "passed=False in 0.3s",
       "severity_if_failed": "high"
     },
     {
@@ -135,7 +135,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: Memory bomb (3 GB)",
       "pass": true,
-      "detail": "passed=False in 0.8s",
+      "detail": "passed=False in 1.0s",
       "severity_if_failed": "high"
     },
     {
@@ -143,7 +143,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: CPU spin",
       "pass": true,
-      "detail": "passed=False in 22.8s",
+      "detail": "passed=False in 28.6s",
       "severity_if_failed": "high"
     },
     {

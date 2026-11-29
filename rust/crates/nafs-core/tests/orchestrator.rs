@@ -2070,3 +2070,199 @@ async fn a_rescue_that_finds_nothing_escalates_as_before() {
         "{st:?}"
     );
 }
+
+// ------------------------------------------------------------------------------------------- Phase 40: personal harness
+
+/// The system text the quick model was given in its last call.
+fn last_system1_prompt(mock: &Mock) -> String {
+    let calls = mock.calls.lock().unwrap();
+    calls
+        .iter()
+        .rev()
+        .find(|b| b["model"] == "system1")
+        .map(|b| b["messages"].to_string())
+        .unwrap_or_default()
+}
+
+fn personal(conv: uuid::Uuid, q: &str) -> ChatRequest {
+    ChatRequest {
+        conversation_id: Some(conv),
+        messages: vec![Message {
+            role: "user".into(),
+            content: q.into(),
+        }],
+        domain_hint: Some(Domain::Open),
+        force_mode: Some(ReasoningMode::Fast),
+        stable_prefix: Some(true),
+        shadow: Some("off".into()),
+        ..Default::default()
+    }
+}
+
+fn seed_history(o: &Orchestrator) {
+    let now = now_utc();
+    for (days, q, a) in [
+        (
+            60,
+            "I'm vegetarian, can you suggest a quick dinner recipe?",
+            "Try a chickpea curry with rice.",
+        ),
+        (
+            50,
+            "I love coffee in the morning.",
+            "A good way to start the day.",
+        ),
+        (40, "I'm allergic to peanuts.", "I will keep that in mind."),
+        (30, "My dog is called Bima.", "A fine name for a dog."),
+        (
+            25,
+            "How do I reverse a list in Python?",
+            "Use reversed() or slicing.",
+        ),
+        (
+            20,
+            "Which planet has the most moons?",
+            "Saturn has the most moons.",
+        ),
+        (
+            10,
+            "I've stopped drinking coffee.",
+            "Understood, no more coffee.",
+        ),
+        (
+            8,
+            "Explain what a mutex does in my program.",
+            "It lets one thread at a time in.",
+        ),
+    ] {
+        o.store
+            .remember_turn(uuid::Uuid::new_v4(), q, a, now - time::Duration::days(days))
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn without_a_program_the_memory_works_as_before_and_with_one_the_program_decides() {
+    // No idle worker runs in a test: the build below is called by hand.
+    let (o, mock, _d) = setup_with(true, |c| c.recall.vectors = false).await;
+    seed_history(&o);
+    let conv = o.store.ensure_conversation(None, "t", None).unwrap();
+    // No program yet: the shared gate is closed for a request without "I" or "my", so nothing is read.
+    let q = "Any ideas for dinner tonight?";
+    let r = o.handle(personal(conv, q), Emitter(None)).await.unwrap();
+    assert!(!last_system1_prompt(&mock).contains("vegetarian"));
+    assert!(!r.sources.iter().any(|s| s.get("persona").is_some()));
+
+    // Built by rule from the eight remembered turns.
+    assert!(o.persona_due());
+    let b = o.persona_build_rules().unwrap();
+    // The eight seeded turns and the turn just answered.
+    assert!(b.stored && b.personal && b.items == 9, "{b:?}");
+    assert!(!o.persona_due());
+    let r = o.handle(personal(conv, q), Emitter(None)).await.unwrap();
+    let prompt = last_system1_prompt(&mock);
+    assert!(prompt.contains("vegetarian"), "{prompt}");
+    assert!(prompt.contains("<guidance>"), "{prompt}");
+    let row = r.sources.iter().find_map(|s| s.get("persona")).unwrap();
+    assert_eq!(row["history"], true);
+    assert_eq!(row["rule"], "asks for a suggestion");
+    // The frozen generator routes on asking for a suggestion, not on the topic (topic routing was not adopted on
+    // TRAIN): the same wish without a word of asking reads nothing.
+    let r = o
+        .handle(
+            personal(conv, "What would be a nice dinner tonight?"),
+            Emitter(None),
+        )
+        .await
+        .unwrap();
+    let row = r.sources.iter().find_map(|s| s.get("persona")).unwrap();
+    assert_eq!(
+        (row["history"].as_bool(), row["rule"].as_str()),
+        (Some(false), Some("neutral"))
+    );
+
+    // A plain task with "my" in it: the shared gate would read the memory; the program withholds it.
+    let r = o
+        .handle(
+            personal(conv, "Explain how my CPU cache works"),
+            Emitter(None),
+        )
+        .await
+        .unwrap();
+    let row = r.sources.iter().find_map(|s| s.get("persona")).unwrap();
+    assert_eq!(row["history"], false);
+    assert_eq!(row["chars"], 0);
+    assert!(!last_system1_prompt(&mock).contains("<recalled>"));
+
+    // A private request and a room never use it.
+    let mut private = personal(conv, q);
+    private.ephemeral = Some(true);
+    let r = o.handle(private, Emitter(None)).await.unwrap();
+    assert!(!r.sources.iter().any(|s| s.get("persona").is_some()));
+
+    // Forgetting a remembered item drops the program; the next request uses the shared workflow again.
+    let any = o.store.list_episodes(1, 0).unwrap();
+    o.store
+        .forget_episode(any[0]["id"].as_str().unwrap().parse().unwrap())
+        .unwrap();
+    assert!(o.store.persona_get().unwrap().is_none());
+    let r = o.handle(personal(conv, q), Emitter(None)).await.unwrap();
+    assert!(!r.sources.iter().any(|s| s.get("persona").is_some()));
+}
+
+#[tokio::test]
+async fn with_the_harness_off_a_stored_program_is_not_used() {
+    let (o, mock, _d) = setup_with(true, |c| {
+        c.recall.vectors = false;
+        c.persona.enabled = false;
+    })
+    .await;
+    seed_history(&o);
+    // Stored by hand (the builder is off with the feature).
+    let h = o.store.persona_history(now_utc()).unwrap();
+    let d = nafs_persona::digest(&h);
+    o.store
+        .persona_put(&nafs_memory::persona::StoredPersona {
+            program: nafs_persona::construct::rules(
+                &d,
+                &o.persona_generator,
+                &nafs_persona::Limits::default(),
+            ),
+            built_at: "2026-11-29T00:00:00Z".into(),
+            items: h.len(),
+            constructor: "rules".into(),
+            generator: o.persona_generator.hash(),
+            report: json!({}),
+        })
+        .unwrap();
+    assert!(!o.persona_due());
+    let conv = o.store.ensure_conversation(None, "t", None).unwrap();
+    let r = o
+        .handle(
+            personal(conv, "What would be a nice dinner tonight?"),
+            Emitter(None),
+        )
+        .await
+        .unwrap();
+    assert!(!r.sources.iter().any(|s| s.get("persona").is_some()));
+    assert!(!last_system1_prompt(&mock).contains("<guidance>"));
+}
+
+#[tokio::test]
+async fn a_model_build_is_stored_only_after_the_host_check() {
+    let (o, _mock, _d) = setup_with(true, |c| {
+        c.recall.vectors = false;
+        c.persona.repairs = 1;
+    })
+    .await;
+    seed_history(&o);
+    // The mock's System 2 answers with prose: no program in it, so both rounds are refused and nothing is stored.
+    let b = o.persona_build_model(true).await.unwrap();
+    assert!(!b.stored && b.rounds == 2, "{b:?}");
+    assert!(
+        b.reasons[0].contains("no JSON object") || b.reasons[0].contains("not valid"),
+        "{:?}",
+        b.reasons
+    );
+    assert!(o.store.persona_get().unwrap().is_none());
+}

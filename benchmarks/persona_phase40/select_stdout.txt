@@ -1,0 +1,12 @@
+HARD  mean 13.50 -> 40.00
+TRAIN mean 41.25 -> 100.00 (round 5), group gate -> 100.00 (round 5)
+TEST  mean 41.50 -> 100.00; chars/request 65 -> 95
+  changed     50.00 -> 100.00
+  fact       100.00 -> 100.00
+  forgotten    0.00 -> 100.00
+  implicit    50.00 -> 100.00
+  restraint   57.50 -> 100.00
+  taste        0.00 -> 100.00
+selected: {"top_k":3,"max_queries":1,"per_record":0,"pack":"sequential","guidance_chars":300,"context_terms":0,"open_on_topic":false,"open_on_ask":true,"restrain":true,"expand_queries":false,"stale_filter":true,"forget_filter":true,"guide":"subject_and_ask"}
+timing: {"assemble_us_median":{"personal":276.02,"shared":108.66},"assemble_us_p95":{"personal":362.87,"shared":145.42},"build_ms_median":26.06,"build_ms_p95":100.7,"note":"release build, one core, reference machine; measured while other work shared the host","programs_accepted_personal":40,"statements_read":440,"users":40}
+evaluations: 571, 1314.5 s

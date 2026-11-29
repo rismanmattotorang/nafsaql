@@ -211,6 +211,29 @@ Nafs-Aql runs on ParagonCorp's **Smiley Core** (default) or RantAI's **Peregrine
 
 Correctness: 42 of 42 engine-level answers right on both. End to end through the gateway (8 questions in Auto mode, 3 selections, rotating order): 7 of 7 checkable answers checked on all three; Smiley Core 52 s in total with no escalation, Peregrine 179 s and the mixed pair 254 s, each with 2 escalations (a single small run: the gap is whose quick draft happened to pass). Details: [assessment](research/peregrine_assessment.md), [decision 029](decisions/029-two-engines-phase39.md).
 
+## Phase 40: a personal harness, after HyperHarness (2026-11-29)
+
+Each person's history of conversations becomes a small rule program (`route`, `keep`, `guidance`) written by a frozen
+generator, after HyperHarness (Tan et al., Notre Dame, UCSB and Microsoft, arXiv 2611.29062). No model on the request
+path; a host check refuses a program whose words are not in the person's history. The generator was selected on 40
+generated TRAIN users and measured on 40 held-out users per split (`benchmarks/persona_phase40/`):
+
+| | One rule for everyone | Own rules |
+|---|---|---|
+| Context right, TEST (disjoint values and wording) | 41.5 % | 100 % (40/40 users better) |
+| Context right, hard split (words the history never used, distractors) | 13.5 % | 40.0 % |
+| Plain tasks left without memory (TEST) | 57.5 % | 100 % |
+| Forgotten subjects kept out (TEST) | 0 % | 100 % |
+| Personal context per request (TEST) | 65 chars | 95 chars |
+| Answers, System 1, 60 multiple-choice requests (12 TEST users) | 44 right | 53 right (12 gained, 3 lost, p = 0.035) |
+| Model constructor (System 2), 3 TEST users | - | 3/3 accepted after at most one refusal; 29/30 against the rules programs' 30/30; 3 to 21 min |
+| Writing a program / assembling a request | - | 26 ms / 0.28 ms (0.11 ms shared) |
+
+Selection: five rounds by the paper's rule (strictly higher equal-user mean; a tie keeps the incumbent), the last a
+pair of changes. Ablations on TEST: guidance -30 points, stale filter -10, forget filter -10, restraint -8.5. Not
+adopted: free Python programs, an LLM optimiser, programs for rooms. Details: [assessment](research/hyperharness_assessment.md),
+[specification](spec/personal_harness_spec.md), [decision 030](decisions/030-personal-harness-phase40.md).
+
 ## The numbers at a glance (moved from the README, Phase 25)
 
 Measured on one 4-core Intel i3-8100 with no GPU, shared with other work, so absolute speeds are lower bounds. Every figure comes from a stored run in [`benchmarks/`](../benchmarks/).

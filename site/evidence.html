@@ -153,6 +153,19 @@
         </tbody>
       </table>
     </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Personal harness results" style="margin-top:28px">
+      <table class="data">
+        <caption>Personal harness, after HyperHarness (new since 0.2.0)</caption>
+        <thead><tr><th scope="col">Result</th><th scope="col">What was measured</th><th scope="col">How</th><th scope="col">Source</th></tr></thead>
+        <tbody>
+          <tr><td class="n">41.5 → 100&nbsp;%</td><td>Requests whose prompt got the right notes and nothing it must not hold (a stated fact, the newer of two statements, a limit or like for a request without "I" or "my", nothing for a plain task, nothing forgotten), one rule for everyone against each user's own rules. 40 of 40 users better.</td><td>40 held-out users, 400 requests; names, tastes and wording disjoint from the 40 practice users the procedure was chosen on</td><td><a class="src" href="https://github.com/rismanmattotorang/nafsaql/blob/main/benchmarks/persona_phase40/test/eval.json">eval.json</a></td></tr>
+          <tr><td class="n">13.5 → 40&nbsp;%</td><td>The same on a harder set: requests in words the history never used, and statements about other people mixed in. Restraint, changed minds and forgetting still work; a request that shares no word with what the person said is missed by both.</td><td>40 users, 400 requests</td><td><a class="src" href="https://github.com/rismanmattotorang/nafsaql/blob/main/benchmarks/persona_phase40/test/eval.json">eval.json</a></td></tr>
+          <tr><td class="n">44 → 53 of 60</td><td>The quick model picking one of three options with each arm's notes (a fact, the newer of two facts, a choice that respects a stated limit or like). 12 requests right only with the person's rules, 3 only without (exact McNemar p&nbsp;=&nbsp;0.035). Seven answers without the rules gave no letter. The rules' remaining misses are a soy allergy answered with tofu or edamame.</td><td>12 held-out users, arms interleaved, Qwen3-1.7B</td><td><a class="src" href="https://github.com/rismanmattotorang/nafsaql/blob/main/benchmarks/persona_phase40/answers_test.json">answers_test.json</a></td></tr>
+          <tr><td class="n">5 rounds</td><td>The procedure that writes everyone's rules, chosen by HyperHarness's rule: a change is kept only when the practice users' average rises. Guidance needed two changes at once, so pairs are tried when no single change helps.</td><td>571 evaluations, 1,315 s on the loaded host, no model</td><td><a class="src" href="https://github.com/rismanmattotorang/nafsaql/blob/main/benchmarks/persona_phase40/train/selection.json">selection.json</a></td></tr>
+          <tr><td class="n">26 ms · 0.3 ms</td><td>Writing one person's rules (median) and using them for one request (median; 0.1 ms without them). No model on either path.</td><td>Release build, shared host at load 20 to 170</td><td><a class="src" href="https://github.com/rismanmattotorang/nafsaql/blob/main/benchmarks/persona_phase40/test/timing.json">timing.json</a></td></tr>
+        </tbody>
+      </table>
+    </div>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Engine results before 0.2.0" style="margin-top:28px">
       <table class="data">
         <caption>Engine, before 0.2.0</caption>

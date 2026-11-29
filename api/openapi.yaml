@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Nafs-Aql Gateway API
-  version: 1.8.0
+  version: 1.9.0
   summary: Dual-process (System 1 / System 2) chat gateway with verifier-gated deliberation
   description: 'External API of the Nafs-Aql Rust gateway (crate `nafs-gateway`). Every reply exposes the
 
@@ -25,6 +25,10 @@ info:
     Version 1.4 (Phase 5) adds alerts with a drill, lab insights, resumable evaluation runs, retrieval memory (retrieve /
     retrieved) and the security posture in /v1/system.
 
+
+    Version 1.9 (Phase 40) adds the personal harness (after HyperHarness): /v1/persona, /v1/persona/build, /v1/persona/try,
+    /v1/persona/generator and the evaluation routes /v1/persona/bench/{construct,context,answer}; a chat reply that used it
+    carries a "persona" source row.
 
     Version 1.6 (Phase 39) adds the Peregrine engine, per-role engine selection on /v1/system/backend and the engine
     comparison POST /v1/bench/engines.
@@ -61,6 +65,8 @@ tags:
   description: CPU inference performance and latency attribution (Phase 7)
 - name: arc
   description: "Reasoning cache (Phase 38, after CPU-ARC): System 2's answers kept as code that runs again on CPU"
+- name: persona
+  description: "Personal harness (Phase 40, after HyperHarness): a per-person rule program for what to recall and how to use it"
 - name: harness
   description: Lean proof checking, best-first repair and the code agent (Open Math Harness and Codex integration)
 paths:
@@ -1390,6 +1396,244 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CodeAgentReply'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/persona:
+    get:
+      tags:
+      - persona
+      operationId: getPersona
+      summary: The stored program with its build record and check report, the digest summary, whether a build is due,
+        and the generator in force
+      responses:
+        '200':
+          description: The personal harness
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags:
+      - persona
+      operationId: deletePersona
+      summary: Delete the stored program (it is written again from the memory at the next idle moment)
+      responses:
+        '200':
+          description: '{"deleted": true} when there was one'
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/persona/build:
+    post:
+      tags:
+      - persona
+      operationId: buildPersona
+      summary: Write the program now, by rule (milliseconds, no model) or with the thorough model after the rules program
+        (minutes; stored only after the host check)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                constructor:
+                  type: string
+                  enum:
+                  - rules
+                  - model
+      responses:
+        '200':
+          description: The build report and the stored program
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/persona/try:
+    post:
+      tags:
+      - persona
+      operationId: tryPersona
+      summary: What the stored program would give a question (plan, records, guidance) beside the shared workflow; no
+        model, nothing stored
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - question
+              properties:
+                question:
+                  type: string
+      responses:
+        '200':
+          description: gate, shared, personal (null without a program), ms
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/persona/generator:
+    get:
+      tags:
+      - persona
+      operationId: getPersonaGenerator
+      summary: The frozen generator in force, its hash, the initial generator's hash and the host limits
+      responses:
+        '200':
+          description: The generator
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/persona/bench/construct:
+    post:
+      tags:
+      - persona
+      operationId: benchPersonaConstruct
+      summary: Digest, rules program and check report for a supplied history; with constructor=model also the thorough
+        model's program (evaluation; reads no stored data)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - history
+              properties:
+                history:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      kind:
+                        type: string
+                        enum:
+                        - turn
+                        - window
+                        - note
+                      text:
+                        type: string
+                      age_days:
+                        type: number
+                constructor:
+                  type: string
+                generator:
+                  type: object
+      responses:
+        '200':
+          description: digest, digest_text, rules {program, check, ms} and, for the model, model {build, program, report}
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/persona/bench/context:
+    post:
+      tags:
+      - persona
+      operationId: benchPersonaContext
+      summary: The context an arm (shared, rules or a given program) assembles for one request over a supplied history
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - history
+              - request
+              - arm
+              properties:
+                history:
+                  type: array
+                  items:
+                    type: object
+                request:
+                  type: string
+                arm:
+                  type: string
+                  enum:
+                  - shared
+                  - rules
+                  - program
+                program:
+                  type: object
+                generator:
+                  type: object
+      responses:
+        '200':
+          description: plan, records, dropped, guidance, chars, prompt, ms
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/persona/bench/answer:
+    post:
+      tags:
+      - persona
+      operationId: benchPersonaAnswer
+      summary: One quick-model answer with an arm's personal context where the memory goes (evaluation traffic, not stored)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - history
+              - request
+              - arm
+              properties:
+                history:
+                  type: array
+                  items:
+                    type: object
+                request:
+                  type: string
+                arm:
+                  type: string
+                question:
+                  type: string
+                max_tokens:
+                  type: integer
+                program:
+                  type: object
+      responses:
+        '200':
+          description: answer, context_chars, records, history, rule, guidance, prompt_tokens, completion_tokens, ttft_ms,
+            wall_ms
+          content:
+            application/json:
+              schema:
+                type: object
         '400':
           $ref: '#/components/responses/BadRequest'
         '403':

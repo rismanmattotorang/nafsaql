@@ -7,6 +7,7 @@ mod fs;
 mod gates;
 mod kb;
 mod memory_runs;
+mod persona;
 mod rooms;
 mod security;
 use clap::Parser;

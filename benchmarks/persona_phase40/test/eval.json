@@ -1,0 +1,288 @@
+{
+  "ablations_on_test": {
+    "forget_filter": {
+      "chars_per_request": 102.03,
+      "delta_vs_selected": {
+        "better": 0,
+        "equal": 0,
+        "mean_delta": -10.0,
+        "se": 0.0,
+        "worse": 40
+      },
+      "mean": 90.0,
+      "tasks": {
+        "changed": 100.0,
+        "fact": 100.0,
+        "forgotten": 0.0,
+        "implicit": 100.0,
+        "restraint": 100.0,
+        "taste": 100.0
+      }
+    },
+    "guide": {
+      "chars_per_request": 34.12,
+      "delta_vs_selected": {
+        "better": 0,
+        "equal": 0,
+        "mean_delta": -30.0,
+        "se": 0.0,
+        "worse": 40
+      },
+      "mean": 70.0,
+      "tasks": {
+        "changed": 100.0,
+        "fact": 100.0,
+        "forgotten": 100.0,
+        "implicit": 50.0,
+        "restraint": 100.0,
+        "taste": 0.0
+      }
+    },
+    "open_on_ask": {
+      "chars_per_request": 95.06,
+      "delta_vs_selected": {
+        "better": 0,
+        "equal": 40,
+        "mean_delta": 0.0,
+        "se": 0.0,
+        "worse": 0
+      },
+      "mean": 100.0,
+      "tasks": {
+        "changed": 100.0,
+        "fact": 100.0,
+        "forgotten": 100.0,
+        "implicit": 100.0,
+        "restraint": 100.0,
+        "taste": 100.0
+      }
+    },
+    "restrain": {
+      "chars_per_request": 106.18,
+      "delta_vs_selected": {
+        "better": 0,
+        "equal": 6,
+        "mean_delta": -8.5,
+        "se": 0.57,
+        "worse": 34
+      },
+      "mean": 91.5,
+      "tasks": {
+        "changed": 100.0,
+        "fact": 100.0,
+        "forgotten": 100.0,
+        "implicit": 100.0,
+        "restraint": 57.5,
+        "taste": 100.0
+      }
+    },
+    "stale_filter": {
+      "chars_per_request": 108.3,
+      "delta_vs_selected": {
+        "better": 0,
+        "equal": 0,
+        "mean_delta": -10.0,
+        "se": 0.0,
+        "worse": 40
+      },
+      "mean": 90.0,
+      "tasks": {
+        "changed": 50.0,
+        "fact": 100.0,
+        "forgotten": 100.0,
+        "implicit": 100.0,
+        "restraint": 100.0,
+        "taste": 100.0
+      }
+    }
+  },
+  "generators": {
+    "initial": {
+      "context_terms": 0,
+      "expand_queries": false,
+      "forget_filter": false,
+      "guidance_chars": 0,
+      "guide": "none",
+      "max_queries": 1,
+      "open_on_ask": false,
+      "open_on_topic": false,
+      "pack": "sequential",
+      "per_record": 0,
+      "restrain": false,
+      "stale_filter": false,
+      "top_k": 3
+    },
+    "selected": {
+      "context_terms": 0,
+      "expand_queries": false,
+      "forget_filter": true,
+      "guidance_chars": 300,
+      "guide": "subject_and_ask",
+      "max_queries": 1,
+      "open_on_ask": true,
+      "open_on_topic": false,
+      "pack": "sequential",
+      "per_record": 0,
+      "restrain": true,
+      "stale_filter": true,
+      "top_k": 3
+    },
+    "selected_with_group_gate": {
+      "context_terms": 0,
+      "expand_queries": false,
+      "forget_filter": true,
+      "guidance_chars": 300,
+      "guide": "subject_and_ask",
+      "max_queries": 1,
+      "open_on_ask": true,
+      "open_on_topic": false,
+      "pack": "sequential",
+      "per_record": 0,
+      "restrain": true,
+      "stale_filter": true,
+      "top_k": 3
+    }
+  },
+  "hard": {
+    "initial": {
+      "chars_per_request": 33.97,
+      "mean": 13.5,
+      "tasks": {
+        "changed": 0.0,
+        "fact": 0.0,
+        "forgotten": 0.0,
+        "implicit": 0.0,
+        "restraint": 67.5,
+        "taste": 0.0
+      }
+    },
+    "selected": {
+      "chars_per_request": 19.06,
+      "mean": 40.0,
+      "tasks": {
+        "changed": 50.0,
+        "fact": 0.0,
+        "forgotten": 100.0,
+        "implicit": 0.0,
+        "restraint": 100.0,
+        "taste": 0.0
+      }
+    },
+    "selected_vs_initial": {
+      "better": 40,
+      "equal": 0,
+      "mean_delta": 26.5,
+      "se": 0.84,
+      "worse": 0
+    }
+  },
+  "test": {
+    "initial": {
+      "chars_per_request": 65.45,
+      "mean": 41.5,
+      "tasks": {
+        "changed": 50.0,
+        "fact": 100.0,
+        "forgotten": 0.0,
+        "implicit": 50.0,
+        "restraint": 57.5,
+        "taste": 0.0
+      }
+    },
+    "selected": {
+      "chars_per_request": 95.06,
+      "mean": 100.0,
+      "tasks": {
+        "changed": 100.0,
+        "fact": 100.0,
+        "forgotten": 100.0,
+        "implicit": 100.0,
+        "restraint": 100.0,
+        "taste": 100.0
+      }
+    },
+    "selected_vs_initial": {
+      "better": 40,
+      "equal": 0,
+      "mean_delta": 58.5,
+      "se": 0.57,
+      "worse": 0
+    },
+    "selected_with_group_gate": {
+      "chars_per_request": 95.06,
+      "mean": 100.0,
+      "tasks": {
+        "changed": 100.0,
+        "fact": 100.0,
+        "forgotten": 100.0,
+        "implicit": 100.0,
+        "restraint": 100.0,
+        "taste": 100.0
+      }
+    },
+    "task_gate_vs_initial": {
+      "changed": {
+        "mean_delta": 50.0,
+        "paired_standard_error": 0.0,
+        "passed": true,
+        "users": 40
+      },
+      "fact": {
+        "mean_delta": 0.0,
+        "paired_standard_error": 0.0,
+        "passed": true,
+        "users": 40
+      },
+      "forgotten": {
+        "mean_delta": 100.0,
+        "paired_standard_error": 0.0,
+        "passed": true,
+        "users": 40
+      },
+      "implicit": {
+        "mean_delta": 50.0,
+        "paired_standard_error": 0.0,
+        "passed": true,
+        "users": 40
+      },
+      "restraint": {
+        "mean_delta": 42.5,
+        "paired_standard_error": 2.8588593744843283,
+        "passed": true,
+        "users": 40
+      },
+      "taste": {
+        "mean_delta": 100.0,
+        "paired_standard_error": 0.0,
+        "passed": true,
+        "users": 40
+      }
+    }
+  },
+  "train": {
+    "initial": {
+      "chars_per_request": 34.63,
+      "mean": 41.25,
+      "tasks": {
+        "changed": 50.0,
+        "fact": 100.0,
+        "forgotten": 0.0,
+        "implicit": 0.0,
+        "restraint": 56.25,
+        "taste": 50.0
+      }
+    },
+    "selected": {
+      "chars_per_request": 72.29,
+      "mean": 100.0,
+      "tasks": {
+        "changed": 100.0,
+        "fact": 100.0,
+        "forgotten": 100.0,
+        "implicit": 100.0,
+        "restraint": 100.0,
+        "taste": 100.0
+      }
+    }
+  }
+}

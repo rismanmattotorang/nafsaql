@@ -158,6 +158,25 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/v1/memory/tidy", post(tidy_memory))
         .route("/v1/memory/{id}", axum::routing::delete(forget_memory_item))
+        .route(
+            "/v1/persona",
+            get(crate::persona::get).delete(crate::persona::delete),
+        )
+        .route("/v1/persona/build", post(crate::persona::build))
+        .route("/v1/persona/try", post(crate::persona::try_question))
+        .route("/v1/persona/generator", get(crate::persona::generator))
+        .route(
+            "/v1/persona/bench/construct",
+            post(crate::persona::bench_construct),
+        )
+        .route(
+            "/v1/persona/bench/context",
+            post(crate::persona::bench_context),
+        )
+        .route(
+            "/v1/persona/bench/answer",
+            post(crate::persona::bench_answer),
+        )
         .route("/v1/decisions/{id}", get(get_decision))
         .route(
             "/v1/rooms",
@@ -1900,6 +1919,19 @@ pub fn spawn_background(s: AppState) {
                     continue;
                 }
                 let _ = s2.orch.run_one_arc_build(false).await;
+            }
+        });
+    }
+    // Phase 40: the personal harness is built, and rebuilt as the memory grows, while no request is in flight.
+    if s.cfg.persona.enabled && s.cfg.persona.build {
+        let s2 = s.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(s2.cfg.persona.poll_s.max(1))).await;
+                if s2.orch.inflight.load(Ordering::SeqCst) > 0 {
+                    continue;
+                }
+                let _ = s2.orch.run_one_persona_build().await;
             }
         });
     }

@@ -79,6 +79,9 @@ pub struct Orchestrator {
     pub arc: Option<Arc<crate::arc::ArcStore>>,
     /// ShadowPrefill (Phase 30): the between-turns shadow in flight, stopped when the next request arrives.
     shadow_job: std::sync::Mutex<Option<tokio::task::AbortHandle>>,
+    /// Personal harness (Phase 40): the frozen generator in force and the host's limits.
+    pub persona_generator: nafs_persona::GeneratorSpec,
+    pub(crate) persona_limits: nafs_persona::Limits,
 }
 
 /// Event emitter that tolerates a missing or closed receiver.
@@ -410,6 +413,7 @@ impl Orchestrator {
             cfg.deliberation.parallel.p_prior.clone(),
             cfg.deliberation.parallel.prior_weight,
         );
+        let persona_generator = crate::persona::load_generator(&cfg);
         let arc = cfg.arc.enabled.then(|| {
             let mut limits = hub.limits.clone();
             limits.wall_clock_s = cfg.arc.run_timeout_s.max(1);
@@ -431,6 +435,8 @@ impl Orchestrator {
             inflight: Arc::new(AtomicUsize::new(0)),
             knowledge: RwLock::new(None),
             shadow_job: std::sync::Mutex::new(None),
+            persona_generator,
+            persona_limits: nafs_persona::Limits::default(),
         }
     }
 
@@ -1164,6 +1170,15 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
             && conv.is_some_and(|c| !self.store.in_room(c));
         // A message that asked for something to be kept is the note itself; its turn is not stored a second time.
         let mut noted = false;
+        // Phase 40: the person's program, when one is stored and no knowledge-base passage answers this question
+        // (the documents answer then, as before).
+        let persona = (personal && memory.is_none() && !source_texts.iter().any(|t| !t.is_empty()))
+            .then(|| self.persona_program())
+            .flatten();
+        // Phase 40, evaluation: personal context assembled for a supplied history takes the same place.
+        if let Some(block) = req.personal_context.as_deref() {
+            system.push_str(block);
+        }
         if personal && memory.is_none() {
             // Phase 29: the person's memory files (profile and preferences always; matching entities, events and
             // notes when the recall gate opens), so a stated preference applies to every later answer.
@@ -1217,6 +1232,75 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                     }
                     Err(e) => tracing::warn!(error = %e, "could not save the note"),
                 }
+            } else if let Some(sp) = persona.as_ref() {
+                // Phase 40: the person's own program decides whether earlier conversations are read, with which
+                // queries and how deep, which records are left out, and what guidance goes with them.
+                let tr = Instant::now();
+                let gate = nafs_memory::recall::should_recall(&user.content, false);
+                let opts = crate::persona::recall_opts(&cfg);
+                let (g, lim) = (&self.persona_generator, &self.persona_limits);
+                let plan = nafs_persona::route(
+                    &sp.program,
+                    &user.content,
+                    gate,
+                    g,
+                    lim,
+                    opts.budget_chars,
+                );
+                // The meaning vector is asked for only when the plan reads history with the question itself.
+                let wants_vector = plan.history
+                    && cfg.recall.vectors
+                    && plan.queries.iter().any(|q| q.trim() == user.content.trim());
+                let qv = if wants_vector {
+                    let embedder = self
+                        .knowledge
+                        .read()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .clone();
+                    match embedder {
+                        Some(k) => k.embed(&user.content).await,
+                        None => None,
+                    }
+                } else {
+                    None
+                };
+                match self.store.recall_planned(
+                    &sp.program,
+                    g,
+                    lim,
+                    &user.content,
+                    gate,
+                    qv.as_deref(),
+                    conv,
+                    &opts,
+                    now_utc(),
+                ) {
+                    Ok(a) => {
+                        let pc = crate::persona::personal_context(
+                            &a,
+                            cfg.recall.budget_chars,
+                            tr.elapsed().as_millis() as u64,
+                        );
+                        system.push_str(&pc.text);
+                        metrics::counter!("nafs_persona_requests_total", "history" => if a.plan.history { "yes" } else { "no" }).increment(1);
+                        if !a.items.is_empty() {
+                            metrics::counter!("nafs_recall_notes_total")
+                                .increment(a.items.len() as u64);
+                            sources.push(json!({"recall": a.items.iter().map(|i| json!({
+                                "id": i.id, "created_at": i.created_at, "kind": i.kind, "score": i.score,
+                                "text": i.text.chars().take(400).collect::<String>()})).collect::<Vec<_>>()}));
+                        }
+                        sources.push(pc.source);
+                    }
+                    Err(e) => {
+                        tracing::warn!(error = %e, "the personal harness could not read the memory")
+                    }
+                }
+                stages.push(StageTiming {
+                    stage: "recall".into(),
+                    ms: tr.elapsed().as_millis() as u64,
+                    ..Default::default()
+                });
             } else if nafs_memory::recall::should_recall(
                 &user.content,
                 source_texts.iter().any(|t| !t.is_empty()),
@@ -1231,13 +1315,7 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                     (Some(k), true) => k.embed(&user.content).await,
                     _ => None,
                 };
-                let opts = nafs_memory::recall::RecallOpts {
-                    limit: cfg.recall.limit,
-                    min_score: cfg.recall.min_score,
-                    half_life_days: cfg.recall.half_life_days,
-                    budget_chars: cfg.recall.budget_chars,
-                    ..Default::default()
-                };
+                let opts = crate::persona::recall_opts(&cfg);
                 match self
                     .store
                     .recall(&user.content, qv.as_deref(), conv, &opts, now_utc())
@@ -2187,6 +2265,7 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                             let sreq = GenRequest {
                                 memory_embeds: None,
                                 memory_placeholder: None,
+                                idle_timeout_ms: None,
                                 messages: msgs.clone(),
                                 max_tokens: budget
                                     .saturating_add(cfg.deliberation.answer_max_tokens),
@@ -2264,6 +2343,7 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                         let sreq_n = GenRequest {
                             memory_embeds: None,
                             memory_placeholder: None,
+                            idle_timeout_ms: None,
                             messages: msgs.clone(),
                             max_tokens: budget.saturating_add(cfg.deliberation.answer_max_tokens),
                             temperature: cfg.deliberation.slow_temperature,

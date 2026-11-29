@@ -11,6 +11,7 @@ pub mod harness;
 pub mod knowledge;
 pub mod orchestrator;
 pub mod parallel;
+pub mod persona;
 pub mod sequential;
 pub mod support;
 pub mod visual;

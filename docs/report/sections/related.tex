@@ -115,3 +115,16 @@ compiles a mature cache into a standalone module; it reports frontier accuracy
 at 16 to 291 times less cost per call. Our cache follows it with one model
 pair on four cores, and adds a model-free template and shape lookup, value and
 contrast guards, and trust earned by agreement with live answers.
+
+\subsection{Personalised harnesses}
+A harness is the code around a model that decides what memory it sees and how.
+Shared memory workflows (long context, top-$k$ retrieval, rolling summaries)
+serve every user with one procedure; per-user optimisation fits a procedure to
+each user at the cost of a scored search per user. HyperHarness
+\cite{tan2026hyperharness} learns one generator across training users that
+writes each user's retrieval and guidance code from their history in a single
+pass, and reports its largest gains for the smallest answering model and with
+less context. Our harness follows its three layers and its selection rule,
+writes rule programs instead of Python, adds a host check for grounding, and
+selects the generator by a search over registered parameters instead of a
+model that edits code.

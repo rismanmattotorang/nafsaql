@@ -1,0 +1,23 @@
+{
+  "generator": {
+    "context_terms": 0,
+    "expand_queries": false,
+    "forget_filter": true,
+    "guidance_chars": 300,
+    "guide": "subject_and_ask",
+    "max_queries": 1,
+    "open_on_ask": true,
+    "open_on_topic": false,
+    "pack": "sequential",
+    "per_record": 0,
+    "restrain": true,
+    "stale_filter": true,
+    "top_k": 3
+  },
+  "hash": "67f90ab41c658b65",
+  "initial_hash": "0a9cf500b101cb18",
+  "selected_round": 5,
+  "selection": "benchmarks/persona_phase40/train/selection.json",
+  "train_initial_mean": 41.25,
+  "train_mean": 100.0
+}

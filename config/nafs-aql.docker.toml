@@ -194,6 +194,20 @@ budget_chars = 1500                    # most characters of notes in one prompt
 vectors = true                         # embed each note after the reply, so a question in other words finds it
 max_episodes = 5000                    # the never-recalled oldest go first; 0 = no limit
 
+[persona]                              # Phase 40: personal harness (after HyperHarness, arXiv 2611.29062) - a per-person rule program for what to recall and how to use it
+enabled = true
+build = true                           # build, and rebuild as the memory grows, while no request is in flight
+constructor = "rules"                  # "rules" (no model, milliseconds) or "model" (System 2 improves the rules program; checked before it is used)
+min_episodes = 6                       # fewest remembered items before a program is built
+rebuild_after = 10                     # build again after this many new remembered items
+poll_s = 30
+repairs = 2                            # rounds a refused model program is returned with the reason
+digest_chars = 4000                    # most characters of the history digest the construction model reads
+build_thinking_budget = 512
+build_max_tokens = 3072                # a full program in compact JSON fits; a reply cut off inside the JSON cannot be used
+build_idle_timeout_s = 900               # how long System 2 may stay silent while it reads the build prompt (minutes on a busy host); idle-only and cancelled by any request
+generator = "config/persona_generator.json"   # the frozen generator selected on training users (built-in copy if absent)
+
 [verifiers]                            # FR-030..FR-035
 python = "python3"
 cpu_time_s = 20                        # EvalPlus suites need several CPU-seconds on a loaded host

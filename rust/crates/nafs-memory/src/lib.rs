@@ -11,6 +11,7 @@ use time::Duration;
 use uuid::Uuid;
 
 pub mod files;
+pub mod persona;
 pub mod recall;
 
 fn st(e: impl std::fmt::Display) -> NafsError {
@@ -237,6 +238,7 @@ impl Store {
         "#).map_err(st)?;
         conn.execute_batch(recall::SCHEMA).map_err(st)?;
         conn.execute_batch(files::SCHEMA).map_err(st)?;
+        conn.execute_batch(persona::SCHEMA).map_err(st)?;
         files::migrate(&conn)?;
         // Migration: per-conversation training opt-out (SR-004).
         let has_opt: bool = conn
@@ -460,11 +462,13 @@ impl Store {
                 .map_err(st)?;
         }
         // Recall entries carry no reply: the turns and windows written since the first removed message go.
-        tx.execute(
-            "DELETE FROM episodes WHERE conversation_id=?1 AND created_at>=?2",
-            params![conv, since],
-        )
-        .map_err(st)?;
+        let forgotten = tx
+            .execute(
+                "DELETE FROM episodes WHERE conversation_id=?1 AND created_at>=?2",
+                params![conv, since],
+            )
+            .map_err(st)?;
+        Self::persona_forget_tx(tx, forgotten)?;
         let n = tx
             .execute(
                 "DELETE FROM messages WHERE conversation_id=?1 AND id>=?2",
@@ -763,6 +767,15 @@ impl Store {
         tx.commit().map_err(st)?;
         Ok(report)
     }
+    /// Phase 40 (spec FR-PH-25): the personal harness was written from the episodes; when any of them is deleted
+    /// the program goes too, in the same transaction, and is built again from what remains.
+    pub(crate) fn persona_forget_tx(c: &Connection, episodes_deleted: usize) -> Result<()> {
+        if episodes_deleted > 0 {
+            c.execute("DELETE FROM persona", []).map_err(st)?;
+        }
+        Ok(())
+    }
+
     /// Remove a conversation's ledger rows; with `with_conversation` also the conversation and its messages.
     /// Safe to call again (a turn that finished after its room was deleted leaves a reply behind).
     pub fn purge_conversation_data(
@@ -835,11 +848,13 @@ impl Store {
             )
             .map_err(st)? as i64;
         // What the conversation left in the recall memory (turns and windows) goes with it.
-        tx.execute(
-            "DELETE FROM episodes WHERE conversation_id=?1",
-            params![conv_s],
-        )
-        .map_err(st)?;
+        let forgotten = tx
+            .execute(
+                "DELETE FROM episodes WHERE conversation_id=?1",
+                params![conv_s],
+            )
+            .map_err(st)?;
+        Self::persona_forget_tx(tx, forgotten)?;
         if with_conversation {
             report.messages = tx
                 .query_row(
@@ -1605,11 +1620,13 @@ impl Store {
         let mut conn = self.db();
         let c = conn.transaction().map_err(st)?;
         // The recall memory of a conversation is deleted with it; notes belong to no conversation and stay.
-        c.execute(
-            "DELETE FROM episodes WHERE conversation_id IN (SELECT id FROM conversations WHERE updated_at < ?1 AND room_id IS NULL)",
-            params![cutoff],
-        )
-        .map_err(st)?;
+        let forgotten = c
+            .execute(
+                "DELETE FROM episodes WHERE conversation_id IN (SELECT id FROM conversations WHERE updated_at < ?1 AND room_id IS NULL)",
+                params![cutoff],
+            )
+            .map_err(st)?;
+        Self::persona_forget_tx(&c, forgotten)?;
         let n = c
             .execute(
                 "DELETE FROM conversations WHERE updated_at < ?1 AND room_id IS NULL",

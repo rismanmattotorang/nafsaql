@@ -1,0 +1,88 @@
+\subsection{A personal harness, written from the person's history}
+\label{sec:mem:persona}
+The memory of earlier conversations (Section~\ref{sec:mem:recall}) is one
+procedure for everyone: one gate (first-person words or a back reference),
+one query (the question), one depth and no guidance. HyperHarness
+\cite{tan2026hyperharness} calls this a \emph{shared workflow} and shows that a
+procedure written for each person from that person's history does better,
+most of all for small answering models, and with less context. Three failures
+of the shared workflow follow from its code alone: a request with no ``I'' or
+``my'' (``any ideas for dinner tonight?'') reads nothing although the person
+said they are vegetarian; a plain task with ``my'' in it (``explain how my
+laptop battery works'') reads notes it does not need; and a statement the
+person later reversed or asked to be forgotten is read like any other.
+
+\emph{Three layers.} As in the paper, the host, the generator and the program
+have fixed edit rights. The \emph{host} is the interpreter, its limits and its
+check; nothing generated can change them. The \emph{generator} is the set of
+registered parameters that turns any history into a program; it is selected
+once, across training users, and then frozen. The \emph{program} is one
+person's harness, written once from their history and held fixed until the
+history grows: a small model of the person (strings and lists in their own
+words), \texttt{route} rules (whether earlier conversations are read for a
+request, with which queries and how deep), \texttt{keep} rules (which records
+are left out) and \texttt{guidance} rules (short text for the answering model).
+The paper's programs are restricted Python; ours are JSON conditions over
+whole words (\texttt{any}, \texttt{all}, \texttt{none}, \texttt{starts}, the
+shared gate's verdict, the presence of evidence, record kind and age, and
+their conjunctions), interpreted in Rust under a step budget of 20{,}000, with
+no loop, no arithmetic, no I/O and no model call. Every example program in
+the paper's appendix (request-term branches, fixed queries, a depth, a filter,
+guidance text) fits this form, a second sandbox is avoided, and a 4B model
+writes a closed JSON form more reliably than free code. Arithmetic over the
+history, such as the paper's rating prior, belongs in the digest.
+
+\emph{Digest and constructors.} The digest reads only the person's own words
+(the question of each turn, the text of each note; never the assistant's
+answer) and classifies sentences as likes, dislikes and limits, facts about
+the person, and requests to forget, keeping each statement's subject, the
+person's own phrase for it, the rarer words it occurred with, its age and its
+count. A later statement that reverses an earlier one (``I've stopped drinking
+coffee'' after ``I love coffee'', a new value for ``I live in''; ``switched
+from'' and ``used to'') marks it stale, and a request to forget marks what it
+names. Two constructors write the program. The rules constructor needs no
+model and takes milliseconds; with the initial generator it writes the neutral
+program, which reproduces the shared workflow exactly. The model constructor
+gives System~2 the form, the limits, the digest and the rules program, and
+returns a refused reply with the host's reasons for at most two further
+rounds, as the paper's repair turn does; it runs only while no request is in
+flight.
+
+\emph{The host check.} A program runs only after the host has accepted it,
+with no score of quality, as in the paper: it must parse and stay within the
+limits (12{,}000 characters, 24 rules per part, 400 conditions, depth six);
+every hook must stay within its budget and produce in-range plans on the
+person's own last questions, each subject alone and six neutral requests;
+at least 60\,\% of the content words of every guidance text, model value and
+query must occur in the person's history (grounding: no invented preference),
+and every name, a capitalised word inside a sentence, must occur there exactly
+(a share alone let ``India'' through for the band ``Hindia'' in a program the
+4B model wrote);
+no text may address the assistant's rules; and \texttt{keep} may not leave out
+more than half of the history.
+
+\emph{Request path.} For a personal conversation with no knowledge-base
+passage in the prompt, \texttt{route} gives the plan; the records
+\texttt{keep} leaves out are removed from the pool before ranking, so they can
+neither crowd out a record that stays nor move the elbow; each query is ranked
+by the recall ranking of Section~\ref{sec:mem:recall} (a query may list
+alternatives, each ranked alone and merged by best score); candidates of
+several queries are taken in turn or interleaved; then the budget, then the
+guidance, delimited as data. A reply that used the program says which rule
+routed, whether history was read, what was left out and what guidance was
+given. No model is called on the request path.
+
+\emph{Selection.} The objective is the paper's: the mean over training users
+of each user's mean score. A candidate generator replaces the incumbent only
+when its panel mean is strictly higher; a tie keeps the incumbent. The paper's
+optimiser is a model that edits code; ours evaluates every change of one
+registered parameter and, when none is adopted, every pair of changes, because
+some mechanisms pay off only together (a guidance style needs a guidance
+budget). The paper's stability gate (a gain in three of five fixed user groups,
+and no kind of request below the initial generator by more than one paired
+standard error) is implemented and reported beside the plain rule.
+
+\emph{Whose program.} The program is the person's own data: it can be read,
+tried and deleted from the Memory dialog. Any deletion in the memory deletes
+it, in the same transaction, and it is rebuilt from what remains; it is never
+built from, or applied to, a room, a private request or an experiment.
