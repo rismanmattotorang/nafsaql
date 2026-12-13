@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How it works · Nafs-Aql</title>
-<meta name="description" content="The architecture of Nafs-Aql: two models and a gate, exact checkers, knowledge with citations and a support check, inspectable memory with a personal harness, a context filesystem, the Smiley Core and Peregrine engines and the code agent.">
+<meta name="description" content="The architecture of Nafs-Aql: two models and a gate, exact checkers, knowledge with citations and a support check, inspectable memory with a personal harness, a knowledge graph under your own ontology, a context filesystem, the Smiley Core and Peregrine engines and the code agent.">
 <meta name="color-scheme" content="light dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Nafs-Aql">
 <meta property="og:title" content="How Nafs-Aql works">
-<meta property="og:description" content="The architecture of Nafs-Aql: two models and a gate, exact checkers, knowledge with citations and a support check, inspectable memory with a personal harness, a context filesystem, the Smiley Core and Peregrine engines and the code agent.">
+<meta property="og:description" content="The architecture of Nafs-Aql: two models and a gate, exact checkers, knowledge with citations and a support check, inspectable memory with a personal harness, a knowledge graph under your own ontology, a context filesystem, the Smiley Core and Peregrine engines and the code agent.">
 <meta property="og:image" content="assets/img/chat.png">
 <meta property="og:image:alt" content="The Nafs-Aql chat page showing an answer with a numbered source and the passages it was answered from.">
 <meta name="twitter:card" content="summary_large_image">
@@ -272,7 +272,7 @@
       <article class="card">
         <h3>Graph</h3>
         <p>A graph of every library is drawn from its text with no model call: 1,306 terms and 5,975 links in under 1 ms in the measured sweep. An optional deeper pass reads each passage with the quick model to add relations. It took 17 to 28 s a passage in that sweep, and runs in the background.</p>
-        <p>A relation is kept only with the sentence that states it, found in the passage word for word.</p>
+        <p><strong>New:</strong> the deeper pass follows <em>your</em> kinds of things and relations (<em>Kinds of things</em> in the Graph view, or one of four templates). A relation is kept only with a sentence of the passage that names both its ends, and remembers which check accepted it; one written backwards is turned round. What fails is listed under <em>Held back</em> with the reason. Tables are read by their header with no model, and the graph exports as JSON, Turtle, JSON-LD, GraphML, Mermaid or Neo4j CSV. On 30 documents under five schemas: things found with the right kind <strong>0.18 → 0.68</strong> (F1), unsupported facts <strong>7.6 → 1.5&nbsp;%</strong>. After Ontology Anything (Apache-2.0).</p>
       </article>
       <article class="card">
         <h3>Citations and the support check</h3>
@@ -286,6 +286,7 @@
         <li>A question worded differently from the document finds its passage first 12&nbsp;% of the time, and in the first eight 24&nbsp;% of the time. This is open.</li>
         <li>The support check does not prove an answer right. A wrong number taken from the right passage is not caught: 3 of 5 such answers passed.</li>
         <li>A scanned PDF or a picture cannot be read.</li>
+        <li>The deeper graph pass states about a fifth of the relations a person would find (relation recall 0.21 on the 30 documents).</li>
         <li>A graph arm in everyday search, score-based fusion, a larger embedding model, a reranker and model-written query expansion were measured and not adopted.</li>
       </ul>
     </div>

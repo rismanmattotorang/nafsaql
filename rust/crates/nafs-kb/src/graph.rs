@@ -1,8 +1,12 @@
 //! The knowledge graph (Phase 3, FR-K30..K34): entities and relations extracted from each passage by the quick model,
 //! checked against a JSON Schema, merged by name (and by meaning, in `Kb`), stored as SurrealDB edges, and grouped into
 //! communities (Louvain). Graph search starts from the entities closest to a question and walks their relations.
+//!
+//! Phase 41 (FR-K83..K94): the reply is read under the base's ontology (types and relation types with domain and
+//! range, `ontology.rs`), each relation's quote must name both ends (`ground.rs`), short names join the entity they
+//! stand for, tables are read without the model (`records.rs`), and whatever is not stored is held with a reason.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::OnceLock;
 use std::time::Duration;
 
@@ -10,151 +14,12 @@ use serde::Serialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
+use crate::ground::{self, Grounding};
 use crate::KbError;
 
-/// The default ontology (FR-K54): the entity types a knowledge base starts from, each with the one-line definition
-/// that reaches the extraction prompt. A base may replace it; the types are data, not a branch in the code.
-///
-/// Measured on the quick model (Qwen3-1.7B) in Phase 3: objects with one worked example on an unrelated topic give
-/// valid, faithful JSON; a description per extracted item costs 2.4x the output tokens, and arrays or line formats
-/// made the model copy the template.
-pub const DEFAULT_TYPES: [(&str, &str); 8] = [
-    ("system", "a program, service or piece of software"),
-    ("model", "a trained model or model family"),
-    ("method", "a technique, algorithm or procedure"),
-    ("dataset", "a named collection of data"),
-    ("metric", "a measure or score"),
-    ("person", "a named individual"),
-    ("organization", "a company, institution or group"),
-    ("concept", "anything else the passage names specifically"),
-];
-
-/// The entity types kept; anything else the model writes is mapped onto them (`algorithm` -> `method`).
-pub const TYPES: [&str; 8] = [
-    "system",
-    "model",
-    "method",
-    "dataset",
-    "metric",
-    "person",
-    "organization",
-    "concept",
-];
-
-/// One entity type of an ontology: its name as the model writes it, and the definition the prompt carries.
-#[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
-pub struct OntoType {
-    pub name: String,
-    pub definition: String,
-}
-
-/// FR-K54: the ontology of one knowledge base — the types a build runs under, as data.
-#[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
-pub struct Ontology {
-    /// In the order they reach the prompt; the last one is the catch-all a stray type is mapped onto.
-    pub types: Vec<OntoType>,
-}
-
-impl Default for Ontology {
-    fn default() -> Self {
-        Ontology {
-            types: DEFAULT_TYPES
-                .iter()
-                .map(|(t, d)| OntoType {
-                    name: t.to_string(),
-                    definition: d.to_string(),
-                })
-                .collect(),
-        }
-    }
-}
-
-impl Ontology {
-    /// The sha256 of the ontology as the prompt sees it, recorded with every extraction so a graph says what it was
-    /// built under.
-    pub fn hash(&self) -> String {
-        let joined = self
-            .types
-            .iter()
-            .map(|t| format!("{}={}", t.name, t.definition))
-            .collect::<Vec<_>>()
-            .join(";");
-        hex(&Sha256::digest(joined.as_bytes()))[..16].to_string()
-    }
-
-    /// Whether a type the model wrote is one of ours.
-    pub fn has(&self, t: &str) -> bool {
-        self.types.iter().any(|x| x.name == t)
-    }
-
-    /// What an ontology a person submits must satisfy: 1 to 24 types, each a short lower-case name (letters, digits,
-    /// `_`, `-`) that is unique, with a definition of at most 200 characters.
-    pub fn validate(&self) -> Result<(), String> {
-        if self.types.is_empty() || self.types.len() > 24 {
-            return Err("an ontology has between 1 and 24 types".into());
-        }
-        let mut seen = std::collections::HashSet::new();
-        for t in &self.types {
-            let ok_name = !t.name.is_empty()
-                && t.name.len() <= 32
-                && t.name
-                    .chars()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
-                && t.name
-                    .chars()
-                    .next()
-                    .is_some_and(|c| c.is_ascii_lowercase());
-            if !ok_name {
-                return Err(format!(
-                    "type name \"{}\" must be lower-case letters, digits, _ or -, starting with a letter",
-                    t.name
-                ));
-            }
-            if !seen.insert(t.name.as_str()) {
-                return Err(format!("type \"{}\" is listed twice", t.name));
-            }
-            if t.definition.trim().is_empty() || t.definition.chars().count() > 200 {
-                return Err(format!(
-                    "type \"{}\" needs a definition of 1 to 200 characters",
-                    t.name
-                ));
-            }
-        }
-        Ok(())
-    }
-
-    /// The extraction prompt built from this ontology (FR-K53, FR-K54, FR-K55): the types and their definitions, a
-    /// worked example on an unrelated topic, a context line, and a quote per relation.
-    pub fn extraction_prompt(&self) -> String {
-        let types = self
-            .types
-            .iter()
-            .map(|t| format!("{} ({})", t.name, t.definition.trim()))
-            .collect::<Vec<_>>()
-            .join(", ");
-        let names = self
-            .types
-            .iter()
-            .map(|t| t.name.as_str())
-            .collect::<Vec<_>>()
-            .join(", ");
-        // The worked example is typed with this ontology's own first type: an example naming a type the ontology
-        // does not declare teaches the model to write one we would have to map away.
-        let any = self
-            .types
-            .first()
-            .map(|t| t.name.as_str())
-            .unwrap_or("concept");
-        format!(
-            r#"You extract a knowledge graph from one passage and reply with one JSON object only.
-
-Example passage: "The Rust compiler, maintained by the Rust Foundation, uses LLVM to generate machine code."
-Example reply: {{"context":"How the Rust compiler is maintained and what it generates code with.","entities":[{{"name":"Rust compiler","type":"{any}"}},{{"name":"Rust Foundation","type":"{any}"}},{{"name":"LLVM","type":"{any}"}}],"relations":[{{"source":"Rust Foundation","predicate":"maintains","target":"Rust compiler","quote":"The Rust compiler, maintained by the Rust Foundation, uses LLVM to generate machine code."}}]}}
-
-Rules: "context" is one sentence saying what this passage is about, in the document's own terms. Entities are the specific things the passage names; "type" is one of: {names}. The types mean: {types}. Each relation joins two listed entities with a short lower-case verb phrase, and "quote" is the sentence of the passage that states it, copied word for word. Only facts stated in the passage. At most 10 entities and 10 relations."#
-        )
-    }
-}
+pub use crate::ontology::{
+    OntoMode, OntoProperty, OntoRelation, OntoType, Ontology, DEFAULT_TYPES,
+};
 
 /// The JSON Schema every extraction must satisfy before it is stored (FR-K30).
 pub fn extraction_schema() -> &'static Value {
@@ -210,6 +75,12 @@ pub struct ExtractedEntity {
     pub name: String,
     pub kind: String,
     pub key: String,
+    /// FR-K92: other names the passage uses for it (a short form, or a spelling merged by key).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub aliases: Vec<String>,
+    /// FR-K94: properties read from a table row.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub props: BTreeMap<String, Value>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -217,10 +88,30 @@ pub struct ExtractedRelation {
     pub source: String,
     pub predicate: String,
     pub target: String,
-    /// FR-K55: the sentence of the passage that states it, checked to occur verbatim before it is kept. Empty only
-    /// for a relation written by a model that did not supply one, which the quote gate drops.
+    /// FR-K55, FR-K90: the evidence as the passage states it (the quote, or the sentence or window it was widened
+    /// to), whitespace collapsed.
+    pub quote: String,
+    /// FR-K93: char span of the evidence in the passage.
+    pub span: Option<(usize, usize)>,
+    /// FR-K93: which check accepted it: `quote`, `sentence`, `window` or `table`.
+    pub accepted_by: String,
+}
+
+/// FR-K91: a fact that was not stored, and why.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Held {
+    /// `entity`, `relation` or `passage`.
+    pub kind: String,
+    /// The entity's name, or `source -> predicate -> target`.
+    pub name: String,
+    /// `evidence_not_found`, `weak_evidence`, `type_conflict`, `conflict` or `reply_invalid`.
+    pub reason: String,
+    pub detail: String,
     pub quote: String,
 }
+
+/// At most this many held facts are kept per passage.
+pub const HELD_PER_PASSAGE: usize = 24;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct Extraction {
@@ -229,8 +120,24 @@ pub struct Extraction {
     /// FR-K53: one sentence saying what the passage is about, in the document's own terms. Indexed with the passage
     /// so a passage that says "it" is still found by what it is about; never shown to the person.
     pub context: String,
-    /// FR-K55: relations dropped because their quote is not in the passage. Recorded, not hidden.
+    /// FR-K55: relations dropped because their evidence was not found. Recorded, not hidden.
     pub quote_drops: usize,
+    /// FR-K91: what was not stored, with the reason.
+    pub held: Vec<Held>,
+}
+
+impl Extraction {
+    fn hold(&mut self, kind: &str, name: String, reason: &str, detail: String, quote: &str) {
+        if self.held.len() < HELD_PER_PASSAGE {
+            self.held.push(Held {
+                kind: kind.into(),
+                name,
+                reason: reason.into(),
+                detail,
+                quote: quote.chars().take(400).collect(),
+            });
+        }
+    }
 }
 
 /// The matching key of an entity name: lower case, letters and digits only, words joined by one space, a leading
@@ -244,21 +151,6 @@ pub fn entity_key(name: &str) -> String {
         .collect();
     let start = usize::from(words.len() > 1 && matches!(words[0].as_str(), "the" | "a" | "an"));
     words[start..].join(" ")
-}
-
-fn kind_of(t: &str) -> String {
-    let t = t.trim().to_lowercase();
-    let mapped = match t.as_str() {
-        x if TYPES.contains(&x) => x,
-        "algorithm" | "technique" | "approach" | "architecture" | "module" => "method",
-        "software" | "tool" | "framework" | "library" | "engine" | "service" => "system",
-        "benchmark" | "corpus" | "data" => "dataset",
-        "measure" | "score" | "quantity" => "metric",
-        "company" | "institution" | "university" | "lab" | "team" => "organization",
-        "author" | "researcher" => "person",
-        _ => "concept",
-    };
-    mapped.to_string()
 }
 
 fn clean_name(s: &str) -> String {
@@ -304,24 +196,40 @@ pub fn extraction_input(text: &str) -> String {
         .to_string()
 }
 
-/// Parse the model's reply: the first JSON object in it, checked against the schema, then cleaned. Entities are
-/// deduplicated by key and **grounded**: every word of the name must occur in the passage (measured: the 1.7B model
-/// sometimes copies the prompt's example, "LLVM", into unrelated passages). Generic words are dropped. A relation
-/// whose endpoint was not listed adds that endpoint as a concept (if grounded); self-relations are dropped. At most 12
-/// of each.
+/// Parse the model's reply under the default ontology.
 pub fn parse_extraction(reply: &str, passage: &str) -> Result<Extraction, String> {
     parse_extraction_under(reply, passage, &Ontology::default())
 }
 
-/// The same, under one knowledge base's ontology (FR-K54): a type the model wrote that the ontology does not declare
-/// is mapped onto one that it does, and the last declared type is the catch-all.
+/// An entity while a reply is read: `kind` is `None` for one named only as a relation's end.
+struct Ent {
+    name: String,
+    key: String,
+    kind: Option<String>,
+    aliases: Vec<String>,
+}
+
+fn same_name(a: &str, b: &str) -> bool {
+    crate::ontology::fold(a) == crate::ontology::fold(b)
+}
+
+/// Parse the model's reply under one knowledge base's ontology: the first JSON object in it, checked against the
+/// schema, then read fact by fact.
+///
+/// - Entities are deduplicated by key and **grounded**: every word of the name must occur in the passage (measured:
+///   the 1.7B model sometimes copies the prompt's example, "LLVM", into unrelated passages). Generic words are
+///   dropped. Types map onto the ontology's (FR-K85); in strict mode an undeclared type is held.
+/// - A name that is a short form of exactly one other entity of the passage is that entity (FR-K92).
+/// - A predicate maps onto a relation type, whose domain and range are checked; a reversed edge is turned round
+///   (FR-K87). A relation's quote must name both ends, or be widened to a sentence or window that does (FR-K90).
+/// - A single-valued relation with two targets for one source is held as a conflict (FR-K88).
+/// - At most 12 entities and 12 relations; everything not stored is in `held` (FR-K91).
 pub fn parse_extraction_under(
     reply: &str,
     passage: &str,
     ontology: &Ontology,
 ) -> Result<Extraction, String> {
-    let words: std::collections::HashSet<String> =
-        entity_key(passage).split(' ').map(str::to_string).collect();
+    let words: HashSet<String> = entity_key(passage).split(' ').map(str::to_string).collect();
     let start = reply.find('{').ok_or("no JSON object in the reply")?;
     // A model that copies a sentence out of LaTeX source writes its backslashes unescaped, which is invalid JSON
     // and used to lose the whole passage (seen on the technical paper's own sources). Repair first, then parse.
@@ -335,9 +243,13 @@ pub fn parse_extraction_under(
     if !jsonschema::is_valid(extraction_schema(), &v) {
         return Err("the reply does not match the extraction schema".into());
     }
+    let strict = ontology.mode() == OntoMode::Strict;
     let mut out = Extraction::default();
+    let mut ents: Vec<Ent> = Vec::new();
     let mut by_key: HashMap<String, usize> = HashMap::new();
-    let mut add = |name: &str, kind: &str, out: &mut Extraction| -> Option<String> {
+    // Keys held for their type: a relation using one is held too.
+    let mut refused: HashSet<String> = HashSet::new();
+    let grounded = |name: &str| -> Option<(String, String)> {
         let name = clean_name(name);
         let key = entity_key(&name);
         if key.is_empty() || key.len() < 2 && !key.chars().all(|c| c.is_ascii_uppercase()) {
@@ -346,80 +258,361 @@ pub fn parse_extraction_under(
         if GENERIC.contains(&key.as_str()) || !key.split(' ').all(|w| words.contains(w)) {
             return None;
         }
-        if !by_key.contains_key(&key) && out.entities.len() < 12 {
-            by_key.insert(key.clone(), out.entities.len());
-            let mapped = kind_of(kind);
-            let fallback = || {
-                ontology
-                    .types
-                    .last()
-                    .map(|t| t.name.clone())
-                    .unwrap_or_else(|| "concept".to_string())
-            };
-            out.entities.push(ExtractedEntity {
-                name,
-                kind: if ontology.has(&mapped) {
-                    mapped
-                } else {
-                    fallback()
-                },
-                key: key.clone(),
-            });
-        }
-        by_key.contains_key(&key).then_some(key)
+        Some((name, key))
     };
     for e in v["entities"].as_array().into_iter().flatten() {
-        add(
-            e["name"].as_str().unwrap_or(""),
-            e["type"].as_str().unwrap_or("concept"),
-            &mut out,
-        );
-    }
-    let mut seen = std::collections::HashSet::new();
-    for r in v["relations"].as_array().into_iter().flatten() {
-        let (Some(s), Some(t)) = (
-            add(r["source"].as_str().unwrap_or(""), "concept", &mut out),
-            add(r["target"].as_str().unwrap_or(""), "concept", &mut out),
-        ) else {
+        let Some((name, key)) = grounded(e["name"].as_str().unwrap_or("")) else {
             continue;
         };
+        let written = e["type"].as_str().unwrap_or("concept");
+        let kind = match ontology.map_type(written) {
+            Some(k) => Some(k),
+            None if strict => {
+                if refused.insert(key.clone()) {
+                    out.hold(
+                        "entity",
+                        name,
+                        "type_conflict",
+                        format!("type \"{written}\" is not in the ontology"),
+                        "",
+                    );
+                }
+                continue;
+            }
+            // Open mode: untyped for now. A relation may give it its declared type; otherwise the catch-all.
+            None => None,
+        };
+        if let Some(&i) = by_key.get(&key) {
+            if ents[i].kind.is_none() {
+                ents[i].kind = kind;
+            }
+            if !same_name(&ents[i].name, &name)
+                && !ents[i].aliases.iter().any(|a| same_name(a, &name))
+            {
+                ents[i].aliases.push(name);
+            }
+            continue;
+        }
+        if ents.len() < 12 {
+            by_key.insert(key.clone(), ents.len());
+            ents.push(Ent {
+                name,
+                key,
+                kind,
+                aliases: Vec::new(),
+            });
+        }
+    }
+    // The relations as written, their ends resolved to keys (an end not listed joins as an untyped entity).
+    let mut raw: Vec<(String, String, String, String)> = Vec::new();
+    for r in v["relations"].as_array().into_iter().flatten() {
+        let mut keys = Vec::with_capacity(2);
+        for end in ["source", "target"] {
+            let Some((name, key)) = grounded(r[end].as_str().unwrap_or("")) else {
+                break;
+            };
+            if !by_key.contains_key(&key) && !refused.contains(&key) {
+                if ents.len() >= 12 {
+                    break;
+                }
+                by_key.insert(key.clone(), ents.len());
+                ents.push(Ent {
+                    name,
+                    key: key.clone(),
+                    kind: None,
+                    aliases: Vec::new(),
+                });
+            }
+            keys.push(key);
+        }
+        if keys.len() < 2 {
+            continue;
+        }
         let p = r["predicate"]
             .as_str()
             .unwrap_or("")
             .replace('_', " ")
             .to_lowercase();
-        let p = p
+        let p: String = p
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
             .chars()
             .take(60)
-            .collect::<String>();
-        if s == t
-            || p.is_empty()
-            || out.relations.len() >= 12
-            || !seen.insert((s.clone(), p.clone(), t.clone()))
-        {
+            .collect();
+        let quote = r["quote"].as_str().unwrap_or("").to_string();
+        if keys.iter().any(|k| refused.contains(k)) {
+            out.hold(
+                "relation",
+                format!("{} -> {p} -> {}", keys[0], keys[1]),
+                "type_conflict",
+                "an end's type is not in the ontology".into(),
+                &quote,
+            );
             continue;
         }
-        // FR-K55, SR-K10: a relation is kept only with a quote that occurs in the passage verbatim. A model that
-        // writes a plausible sentence the passage does not contain loses the relation, and the drop is counted.
-        let quote = match verified_quote(r["quote"].as_str().unwrap_or(""), passage) {
-            Some(q) => q,
-            None => {
-                out.quote_drops += 1;
+        raw.push((keys[0].clone(), p, keys[1].clone(), quote));
+    }
+    // FR-K92: a name that is a short form of exactly one other entity of a compatible type is that entity.
+    let mut redirect: HashMap<usize, usize> = HashMap::new();
+    for i in 0..ents.len() {
+        let fits: Vec<usize> = (0..ents.len())
+            .filter(|&j| {
+                j != i
+                    && (ents[i].kind.is_none()
+                        || ents[j].kind.is_none()
+                        || ents[i].kind == ents[j].kind)
+                    && ground::is_short_form(&ents[i].name, &ents[j].name)
+            })
+            .collect();
+        if let [j] = fits[..] {
+            if !redirect.contains_key(&j) {
+                redirect.insert(i, j);
+            }
+        }
+    }
+    for (&i, &j) in &redirect {
+        let (name, kind) = (ents[i].name.clone(), ents[i].kind.clone());
+        if !ents[j].aliases.iter().any(|a| same_name(a, &name)) {
+            ents[j].aliases.push(name);
+        }
+        if ents[j].kind.is_none() {
+            ents[j].kind = kind;
+        }
+    }
+    let canon = |k: &str| -> usize {
+        let i = by_key[k];
+        *redirect.get(&i).unwrap_or(&i)
+    };
+    // The surface forms of each entity: its name, aliases, and short forms no other entity of the passage shares.
+    let forms: Vec<Vec<String>> = (0..ents.len())
+        .map(|i| {
+            let mut f = vec![ents[i].name.clone()];
+            f.extend(ents[i].aliases.iter().cloned());
+            for s in ground::short_forms(&ents[i].name) {
+                let shared = (0..ents.len()).any(|j| {
+                    j != i
+                        && redirect.get(&j) != Some(&i)
+                        && redirect.get(&i) != Some(&j)
+                        && (ground::is_short_form(&s, &ents[j].name)
+                            || same_name(&s, &ents[j].name))
+                });
+                if !shared {
+                    f.push(s);
+                }
+            }
+            f
+        })
+        .collect();
+    let mut kept: Vec<(usize, String, usize, ExtractedRelation, Option<String>)> = Vec::new();
+    let mut seen = HashSet::new();
+    for (sk, p, tk, quote) in raw {
+        let (mut s, mut t) = (canon(&sk), canon(&tk));
+        let label = |a: usize, p: &str, b: usize, e: &[Ent]| {
+            format!("{} -> {p} -> {}", e[a].name, e[b].name)
+        };
+        if s == t || p.is_empty() {
+            continue;
+        }
+        let mut pred = p.clone();
+        let mut relation: Option<&OntoRelation> = None;
+        match ontology.map_relation(&p) {
+            Some(m) => {
+                let r = m.relation;
+                pred = r.name.clone();
+                if m.passive {
+                    std::mem::swap(&mut s, &mut t);
+                }
+                let fit = |i: usize, d: &str| {
+                    ents[i].kind.as_deref().is_none_or(|k| Ontology::fits(d, k))
+                };
+                if fit(s, &r.source) && fit(t, &r.target) {
+                } else if fit(t, &r.source) && fit(s, &r.target) {
+                    std::mem::swap(&mut s, &mut t);
+                } else {
+                    let ks = ents[s].kind.clone().unwrap_or_default();
+                    let kt = ents[t].kind.clone().unwrap_or_default();
+                    out.hold(
+                        "relation",
+                        label(s, &pred, t, &ents),
+                        "type_conflict",
+                        format!(
+                            "{pred} joins {} to {}; here {ks} and {kt}",
+                            r.source, r.target
+                        ),
+                        &quote,
+                    );
+                    continue;
+                }
+                relation = Some(r);
+            }
+            None if strict => {
+                out.hold(
+                    "relation",
+                    label(s, &p, t, &ents),
+                    "type_conflict",
+                    format!("relation type \"{p}\" is not in the ontology"),
+                    &quote,
+                );
                 continue;
             }
-        };
-        out.relations.push(ExtractedRelation {
-            source: s,
-            predicate: p,
-            target: t,
-            quote,
+            None => {}
+        }
+        if kept.len() >= 12 || !seen.insert((s, pred.clone(), t)) {
+            continue;
+        }
+        // FR-K55, FR-K90, SR-K10: a relation is kept only with evidence in the passage that names both ends.
+        match ground::ground_relation(passage, &quote, &forms[s], &forms[t]) {
+            Grounding::Accepted { evidence, span, by } => {
+                kept.push((
+                    s,
+                    pred.clone(),
+                    t,
+                    ExtractedRelation {
+                        source: ents[s].key.clone(),
+                        predicate: pred,
+                        target: ents[t].key.clone(),
+                        quote: evidence.chars().take(400).collect(),
+                        span: Some(span),
+                        accepted_by: by.into(),
+                    },
+                    relation.map(|r| r.cardinality.clone()),
+                ));
+                // FR-K87: an end the model did not type takes the relation's declared type.
+                if let Some(r) = relation {
+                    for (i, d) in [(s, &r.source), (t, &r.target)] {
+                        if ents[i].kind.is_none() && d != "*" {
+                            ents[i].kind = Some(d.clone());
+                        }
+                    }
+                }
+            }
+            Grounding::Weak { evidence } => {
+                out.quote_drops += 1;
+                out.hold(
+                    "relation",
+                    label(s, &pred, t, &ents),
+                    "weak_evidence",
+                    "the quote names one end; the other is named elsewhere in the passage".into(),
+                    &evidence,
+                );
+            }
+            Grounding::NotFound(why) => {
+                out.quote_drops += 1;
+                out.hold(
+                    "relation",
+                    label(s, &pred, t, &ents),
+                    "evidence_not_found",
+                    why.into(),
+                    &quote,
+                );
+            }
+        }
+    }
+    // FR-K88: a single-valued relation with two targets for one source holds both.
+    let mut targets: HashMap<(usize, String), HashSet<usize>> = HashMap::new();
+    for (s, p, t, _, card) in &kept {
+        if card.as_deref() == Some("one") {
+            targets.entry((*s, p.clone())).or_default().insert(*t);
+        }
+    }
+    for (s, p, t, rel, _) in kept {
+        if targets.get(&(s, p.clone())).is_some_and(|ts| ts.len() > 1) {
+            out.hold(
+                "relation",
+                format!("{} -> {p} -> {}", ents[s].name, ents[t].name),
+                "conflict",
+                format!("{p} allows one target per source; the passage gives several"),
+                &rel.quote,
+            );
+            continue;
+        }
+        out.relations.push(rel);
+    }
+    let used: HashSet<&str> = out
+        .relations
+        .iter()
+        .flat_map(|r| [r.source.as_str(), r.target.as_str()])
+        .collect();
+    let catch_all = ontology.catch_all();
+    for (i, e) in ents.into_iter().enumerate() {
+        if redirect.contains_key(&i) {
+            continue;
+        }
+        // In strict mode an entity named only as the end of a relation that was not kept has no type to take.
+        if strict && e.kind.is_none() && !used.contains(e.key.as_str()) {
+            continue;
+        }
+        out.entities.push(ExtractedEntity {
+            name: e.name,
+            kind: e.kind.unwrap_or_else(|| catch_all.clone()),
+            key: e.key,
+            aliases: e.aliases,
+            props: BTreeMap::new(),
         });
     }
     out.context = context_line(v["context"].as_str().unwrap_or(""), passage);
     Ok(out)
+}
+
+/// Phase 41: whether a passage needs the model at all. A passage the table reader covers, with less than 200
+/// characters of other text, does not (FR-K94).
+pub fn needs_model(passage: &str, ontology: &Ontology) -> bool {
+    let t = crate::records::read_tables(passage, ontology);
+    t.facts == 0 || t.rest_chars >= 200
+}
+
+/// Phase 41: read one passage: the table reader's facts, merged with the model's reply when there is one. A reply
+/// that fails the schema is an error only when the table reader found nothing; otherwise it is held.
+pub fn read_passage(
+    reply: Option<&str>,
+    passage: &str,
+    ontology: &Ontology,
+) -> Result<Extraction, String> {
+    let table = crate::records::read_tables(passage, ontology);
+    let mut out = table.extraction;
+    let Some(reply) = reply else {
+        return Ok(out);
+    };
+    match parse_extraction_under(reply, passage, ontology) {
+        Ok(m) => {
+            if out.entities.is_empty() && out.relations.is_empty() {
+                return Ok(Extraction {
+                    held: [out.held, m.held].concat(),
+                    ..m
+                });
+            }
+            let mut keys: HashSet<String> = out.entities.iter().map(|e| e.key.clone()).collect();
+            for e in m.entities {
+                if keys.insert(e.key.clone()) {
+                    out.entities.push(e);
+                }
+            }
+            let mut seen: HashSet<(String, String, String)> = out
+                .relations
+                .iter()
+                .map(|r| (r.source.clone(), r.predicate.clone(), r.target.clone()))
+                .collect();
+            for r in m.relations {
+                if seen.insert((r.source.clone(), r.predicate.clone(), r.target.clone())) {
+                    out.relations.push(r);
+                }
+            }
+            out.context = m.context;
+            out.quote_drops += m.quote_drops;
+            for h in m.held {
+                if out.held.len() < HELD_PER_PASSAGE {
+                    out.held.push(h);
+                }
+            }
+            Ok(out)
+        }
+        Err(why) if out.entities.is_empty() => Err(why),
+        Err(why) => {
+            out.hold("passage", String::new(), "reply_invalid", why, "");
+            Ok(out)
+        }
+    }
 }
 
 /// Double every backslash in a JSON reply that does not start a valid escape (`\\"`, `\\\\`, `\\/`, `\\b`, `\\f`, `\\n`, `\\r`, `\\t`,
@@ -611,6 +804,14 @@ impl Extractor {
         prompt: &str,
     ) -> Result<ExtractCall, KbError> {
         let t0 = std::time::Instant::now();
+        // FR-K94: a passage the table reader covers is read without the model.
+        if !needs_model(passage, ontology) {
+            return Ok(ExtractCall {
+                result: read_passage(None, passage, ontology),
+                completion_tokens: 0,
+                ms: t0.elapsed().as_millis() as u64,
+            });
+        }
         let mut body = json!({
             "model": self.cfg.model,
             "messages": [{"role": "system", "content": prompt}, {"role": "user", "content": format!("Passage:\n{}", extraction_input(passage))}],
@@ -619,7 +820,7 @@ impl Extractor {
         });
         if self.cfg.constrain {
             body["response_format"] = json!({"type": "json_schema",
-                "json_schema": {"name": "extraction", "schema": constrained_extraction_schema()}});
+                "json_schema": {"name": "extraction", "schema": ontology.constrained_schema()}});
         }
         let resp = self
             .http
@@ -649,7 +850,7 @@ impl Extractor {
             .and_then(Value::as_str)
             .unwrap_or("");
         Ok(ExtractCall {
-            result: parse_extraction_under(text, passage, ontology),
+            result: read_passage(Some(text), passage, ontology),
             completion_tokens: v
                 .pointer("/usage/completion_tokens")
                 .and_then(Value::as_u64)
@@ -833,9 +1034,16 @@ mod tests {
                          {"source":"SurrealDB","predicate":"stores","target":"gateway","quote":"SurrealDB stores every passage of the knowledge base."},
                          {"source":"gateway","predicate":"uses","target":"SurrealDB"}]}"#;
         let x = parse_extraction(reply, passage).unwrap();
-        assert_eq!(x.relations.len(), 1, "{:?}", x.relations);
+        // Phase 41 (FR-K90): a relation with no quote is read from the sentence that names both ends.
+        assert_eq!(x.relations.len(), 2, "{:?}", x.relations);
         assert_eq!(x.relations[0].predicate, "reaches");
-        assert_eq!(x.quote_drops, 2, "an invented quote and a missing one");
+        assert_eq!(x.relations[0].accepted_by, "quote");
+        assert_eq!(x.relations[1].predicate, "uses");
+        assert_eq!(x.relations[1].accepted_by, "sentence");
+        assert_eq!(x.quote_drops, 1, "an invented quote");
+        assert_eq!(x.held.len(), 1);
+        assert_eq!(x.held[0].reason, "evidence_not_found");
+        assert_eq!(x.held[0].name, "SurrealDB -> stores -> gateway");
 
         // Whitespace differs, the words do not: that is the same sentence.
         assert_eq!(
@@ -894,42 +1102,20 @@ mod tests {
             .contains("system (a program, service or piece of software)"));
         assert!(o.extraction_prompt().contains("\"quote\""));
         assert_eq!(o.hash().len(), 16);
-        let mine = Ontology {
-            types: vec![
-                OntoType {
-                    name: "ship".into(),
-                    definition: "a named vessel".into(),
-                },
-                OntoType {
-                    name: "port".into(),
-                    definition: "a place a ship calls at".into(),
-                },
-            ],
-        };
+        let mine = Ontology::from_types(vec![
+            ("ship".into(), "a named vessel".into()),
+            ("port".into(), "a place a ship calls at".into()),
+        ]);
         assert!(mine.validate().is_ok());
-        assert!(Ontology { types: vec![] }.validate().is_err());
-        assert!(Ontology {
-            types: vec![OntoType {
-                name: "Bad Name".into(),
-                definition: "x".into()
-            }]
-        }
-        .validate()
-        .is_err());
-        assert!(Ontology {
-            types: vec![
-                OntoType {
-                    name: "a".into(),
-                    definition: "x".into()
-                },
-                OntoType {
-                    name: "a".into(),
-                    definition: "y".into()
-                }
-            ]
-        }
-        .validate()
-        .is_err());
+        assert!(Ontology::from_types(vec![]).validate().is_err());
+        assert!(Ontology::from_types(vec![("Bad Name".into(), "x".into())])
+            .validate()
+            .is_err());
+        assert!(
+            Ontology::from_types(vec![("a".into(), "x".into()), ("a".into(), "y".into())])
+                .validate()
+                .is_err()
+        );
         assert_ne!(mine.hash(), o.hash());
         assert!(mine.extraction_prompt().contains("ship (a named vessel)"));
         assert!(!mine.extraction_prompt().contains("organization"));
@@ -941,6 +1127,15 @@ mod tests {
         )
         .unwrap();
         assert_eq!(x.entities[0].kind, "port");
+        // FR-K85 (the Phase 41 fix): a type the ontology declares survives. It used to become the catch-all.
+        let x = parse_extraction_under(
+            r#"{"entities":[{"name":"Endeavour","type":"Ship"},{"name":"Plymouth","type":"port"}],"relations":[]}"#,
+            "Endeavour sailed from Plymouth in 1768.",
+            &mine,
+        )
+        .unwrap();
+        assert_eq!(x.entities[0].kind, "ship");
+        assert_eq!(x.entities[1].kind, "port");
     }
 
     #[test]
@@ -974,6 +1169,154 @@ mod tests {
             extraction_input("# Title\n\nBody line\n## Sub\nMore"),
             "Body line\nMore"
         );
+    }
+
+    fn papers() -> Ontology {
+        Ontology::from_any(&json!({
+            "entity_types": [
+                {"name": "Paper", "description": "a research paper"},
+                {"name": "Author", "description": "a person who wrote a paper"},
+                {"name": "Institution", "description": "a university or lab"},
+                {"name": "Method", "description": "a technique"}],
+            "relation_types": [
+                {"name": "AUTHORED", "description": "author wrote paper", "source": "Author", "target": "Paper"},
+                {"name": "AFFILIATED_WITH", "description": "author works at", "source": "Author", "target": "Institution", "cardinality": "n:1"},
+                {"name": "EXTENDS", "description": "method builds on method", "source": "Method", "target": "Method"},
+                {"name": "PROPOSES", "description": "paper introduces method", "source": "Paper", "target": "Method"}]
+        }))
+        .unwrap()
+        .0
+    }
+
+    /// FR-K87, FR-K88, FR-K90, FR-K92 on one reply under a strict ontology.
+    #[test]
+    fn a_typed_ontology_checks_direction_types_evidence_and_short_names() {
+        let passage = "TideNet: Lightweight Segmentation was written by Mireille Okonjo. Okonjo works at the Halden \
+                       Institute and at Northgate University. TideNet builds on U-Lattice. The paper proposes TideNet.";
+        let reply = r#"{"context":"A paper.","entities":[
+            {"name":"TideNet: Lightweight Segmentation","type":"Paper"},{"name":"Mireille Okonjo","type":"Author"},
+            {"name":"Okonjo","type":"Author"},{"name":"Halden Institute","type":"Institution"},
+            {"name":"Northgate University","type":"Institution"},{"name":"TideNet","type":"Method"},
+            {"name":"U-Lattice","type":"Method"},{"name":"Halden","type":"Venue"}],
+          "relations":[
+            {"source":"TideNet: Lightweight Segmentation","predicate":"AUTHORED","target":"Mireille Okonjo","quote":"TideNet: Lightweight Segmentation was written by Mireille Okonjo."},
+            {"source":"Okonjo","predicate":"affiliated with","target":"Halden Institute","quote":"Okonjo works at the Halden Institute"},
+            {"source":"Okonjo","predicate":"affiliated_with","target":"Northgate University","quote":"Okonjo works at the Halden Institute and at Northgate University."},
+            {"source":"U-Lattice","predicate":"extended by","target":"TideNet","quote":"TideNet builds on U-Lattice."},
+            {"source":"Halden Institute","predicate":"authored","target":"TideNet","quote":"TideNet builds on U-Lattice."},
+            {"source":"Mireille Okonjo","predicate":"likes","target":"U-Lattice","quote":"TideNet builds on U-Lattice."}]}"#;
+        let x = parse_extraction_under(reply, passage, &papers()).unwrap();
+        let rels: Vec<(&str, &str, &str, &str)> = x
+            .relations
+            .iter()
+            .map(|r| {
+                (
+                    r.source.as_str(),
+                    r.predicate.as_str(),
+                    r.target.as_str(),
+                    r.accepted_by.as_str(),
+                )
+            })
+            .collect();
+        // Reversed ends turned round; the passive "extended by" read the other way.
+        assert_eq!(
+            rels,
+            [
+                (
+                    "mireille okonjo",
+                    "authored",
+                    "tidenet lightweight segmentation",
+                    "quote"
+                ),
+                ("tidenet", "extends", "u lattice", "quote"),
+            ],
+            "{:#?}",
+            x.held
+        );
+        // "Okonjo" is Mireille Okonjo; the paper title's label "TideNet" is not merged (another type has that name).
+        let okonjo = x
+            .entities
+            .iter()
+            .find(|e| e.key == "mireille okonjo")
+            .unwrap();
+        assert_eq!(okonjo.aliases, ["Okonjo"]);
+        assert!(x.entities.iter().all(|e| e.key != "okonjo"));
+        let reasons: Vec<(&str, &str)> = x
+            .held
+            .iter()
+            .map(|h| (h.reason.as_str(), h.name.as_str()))
+            .collect();
+        assert!(
+            reasons.contains(&("type_conflict", "Halden")),
+            "{reasons:?}"
+        );
+        assert!(reasons
+            .iter()
+            .any(|r| r.0 == "type_conflict" && r.1.contains("authored")));
+        assert!(reasons
+            .iter()
+            .any(|r| r.0 == "type_conflict" && r.1.contains("likes")));
+        // Two institutions for a single-valued relation: both held as a conflict.
+        assert_eq!(
+            reasons.iter().filter(|r| r.0 == "conflict").count(),
+            2,
+            "{reasons:?}"
+        );
+    }
+
+    #[test]
+    fn an_untyped_end_takes_the_relations_type_and_open_mode_keeps_free_predicates() {
+        let mut o = papers();
+        o.mode = Some(OntoMode::Open);
+        let passage = "Mireille Okonjo wrote TideNet. TideNet is fast and runs on GPUs.";
+        let reply = r#"{"entities":[{"name":"Mireille Okonjo","type":"person"}],
+            "relations":[{"source":"Mireille Okonjo","predicate":"authored","target":"TideNet","quote":"Mireille Okonjo wrote TideNet."},
+                         {"source":"TideNet","predicate":"runs on","target":"GPUs","quote":"TideNet is fast and runs on GPUs."}]}"#;
+        let x = parse_extraction_under(reply, passage, &o).unwrap();
+        assert_eq!(x.relations.len(), 2, "{:?}", x.held);
+        assert_eq!(x.relations[1].predicate, "runs on");
+        let kinds: Vec<(&str, &str)> = x
+            .entities
+            .iter()
+            .map(|e| (e.name.as_str(), e.kind.as_str()))
+            .collect();
+        // "person" maps onto nothing declared here, so open mode leaves it untyped and the relation types both ends;
+        // an end no declared relation types gets the catch-all.
+        assert_eq!(
+            kinds,
+            [
+                ("Mireille Okonjo", "author"),
+                ("TideNet", "paper"),
+                ("GPUs", "method")
+            ]
+        );
+    }
+
+    #[test]
+    fn a_table_passage_is_read_without_the_model_and_merged_with_it() {
+        let o = papers();
+        let passage =
+            "| Author | Affiliation |\n|---|---|\n| Elena Marchetti | Verdana University |\n";
+        assert!(!needs_model(passage, &o));
+        let x = read_passage(None, passage, &o).unwrap();
+        assert_eq!(x.relations.len(), 1);
+        assert_eq!(x.relations[0].predicate, "affiliated_with");
+        let passage = format!("{passage}\nElena Marchetti wrote Soil Maps, a paper on remote sensing that the team spent two full seasons preparing in the field, with help from many local farmers and students who sampled every plot by hand and wrote down what they found.");
+        assert!(needs_model(&passage, &o));
+        let reply = r#"{"entities":[{"name":"Elena Marchetti","type":"author"},{"name":"Soil Maps","type":"paper"}],
+            "relations":[{"source":"Elena Marchetti","predicate":"authored","target":"Soil Maps","quote":"Elena Marchetti wrote Soil Maps"}]}"#;
+        let x = read_passage(Some(reply), &passage, &o).unwrap();
+        assert_eq!(x.relations.len(), 2);
+        assert_eq!(
+            x.entities
+                .iter()
+                .filter(|e| e.key == "elena marchetti")
+                .count(),
+            1
+        );
+        let x = read_passage(Some("not json"), &passage, &o).unwrap();
+        assert_eq!(x.held[0].reason, "reply_invalid");
+        assert!(read_passage(Some("not json"), "plain prose", &o).is_err());
     }
 
     #[test]

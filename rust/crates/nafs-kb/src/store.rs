@@ -120,6 +120,27 @@ DEFINE FIELD IF NOT EXISTS n       ON community TYPE int;
 DEFINE FIELD IF NOT EXISTS size    ON community TYPE int;
 DEFINE FIELD IF NOT EXISTS label   ON community TYPE string;
 DEFINE INDEX IF NOT EXISTS community_kb ON community FIELDS kb;
+-- Phase 41 (FR-K91..K93): provenance of graph facts, and what was not stored with the reason. Optional types, so
+-- records written before these fields existed stay valid on their next write.
+DEFINE FIELD IF NOT EXISTS aliases ON entity TYPE option<array<string>>;
+DEFINE FIELD IF NOT EXISTS onto ON entity TYPE option<string>;
+-- Properties read from a table row, as a JSON object in a string.
+DEFINE FIELD IF NOT EXISTS props ON entity TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS span ON related TYPE option<array<int>>;
+DEFINE FIELD IF NOT EXISTS accepted_by ON related TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS onto ON related TYPE option<string>;
+DEFINE TABLE IF NOT EXISTS held SCHEMAFULL;
+DEFINE FIELD IF NOT EXISTS kb         ON held TYPE record<kb>;
+DEFINE FIELD IF NOT EXISTS doc        ON held TYPE record<document>;
+DEFINE FIELD IF NOT EXISTS chunk      ON held TYPE record<chunk>;
+DEFINE FIELD IF NOT EXISTS kind       ON held TYPE string;
+DEFINE FIELD IF NOT EXISTS name       ON held TYPE string;
+DEFINE FIELD IF NOT EXISTS reason     ON held TYPE string;
+DEFINE FIELD IF NOT EXISTS detail     ON held TYPE string;
+DEFINE FIELD IF NOT EXISTS quote      ON held TYPE string;
+DEFINE FIELD IF NOT EXISTS created_at ON held TYPE datetime;
+DEFINE INDEX IF NOT EXISTS held_kb  ON held FIELDS kb;
+DEFINE INDEX IF NOT EXISTS held_doc ON held FIELDS doc;
 "#;
 
 /// A knowledge base with its counts (IF-K01 `KbSummary`).
@@ -575,7 +596,7 @@ impl Store {
         }
         self.query(
             "LET $k = type::record('kb', $id); DELETE related WHERE kb = $k; DELETE mentions WHERE kb = $k; \
-             DELETE entity WHERE kb = $k; DELETE community WHERE kb = $k; DELETE chunk WHERE kb = $k; \
+             DELETE entity WHERE kb = $k; DELETE community WHERE kb = $k; DELETE held WHERE kb = $k; DELETE chunk WHERE kb = $k; \
              DELETE document WHERE kb = $k; DELETE $k;",
             json!({ "id": id }),
         )
@@ -1262,8 +1283,12 @@ impl Store {
         }))
     }
 
-    /// Record one passage's extraction: entities upserted (mention counts grow), `mentions` edges from the passage,
-    /// relations merged by id (weight grows, the passage joins their evidence); the passage is marked read.
+    /// Record one passage's extraction: entities upserted (mention counts grow, aliases join), `mentions` edges from
+    /// the passage, relations merged by id (weight grows, the passage joins their evidence; the first evidence keeps
+    /// its quote, span and check), held facts with their reasons (FR-K91); the passage is marked read.
+    ///
+    /// An entity is `{id, key, name, type, v, aliases, props, onto}`; a relation `{id, s, t, p, quote, span, by,
+    /// onto}`; a held fact `{kind, name, reason, detail, quote}`. The Phase 41 fields may be absent.
     pub async fn store_extraction(
         &self,
         kb: &str,
@@ -1271,28 +1296,122 @@ impl Store {
         chunk: &str,
         ents: &[Value],
         rels: &[Value],
+        held: &[Value],
     ) -> Result<(), KbError> {
         self.query(
-            "LET $k = type::record('kb', $kb); LET $c = type::record('chunk', $chunk); \
+            "LET $k = type::record('kb', $kb); LET $c = type::record('chunk', $chunk); LET $d = type::record('document', $doc); \
              FOR $e IN $ents { \
                LET $id = type::record('entity', $e.id); \
                UPSERT $id SET kb = $k, key = key ?? $e.key, name = name ?? $e.name, type = type ?? $e.type, \
-                 mentions += 1, embedding = embedding ?? ($e.v ?? NONE); \
+                 mentions += 1, embedding = embedding ?? ($e.v ?? NONE), onto = onto ?? $e.onto, props = props ?? $e.props; \
+               IF array::len($e.aliases ?? []) > 0 { \
+                 UPDATE $id SET aliases = array::slice(array::union(aliases ?? [], $e.aliases).filter(|$a| $a != name), 0, 16); \
+               }; \
                RELATE $c->mentions->$id SET kb = $k; \
              }; \
              FOR $r IN $rels { \
                INSERT RELATION INTO related { id: type::record('related', $r.id), in: type::record('entity', $r.s), \
-                 out: type::record('entity', $r.t), kb: $k, predicate: $r.p, weight: 1, evidence: [$c], quote: $r.quote } \
+                 out: type::record('entity', $r.t), kb: $k, predicate: $r.p, weight: 1, evidence: [$c], quote: $r.quote, \
+                 span: $r.span ?? NONE, accepted_by: $r.by ?? NONE, onto: $r.onto ?? NONE } \
                ON DUPLICATE KEY UPDATE weight += 1, evidence += $input.evidence, \
+                 span = IF quote = '' THEN $input.span ELSE span END, \
+                 accepted_by = IF quote = '' THEN $input.accepted_by ELSE accepted_by END, \
+                 onto = $input.onto, \
                  quote = IF quote = '' THEN $input.quote ELSE quote END; \
              }; \
+             FOR $h IN $held { \
+               CREATE held SET kb = $k, doc = $d, chunk = $c, kind = $h.kind, name = $h.name, reason = $h.reason, \
+                 detail = $h.detail, quote = $h.quote, created_at = time::now(); \
+             }; \
              UPDATE $c SET graph_done = true; \
-             LET $d = type::record('document', $doc); \
              UPDATE $d SET n_graphed = (SELECT VALUE count() FROM chunk WHERE doc = $d AND graph_done = true GROUP ALL)[0] ?? 0;",
-            json!({ "kb": kb, "doc": doc, "chunk": chunk, "ents": ents, "rels": rels }),
+            json!({ "kb": kb, "doc": doc, "chunk": chunk, "ents": ents, "rels": rels, "held": held }),
         )
         .await
         .map(|_| ())
+    }
+
+    /// FR-K92: the other names an entity is known by.
+    pub async fn entity_aliases(&self, entity: &str) -> Result<Vec<String>, KbError> {
+        let r = self
+            .query(
+                "SELECT VALUE aliases ?? [] FROM type::record('entity', $e);",
+                json!({ "e": entity }),
+            )
+            .await?;
+        Ok(r.into_iter()
+            .last()
+            .and_then(|v| v.as_array()?.first()?.as_array().cloned())
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|v| v.as_str().map(str::to_string))
+            .collect())
+    }
+
+    /// FR-K91: what the graph build did not store, newest first; `reason` filters.
+    pub async fn graph_held(
+        &self,
+        kb: &str,
+        reason: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<Value>, KbError> {
+        let r = self
+            .query(
+                "SELECT record::id(id) AS id, record::id(doc) AS doc, doc.title AS doc_title, record::id(chunk) AS chunk, \
+                   kind, name, reason, detail, quote, created_at FROM held \
+                 WHERE kb = type::record('kb', $kb) AND ($reason = NONE OR reason = $reason) \
+                 ORDER BY created_at DESC LIMIT $limit;",
+                json!({ "kb": kb, "reason": reason, "limit": limit.clamp(1, 500) }),
+            )
+            .await?;
+        rows(r.into_iter().last())
+    }
+
+    /// FR-K95: the whole model graph of a base (at most `max` entities, most mentioned first, and the relations
+    /// between them), for export.
+    pub async fn graph_dump(
+        &self,
+        kb: &str,
+        max: usize,
+    ) -> Result<
+        (
+            Vec<crate::graph_export::DumpEntity>,
+            Vec<crate::graph_export::DumpRelation>,
+        ),
+        KbError,
+    > {
+        let r = self
+            .query(
+                "LET $k = type::record('kb', $kb); \
+                 SELECT record::id(id) AS id, name, type, aliases ?? [] AS aliases, mentions, props FROM entity \
+                   WHERE kb = $k ORDER BY mentions DESC, name ASC LIMIT $max; \
+                 SELECT record::id(id) AS id, record::id(in) AS source, record::id(out) AS target, predicate, weight, quote, \
+                   span, accepted_by ?? '' AS accepted_by, evidence.map(|$c| record::id($c)) AS evidence FROM related \
+                   WHERE kb = $k ORDER BY weight DESC, id ASC;",
+                json!({ "kb": kb, "max": max.clamp(1, 20_000) }),
+            )
+            .await?;
+        let mut it = r.into_iter().skip(1);
+        let raw: Vec<Value> = rows(it.next())?;
+        let ents: Vec<crate::graph_export::DumpEntity> = raw
+            .into_iter()
+            .map(|mut v| {
+                // Properties are stored as a JSON string.
+                let p = v["props"]
+                    .as_str()
+                    .and_then(|s| serde_json::from_str(s).ok())
+                    .unwrap_or(Value::Null);
+                v["props"] = p;
+                serde_json::from_value(v).unwrap_or_default()
+            })
+            .collect();
+        let have: std::collections::HashSet<&str> = ents.iter().map(|e| e.id.as_str()).collect();
+        let rels: Vec<crate::graph_export::DumpRelation> = rows::<Value>(it.next())?
+            .into_iter()
+            .filter_map(|v| serde_json::from_value::<crate::graph_export::DumpRelation>(v).ok())
+            .filter(|r| have.contains(r.source.as_str()) && have.contains(r.target.as_str()))
+            .collect();
+        Ok((ents, rels))
     }
 
     /// FR-K54: the ontology a knowledge base's graph is built under; `None` means the default types.
@@ -1420,7 +1539,7 @@ impl Store {
     pub async fn reset_graph(&self, kb: &str) -> Result<(), KbError> {
         self.query(
             "LET $k = type::record('kb', $kb); DELETE related WHERE kb = $k; DELETE mentions WHERE kb = $k; \
-             DELETE entity WHERE kb = $k; DELETE community WHERE kb = $k; \
+             DELETE entity WHERE kb = $k; DELETE community WHERE kb = $k; DELETE held WHERE kb = $k; \
              UPDATE chunk SET graph_done = false WHERE kb = $k; UPDATE document SET n_graphed = 0 WHERE kb = $k;",
             json!({ "kb": kb }),
         )
@@ -1448,7 +1567,8 @@ impl Store {
              UPDATE related SET evidence = evidence.filter(|$c| record::exists($c)) WHERE kb = $k; \
              DELETE related WHERE kb = $k AND array::len(evidence) = 0; \
              UPDATE entity SET mentions = count(<-mentions) WHERE kb = $k; \
-             DELETE entity WHERE kb = $k AND mentions = 0;",
+             DELETE entity WHERE kb = $k AND mentions = 0; \
+             DELETE held WHERE kb = $k AND !record::exists(chunk);",
             json!({ "kb": kb }),
         )
         .await
@@ -1462,7 +1582,9 @@ impl Store {
                 "LET $k = type::record('kb', $kb); RETURN { \
                    entities: (SELECT VALUE count() FROM entity WHERE kb = $k GROUP ALL)[0] ?? 0, \
                    relations: (SELECT VALUE count() FROM related WHERE kb = $k GROUP ALL)[0] ?? 0, \
-                   communities: (SELECT VALUE count() FROM community WHERE kb = $k GROUP ALL)[0] ?? 0 };",
+                   communities: (SELECT VALUE count() FROM community WHERE kb = $k GROUP ALL)[0] ?? 0, \
+                   held: (SELECT VALUE count() FROM held WHERE kb = $k GROUP ALL)[0] ?? 0, \
+                   held_by_reason: (SELECT reason, count() AS n FROM held WHERE kb = $k GROUP BY reason) };",
                 json!({ "kb": kb }),
             )
             .await?;
@@ -1584,7 +1706,7 @@ impl Store {
             .query(
                 "LET $s = $seeds.map(|$x| type::record('entity', $x)); \
                  SELECT record::id(id) AS id, record::id(in) AS source_id, in.name AS source, predicate, \
-                   record::id(out) AS target_id, out.name AS target, weight, quote, evidence.map(|$c| record::id($c)) AS evidence \
+                   record::id(out) AS target_id, out.name AS target, weight, quote, accepted_by ?? '' AS accepted_by, evidence.map(|$c| record::id($c)) AS evidence \
                  FROM related WHERE kb = type::record('kb', $kb) AND (in IN $s OR out IN $s) ORDER BY weight DESC LIMIT $limit;",
                 json!({ "kb": kb, "seeds": seeds, "limit": limit.clamp(1, 200) }),
             )

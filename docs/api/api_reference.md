@@ -667,6 +667,22 @@ Parameters: `kb` (path, required), `entity` (path, required).
 
 Responses: `200`, `403`, `404`, `503`.
 
+### `GET /v1/kb/{kb}/graph/export`
+
+The model-built graph as a download (FR-K95) - JSON, Turtle (RDF with the ontology as OWL classes and properties), JSON-LD, GraphML, Mermaid, or Neo4j import CSV; at most 20,000 entities
+
+Parameters: `kb` (path, required), `format` (query).
+
+Responses: `200`, `400`, `403`, `404`.
+
+### `GET /v1/kb/{kb}/graph/held`
+
+Facts the graph build read but did not store, newest first, each with its reason (evidence_not_found, weak_evidence, type_conflict, conflict, reply_invalid), detail and quote (FR-K91)
+
+Parameters: `kb` (path, required), `reason` (query), `limit` (query).
+
+Responses: `200`, `403`, `404`.
+
 ### `GET /v1/kb/{kb}/memory/runs`
 
 Memorilla training runs of a knowledge base (state, loss curve, seconds per question) and its active module (FR-K42)
@@ -703,7 +719,7 @@ Responses: `200`, `403`, `404`, `503`.
 
 ### `GET /v1/kb/{kb}/ontology`
 
-The ontology the base's graph is built under (FR-K54) - the entity types and their definitions, as data, with the hash recorded on every extraction
+The ontology the base's graph is built under (FR-K54, FR-K83) - entity types, relation types with their source and target types, the mode, and the hash recorded on every extracted fact
 
 Parameters: `kb` (path, required).
 
@@ -711,11 +727,11 @@ Responses: `200`, `403`, `404`.
 
 ### `PUT /v1/kb/{kb}/ontology`
 
-Replace the ontology (an empty list restores the default). Passages read from now on use it; rebuild the graph with fresh=true to re-read the rest
+Replace the ontology (no types restores the default). Accepts our version 1 or 2, or an Ontology Anything / auto-ontology-mcp schema (entity_types, relation_types), converted to snake_case names (FR-K84). Passages read from now on use it; rebuild the graph with fresh=true to re-read the rest
 
 Parameters: `kb` (path, required).
 
-Request body: `types` (* = required).
+Request body: `object` (* = required).
 
 Responses: `200`, `400`, `403`, `404`.
 
@@ -1059,6 +1075,7 @@ Responses: `202`, `404`, `403`.
 
 - `KbSummary`
 - `OntoType`
+- `OntoRelation`
 - `Ontology`
 - `KbDocument`
 - `KbHit`

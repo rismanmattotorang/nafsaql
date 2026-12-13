@@ -30,3 +30,9 @@ Third-party components keep their own licences:
 - Nivo (@nivo/*, Raphael Benitte): MIT, bundled with React (MIT) and d3 modules (ISC / BSD-3-Clause) into
   rust/crates/nafs-web/assets/nivo.js by tools/nivo-bundle (pinned in its package-lock.json). Loaded by the chat page
   only when an answer contains a chart.
+- Ontology Anything (github.com/gogoymh/ontology-anything, commit e8d4632): Apache-2.0, Copyright the Ontology
+  Anything authors. The quote normaliser, word-boundary and bounded fuzzy match, quote location and relation grounding
+  ladder, and short-form rules are adapted from it in rust/crates/nafs-kb/src/ground.rs (Phase 41, marked in the file
+  header); the ontology schema model, table reading, export formats and scoring follow its design. Its domain
+  benchmark (5 schemas, 30 self-authored documents with gold) is copied to benchmarks/ontology_phase41/domains with
+  its licence.

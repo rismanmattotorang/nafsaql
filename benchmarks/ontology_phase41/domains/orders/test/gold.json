@@ -1,0 +1,1603 @@
+{
+ "docs": [
+  {
+   "category": "orders",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 45,
+      "char_start": 29
+     },
+     "key": "fernhill outdoor",
+     "name": "Fernhill Outdoor",
+     "type": "Customer"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 16,
+      "char_start": 9
+     },
+     "key": "po-4471",
+     "name": "PO-4471",
+     "type": "Order"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 865,
+      "char_start": 858
+     },
+     "key": "po-4390",
+     "name": "PO-4390",
+     "type": "Order"
+    },
+    {
+     "aliases": [
+      "HL-200"
+     ],
+     "evidence": {
+      "char_end": 300,
+      "char_start": 294
+     },
+     "key": "halcyon desk lamp",
+     "name": "Halcyon Desk Lamp",
+     "type": "Product"
+    },
+    {
+     "aliases": [
+      "TR-15"
+     ],
+     "evidence": {
+      "char_end": 351,
+      "char_start": 346
+     },
+     "key": "trailhead thermos 1l",
+     "name": "Trailhead Thermos 1L",
+     "type": "Product"
+    },
+    {
+     "aliases": [
+      "CB-09"
+     ],
+     "evidence": {
+      "char_end": 403,
+      "char_start": 398
+     },
+     "key": "cobalt bivy bag",
+     "name": "Cobalt Bivy Bag",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 654,
+      "char_start": 635
+     },
+     "key": "cobalt bivy classic",
+     "name": "Cobalt Bivy Classic",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 503,
+      "char_start": 484
+     },
+     "key": "lumora lighting co.",
+     "name": "Lumora Lighting Co.",
+     "type": "Supplier"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 594,
+      "char_start": 579
+     },
+     "key": "northpeak goods",
+     "name": "Northpeak Goods",
+     "type": "Supplier"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 156,
+      "char_start": 133
+     },
+     "key": "reno fulfillment center",
+     "name": "Reno Fulfillment Center",
+     "type": "Warehouse"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 813,
+      "char_start": 791
+     },
+     "key": "ogden distribution hub",
+     "name": "Ogden Distribution Hub",
+     "type": "Warehouse"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 992,
+      "char_start": 983
+     },
+     "key": "inv-77120",
+     "name": "INV-77120",
+     "type": "Invoice"
+    }
+   ],
+   "file": "files/orders_01.txt",
+   "id": "orders_01",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 107,
+      "char_start": 57
+     },
+     "source": "Fernhill Outdoor",
+     "target": "PO-4471",
+     "type": "PLACED"
+    },
+    {
+     "evidence": {
+      "char_end": 215,
+      "char_start": 57
+     },
+     "source": "PO-4471",
+     "target": "Reno Fulfillment Center",
+     "type": "FULFILLED_FROM"
+    },
+    {
+     "evidence": {
+      "char_end": 449,
+      "char_start": 217
+     },
+     "source": "PO-4471",
+     "target": "Halcyon Desk Lamp",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 449,
+      "char_start": 217
+     },
+     "source": "PO-4471",
+     "target": "Trailhead Thermos 1L",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 449,
+      "char_start": 217
+     },
+     "source": "PO-4471",
+     "target": "Cobalt Bivy Bag",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 595,
+      "char_start": 451
+     },
+     "source": "Halcyon Desk Lamp",
+     "target": "Lumora Lighting Co.",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 595,
+      "char_start": 451
+     },
+     "source": "Trailhead Thermos 1L",
+     "target": "Northpeak Goods",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 595,
+      "char_start": 451
+     },
+     "source": "Cobalt Bivy Bag",
+     "target": "Northpeak Goods",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 655,
+      "char_start": 596
+     },
+     "source": "Cobalt Bivy Bag",
+     "target": "Cobalt Bivy Classic",
+     "type": "REPLACES"
+    },
+    {
+     "evidence": {
+      "char_end": 755,
+      "char_start": 657
+     },
+     "source": "Halcyon Desk Lamp",
+     "target": "Reno Fulfillment Center",
+     "type": "STOCKED_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 755,
+      "char_start": 657
+     },
+     "source": "Trailhead Thermos 1L",
+     "target": "Reno Fulfillment Center",
+     "type": "STOCKED_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 822,
+      "char_start": 756
+     },
+     "source": "Cobalt Bivy Bag",
+     "target": "Ogden Distribution Hub",
+     "type": "STOCKED_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 897,
+      "char_start": 824
+     },
+     "source": "Fernhill Outdoor",
+     "target": "PO-4390",
+     "type": "PLACED"
+    },
+    {
+     "evidence": {
+      "char_end": 993,
+      "char_start": 898
+     },
+     "source": "PO-4390",
+     "target": "Ogden Distribution Hub",
+     "type": "FULFILLED_FROM"
+    },
+    {
+     "evidence": {
+      "char_end": 993,
+      "char_start": 898
+     },
+     "source": "INV-77120",
+     "target": "PO-4390",
+     "type": "BILLS"
+    }
+   ],
+   "source": "self-authored-orders"
+  },
+  {
+   "category": "orders",
+   "content_type": "text/markdown",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 23,
+      "char_start": 10
+     },
+     "key": "inv-2026-0912",
+     "name": "INV-2026-0912",
+     "type": "Invoice"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 62,
+      "char_start": 40
+     },
+     "key": "saltmarsh ceramics ltd",
+     "name": "Saltmarsh Ceramics Ltd",
+     "type": "Supplier"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 636,
+      "char_start": 620
+     },
+     "key": "ferro steelworks",
+     "name": "Ferro Steelworks",
+     "type": "Supplier"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 125,
+      "char_start": 100
+     },
+     "key": "copper kettle cafés group",
+     "name": "Copper Kettle Cafés Group",
+     "type": "Customer"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 217,
+      "char_start": 210
+     },
+     "key": "po-8812",
+     "name": "PO-8812",
+     "type": "Order"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 870,
+      "char_start": 863
+     },
+     "key": "po-8840",
+     "name": "PO-8840",
+     "type": "Order"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 323,
+      "char_start": 302
+     },
+     "key": "whitby kiln warehouse",
+     "name": "Whitby Kiln Warehouse",
+     "type": "Warehouse"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1018,
+      "char_start": 1002
+     },
+     "key": "leeds cross-dock",
+     "name": "Leeds Cross-Dock",
+     "type": "Warehouse"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 473,
+      "char_start": 455
+     },
+     "key": "tidepool mug 350ml",
+     "name": "Tidepool Mug 350ml",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 542,
+      "char_start": 527
+     },
+     "key": "tidepool saucer",
+     "name": "Tidepool Saucer",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 617,
+      "char_start": 596
+     },
+     "key": "barista pitcher 600ml",
+     "name": "Barista Pitcher 600ml",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 794,
+      "char_start": 776
+     },
+     "key": "tidepool mug 300ml",
+     "name": "Tidepool Mug 300ml",
+     "type": "Product"
+    }
+   ],
+   "file": "files/orders_02.md",
+   "id": "orders_02",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 125,
+      "char_start": 0
+     },
+     "source": "INV-2026-0912",
+     "target": "Copper Kettle Cafés Group",
+     "type": "ISSUED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 272,
+      "char_start": 0
+     },
+     "source": "INV-2026-0912",
+     "target": "PO-8812",
+     "type": "BILLS"
+    },
+    {
+     "evidence": {
+      "char_end": 272,
+      "char_start": 176
+     },
+     "source": "Copper Kettle Cafés Group",
+     "target": "PO-8812",
+     "type": "PLACED"
+    },
+    {
+     "evidence": {
+      "char_end": 353,
+      "char_start": 273
+     },
+     "source": "PO-8812",
+     "target": "Whitby Kiln Warehouse",
+     "type": "FULFILLED_FROM"
+    },
+    {
+     "evidence": {
+      "char_end": 662,
+      "char_start": 355
+     },
+     "source": "PO-8812",
+     "target": "Tidepool Mug 350ml",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 662,
+      "char_start": 355
+     },
+     "source": "PO-8812",
+     "target": "Tidepool Saucer",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 662,
+      "char_start": 355
+     },
+     "source": "PO-8812",
+     "target": "Barista Pitcher 600ml",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 524,
+      "char_start": 453
+     },
+     "source": "Tidepool Mug 350ml",
+     "target": "Saltmarsh Ceramics Ltd",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 593,
+      "char_start": 525
+     },
+     "source": "Tidepool Saucer",
+     "target": "Saltmarsh Ceramics Ltd",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 662,
+      "char_start": 594
+     },
+     "source": "Barista Pitcher 600ml",
+     "target": "Ferro Steelworks",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 820,
+      "char_start": 740
+     },
+     "source": "Tidepool Mug 350ml",
+     "target": "Tidepool Mug 300ml",
+     "type": "REPLACES"
+    },
+    {
+     "evidence": {
+      "char_end": 957,
+      "char_start": 821
+     },
+     "source": "Copper Kettle Cafés Group",
+     "target": "PO-8840",
+     "type": "PLACED"
+    },
+    {
+     "evidence": {
+      "char_end": 957,
+      "char_start": 821
+     },
+     "source": "PO-8840",
+     "target": "Tidepool Saucer",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 1094,
+      "char_start": 958
+     },
+     "source": "Barista Pitcher 600ml",
+     "target": "Leeds Cross-Dock",
+     "type": "STOCKED_AT"
+    }
+   ],
+   "source": "self-authored-orders"
+  },
+  {
+   "category": "orders",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 130,
+      "char_start": 110
+     },
+     "key": "aurora standing desk",
+     "name": "Aurora Standing Desk",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 201,
+      "char_start": 186
+     },
+     "key": "aurora desk mk1",
+     "name": "Aurora Desk Mk1",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 375,
+      "char_start": 357
+     },
+     "key": "pebble monitor arm",
+     "name": "Pebble Monitor Arm",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 471,
+      "char_start": 452
+     },
+     "key": "lull acoustic panel",
+     "name": "Lull Acoustic Panel",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 824,
+      "char_start": 808
+     },
+     "key": "drift cable tray",
+     "name": "Drift Cable Tray",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 168,
+      "char_start": 150
+     },
+     "key": "kvist furniture ab",
+     "name": "Kvist Furniture AB",
+     "type": "Supplier"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 408,
+      "char_start": 391
+     },
+     "key": "ardent mounts ltd",
+     "name": "Ardent Mounts Ltd",
+     "type": "Supplier"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 500,
+      "char_start": 487
+     },
+     "key": "feltwerk gmbh",
+     "name": "Feltwerk GmbH",
+     "type": "Supplier"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 325,
+      "char_start": 299
+     },
+     "key": "gdansk distribution center",
+     "name": "Gdansk Distribution Center",
+     "type": "Warehouse"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 350,
+      "char_start": 337
+     },
+     "key": "rotterdam hub",
+     "name": "Rotterdam Hub",
+     "type": "Warehouse"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 970,
+      "char_start": 950
+     },
+     "key": "brightline coworking",
+     "name": "Brightline Coworking",
+     "type": "Customer"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1120,
+      "char_start": 1106
+     },
+     "key": "halden schools",
+     "name": "Halden Schools",
+     "type": "Customer"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 986,
+      "char_start": 978
+     },
+     "key": "so-30551",
+     "name": "SO-30551",
+     "type": "Order"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1136,
+      "char_start": 1128
+     },
+     "key": "so-30560",
+     "name": "SO-30560",
+     "type": "Order"
+    }
+   ],
+   "file": "files/orders_03.txt",
+   "id": "orders_03",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 169,
+      "char_start": 106
+     },
+     "source": "Aurora Standing Desk",
+     "target": "Kvist Furniture AB",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 255,
+      "char_start": 106
+     },
+     "source": "Aurora Standing Desk",
+     "target": "Aurora Desk Mk1",
+     "type": "REPLACES"
+    },
+    {
+     "evidence": {
+      "char_end": 351,
+      "char_start": 256
+     },
+     "source": "Aurora Standing Desk",
+     "target": "Gdansk Distribution Center",
+     "type": "STOCKED_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 351,
+      "char_start": 256
+     },
+     "source": "Aurora Standing Desk",
+     "target": "Rotterdam Hub",
+     "type": "STOCKED_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 447,
+      "char_start": 353
+     },
+     "source": "Pebble Monitor Arm",
+     "target": "Ardent Mounts Ltd",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 447,
+      "char_start": 353
+     },
+     "source": "Pebble Monitor Arm",
+     "target": "Rotterdam Hub",
+     "type": "STOCKED_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 501,
+      "char_start": 448
+     },
+     "source": "Lull Acoustic Panel",
+     "target": "Feltwerk GmbH",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 583,
+      "char_start": 448
+     },
+     "source": "Lull Acoustic Panel",
+     "target": "Gdansk Distribution Center",
+     "type": "STOCKED_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 873,
+      "char_start": 808
+     },
+     "source": "Drift Cable Tray",
+     "target": "Ardent Mounts Ltd",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 1028,
+      "char_start": 950
+     },
+     "source": "Brightline Coworking",
+     "target": "SO-30551",
+     "type": "PLACED"
+    },
+    {
+     "evidence": {
+      "char_end": 1028,
+      "char_start": 950
+     },
+     "source": "SO-30551",
+     "target": "Aurora Standing Desk",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 1105,
+      "char_start": 1029
+     },
+     "source": "SO-30551",
+     "target": "Gdansk Distribution Center",
+     "type": "FULFILLED_FROM"
+    },
+    {
+     "evidence": {
+      "char_end": 1229,
+      "char_start": 1106
+     },
+     "source": "Halden Schools",
+     "target": "SO-30560",
+     "type": "PLACED"
+    },
+    {
+     "evidence": {
+      "char_end": 1229,
+      "char_start": 1106
+     },
+     "source": "SO-30560",
+     "target": "Lull Acoustic Panel",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 1229,
+      "char_start": 1106
+     },
+     "source": "SO-30560",
+     "target": "Pebble Monitor Arm",
+     "type": "CONTAINS"
+    }
+   ],
+   "source": "self-authored-orders"
+  },
+  {
+   "category": "orders",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [
+      "다온마켓"
+     ],
+     "evidence": {
+      "char_end": 34,
+      "char_start": 25
+     },
+     "key": "주식회사 다온마켓",
+     "name": "주식회사 다온마켓",
+     "type": "Customer"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 55,
+      "char_start": 47
+     },
+     "key": "po-k2207",
+     "name": "PO-K2207",
+     "type": "Order"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 490,
+      "char_start": 482
+     },
+     "key": "po-k2150",
+     "name": "PO-K2150",
+     "type": "Order"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 85,
+      "char_start": 74
+     },
+     "key": "한결 무선청소기 h5",
+     "name": "한결 무선청소기 H5",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 96,
+      "char_start": 87
+     },
+     "key": "한결 물걸레 패드",
+     "name": "한결 물걸레 패드",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 105,
+      "char_start": 98
+     },
+     "key": "소담 전기포트",
+     "name": "소담 전기포트",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 171,
+      "char_start": 167
+     },
+     "key": "한결전자",
+     "name": "한결전자",
+     "type": "Supplier"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 194,
+      "char_start": 190
+     },
+     "key": "소담리빙",
+     "name": "소담리빙",
+     "type": "Supplier"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 133,
+      "char_start": 126
+     },
+     "key": "이천 물류센터",
+     "name": "이천 물류센터",
+     "type": "Warehouse"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 293,
+      "char_start": 286
+     },
+     "key": "평택 물류센터",
+     "name": "평택 물류센터",
+     "type": "Warehouse"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 407,
+      "char_start": 397
+     },
+     "key": "inv-k-5530",
+     "name": "INV-K-5530",
+     "type": "Invoice"
+    }
+   ],
+   "file": "files/orders_04.txt",
+   "id": "orders_04",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 62,
+      "char_start": 25
+     },
+     "source": "주식회사 다온마켓",
+     "target": "PO-K2207",
+     "type": "PLACED"
+    },
+    {
+     "evidence": {
+      "char_end": 115,
+      "char_start": 63
+     },
+     "source": "PO-K2207",
+     "target": "한결 무선청소기 H5",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 115,
+      "char_start": 63
+     },
+     "source": "PO-K2207",
+     "target": "한결 물걸레 패드",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 115,
+      "char_start": 63
+     },
+     "source": "PO-K2207",
+     "target": "소담 전기포트",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 141,
+      "char_start": 116
+     },
+     "source": "PO-K2207",
+     "target": "이천 물류센터",
+     "type": "FULFILLED_FROM"
+    },
+    {
+     "evidence": {
+      "char_end": 180,
+      "char_start": 143
+     },
+     "source": "한결 무선청소기 H5",
+     "target": "한결전자",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 180,
+      "char_start": 143
+     },
+     "source": "한결 물걸레 패드",
+     "target": "한결전자",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 201,
+      "char_start": 181
+     },
+     "source": "소담 전기포트",
+     "target": "소담리빙",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 283,
+      "char_start": 252
+     },
+     "source": "한결 무선청소기 H5",
+     "target": "이천 물류센터",
+     "type": "STOCKED_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 283,
+      "char_start": 252
+     },
+     "source": "소담 전기포트",
+     "target": "이천 물류센터",
+     "type": "STOCKED_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 304,
+      "char_start": 284
+     },
+     "source": "한결 물걸레 패드",
+     "target": "평택 물류센터",
+     "type": "STOCKED_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 447,
+      "char_start": 391
+     },
+     "source": "INV-K-5530",
+     "target": "PO-K2207",
+     "type": "BILLS"
+    },
+    {
+     "evidence": {
+      "char_end": 447,
+      "char_start": 391
+     },
+     "source": "INV-K-5530",
+     "target": "주식회사 다온마켓",
+     "type": "ISSUED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 521,
+      "char_start": 474
+     },
+     "source": "주식회사 다온마켓",
+     "target": "PO-K2150",
+     "type": "PLACED"
+    }
+   ],
+   "source": "self-authored-orders"
+  },
+  {
+   "category": "orders",
+   "content_type": "text/markdown",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 162,
+      "char_start": 155
+     },
+     "key": "so-1180",
+     "name": "SO-1180",
+     "type": "Order"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 216,
+      "char_start": 209
+     },
+     "key": "so-1184",
+     "name": "SO-1184",
+     "type": "Order"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 267,
+      "char_start": 260
+     },
+     "key": "so-1191",
+     "name": "SO-1191",
+     "type": "Order"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 180,
+      "char_start": 165
+     },
+     "key": "marigold hotels",
+     "name": "Marigold Hotels",
+     "type": "Customer"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 234,
+      "char_start": 219
+     },
+     "key": "juniper clinics",
+     "name": "Juniper Clinics",
+     "type": "Customer"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 194,
+      "char_start": 183
+     },
+     "key": "columbus dc",
+     "name": "Columbus DC",
+     "type": "Warehouse"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 298,
+      "char_start": 288
+     },
+     "key": "memphis dc",
+     "name": "Memphis DC",
+     "type": "Warehouse"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 461,
+      "char_start": 447
+     },
+     "key": "vela linen set",
+     "name": "Vela Linen Set",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 486,
+      "char_start": 470
+     },
+     "key": "vela pillow pair",
+     "name": "Vela Pillow Pair",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 553,
+      "char_start": 540
+     },
+     "key": "arc scrub top",
+     "name": "Arc Scrub Top",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 517,
+      "char_start": 501
+     },
+     "key": "oakmere textiles",
+     "name": "Oakmere Textiles",
+     "type": "Supplier"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 598,
+      "char_start": 576
+     },
+     "key": "corran medical apparel",
+     "name": "Corran Medical Apparel",
+     "type": "Supplier"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 846,
+      "char_start": 837
+     },
+     "key": "inv-55021",
+     "name": "INV-55021",
+     "type": "Invoice"
+    }
+   ],
+   "file": "files/orders_05.md",
+   "id": "orders_05",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 206,
+      "char_start": 153
+     },
+     "source": "Marigold Hotels",
+     "target": "SO-1180",
+     "type": "PLACED"
+    },
+    {
+     "evidence": {
+      "char_end": 257,
+      "char_start": 207
+     },
+     "source": "Juniper Clinics",
+     "target": "SO-1184",
+     "type": "PLACED"
+    },
+    {
+     "evidence": {
+      "char_end": 312,
+      "char_start": 258
+     },
+     "source": "Marigold Hotels",
+     "target": "SO-1191",
+     "type": "PLACED"
+    },
+    {
+     "evidence": {
+      "char_end": 206,
+      "char_start": 153
+     },
+     "source": "SO-1180",
+     "target": "Columbus DC",
+     "type": "FULFILLED_FROM"
+    },
+    {
+     "evidence": {
+      "char_end": 257,
+      "char_start": 207
+     },
+     "source": "SO-1184",
+     "target": "Columbus DC",
+     "type": "FULFILLED_FROM"
+    },
+    {
+     "evidence": {
+      "char_end": 312,
+      "char_start": 258
+     },
+     "source": "SO-1191",
+     "target": "Memphis DC",
+     "type": "FULFILLED_FROM"
+    },
+    {
+     "evidence": {
+      "char_end": 518,
+      "char_start": 426
+     },
+     "source": "SO-1180",
+     "target": "Vela Linen Set",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 518,
+      "char_start": 426
+     },
+     "source": "SO-1180",
+     "target": "Vela Pillow Pair",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 518,
+      "char_start": 426
+     },
+     "source": "Vela Linen Set",
+     "target": "Oakmere Textiles",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 518,
+      "char_start": 426
+     },
+     "source": "Vela Pillow Pair",
+     "target": "Oakmere Textiles",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 599,
+      "char_start": 519
+     },
+     "source": "SO-1184",
+     "target": "Arc Scrub Top",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 599,
+      "char_start": 519
+     },
+     "source": "Arc Scrub Top",
+     "target": "Corran Medical Apparel",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 687,
+      "char_start": 601
+     },
+     "source": "Arc Scrub Top",
+     "target": "Memphis DC",
+     "type": "STOCKED_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 889,
+      "char_start": 829
+     },
+     "source": "INV-55021",
+     "target": "Marigold Hotels",
+     "type": "ISSUED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 889,
+      "char_start": 829
+     },
+     "source": "INV-55021",
+     "target": "SO-1191",
+     "type": "BILLS"
+    }
+   ],
+   "source": "self-authored-orders"
+  },
+  {
+   "category": "orders",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [
+      "Greystone"
+     ],
+     "evidence": {
+      "char_end": 55,
+      "char_start": 46
+     },
+     "key": "greystone builders supply",
+     "name": "Greystone Builders Supply",
+     "type": "Customer"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 35,
+      "char_start": 28
+     },
+     "key": "po-6620",
+     "name": "PO-6620",
+     "type": "Order"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 982,
+      "char_start": 975
+     },
+     "key": "po-6631",
+     "name": "PO-6631",
+     "type": "Order"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 145,
+      "char_start": 127
+     },
+     "key": "tern impact driver",
+     "name": "Tern Impact Driver",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 183,
+      "char_start": 167
+     },
+     "key": "tern battery 4ah",
+     "name": "Tern Battery 4Ah",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1043,
+      "char_start": 1028
+     },
+     "key": "tern drill case",
+     "name": "Tern Drill Case",
+     "type": "Product"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 364,
+      "char_start": 344
+     },
+     "key": "tern power tools ltd",
+     "name": "Tern Power Tools Ltd",
+     "type": "Supplier"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 469,
+      "char_start": 453
+     },
+     "key": "voltis cells co.",
+     "name": "Voltis Cells Co.",
+     "type": "Supplier"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 237,
+      "char_start": 221
+     },
+     "key": "joliet warehouse",
+     "name": "Joliet Warehouse",
+     "type": "Warehouse"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 564,
+      "char_start": 546
+     },
+     "key": "gary overflow site",
+     "name": "Gary Overflow Site",
+     "type": "Warehouse"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 784,
+      "char_start": 775
+     },
+     "key": "inv-31877",
+     "name": "INV-31877",
+     "type": "Invoice"
+    }
+   ],
+   "file": "files/orders_06.txt",
+   "id": "orders_06",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 184,
+      "char_start": 37
+     },
+     "source": "Greystone Builders Supply",
+     "target": "PO-6620",
+     "type": "PLACED"
+    },
+    {
+     "evidence": {
+      "char_end": 184,
+      "char_start": 37
+     },
+     "source": "PO-6620",
+     "target": "Tern Impact Driver",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 184,
+      "char_start": 37
+     },
+     "source": "PO-6620",
+     "target": "Tern Battery 4Ah",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 292,
+      "char_start": 185
+     },
+     "source": "PO-6620",
+     "target": "Joliet Warehouse",
+     "type": "FULFILLED_FROM"
+    },
+    {
+     "evidence": {
+      "char_end": 292,
+      "char_start": 185
+     },
+     "source": "Tern Impact Driver",
+     "target": "Joliet Warehouse",
+     "type": "STOCKED_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 416,
+      "char_start": 306
+     },
+     "source": "Tern Impact Driver",
+     "target": "Tern Power Tools Ltd",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 491,
+      "char_start": 417
+     },
+     "source": "Tern Battery 4Ah",
+     "target": "Voltis Cells Co.",
+     "type": "SUPPLIED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 622,
+      "char_start": 506
+     },
+     "source": "PO-6620",
+     "target": "Gary Overflow Site",
+     "type": "FULFILLED_FROM"
+    },
+    {
+     "evidence": {
+      "char_end": 622,
+      "char_start": 506
+     },
+     "source": "Tern Impact Driver",
+     "target": "Gary Overflow Site",
+     "type": "STOCKED_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 867,
+      "char_start": 767
+     },
+     "source": "INV-31877",
+     "target": "Greystone Builders Supply",
+     "type": "ISSUED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 867,
+      "char_start": 767
+     },
+     "source": "INV-31877",
+     "target": "PO-6620",
+     "type": "BILLS"
+    },
+    {
+     "evidence": {
+      "char_end": 1044,
+      "char_start": 937
+     },
+     "source": "Greystone Builders Supply",
+     "target": "PO-6631",
+     "type": "PLACED"
+    },
+    {
+     "evidence": {
+      "char_end": 1044,
+      "char_start": 937
+     },
+     "source": "PO-6631",
+     "target": "Tern Battery 4Ah",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 1044,
+      "char_start": 937
+     },
+     "source": "PO-6631",
+     "target": "Tern Drill Case",
+     "type": "CONTAINS"
+    },
+    {
+     "evidence": {
+      "char_end": 1110,
+      "char_start": 1045
+     },
+     "source": "PO-6631",
+     "target": "Joliet Warehouse",
+     "type": "FULFILLED_FROM"
+    }
+   ],
+   "source": "self-authored-orders"
+  }
+ ],
+ "split": "test"
+}

@@ -134,6 +134,8 @@ Phase 21 (retrieval and graph upgrade; the gap analysis and the reasoning are in
   Implemented: `nafs_core::knowledge::pack_units`.
 - **FR-K53** A context line per passage, written by the graph extraction call the base already pays for, stored on
   the chunk, folded into `search_text` at once and into the vector on `reindex?fresh=true`. Never shown to a person.
+> Phase 41 extends FR-K54 and FR-K55: relation types, a grounding ladder in place of the verbatim-only check, held facts, tables and export. See [`ontology_upgrade_spec.md`](ontology_upgrade_spec.md) (FR-K83 to FR-K95).
+
 - **FR-K54** The ontology is data: `GET/PUT /v1/kb/{kb}/ontology` (types with definitions, hashed; an empty list
   restores the default); the extraction prompt is built from it and a stray type is mapped onto its last type.
 - **FR-K55** Every relation carries the sentence that states it, kept only if it occurs in the passage verbatim after

@@ -1,0 +1,210 @@
+{
+  "accepted_by": {
+    "quote": 138,
+    "sentence": 18,
+    "window": 11
+  },
+  "check_ms_per_passage": 0.58,
+  "docs": 30,
+  "domains": {
+    "contracts": {
+      "entities": {
+        "f1": 0.633,
+        "fn": 31,
+        "fp": 27,
+        "precision": 0.649,
+        "recall": 0.617,
+        "tp": 50
+      },
+      "mean_f1": 0.355,
+      "relations": {
+        "f1": 0.076,
+        "fn": 81,
+        "fp": 40,
+        "precision": 0.111,
+        "recall": 0.058,
+        "tp": 5
+      },
+      "relations_untyped": {
+        "f1": 0.443,
+        "fn": 57,
+        "fp": 16,
+        "precision": 0.644,
+        "recall": 0.337,
+        "tp": 29
+      },
+      "unsupported": {
+        "entities": 0,
+        "rate": 0.041,
+        "relations": 5
+      }
+    },
+    "medical": {
+      "entities": {
+        "f1": 0.465,
+        "fn": 37,
+        "fp": 39,
+        "precision": 0.458,
+        "recall": 0.471,
+        "tp": 33
+      },
+      "mean_f1": 0.242,
+      "relations": {
+        "f1": 0.019,
+        "fn": 82,
+        "fp": 20,
+        "precision": 0.048,
+        "recall": 0.012,
+        "tp": 1
+      },
+      "relations_untyped": {
+        "f1": 0.058,
+        "fn": 80,
+        "fp": 17,
+        "precision": 0.15,
+        "recall": 0.036,
+        "tp": 3
+      },
+      "unsupported": {
+        "entities": 0,
+        "rate": 0.1183,
+        "relations": 11
+      }
+    },
+    "meetings": {
+      "entities": {
+        "f1": 0.583,
+        "fn": 32,
+        "fp": 28,
+        "precision": 0.6,
+        "recall": 0.568,
+        "tp": 42
+      },
+      "mean_f1": 0.338,
+      "relations": {
+        "f1": 0.094,
+        "fn": 83,
+        "fp": 33,
+        "precision": 0.154,
+        "recall": 0.067,
+        "tp": 6
+      },
+      "relations_untyped": {
+        "f1": 0.25,
+        "fn": 67,
+        "fp": 23,
+        "precision": 0.395,
+        "recall": 0.183,
+        "tp": 15
+      },
+      "unsupported": {
+        "entities": 1,
+        "rate": 0.0092,
+        "relations": 0
+      }
+    },
+    "orders": {
+      "entities": {
+        "f1": 0.761,
+        "fn": 19,
+        "fp": 15,
+        "precision": 0.783,
+        "recall": 0.74,
+        "tp": 54
+      },
+      "mean_f1": 0.397,
+      "relations": {
+        "f1": 0.032,
+        "fn": 86,
+        "fp": 34,
+        "precision": 0.056,
+        "recall": 0.023,
+        "tp": 2
+      },
+      "relations_untyped": {
+        "f1": 0.262,
+        "fn": 72,
+        "fp": 18,
+        "precision": 0.471,
+        "recall": 0.182,
+        "tp": 16
+      },
+      "unsupported": {
+        "entities": 0,
+        "rate": 0.019,
+        "relations": 2
+      }
+    },
+    "papers": {
+      "entities": {
+        "f1": 0.512,
+        "fn": 40,
+        "fp": 21,
+        "precision": 0.604,
+        "recall": 0.444,
+        "tp": 32
+      },
+      "mean_f1": 0.309,
+      "relations": {
+        "f1": 0.105,
+        "fn": 82,
+        "fp": 20,
+        "precision": 0.231,
+        "recall": 0.068,
+        "tp": 6
+      },
+      "relations_untyped": {
+        "f1": 0.224,
+        "fn": 71,
+        "fp": 12,
+        "precision": 0.5,
+        "recall": 0.145,
+        "tp": 12
+      },
+      "unsupported": {
+        "entities": 0,
+        "rate": 0.0127,
+        "relations": 1
+      }
+    }
+  },
+  "held": 61,
+  "model_calls": 72,
+  "model_s": 5149,
+  "onto": "v1",
+  "passages": 72,
+  "replies_invalid": 6,
+  "tokens": 20070,
+  "total": {
+    "entities": {
+      "f1": 0.594,
+      "fn": 159,
+      "fp": 130,
+      "precision": 0.619,
+      "recall": 0.57,
+      "tp": 211
+    },
+    "mean_f1": 0.331,
+    "relations": {
+      "f1": 0.067,
+      "fn": 414,
+      "fp": 147,
+      "precision": 0.12,
+      "recall": 0.046,
+      "tp": 20
+    },
+    "relations_untyped": {
+      "f1": 0.257,
+      "fn": 347,
+      "fp": 86,
+      "precision": 0.466,
+      "recall": 0.178,
+      "tp": 75
+    },
+    "unsupported": {
+      "entities": 1,
+      "rate": 0.0394,
+      "relations": 19
+    }
+  }
+}

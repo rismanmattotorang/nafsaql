@@ -141,6 +141,8 @@ pub fn routes(state: AppState) -> Router<AppState> {
         .route("/v1/kb/{kb}/graph/build", post(graph_build))
         .route("/v1/kb/{kb}/graph/entities", get(graph_entities))
         .route("/v1/kb/{kb}/graph/entities/{entity}", get(graph_entity))
+        .route("/v1/kb/{kb}/graph/held", get(graph_held))
+        .route("/v1/kb/{kb}/graph/export", get(graph_export))
         .route("/v1/kb/{kb}/ontology", get(get_ontology).put(put_ontology))
         .route(
             "/v1/kb/{kb}/memory/runs",
@@ -643,32 +645,91 @@ async fn graph_view(
 async fn get_ontology(State(s): State<AppState>, Path(id): Path<String>) -> KbResult<Json<Value>> {
     let kb = ready(&s).await?;
     let (o, is_default) = kb.ontology(&id).await?;
-    Ok(Json(
-        json!({ "types": o.types, "hash": o.hash(), "default": is_default }),
-    ))
+    Ok(Json(ontology_json(&o, is_default)))
 }
 
-#[derive(Deserialize)]
-struct PutOntology {
-    #[serde(default)]
-    types: Vec<nafs_kb::graph::OntoType>,
+/// FR-K83: the ontology as the API shows it: its types, relation types and mode in force, and its hash.
+fn ontology_json(o: &nafs_kb::graph::Ontology, is_default: bool) -> Value {
+    json!({ "version": if o.relations.is_empty() && o.mode.is_none() { 1 } else { 2 },
+            "mode": o.mode(), "types": o.types, "relations": o.relations,
+            "hash": o.hash(), "default": is_default })
 }
 
-/// FR-K54: replace it (an empty list restores the default). Passages read from now on use it; a graph already
-/// built is rebuilt with `graph/build?fresh=true`.
+/// FR-K54, FR-K83, FR-K84: replace it (no types restores the default). The body is an ontology of ours (version 1 or
+/// 2) or an Ontology Anything / auto-ontology-mcp schema (`entity_types`, `relation_types`). Passages read from now
+/// on use it; a graph already built is rebuilt with `graph/build?fresh=true`.
 async fn put_ontology(
     State(s): State<AppState>,
     Path(id): Path<String>,
-    Json(b): Json<PutOntology>,
+    Json(b): Json<Value>,
 ) -> KbResult<Json<Value>> {
     let kb = ready(&s).await?;
-    let o = (!b.types.is_empty()).then_some(nafs_kb::graph::Ontology { types: b.types });
+    let empty = b.get("entity_types").is_none() && b["types"].as_array().is_none_or(Vec::is_empty);
+    let (o, notes) = if empty {
+        (None, Vec::new())
+    } else {
+        let (o, notes) = nafs_kb::graph::Ontology::from_any(&b).map_err(KbError::BadInput)?;
+        (Some(o), notes)
+    };
     kb.set_ontology(&id, o).await?;
     let (o, is_default) = kb.ontology(&id).await?;
-    Ok(Json(
-        json!({ "types": o.types, "hash": o.hash(), "default": is_default,
-        "note": "applies to passages read from now on; rebuild the graph with fresh=true to re-read the rest" }),
-    ))
+    let mut v = ontology_json(&o, is_default);
+    v["notes"] = json!(notes);
+    v["note"] = json!("applies to passages read from now on; rebuild the graph with fresh=true to re-read the rest");
+    Ok(Json(v))
+}
+
+#[derive(Deserialize)]
+struct HeldQuery {
+    reason: Option<String>,
+    #[serde(default = "d_held")]
+    limit: usize,
+}
+fn d_held() -> usize {
+    100
+}
+
+/// FR-K91: what the graph build held back, with the reason and the quote.
+async fn graph_held(
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+    Query(q): Query<HeldQuery>,
+) -> KbResult<Json<Value>> {
+    let kb = ready(&s).await?;
+    let held = kb
+        .graph_held(&id, q.reason.as_deref().filter(|r| !r.is_empty()), q.limit)
+        .await?;
+    Ok(Json(json!({ "held": held })))
+}
+
+#[derive(Deserialize)]
+struct ExportQuery {
+    #[serde(default = "d_format")]
+    format: String,
+}
+fn d_format() -> String {
+    "json".into()
+}
+
+/// FR-K95: the model graph as JSON, Turtle, JSON-LD, GraphML, Mermaid or Neo4j CSV, as a download.
+async fn graph_export(
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+    Query(q): Query<ExportQuery>,
+) -> KbResult<Response> {
+    let kb = ready(&s).await?;
+    let (body, ctype, file) = kb.graph_export(&id, &q.format).await?;
+    Ok((
+        [
+            (axum::http::header::CONTENT_TYPE, ctype.to_string()),
+            (
+                axum::http::header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{file}\""),
+            ),
+        ],
+        body,
+    )
+        .into_response())
 }
 
 #[derive(Deserialize)]
@@ -714,7 +775,11 @@ async fn graph_entity(
         .take(20)
         .collect();
     let passages = kb.store().hits_by_id(&ev).await?;
-    Ok(Json(json!({ "facts": facts, "passages": passages })))
+    // FR-K92: the other names the documents use for it.
+    let aliases = kb.store().entity_aliases(&entity).await.unwrap_or_default();
+    Ok(Json(
+        json!({ "facts": facts, "passages": passages, "aliases": aliases }),
+    ))
 }
 
 /// Chat retrieval (FR-K20..K25) for the orchestrator: a hybrid search, then the relevance filter. A passage is kept

@@ -1,0 +1,21 @@
+DISCHARGE SUMMARY
+Patient: Elliot Marsh    DOB: 1961-04-18    MRN: 448-201
+Hospital: St. Brigid General Hospital, ward 6B
+Admitted: 2026-08-02    Discharged: 2026-08-07
+Attending: Dr. Naomi Castell, Cardiology, St. Brigid General Hospital
+
+Diagnoses
+Elliot Marsh was admitted to St. Brigid General Hospital with chest pain and was diagnosed with non-ST elevation myocardial infarction. He also has type 2 diabetes, first diagnosed in 2015.
+
+Hospital course
+On 2026-08-03 Mr. Marsh underwent coronary angiography and percutaneous coronary intervention, both performed by Dr. Rafael Oduya. A single stent was placed in the left anterior descending artery. Recovery was uneventful and he walked the ward corridor on day two.
+
+Medication
+Dr. Naomi Castell started ticagrelor for the myocardial infarction. Metformin is continued for type 2 diabetes at the same dose.
+Discharge medications for Mr. Marsh:
+- aspirin 81 mg once daily
+- ticagrelor 90 mg twice daily
+- metformin 500 mg twice daily
+
+Follow-up
+Dr. Priya Raman, an endocrinologist at Linden Street Clinic, will review his type 2 diabetes in four weeks. He should avoid heavy lifting for one week and return at once if chest pain recurs.

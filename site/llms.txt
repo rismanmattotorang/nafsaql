@@ -47,5 +47,7 @@ Facts for readers of this file:
 
 ## Since 0.2.0
 
+- [Decision 031](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/decisions/031-ontology-phase41.md): the knowledge graph under an ontology, after Ontology Anything: relation types with direction, a grounding ladder recording which check accepted each fact, held facts with reasons, short-name aliases, tables read without the model, seven export formats; entity F1 0.18 to 0.68, relation F1 0.06 to 0.33, unsupported facts 7.6 % to 1.5 % on 30 documents under five schemas
+- [Ontology Anything assessment](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/research/ontology_anything_assessment.md) and [specification](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/ontology_upgrade_spec.md)
 - [Decision 030](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/decisions/030-personal-harness-phase40.md): a personal harness after HyperHarness (arXiv 2611.29062): each person's own rules for when the memory of earlier chats is read, what is left out and what short guidance goes with it, written from their own words with no model; measured on 40 held-out practice users
 - [HyperHarness assessment](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/research/hyperharness_assessment.md) and [specification](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/personal_harness_spec.md)

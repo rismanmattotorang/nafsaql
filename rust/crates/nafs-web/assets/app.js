@@ -1878,6 +1878,37 @@ function kbUpload(kbId, file, onProgress) {
   return { done, abort: () => x.abort() };
 }
 const KB_EXT = new Set(KB_ACCEPT.split(',').map(x => x.slice(1)));
+// The knowledge graph's export formats, reasons a fact was held back, and how a fact's sentence was checked.
+const GRAPH_FORMATS = [['json', 'JSON (everything)'], ['turtle', 'Turtle (RDF)'], ['jsonld', 'JSON-LD'], ['graphml', 'GraphML (Gephi, yEd)'], ['mermaid', 'Mermaid diagram'], ['nodes_csv', 'Neo4j CSV: things'], ['relations_csv', 'Neo4j CSV: relations']];
+const HELD_WHY = { evidence_not_found: 'The sentence does not say it', weak_evidence: 'The sentence names only one side', type_conflict: 'Does not fit the kinds of things', conflict: 'Two answers where one is allowed', reply_invalid: 'The reply could not be read' };
+const ACCEPTED = { quote: '', sentence: '(the whole sentence says it)', window: '(read with the sentence before or after)', table: '(a row of a table)' };
+// Starting points for a knowledge base's own kinds of things. Each is a complete, valid ontology.
+const ONTO_TEMPLATES = {
+  papers: ['Research papers', { version: 2, types: [
+    { name: 'paper', definition: 'a research paper, named by its title' }, { name: 'author', definition: 'a named person who wrote a paper', synonyms: ['researcher'] },
+    { name: 'institution', definition: 'a university, lab, company or agency' }, { name: 'method', definition: 'a named model, algorithm or technique' },
+    { name: 'dataset', definition: 'a named dataset or benchmark' }],
+    relations: [{ name: 'authored', definition: 'an author wrote a paper', source: 'author', target: 'paper' }, { name: 'affiliated_with', definition: 'an author works at an institution', source: 'author', target: 'institution' },
+      { name: 'proposes', definition: 'a paper introduces a method', source: 'paper', target: 'method' }, { name: 'evaluated_on', definition: 'a paper reports experiments on a dataset', source: 'paper', target: 'dataset' },
+      { name: 'extends', definition: 'a method builds on an earlier method', source: 'method', target: 'method' }, { name: 'outperforms', definition: 'a method beats another method', source: 'method', target: 'method' }] }],
+  people: ['People and organisations', { version: 2, types: [
+    { name: 'person', definition: 'a named individual' }, { name: 'organization', definition: 'a company, institution or group', synonyms: ['company', 'team'] },
+    { name: 'place', definition: 'a named city, country or site' }, { name: 'event', definition: 'a named meeting, launch or happening' }],
+    relations: [{ name: 'works_at', definition: 'a person works at an organization', source: 'person', target: 'organization' }, { name: 'located_in', definition: 'an organization or event is in a place', source: '*', target: 'place' },
+      { name: 'leads', definition: 'a person leads an organization', source: 'person', target: 'organization' }, { name: 'attended', definition: 'a person took part in an event', source: 'person', target: 'event' }] }],
+  orders: ['Orders and products', { version: 2, types: [
+    { name: 'customer', definition: 'a company or person that buys' }, { name: 'supplier', definition: 'a company that makes or supplies products' },
+    { name: 'product', definition: 'a named product', properties: { sku: { type: 'string' }, unit_price: { type: 'number' } } },
+    { name: 'order', definition: 'a purchase order, named by its number', properties: { status: { type: 'string' } } }, { name: 'warehouse', definition: 'a named warehouse or fulfilment centre' }],
+    relations: [{ name: 'placed', definition: 'a customer placed an order', source: 'customer', target: 'order' }, { name: 'contains', definition: 'an order includes a product', source: 'order', target: 'product' },
+      { name: 'supplied_by', definition: 'a product comes from a supplier', source: 'product', target: 'supplier' }, { name: 'fulfilled_from', definition: 'an order ships from a warehouse', source: 'order', target: 'warehouse' }] }],
+  meetings: ['Meeting notes', { version: 2, types: [
+    { name: 'meeting', definition: 'a named or dated meeting' }, { name: 'participant', definition: 'a person at a meeting' }, { name: 'team', definition: 'a named team' },
+    { name: 'project', definition: 'a named project' }, { name: 'decision', definition: 'something the meeting decided' }, { name: 'action_item', definition: 'a task someone was given' }],
+    relations: [{ name: 'attended', definition: 'a participant was at a meeting', source: 'participant', target: 'meeting' }, { name: 'member_of', definition: 'a participant belongs to a team', source: 'participant', target: 'team' },
+      { name: 'owns', definition: 'a team owns a project', source: 'team', target: 'project' }, { name: 'assigned_to', definition: 'an action item is given to a participant', source: 'action_item', target: 'participant' },
+      { name: 'concerns', definition: 'a decision is about a project', source: 'decision', target: 'project' }] }],
+};
 
 routes.knowledge = { title: 'Knowledge', sub: 'your documents, ready for questions', async render(view, alive) {
   const S = { bases: [], cur: store.get('kbCurrent', null), docs: [], status: null, timer: null, dead: false, query: '', smode: store.get('kbSearchMode', 'hybrid'),
@@ -2089,8 +2120,12 @@ routes.knowledge = { title: 'Knowledge', sub: 'your documents, ready for questio
     if (!hd || !body) { box.innerHTML = '<div id="kbGHead"></div><div id="kbGBody"></div>'; hd = $('#kbGHead', box); body = $('#kbGBody', box); }
     hd.innerHTML = `<div class="row kb-ghead"><span class="small"><b>${fmtCount(st.entities)}</b> things · <b>${fmtCount(st.relations)}</b> relations · <b>${fmtCount(st.communities)}</b> groups</span><span class="sp"></span>
       ${!g.enabled ? '<span class="tiny faint">The graph is turned off on this server.</span>' : p.building ? `<span class="small" role="status"><span class="spin"></span> Reading ${fmtCount(p.passages_read)} of ${fmtCount(p.passages)} passages</span>` : left > 0 ? `<button class="btn sm" type="button" id="kbBuild">${st.entities ? 'Continue the graph' : 'Build the graph'}</button>` : ''}</div>
+      ${g.enabled ? `<div class="row kb-gonto"><button class="btn sm ghost" type="button" id="kbOnto" title="The kinds of things and relations the graph is built from">Kinds of things</button>${+st.held ? `<button class="btn sm ghost" type="button" id="kbHeld" title="Facts the build read but did not add, with the reason">Held back (${fmtCount(st.held)})</button>` : ''}${+st.entities ? `<label class="tiny faint" for="kbExport">Export</label><select id="kbExport" class="kb-export"><option value="">Choose a format…</option>${GRAPH_FORMATS.map(f => `<option value="${f[0]}">${esc(f[1])}</option>`).join('')}</select>` : ''}</div>` : ''}
       ${g.source === 'text' && (g.nodes || []).length ? '<div class="small muted kb-gsrc">Built from the text of your documents. Build the full graph to add typed, quoted relations.</div>' : ''}
       ${g.enabled && !p.building && left > 0 ? `<div class="tiny faint">The quick model reads each passage for names and relations: ${fmtCount(left)} passages, about ${mins} minutes on this computer. Chat keeps working meanwhile.</div>` : ''}`;
+    const ob = $('#kbOnto', hd); if (ob) ob.onclick = () => openOntology(+st.entities > 0);
+    const hb = $('#kbHeld', hd); if (hb) hb.onclick = () => openHeld();
+    const xs = $('#kbExport', hd); if (xs) xs.onchange = () => { const f = xs.value; xs.value = ''; if (f) exportGraph(f, xs); };
     const b = $('#kbBuild', hd); if (b) b.onclick = async () => {
       if (!await confirmDialog({ title: st.entities ? 'Continue building the graph?' : 'Build the knowledge graph?', ok: st.entities ? 'Continue' : 'Build the graph', danger: false,
         body: `<p>The quick model reads ${fmtCount(left)} passages for names and relations. That takes about ${mins} minutes on this computer; Chat keeps working, but answers are slower meanwhile.</p><p class="small muted">Once it starts it runs to the end: it cannot be stopped from this page.</p>` })) return;
@@ -2230,9 +2265,51 @@ routes.knowledge = { title: 'Knowledge', sub: 'your documents, ready for questio
     let r; try { r = await api.get(`${kbPath()}/graph/entities/${encodeURIComponent(id)}`); } catch (e) { if (box.isConnected) box.innerHTML = `<div class="small kb-err" role="alert">What the documents say about it could not be loaded. ${esc(humanError(e))}</div>`; return; }
     if (!alive() || !box.isConnected || (S.gsel || S.gcenter) !== id) return;
     const pass = new Map((r.passages || []).map(p => [p.chunk_id, p])); const facts = r.facts || [];
-    box.innerHTML = `<h4>${esc(node?.name || '')} <span class="tiny faint">${esc(node?.type || '')}</span></h4><div class="tiny faint">Mentioned in ${plural(+node?.mentions || 0, 'passage')}.</div>${S.gcenter !== id ? '<button type="button" class="btn sm ghost" id="kbAround" style="margin-top:6px">Show what is around it</button>' : ''}`
-      + (facts.length ? `<ul class="kb-facts">${facts.map(f => { const p = pass.get((f.evidence || [])[0]); return `<li><b>${esc(f.source)}</b> ${esc(f.predicate)} <b>${esc(f.target)}</b>${+f.weight > 1 ? ` <span class="tiny faint">(${+f.weight} passages)</span>` : ''}${f.quote ? `<div class="tiny muted">“${esc(f.quote)}”</div>` : ''}${p ? `<details><summary class="tiny">Where it says so: ${esc(p.doc_title)}${+p.page ? `, page ${+p.page}` : ''}</summary><div class="kb-ptext">${esc(String(p.text || '').replace(/^#{1,6} /gm, ''))}</div></details>` : ''}</li>`; }).join('')}</ul>` : '<div class="tiny faint">No relation recorded.</div>');
+    box.innerHTML = `<h4>${esc(node?.name || '')} <span class="tiny faint">${esc(node?.type || '')}</span></h4><div class="tiny faint">Mentioned in ${plural(+node?.mentions || 0, 'passage')}.${(r.aliases || []).length ? ` Also called ${r.aliases.map(esc).join(', ')}.` : ''}</div>${S.gcenter !== id ? '<button type="button" class="btn sm ghost" id="kbAround" style="margin-top:6px">Show what is around it</button>' : ''}`
+      + (facts.length ? `<ul class="kb-facts">${facts.map(f => { const p = pass.get((f.evidence || [])[0]); return `<li><b>${esc(f.source)}</b> ${esc(f.predicate)} <b>${esc(f.target)}</b>${+f.weight > 1 ? ` <span class="tiny faint">(${+f.weight} passages)</span>` : ''}${f.quote ? `<div class="tiny muted">“${esc(f.quote)}”${ACCEPTED[f.accepted_by] ? ` <span class="faint">${ACCEPTED[f.accepted_by]}</span>` : ''}</div>` : ''}${p ? `<details><summary class="tiny">Where it says so: ${esc(p.doc_title)}${+p.page ? `, page ${+p.page}` : ''}</summary><div class="kb-ptext">${esc(String(p.text || '').replace(/^#{1,6} /gm, ''))}</div></details>` : ''}</li>`; }).join('')}</ul>` : '<div class="tiny faint">No relation recorded.</div>');
     const ar = $('#kbAround', box); if (ar) ar.onclick = () => loadGraph(id);
+  }
+
+  // ---- the kinds of things a graph is built from (its ontology), what the build held back, and export ----
+  async function openOntology(built) {
+    let o; try { o = await api.get(`${kbPath()}/ontology`); } catch (e) { toastErr(e, 'The kinds of things could not be loaded.'); return; }
+    const editable = (x) => JSON.stringify(x.relations?.length || x.version === 2 ? { version: 2, mode: x.mode, types: x.types, relations: x.relations || [] } : { types: x.types }, null, 2);
+    const summary = (x) => `<p class="small">${x.default ? 'The standard kinds of things.' : 'Kinds of things set for this knowledge base.'} ${x.relations?.length ? `${plural(x.types.length, 'kind')} of things and ${plural(x.relations.length, 'kind')} of relation; ${x.mode === 'strict' ? 'facts that fit none of them are held back, with the reason.' : 'other relations are kept as the documents word them.'}` : `${plural(x.types.length, 'kind')} of things; relations are kept as the documents word them.`}</p>
+      <div class="kb-onto-list small">${x.types.map(t => `<span class="rchip"><b>${esc(t.name)}</b> <span class="faint">${esc(t.definition)}</span></span>`).join('')}</div>
+      ${x.relations?.length ? `<div class="kb-onto-list small">${x.relations.map(r => `<span class="rchip">${esc(r.source)} <b>${esc(r.name)}</b> ${esc(r.target)}</span>`).join('')}</div>` : ''}`;
+    modal(`<h3>Kinds of things in this graph</h3><div id="ontoSum">${summary(o)}</div>
+      <details class="kb-onto-edit"${o.default ? '' : ' open'}><summary class="small">Change them</summary>
+        <p class="tiny faint">Each kind of thing has a short lower-case name and a definition. A relation names the kind of thing it starts from and the kind it goes to. You can also paste a schema with <code>entity_types</code> and <code>relation_types</code>; names are made lower case.</p>
+        <div class="row"><label class="small" for="ontoTpl">Start from</label><select id="ontoTpl"><option value="">The current kinds</option>${Object.keys(ONTO_TEMPLATES).map(k => `<option value="${k}">${esc(ONTO_TEMPLATES[k][0])}</option>`).join('')}</select></div>
+        <textarea id="ontoText" class="kb-onto-text" rows="14" spellcheck="false" aria-label="The kinds of things, as JSON">${esc(editable(o))}</textarea>
+        <div class="small" id="ontoMsg" role="status"></div>
+        <div class="row" style="justify-content:flex-end;gap:8px"><button class="btn ghost sm" type="button" id="ontoReset">Use the standard kinds</button><button class="btn sm" type="button" id="ontoSave">Save</button></div></details>
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" type="button" id="ontoClose">Close</button></div>`, { unsaved: () => $('#ontoText')?.value.trim() !== editable(o).trim() });
+    const ta = $('#ontoText'), msg = $('#ontoMsg');
+    $('#ontoClose').onclick = () => closeModal();
+    $('#ontoTpl').onchange = (e) => { const t = ONTO_TEMPLATES[e.target.value]; ta.value = t ? JSON.stringify(t[1], null, 2) : editable(o); msg.textContent = ''; };
+    const after = async (r) => { o = r; $('#ontoSum').innerHTML = summary(r); ta.value = editable(r); msg.innerHTML = `${icon.check} Saved. ${(r.notes || []).length ? esc(r.notes.join('; ')) + '. ' : ''}Passages read from now on use these kinds.`;
+      if (built && await confirmDialog({ title: 'Read the documents again?', ok: 'Build again from the start', danger: false, body: '<p>The graph you have was built with the old kinds of things. Building it again from the start reads every passage once more with the new ones.</p>' })) {
+        try { const b = await api.post(`${kbPath()}/graph/build?fresh=true`); toast(`Reading ${plural(b.queued, 'document')} for the graph`); closeModal(); await loadDocs(); loadGraph(null, true); } catch (e) { toastErr(e, 'The graph was not started.'); } } };
+    $('#ontoSave').onclick = guard(async () => { let body; try { body = JSON.parse(ta.value); } catch (e) { msg.innerHTML = `<span class="kb-err">This is not valid JSON: ${esc(e.message)}</span>`; return; }
+      try { after(await api.put(`${kbPath()}/ontology`, body)); } catch (e) { msg.innerHTML = `<span class="kb-err">${esc(humanError(e))}</span>`; } }, 'The kinds of things were not saved.');
+    $('#ontoReset').onclick = guard(async () => { after(await api.put(`${kbPath()}/ontology`, { types: [] })); }, 'The standard kinds were not restored.');
+  }
+  async function openHeld(reason = '') {
+    let r; try { r = await api.get(`${kbPath()}/graph/held?limit=200${reason ? `&reason=${encodeURIComponent(reason)}` : ''}`); } catch (e) { toastErr(e, 'The held-back facts could not be loaded.'); return; }
+    const rows = r.held || [];
+    modal(`<h3>Held back from the graph</h3><p class="small muted">The build read these but did not add them. Each says why, with the sentence it was offered with, so you can check it yourself.</p>
+      <div class="row"><label class="small" for="heldWhy">Show</label><select id="heldWhy"><option value="">Every reason</option>${Object.entries(HELD_WHY).map(([k, v]) => `<option value="${k}"${k === reason ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></div>
+      ${rows.length ? `<ul class="kb-held">${rows.map(h => `<li><div class="small"><b>${esc(h.kind === 'passage' ? `A passage of ${h.doc_title || 'a document'}` : h.name.replace(/ -> /g, ' → '))}</b></div><div class="tiny"><span class="kb-why">${esc(HELD_WHY[h.reason] || h.reason)}</span>${h.detail ? ` <span class="faint">${esc(h.detail)}</span>` : ''}</div>${h.quote ? `<div class="tiny muted">“${esc(h.quote)}”</div>` : ''}${h.kind !== 'passage' && h.doc_title ? `<div class="tiny faint">${esc(h.doc_title)}</div>` : ''}</li>`).join('')}</ul>` : '<div class="empty small">Nothing held back.</div>'}
+      <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" type="button" id="heldClose">Close</button></div>`);
+    $('#heldClose').onclick = () => closeModal(); $('#heldWhy').onchange = (e) => openHeld(e.target.value);
+  }
+  async function exportGraph(format, el) {
+    el.disabled = true;
+    try { let r; try { r = await fetch(`${kbPath()}/graph/export?format=${encodeURIComponent(format)}`, { headers: api.headers() }); } catch { throw new Error('Cannot reach the service. It may be restarting; try again in a moment.'); }
+      if (!r.ok) { let d = null; try { d = await r.json(); } catch {} throw api.fail(r.status, d); }
+      const name = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '')?.[1] || `graph.${format}`; downloadBlob(name, await r.blob()); toast(`Saved as ${name}`);
+    } catch (e) { toastErr(e, 'The graph was not exported.'); } finally { el.disabled = false; }
   }
 
   // ---- uploads: one row per file, with its stage, a way to cancel, and errors that stay until dismissed ----

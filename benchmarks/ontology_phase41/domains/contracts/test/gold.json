@@ -1,0 +1,1671 @@
+{
+ "docs": [
+  {
+   "category": "contracts",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [
+      "Agreement"
+     ],
+     "evidence": {
+      "char_end": 77,
+      "char_start": 52
+     },
+     "key": "master services agreement",
+     "name": "Master Services Agreement",
+     "type": "Contract"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 888,
+      "char_start": 864
+     },
+     "key": "data processing addendum",
+     "name": "Data Processing Addendum",
+     "type": "Contract"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 182,
+      "char_start": 160
+     },
+     "key": "halvorsen logistics as",
+     "name": "Halvorsen Logistics AS",
+     "type": "Party"
+    },
+    {
+     "aliases": [
+      "Brightwater"
+     ],
+     "evidence": {
+      "char_end": 228,
+      "char_start": 217
+     },
+     "key": "brightwater data inc.",
+     "name": "Brightwater Data Inc.",
+     "type": "Party"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 211,
+      "char_start": 207
+     },
+     "key": "oslo",
+     "name": "Oslo",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 272,
+      "char_start": 266
+     },
+     "key": "austin",
+     "name": "Austin",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 857,
+      "char_start": 849
+     },
+     "key": "new york",
+     "name": "New York",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 463,
+      "char_start": 436
+     },
+     "key": "section 2 scope of services",
+     "name": "Section 2 Scope of Services",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 491,
+      "char_start": 465
+     },
+     "key": "section 5 fees and payment",
+     "name": "Section 5 Fees and Payment",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 518,
+      "char_start": 497
+     },
+     "key": "section 9 termination",
+     "name": "Section 9 Termination",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1080,
+      "char_start": 1066
+     },
+     "key": "ingrid solberg",
+     "name": "Ingrid Solberg",
+     "type": "Person"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1151,
+      "char_start": 1140
+     },
+     "key": "marcus feld",
+     "name": "Marcus Feld",
+     "type": "Person"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1245,
+      "char_start": 1235
+     },
+     "key": "petter aas",
+     "name": "Petter Aas",
+     "type": "Person"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1301,
+      "char_start": 1287
+     },
+     "key": "dana whitcombe",
+     "name": "Dana Whitcombe",
+     "type": "Person"
+    }
+   ],
+   "file": "files/contracts_01.txt",
+   "id": "contracts_01",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 273,
+      "char_start": 127
+     },
+     "source": "Halvorsen Logistics AS",
+     "target": "Master Services Agreement",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 273,
+      "char_start": 127
+     },
+     "source": "Brightwater Data Inc.",
+     "target": "Master Services Agreement",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 273,
+      "char_start": 127
+     },
+     "source": "Halvorsen Logistics AS",
+     "target": "Oslo",
+     "type": "LOCATED_IN"
+    },
+    {
+     "evidence": {
+      "char_end": 273,
+      "char_start": 127
+     },
+     "source": "Brightwater Data Inc.",
+     "target": "Austin",
+     "type": "LOCATED_IN"
+    },
+    {
+     "evidence": {
+      "char_end": 519,
+      "char_start": 379
+     },
+     "source": "Master Services Agreement",
+     "target": "Section 2 Scope of Services",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 519,
+      "char_start": 379
+     },
+     "source": "Master Services Agreement",
+     "target": "Section 5 Fees and Payment",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 519,
+      "char_start": 379
+     },
+     "source": "Master Services Agreement",
+     "target": "Section 9 Termination",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 858,
+      "char_start": 808
+     },
+     "source": "Master Services Agreement",
+     "target": "New York",
+     "type": "GOVERNED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 936,
+      "char_start": 860
+     },
+     "source": "Data Processing Addendum",
+     "target": "Master Services Agreement",
+     "type": "AMENDS"
+    },
+    {
+     "evidence": {
+      "char_end": 1193,
+      "char_start": 1038
+     },
+     "source": "Ingrid Solberg",
+     "target": "Master Services Agreement",
+     "type": "SIGNED"
+    },
+    {
+     "evidence": {
+      "char_end": 1193,
+      "char_start": 1038
+     },
+     "source": "Marcus Feld",
+     "target": "Master Services Agreement",
+     "type": "SIGNED"
+    },
+    {
+     "evidence": {
+      "char_end": 1193,
+      "char_start": 1038
+     },
+     "source": "Ingrid Solberg",
+     "target": "Halvorsen Logistics AS",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 1193,
+      "char_start": 1038
+     },
+     "source": "Marcus Feld",
+     "target": "Brightwater Data Inc.",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 1263,
+      "char_start": 1211
+     },
+     "source": "Petter Aas",
+     "target": "Halvorsen Logistics AS",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 1320,
+      "char_start": 1264
+     },
+     "source": "Dana Whitcombe",
+     "target": "Brightwater Data Inc.",
+     "type": "REPRESENTS"
+    }
+   ],
+   "source": "self-authored-contracts"
+  },
+  {
+   "category": "contracts",
+   "content_type": "text/markdown",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 94,
+      "char_start": 68
+     },
+     "key": "commercial lease agreement",
+     "name": "Commercial Lease Agreement",
+     "type": "Contract"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 961,
+      "char_start": 944
+     },
+     "key": "deed of guarantee",
+     "name": "Deed of Guarantee",
+     "type": "Contract"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 135,
+      "char_start": 110
+     },
+     "key": "kestrel yard holdings llc",
+     "name": "Kestrel Yard Holdings LLC",
+     "type": "Party"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 168,
+      "char_start": 149
+     },
+     "key": "pallas robotics ltd",
+     "name": "Pallas Robotics Ltd",
+     "type": "Party"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 907,
+      "char_start": 891
+     },
+     "key": "pallas group plc",
+     "name": "Pallas Group plc",
+     "type": "Party"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 194,
+      "char_start": 189
+     },
+     "key": "leeds",
+     "name": "Leeds",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 413,
+      "char_start": 403
+     },
+     "key": "manchester",
+     "name": "Manchester",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 542,
+      "char_start": 535
+     },
+     "key": "england",
+     "name": "England",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 615,
+      "char_start": 595
+     },
+     "key": "clause 7 rent review",
+     "name": "Clause 7 Rent Review",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 642,
+      "char_start": 620
+     },
+     "key": "clause 18 break option",
+     "name": "Clause 18 Break Option",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1012,
+      "char_start": 999
+     },
+     "key": "oliver brandt",
+     "name": "Oliver Brandt",
+     "type": "Person"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1203,
+      "char_start": 1189
+     },
+     "key": "harriet quayle",
+     "name": "Harriet Quayle",
+     "type": "Person"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1240,
+      "char_start": 1228
+     },
+     "key": "samir nadeem",
+     "name": "Samir Nadeem",
+     "type": "Person"
+    }
+   ],
+   "file": "files/contracts_02.md",
+   "id": "contracts_02",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 364,
+      "char_start": 263
+     },
+     "source": "Kestrel Yard Holdings LLC",
+     "target": "Commercial Lease Agreement",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 364,
+      "char_start": 263
+     },
+     "source": "Pallas Robotics Ltd",
+     "target": "Commercial Lease Agreement",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 476,
+      "char_start": 365
+     },
+     "source": "Kestrel Yard Holdings LLC",
+     "target": "Manchester",
+     "type": "LOCATED_IN"
+    },
+    {
+     "evidence": {
+      "char_end": 476,
+      "char_start": 365
+     },
+     "source": "Pallas Robotics Ltd",
+     "target": "Leeds",
+     "type": "LOCATED_IN"
+    },
+    {
+     "evidence": {
+      "char_end": 543,
+      "char_start": 477
+     },
+     "source": "Commercial Lease Agreement",
+     "target": "England",
+     "type": "GOVERNED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 643,
+      "char_start": 545
+     },
+     "source": "Commercial Lease Agreement",
+     "target": "Clause 7 Rent Review",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 643,
+      "char_start": 545
+     },
+     "source": "Commercial Lease Agreement",
+     "target": "Clause 18 Break Option",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 962,
+      "char_start": 891
+     },
+     "source": "Pallas Group plc",
+     "target": "Deed of Guarantee",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 1045,
+      "char_start": 963
+     },
+     "source": "Oliver Brandt",
+     "target": "Deed of Guarantee",
+     "type": "SIGNED"
+    },
+    {
+     "evidence": {
+      "char_end": 1045,
+      "char_start": 963
+     },
+     "source": "Oliver Brandt",
+     "target": "Pallas Group plc",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 1126,
+      "char_start": 963
+     },
+     "source": "Deed of Guarantee",
+     "target": "Commercial Lease Agreement",
+     "type": "AMENDS"
+    },
+    {
+     "evidence": {
+      "char_end": 1256,
+      "char_start": 1142
+     },
+     "source": "Harriet Quayle",
+     "target": "Commercial Lease Agreement",
+     "type": "SIGNED"
+    },
+    {
+     "evidence": {
+      "char_end": 1256,
+      "char_start": 1142
+     },
+     "source": "Samir Nadeem",
+     "target": "Commercial Lease Agreement",
+     "type": "SIGNED"
+    },
+    {
+     "evidence": {
+      "char_end": 1383,
+      "char_start": 1257
+     },
+     "source": "Harriet Quayle",
+     "target": "Kestrel Yard Holdings LLC",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 1383,
+      "char_start": 1257
+     },
+     "source": "Samir Nadeem",
+     "target": "Pallas Robotics Ltd",
+     "type": "REPRESENTS"
+    }
+   ],
+   "source": "self-authored-contracts"
+  },
+  {
+   "category": "contracts",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 129,
+      "char_start": 101
+     },
+     "key": "enterprise license agreement",
+     "name": "Enterprise License Agreement",
+     "type": "Contract"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 410,
+      "char_start": 395
+     },
+     "key": "amendment no. 1",
+     "name": "Amendment No. 1",
+     "type": "Contract"
+    },
+    {
+     "aliases": [
+      "Corvane"
+     ],
+     "evidence": {
+      "char_end": 71,
+      "char_start": 64
+     },
+     "key": "corvane health gmbh",
+     "name": "Corvane Health GmbH",
+     "type": "Party"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 176,
+      "char_start": 152
+     },
+     "key": "tessaline software corp.",
+     "name": "Tessaline Software Corp.",
+     "type": "Party"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1173,
+      "char_start": 1156
+     },
+     "key": "medivo systems ag",
+     "name": "Medivo Systems AG",
+     "type": "Party"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 194,
+      "char_start": 187
+     },
+     "key": "toronto",
+     "name": "Toronto",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 381,
+      "char_start": 374
+     },
+     "key": "ontario",
+     "name": "Ontario",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1201,
+      "char_start": 1195
+     },
+     "key": "zurich",
+     "name": "Zurich",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 780,
+      "char_start": 755
+     },
+     "key": "section 3.1 license grant",
+     "name": "Section 3.1 License Grant",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 819,
+      "char_start": 785
+     },
+     "key": "section 11 limitation of liability",
+     "name": "Section 11 Limitation of Liability",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 613,
+      "char_start": 600
+     },
+     "key": "lukas brenner",
+     "name": "Lukas Brenner",
+     "type": "Person"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 666,
+      "char_start": 654
+     },
+     "key": "aisha rahman",
+     "name": "Aisha Rahman",
+     "type": "Person"
+    }
+   ],
+   "file": "files/contracts_03.txt",
+   "id": "contracts_03",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 239,
+      "char_start": 97
+     },
+     "source": "Tessaline Software Corp.",
+     "target": "Enterprise License Agreement",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 239,
+      "char_start": 97
+     },
+     "source": "Corvane Health GmbH",
+     "target": "Enterprise License Agreement",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 239,
+      "char_start": 97
+     },
+     "source": "Tessaline Software Corp.",
+     "target": "Toronto",
+     "type": "LOCATED_IN"
+    },
+    {
+     "evidence": {
+      "char_end": 382,
+      "char_start": 314
+     },
+     "source": "Enterprise License Agreement",
+     "target": "Ontario",
+     "type": "GOVERNED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 485,
+      "char_start": 395
+     },
+     "source": "Amendment No. 1",
+     "target": "Enterprise License Agreement",
+     "type": "AMENDS"
+    },
+    {
+     "evidence": {
+      "char_end": 569,
+      "char_start": 486
+     },
+     "source": "Corvane Health GmbH",
+     "target": "Amendment No. 1",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 569,
+      "char_start": 486
+     },
+     "source": "Tessaline Software Corp.",
+     "target": "Amendment No. 1",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 704,
+      "char_start": 570
+     },
+     "source": "Lukas Brenner",
+     "target": "Amendment No. 1",
+     "type": "SIGNED"
+    },
+    {
+     "evidence": {
+      "char_end": 704,
+      "char_start": 570
+     },
+     "source": "Aisha Rahman",
+     "target": "Amendment No. 1",
+     "type": "SIGNED"
+    },
+    {
+     "evidence": {
+      "char_end": 704,
+      "char_start": 570
+     },
+     "source": "Lukas Brenner",
+     "target": "Corvane Health GmbH",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 704,
+      "char_start": 570
+     },
+     "source": "Aisha Rahman",
+     "target": "Tessaline Software Corp.",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 864,
+      "char_start": 705
+     },
+     "source": "Enterprise License Agreement",
+     "target": "Section 3.1 License Grant",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 864,
+      "char_start": 705
+     },
+     "source": "Enterprise License Agreement",
+     "target": "Section 11 Limitation of Liability",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 1294,
+      "char_start": 1156
+     },
+     "source": "Medivo Systems AG",
+     "target": "Zurich",
+     "type": "LOCATED_IN"
+    }
+   ],
+   "source": "self-authored-contracts"
+  },
+  {
+   "category": "contracts",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 31,
+      "char_start": 22
+     },
+     "key": "상호 비밀유지계약",
+     "name": "상호 비밀유지계약",
+     "type": "Contract"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 507,
+      "char_start": 499
+     },
+     "key": "공동연구 협약서",
+     "name": "공동연구 협약서",
+     "type": "Contract"
+    },
+    {
+     "aliases": [
+      "누리바이오"
+     ],
+     "evidence": {
+      "char_end": 88,
+      "char_start": 78
+     },
+     "key": "주식회사 누리바이오",
+     "name": "주식회사 누리바이오",
+     "type": "Party"
+    },
+    {
+     "aliases": [
+      "한빛데이터"
+     ],
+     "evidence": {
+      "char_end": 95,
+      "char_start": 90
+     },
+     "key": "한빛데이터 주식회사",
+     "name": "한빛데이터 주식회사",
+     "type": "Party"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 159,
+      "char_start": 157
+     },
+     "key": "대전",
+     "name": "대전",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 199,
+      "char_start": 197
+     },
+     "key": "성남",
+     "name": "성남",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 127,
+      "char_start": 123
+     },
+     "key": "대한민국",
+     "name": "대한민국",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 294,
+      "char_start": 282
+     },
+     "key": "제3조 비밀정보의 정의",
+     "name": "제3조 비밀정보의 정의",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 304,
+      "char_start": 296
+     },
+     "key": "제6조 계약기간",
+     "name": "제6조 계약기간",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 314,
+      "char_start": 306
+     },
+     "key": "제9조 손해배상",
+     "name": "제9조 손해배상",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 43,
+      "char_start": 40
+     },
+     "key": "한지수",
+     "name": "한지수",
+     "type": "Person"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 460,
+      "char_start": 457
+     },
+     "key": "박서연",
+     "name": "박서연",
+     "type": "Person"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 480,
+      "char_start": 477
+     },
+     "key": "이도윤",
+     "name": "이도윤",
+     "type": "Person"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 615,
+      "char_start": 612
+     },
+     "key": "정하늘",
+     "name": "정하늘",
+     "type": "Person"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 635,
+      "char_start": 632
+     },
+     "key": "오세훈",
+     "name": "오세훈",
+     "type": "Person"
+    }
+   ],
+   "file": "files/contracts_04.txt",
+   "id": "contracts_04",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 111,
+      "char_start": 55
+     },
+     "source": "주식회사 누리바이오",
+     "target": "상호 비밀유지계약",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 111,
+      "char_start": 55
+     },
+     "source": "한빛데이터 주식회사",
+     "target": "상호 비밀유지계약",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 132,
+      "char_start": 55
+     },
+     "source": "상호 비밀유지계약",
+     "target": "대한민국",
+     "type": "GOVERNED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 211,
+      "char_start": 133
+     },
+     "source": "주식회사 누리바이오",
+     "target": "대전",
+     "type": "LOCATED_IN"
+    },
+    {
+     "evidence": {
+      "char_end": 211,
+      "char_start": 133
+     },
+     "source": "한빛데이터 주식회사",
+     "target": "성남",
+     "type": "LOCATED_IN"
+    },
+    {
+     "evidence": {
+      "char_end": 324,
+      "char_start": 270
+     },
+     "source": "상호 비밀유지계약",
+     "target": "제3조 비밀정보의 정의",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 324,
+      "char_start": 270
+     },
+     "source": "상호 비밀유지계약",
+     "target": "제6조 계약기간",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 324,
+      "char_start": 270
+     },
+     "source": "상호 비밀유지계약",
+     "target": "제9조 손해배상",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 488,
+      "char_start": 434
+     },
+     "source": "박서연",
+     "target": "상호 비밀유지계약",
+     "type": "SIGNED"
+    },
+    {
+     "evidence": {
+      "char_end": 488,
+      "char_start": 434
+     },
+     "source": "이도윤",
+     "target": "상호 비밀유지계약",
+     "type": "SIGNED"
+    },
+    {
+     "evidence": {
+      "char_end": 488,
+      "char_start": 434
+     },
+     "source": "박서연",
+     "target": "주식회사 누리바이오",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 488,
+      "char_start": 434
+     },
+     "source": "이도윤",
+     "target": "한빛데이터 주식회사",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 555,
+      "char_start": 499
+     },
+     "source": "공동연구 협약서",
+     "target": "상호 비밀유지계약",
+     "type": "AMENDS"
+    },
+    {
+     "evidence": {
+      "char_end": 622,
+      "char_start": 603
+     },
+     "source": "정하늘",
+     "target": "주식회사 누리바이오",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 644,
+      "char_start": 623
+     },
+     "source": "오세훈",
+     "target": "한빛데이터 주식회사",
+     "type": "REPRESENTS"
+    }
+   ],
+   "source": "self-authored-contracts"
+  },
+  {
+   "category": "contracts",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [
+      "Supply Agreement"
+     ],
+     "evidence": {
+      "char_end": 260,
+      "char_start": 244
+     },
+     "key": "supply agreement no. sa-2026-118",
+     "name": "Supply Agreement No. SA-2026-118",
+     "type": "Contract"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 998,
+      "char_start": 979
+     },
+     "key": "quality side letter",
+     "name": "Quality Side Letter",
+     "type": "Contract"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 139,
+      "char_start": 113
+     },
+     "key": "ostrava cycle works s.r.o.",
+     "name": "Ostrava Cycle Works s.r.o.",
+     "type": "Party"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 179,
+      "char_start": 162
+     },
+     "key": "tamsin alloys ltd",
+     "name": "Tamsin Alloys Ltd",
+     "type": "Party"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 223,
+      "char_start": 207
+     },
+     "key": "velde freight bv",
+     "name": "Velde Freight BV",
+     "type": "Party"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 145,
+      "char_start": 141
+     },
+     "key": "brno",
+     "name": "Brno",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 190,
+      "char_start": 181
+     },
+     "key": "sheffield",
+     "name": "Sheffield",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 234,
+      "char_start": 225
+     },
+     "key": "rotterdam",
+     "name": "Rotterdam",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 918,
+      "char_start": 904
+     },
+     "key": "czech republic",
+     "name": "Czech Republic",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 629,
+      "char_start": 604
+     },
+     "key": "clause 4 price adjustment",
+     "name": "Clause 4 Price Adjustment",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 736,
+      "char_start": 710
+     },
+     "key": "clause 6 delivery and risk",
+     "name": "Clause 6 Delivery and Risk",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 839,
+      "char_start": 816
+     },
+     "key": "clause 14 governing law",
+     "name": "Clause 14 Governing Law",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1196,
+      "char_start": 1182
+     },
+     "key": "tereza novotna",
+     "name": "Tereza Novotna",
+     "type": "Person"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1253,
+      "char_start": 1241
+     },
+     "key": "gareth pryce",
+     "name": "Gareth Pryce",
+     "type": "Person"
+    }
+   ],
+   "file": "files/contracts_05.txt",
+   "id": "contracts_05",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 146,
+      "char_start": 66
+     },
+     "source": "Ostrava Cycle Works s.r.o.",
+     "target": "Brno",
+     "type": "LOCATED_IN"
+    },
+    {
+     "evidence": {
+      "char_end": 191,
+      "char_start": 147
+     },
+     "source": "Tamsin Alloys Ltd",
+     "target": "Sheffield",
+     "type": "LOCATED_IN"
+    },
+    {
+     "evidence": {
+      "char_end": 235,
+      "char_start": 192
+     },
+     "source": "Velde Freight BV",
+     "target": "Rotterdam",
+     "type": "LOCATED_IN"
+    },
+    {
+     "evidence": {
+      "char_end": 388,
+      "char_start": 240
+     },
+     "source": "Ostrava Cycle Works s.r.o.",
+     "target": "Supply Agreement No. SA-2026-118",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 388,
+      "char_start": 240
+     },
+     "source": "Tamsin Alloys Ltd",
+     "target": "Supply Agreement No. SA-2026-118",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 811,
+      "char_start": 574
+     },
+     "source": "Supply Agreement No. SA-2026-118",
+     "target": "Clause 4 Price Adjustment",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 811,
+      "char_start": 574
+     },
+     "source": "Supply Agreement No. SA-2026-118",
+     "target": "Clause 6 Delivery and Risk",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 919,
+      "char_start": 816
+     },
+     "source": "Supply Agreement No. SA-2026-118",
+     "target": "Clause 14 Governing Law",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 919,
+      "char_start": 816
+     },
+     "source": "Supply Agreement No. SA-2026-118",
+     "target": "Czech Republic",
+     "type": "GOVERNED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 1055,
+      "char_start": 977
+     },
+     "source": "Quality Side Letter",
+     "target": "Supply Agreement No. SA-2026-118",
+     "type": "AMENDS"
+    },
+    {
+     "evidence": {
+      "char_end": 1217,
+      "char_start": 1150
+     },
+     "source": "Tereza Novotna",
+     "target": "Ostrava Cycle Works s.r.o.",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 1272,
+      "char_start": 1218
+     },
+     "source": "Gareth Pryce",
+     "target": "Tamsin Alloys Ltd",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 1325,
+      "char_start": 1150
+     },
+     "source": "Tereza Novotna",
+     "target": "Supply Agreement No. SA-2026-118",
+     "type": "SIGNED"
+    },
+    {
+     "evidence": {
+      "char_end": 1325,
+      "char_start": 1218
+     },
+     "source": "Gareth Pryce",
+     "target": "Supply Agreement No. SA-2026-118",
+     "type": "SIGNED"
+    }
+   ],
+   "source": "self-authored-contracts"
+  },
+  {
+   "category": "contracts",
+   "content_type": "text/markdown",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 317,
+      "char_start": 288
+     },
+     "key": "consulting services agreement",
+     "name": "Consulting Services Agreement",
+     "type": "Contract"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 785,
+      "char_start": 763
+     },
+     "key": "renewal agreement 2027",
+     "name": "Renewal Agreement 2027",
+     "type": "Contract"
+    },
+    {
+     "aliases": [
+      "Lumen"
+     ],
+     "evidence": {
+      "char_end": 113,
+      "char_start": 108
+     },
+     "key": "lumen freight inc.",
+     "name": "Lumen Freight Inc.",
+     "type": "Party"
+    },
+    {
+     "aliases": [
+      "Arden"
+     ],
+     "evidence": {
+      "char_end": 53,
+      "char_start": 48
+     },
+     "key": "arden advisory group",
+     "name": "Arden Advisory Group",
+     "type": "Party"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 184,
+      "char_start": 164
+     },
+     "key": "rowe & lindqvist llp",
+     "name": "Rowe & Lindqvist LLP",
+     "type": "Party"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 384,
+      "char_start": 377
+     },
+     "key": "chicago",
+     "name": "Chicago",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 428,
+      "char_start": 422
+     },
+     "key": "denver",
+     "name": "Denver",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 499,
+      "char_start": 491
+     },
+     "key": "illinois",
+     "name": "Illinois",
+     "type": "Place"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 599,
+      "char_start": 577
+     },
+     "key": "section 3 deliverables",
+     "name": "Section 3 Deliverables",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 630,
+      "char_start": 604
+     },
+     "key": "section 8 non-solicitation",
+     "name": "Section 8 Non-Solicitation",
+     "type": "Clause"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 91,
+      "char_start": 78
+     },
+     "key": "nadia okonkwo",
+     "name": "Nadia Okonkwo",
+     "type": "Person"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 151,
+      "char_start": 137
+     },
+     "key": "felix hartmann",
+     "name": "Felix Hartmann",
+     "type": "Person"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 975,
+      "char_start": 960
+     },
+     "key": "victor lindgren",
+     "name": "Victor Lindgren",
+     "type": "Person"
+    }
+   ],
+   "file": "files/contracts_06.md",
+   "id": "contracts_06",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 126,
+      "char_start": 70
+     },
+     "source": "Nadia Okonkwo",
+     "target": "Lumen Freight Inc.",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 184,
+      "char_start": 127
+     },
+     "source": "Felix Hartmann",
+     "target": "Rowe & Lindqvist LLP",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 337,
+      "char_start": 227
+     },
+     "source": "Lumen Freight Inc.",
+     "target": "Consulting Services Agreement",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 337,
+      "char_start": 227
+     },
+     "source": "Arden Advisory Group",
+     "target": "Consulting Services Agreement",
+     "type": "PARTY_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 429,
+      "char_start": 338
+     },
+     "source": "Lumen Freight Inc.",
+     "target": "Chicago",
+     "type": "LOCATED_IN"
+    },
+    {
+     "evidence": {
+      "char_end": 429,
+      "char_start": 338
+     },
+     "source": "Arden Advisory Group",
+     "target": "Denver",
+     "type": "LOCATED_IN"
+    },
+    {
+     "evidence": {
+      "char_end": 532,
+      "char_start": 430
+     },
+     "source": "Consulting Services Agreement",
+     "target": "Illinois",
+     "type": "GOVERNED_BY"
+    },
+    {
+     "evidence": {
+      "char_end": 631,
+      "char_start": 534
+     },
+     "source": "Consulting Services Agreement",
+     "target": "Section 3 Deliverables",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 631,
+      "char_start": 534
+     },
+     "source": "Consulting Services Agreement",
+     "target": "Section 8 Non-Solicitation",
+     "type": "HAS_CLAUSE"
+    },
+    {
+     "evidence": {
+      "char_end": 878,
+      "char_start": 763
+     },
+     "source": "Renewal Agreement 2027",
+     "target": "Consulting Services Agreement",
+     "type": "AMENDS"
+    },
+    {
+     "evidence": {
+      "char_end": 1078,
+      "char_start": 960
+     },
+     "source": "Victor Lindgren",
+     "target": "Consulting Services Agreement",
+     "type": "SIGNED"
+    },
+    {
+     "evidence": {
+      "char_end": 1078,
+      "char_start": 960
+     },
+     "source": "Victor Lindgren",
+     "target": "Arden Advisory Group",
+     "type": "REPRESENTS"
+    },
+    {
+     "evidence": {
+      "char_end": 1125,
+      "char_start": 960
+     },
+     "source": "Nadia Okonkwo",
+     "target": "Consulting Services Agreement",
+     "type": "SIGNED"
+    }
+   ],
+   "source": "self-authored-contracts"
+  }
+ ],
+ "split": "test"
+}

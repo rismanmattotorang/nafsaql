@@ -907,3 +907,10 @@ body.fig-lock{overflow:hidden} body.fig-lock::after{content:"";position:fixed;in
 /* Phase 35 polish: file chips draw their icon as an outline; a field's hint and error are regular weight under a bold label */
 .composer .afile svg,.msg.user .ufile svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 label.f .hint,label.f .rerr{font-weight:400}
+/* Phase 41: the graph's kinds of things, what the build held back, and export. */
+.kb-gonto{gap:6px;margin:4px 0 6px;flex-wrap:wrap;align-items:center} .kb-export{font-size:12.5px;max-width:14em}
+.kb-onto-list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.kb-onto-edit summary{cursor:pointer;margin:8px 0 4px}
+.kb-onto-text{width:100%;min-height:14em;font-family:var(--mono,ui-monospace,monospace);font-size:12px;margin:6px 0;resize:vertical}
+.kb-held{margin:10px 0 0;padding:0;list-style:none;max-height:55vh;overflow:auto} .kb-held li{padding:8px 0;border-top:1px solid var(--border)}
+.kb-why{font-weight:600}

@@ -1,0 +1,13 @@
+INCIDENT NOTE: backorder on PO-6620
+
+Summary. Greystone Builders Supply placed PO-6620 on 2 November 2026 for 500 units of the Tern Impact Driver and 200 units of the Tern Battery 4Ah. PO-6620 is being fulfilled from the Joliet Warehouse, which holds only 120 units of the Tern Impact Driver.
+
+Root cause. The Tern Impact Driver is supplied by Tern Power Tools Ltd, whose September shipment arrived three weeks late. The Tern Battery 4Ah is supplied by Voltis Cells Co. and was not affected.
+
+Interim fix. PO-6620 will also be fulfilled from the Gary Overflow Site, which stocks the Tern Impact Driver as a safety reserve. The first 120 drivers and all 200 batteries left the Joliet Warehouse on 5 November; the remaining 380 drivers follow on 12 November.
+
+Billing. Invoice INV-31877 was issued to Greystone Builders Supply for the first partial shipment of PO-6620. A second invoice will follow the remaining drivers.
+
+Related orders. Greystone Builders Supply also placed PO-6631, which contains the Tern Battery 4Ah and the Tern Drill Case. PO-6631 shipped complete from the Joliet Warehouse on 6 November.
+
+Customer contact. Greystone has asked for a daily status update until the backorder is closed. Rosa Delgado on the account team owns that update.

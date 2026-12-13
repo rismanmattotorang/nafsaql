@@ -1,0 +1,691 @@
+{
+  "docs": [
+    {
+      "domain": "contracts",
+      "id": "contracts_01",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 77676,
+          "reply": "{\"context\":\"The passage discusses a Master Services Agreement between Halvorsen Logistics AS and Brightwater Data Inc.\",\"entities\":[{\"name\":\"Halvorsen Logistics AS\",\"type\":\"party\"},{\"name\":\"Brightwater Data Inc.\",\"type\":\"party\"},{\"name\":\"Oslo\",\"type\":\"place\"},{\"name\":\"Austin\",\"type\":\"place\"}],\"relations\":[{\"source\":\"Halvorsen Logistics AS\",\"predicate\":\"party_to\",\"target\":\"Master Services Agreement\",\"quote\":\"Halvorsen Logistics AS is the client and Brightwater Data Inc. ('Brightwater') is the service provider\"},{\"source\":\"Brightwater Data Inc.\",\"predicate\":\"located_in\",\"target\":\"Austin\",\"quote\":\"Brightwater Data Inc. ('Brightwater') is the service provider\"}]}",
+          "text": "MASTER SERVICES AGREEMENT - EXECUTION SUMMARY\n\nThis Master Services Agreement (the \"Agreement\") takes effect on March 3, 2026. The parties to the Agreement are Halvorsen Logistics AS, which is registered in Oslo, and Brightwater Data Inc., which is headquartered in Austin. Halvorsen Logistics AS is the client and Brightwater Data Inc. (\"Brightwater\") is the service provider.",
+          "tokens": 148
+        },
+        {
+          "finish": "stop",
+          "ms": 49848,
+          "reply": "{\"context\":\"The passage discusses the operative sections of an agreement and their terms\",\"entities\":[{\"name\":\"Section 2 Scope of Services\",\"type\":\"clause\"},{\"name\":\"Section 5 Fees and Payment\",\"type\":\"clause\"},{\"name\":\"Section 9 Termination\",\"type\":\"clause\"}],\"relations\":[{\"source\":\"Section 2 Scope of Services\",\"predicate\":\"has_clause\",\"target\":\"Section 2 Scope of Services\",\"quote\":\"Section 2 Scope of Services covers hosting and maintenance of the route-planning platform for 36 months\"},{\"source\":\"Section 5 Fees and Payment\",\"predicate\":\"has_clause\",\"target\":\"Section 5 Fees and Payment\",\"quote\":\"Section 5 Fees and Payment sets a monthly fee of USD 48,000, payable within 30 days of invoice\"},{\"source\":\"Section 9 Termination\",\"predicate\":\"has_clause\",\"target\":\"Section 9 Termination\",\"quote\":\"Section 9 Termination lets either party end the Agreement on 90 days' written notice\"}]}",
+          "text": "The Agreement contains the following operative sections: Section 2 Scope of Services, Section 5 Fees and Payment, and Section 9 Termination. Section 2 Scope of Services covers hosting and maintenance of the route-planning platform for 36 months. Section 5 Fees and Payment sets a monthly fee of USD 48,000, payable within 30 days of invoice. Section 9 Termination lets either party end the Agreement on 90 days' written notice.",
+          "tokens": 204
+        },
+        {
+          "finish": "stop",
+          "ms": 58355,
+          "reply": "{\"context\":\"The passage discusses the governance of an agreement and its addendum\",\"entities\":[{\"name\":\"Agreement\",\"type\":\"contract\"},{\"name\":\"Data Processing Addendum\",\"type\":\"contract\"},{\"name\":\"Halvorsen Logistics AS\",\"type\":\"party\"},{\"name\":\"Brightwater Data Inc.\",\"type\":\"party\"},{\"name\":\"Ingrid Solberg\",\"type\":\"person\"},{\"name\":\"Marcus Feld\",\"type\":\"person\"}],\"relations\":[{\"source\":\"Agreement\",\"predicate\":\"governed_by\",\"target\":\"New York\",\"quote\":\"The Agreement is governed by the laws of New York\"},{\"source\":\"Data Processing Addendum\",\"predicate\":\"amends\",\"target\":\"Agreement\",\"quote\":\"The Data Processing Addendum, dated the same day, supplements the Agreement. It sets out how Brightwater may handle shipment and driver data on behalf of the client\"},{\"source\":\"Ingrid Solberg\",\"predicate\":\"party_to\",\"target\":\"Agreement\",\"quote\":\"The Agreement was signed by Ingrid Solberg, Chief Operating Officer of Halvorsen Logistics AS, and by Marcus Feld, General Counsel of Brightwater Data Inc.\"}]}",
+          "text": "The Agreement is governed by the laws of New York.\n\nThe Data Processing Addendum, dated the same day, supplements the Agreement. It sets out how Brightwater may handle shipment and driver data on behalf of the client.\n\nSignatures\nThe Agreement was signed by Ingrid Solberg, Chief Operating Officer of Halvorsen Logistics AS, and by Marcus Feld, General Counsel of Brightwater Data Inc.",
+          "tokens": 222
+        },
+        {
+          "finish": "stop",
+          "ms": 52151,
+          "reply": "{\"context\":\"The passage lists notice contacts for two organizations and their respective contact persons\",\"entities\":[{\"name\":\"Halvorsen Logistics AS\",\"type\":\"party\"},{\"name\":\"Brightwater Data Inc.\",\"type\":\"party\"},{\"name\":\"Petter Aas\",\"type\":\"person\"},{\"name\":\"Dana Whitcombe\",\"type\":\"person\"}],\"relations\":[{\"source\":\"Halvorsen Logistics AS\",\"predicate\":\"party_to\",\"target\":\"Brightwater Data Inc.\",\"quote\":\"Halvorsen Logistics AS: Petter Aas, Procurement Lead\"},{\"source\":\"Brightwater Data Inc.\",\"predicate\":\"party_to\",\"target\":\"Halvorsen Logistics AS\",\"quote\":\"Brightwater Data Inc.: Dana Whitcombe, Contracts Manager\"}]}",
+          "text": "Notice contacts\nHalvorsen Logistics AS: Petter Aas, Procurement Lead\nBrightwater Data Inc.: Dana Whitcombe, Contracts Manager",
+          "tokens": 144
+        }
+      ]
+    },
+    {
+      "domain": "contracts",
+      "id": "contracts_02",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 142055,
+          "reply": "{\"context\":\"Kestrel Yard Holdings LLC leases Unit 4B to Pallas Robotics Ltd under the Commercial Lease Agreement\",\"entities\":[{\"name\":\"Kestrel Yard Holdings LLC\",\"type\":\"party\"},{\"name\":\"Pallas Robotics Ltd\",\"type\":\"party\"},{\"name\":\"Commercial Lease Agreement\",\"type\":\"contract\"},{\"name\":\"Leeds\",\"type\":\"place\"},{\"name\":\"Manchester\",\"type\":\"place\"}],\"relations\":[{\"source\":\"Kestrel Yard Holdings LLC\",\"predicate\":\"party_to\",\"target\":\"Commercial Lease Agreement\",\"quote\":\"Kestrel Yard Holdings LLC leases Unit 4B to Pallas Robotics Ltd under the Commercial Lease Agreement\"},{\"source\":\"Kestrel Yard Holdings LLC\",\"predicate\":\"located_in\",\"target\":\"Manchester\",\"quote\":\"Kestrel Yard Holdings LLC is based in Manchester\"},{\"source\":\"Pallas Robotics Ltd\",\"predicate\":\"located_in\",\"target\":\"Leeds\",\"quote\":\"Pallas Robotics Ltd has its registered office in Leeds\"},{\"source\":\"Commercial Lease Agreement\",\"predicate\":\"governed_by\",\"target\":\"England\",\"quote\":\"The Commercial Lease Agreement is governed by the laws of England\"},{\"source\":\"Commercial Lease Agreement\",\"predicate\":\"has_clause\",\"target\":\"Clause 7 Rent Review\",\"quote\":\"Key clauses of the Commercial Lease Agreement are Clause 7 Rent Review\"},{\"source\":\"Commercial Lease Agreement\",\"predicate\":\"has_clause\",\"target\":\"Clause 18 Break Option\",\"quote\":\"Key clauses of the Commercial Lease Agreement are Clause 7 Rent Review and Clause 18 Break Option\"}]}",
+          "text": "# Lease Abstract: Unit 4B\n\n| Field | Value |\n|---|---|\n| Document | Commercial Lease Agreement |\n| Landlord | Kestrel Yard Holdings LLC |\n| Tenant | Pallas Robotics Ltd |\n| Premises city | Leeds |\n| Effective date | 2026-06-01 |\n| Term | 60 months |\n\n## Summary\n\nKestrel Yard Holdings LLC leases Unit 4B to Pallas Robotics Ltd under the Commercial Lease Agreement. Kestrel Yard Holdings LLC is based in Manchester, while Pallas Robotics Ltd has its registered office in Leeds. The Commercial Lease Agreement is governed by the laws of England.\n\nKey clauses of the Commercial Lease Agreement are Clause 7 Rent Review and Clause 18 Break Option. Under Clause 7 Rent Review, the rent is reviewed every two years against the retail price index and can only go up. Clause 18 Break Option lets the tenant leave after month 36 if it gives six months' notice and has no rent arrears.",
+          "tokens": 296
+        },
+        {
+          "finish": "stop",
+          "ms": 110288,
+          "reply": "{\"context\":\"Pallas Group plc is the guarantor and a party to the Deed of Guarantee, which was signed by Oliver Brandt, a director of Pallas Group plc. The Commercial Lease Agreement was executed by Harriet Quayle for the landlord and by Samir Nadeem for the tenant.\",\"entities\":[{\"name\":\"Pallas Group plc\",\"type\":\"party\"},{\"name\":\"Deed of Guarantee\",\"type\":\"contract\"},{\"name\":\"Oliver Brandt\",\"type\":\"person\"},{\"name\":\"Commercial Lease Agreement\",\"type\":\"contract\"},{\"name\":\"Harriet Quayle\",\"type\":\"person\"},{\"name\":\"Samir Nadeem\",\"type\":\"person\"},{\"name\":\"Kestrel Yard Holdings LLC\",\"type\":\"party\"},{\"name\":\"Pallas Robotics Ltd\",\"type\":\"party\"}],\"relations\":[{\"source\":\"Pallas Group plc\",\"predicate\":\"party_to\",\"target\":\"Deed of Guarantee\",\"quote\":\"Pallas Group plc is the guarantor and a party to the Deed of Guarantee\"},{\"source\":\"Oliver Brandt\",\"predicate\":\"signed\",\"target\":\"Deed of Guarantee\",\"quote\":\"The Deed of Guarantee was signed by Oliver Brandt, a director of Pallas Group plc\"},{\"source\":\"Commercial Lease Agreement\",\"predicate\":\"executed\",\"target\":\"Harriet Quayle\",\"quote\":\"Harriet Quayle was executed by Harriet Quayle for the landlord and by Samir Nadeem for the tenant\"},{\"source\":\"Commercial Lease Agreement\",\"predicate\":\"executed\",\"target\":\"Samir Nadeem\",\"quote\":\"Harriet Quayle was executed by Harriet Quayle for the landlord and by Samir Nadeem for the tenant\"},{\"source\":\"Harriet Quayle\",\"predicate\":\"represents\",\"target\":\"Kestrel Yard Holdings LLC\",\"quote\":\"Harriet Quayle is the asset manager of Kestrel Yard Holdings LLC\"},{\"source\":\"Samir Nadeem\",\"predicate\":\"represents\",\"target\":\"Pallas Robotics Ltd\",\"quote\":\"Samir Nadeem is the finance director of Pallas Robotics Ltd\"}]}",
+          "text": "## Guarantee\n\nPallas Group plc is the guarantor and a party to the Deed of Guarantee. The Deed of Guarantee was signed by Oliver Brandt, a director of Pallas Group plc. It supplements the Commercial Lease Agreement and ends when the lease term ends.\n\n## Execution\n\nThe Commercial Lease Agreement was executed by Harriet Quayle for the landlord and by Samir Nadeem for the tenant. Harriet Quayle is the asset manager of Kestrel Yard Holdings LLC; Samir Nadeem is the finance director of Pallas Robotics Ltd.",
+          "tokens": 413
+        }
+      ]
+    },
+    {
+      "domain": "contracts",
+      "id": "contracts_03",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 49555,
+          "reply": "{\"context\":\"The passage discusses an amendment note to a software license agreement between Tessaline Software Corp. and Corvane Health GmbH.\",\"entities\":[{\"name\":\"Tessaline Software Corp.\",\"type\":\"party\"},{\"name\":\"Corvane Health GmbH\",\"type\":\"party\"},{\"name\":\"Enterprise License Agreement\",\"type\":\"contract\"}],\"relations\":[{\"source\":\"Tessaline Software Corp.\",\"predicate\":\"party_to\",\"target\":\"Enterprise License Agreement\",\"quote\":\"The Enterprise License Agreement was concluded between Tessaline Software Corp., based in Toronto, and Corvane Health GmbH on 14 January 2025.\"},{\"source\":\"Enterprise License Agreement\",\"predicate\":\"governed_by\",\"target\":\"Ontario\",\"quote\":\"The Enterprise License Agreement is governed by the laws of Ontario.\"}]}",
+          "text": "SOFTWARE LICENSE - AMENDMENT NOTE\nPrepared by the legal team of Corvane Health GmbH\n\nBackground. The Enterprise License Agreement was concluded between Tessaline Software Corp., based in Toronto, and Corvane Health GmbH on 14 January 2025. Under it, Corvane may deploy the imaging suite on up to 400 workstations. The Enterprise License Agreement is governed by the laws of Ontario.",
+          "tokens": 159
+        },
+        {
+          "finish": "stop",
+          "ms": 124350,
+          "reply": "{\"context\":\"Amendment No. 1 amends the Enterprise License Agreement with effect from 1 September 2026. The parties to Amendment No. 1 are Corvane Health GmbH and Tessaline Software Corp. Amendment No. 1 was signed by Lukas Brenner on behalf of Corvane Health GmbH and by Aisha Rahman on behalf of Tessaline Software Corp. It raises the workstation cap to 650 and replaces Section 3.1 License Grant and Section 11 Limitation of Liability of the Enterprise License Agreement in full.\",\"entities\":[{\"name\":\"Amendment No. 1\",\"type\":\"contract\"},{\"name\":\"Enterprise License Agreement\",\"type\":\"contract\"},{\"name\":\"Corvane Health GmbH\",\"type\":\"party\"},{\"name\":\"Tessaline Software Corp.\",\"type\":\"party\"},{\"name\":\"Lukas Brenner\",\"type\":\"person\"},{\"name\":\"Aisha Rahman\",\"type\":\"person\"}],\"relations\":[{\"source\":\"Amendment No. 1\",\"predicate\":\"party_to\",\"target\":\"Enterprise License Agreement\",\"quote\":\"Amendment No. 1 amends the Enterprise License Agreement with effect from 1 September 2026.\"},{\"source\":\"Amendment No. 1\",\"predicate\":\"signed\",\"target\":\"Corvane Health GmbH\",\"quote\":\"Amendment No. 1 was signed by Lukas Brenner on behalf of Corvane Health GmbH and by Aisha Rahman on behalf of Tessaline Software Corp.\"},{\"source\":\"Amendment No. 1\",\"predicate\":\"has_clause\",\"target\":\"Section 3.1 License Grant\",\"quote\":\"It raises the workstation cap to 650 and replaces Section 3.1 License Grant and Section 11 Limitation of Liability of the Enterprise License Agreement in full.\"},{\"source\":\"Amendment No. 1\",\"predicate\":\"has_clause\",\"target\":\"Section 11 Limitation of Liability\",\"quote\":\"It raises the workstation cap to 650 and replaces Section 3.1 License Grant and Section 11 Limitation of Liability of the Enterprise License Agreement in full.\"}]}",
+          "text": "Amendment. Amendment No. 1 amends the Enterprise License Agreement with effect from 1 September 2026. The parties to Amendment No. 1 are Corvane Health GmbH and Tessaline Software Corp. Amendment No. 1 was signed by Lukas Brenner on behalf of Corvane Health GmbH and by Aisha Rahman on behalf of Tessaline Software Corp. It raises the workstation cap to 650 and replaces Section 3.1 License Grant and Section 11 Limitation of Liability of the Enterprise License Agreement in full.",
+          "tokens": 427
+        },
+        {
+          "finish": "stop",
+          "ms": 84016,
+          "reply": "{\"context\":\"The passage discusses changes to a license grant and a limitation of liability in a document, and mentions a reseller that is not a party to the documents.\",\"entities\":[{\"name\":\"Corvane\",\"type\":\"place\"},{\"name\":\"Medivo Systems AG\",\"type\":\"party\"},{\"name\":\"Zurich\",\"type\":\"place\"},{\"name\":\"Section 3.1\",\"type\":\"clause\"},{\"name\":\"Section 11\",\"type\":\"clause\"}],\"relations\":[{\"source\":\"Corvane\",\"predicate\":\"located_in\",\"target\":\"Zurich\",\"quote\":\"No other section changes.\"},{\"source\":\"Medivo Systems AG\",\"predicate\":\"party_to\",\"target\":\"Section 3.1\",\"quote\":\"Reseller. Medivo Systems AG, a reseller based in Zurich, is not a party to either document; it only invoices the annual fee and has no audit rights.\"},{\"source\":\"Medivo Systems AG\",\"predicate\":\"party_to\",\"target\":\"Section 11\",\"quote\":\"Reseller. Medivo Systems AG, a reseller based in Zurich, is not a party to either document; it only invoices the annual fee and has no audit rights.\"}]}",
+          "text": "Effect of the changes. The new Section 3.1 License Grant also allows use by contractors working on Corvane premises. The liability cap in Section 11 Limitation of Liability moves from twelve to eighteen months of fees, which our insurers have accepted. No other section changes.\n\nReseller. Medivo Systems AG, a reseller based in Zurich, is not a party to either document; it only invoices the annual fee and has no audit rights.",
+          "tokens": 234
+        },
+        {
+          "finish": "stop",
+          "ms": 66880,
+          "reply": "{\"context\":\"The passage discusses a reseller based in Zurich that is not a party to either document and has no audit rights\",\"entities\":[{\"name\":\"Medivo Systems AG\",\"type\":\"party\"},{\"name\":\"Zurich\",\"type\":\"place\"}],\"relations\":[{\"source\":\"Medivo Systems AG\",\"predicate\":\"located_in\",\"target\":\"Zurich\",\"quote\":\"Medivo Systems AG, a reseller based in Zurich, is not a party to either document; it only invoices the annual fee and has no audit rights\"}]}",
+          "text": "Reseller. Medivo Systems AG, a reseller based in Zurich, is not a party to either document; it only invoices the annual fee and has no audit rights.\n\nOpen points. The procurement team asks whether the higher workstation cap needs a new purchase order before the September rollout.",
+          "tokens": 105
+        }
+      ]
+    },
+    {
+      "domain": "contracts",
+      "id": "contracts_04",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 158222,
+          "reply": "{\"context\":\"This passage discusses a confidentiality agreement between two companies, detailing its terms and signatories.\",\"entities\":[{\"name\":\"상호 비밀유지계약\",\"type\":\"contract\"},{\"name\":\"주식회사 누리바이오\",\"type\":\"party\"},{\"name\":\"한빛데이터 주식회사\",\"type\":\"party\"},{\"name\":\"박서연\",\"type\":\"person\"},{\"name\":\"이도윤\",\"type\":\"person\"}],\"relations\":[{\"source\":\"상호 비밀유지계약\",\"predicate\":\"party_to\",\"target\":\"주식회사 누리바이오\",\"quote\":\"상호 비밀유지계약은 2026년 4월 7일 주식회사 누리바이오와 한빛데이터 주식회사 사이에 체결되었다.\"},{\"source\":\"상호 비밀유지계약\",\"predicate\":\"party_to\",\"target\":\"한빛데이터 주식회사\",\"quote\":\"상호 비밀유지계약은 2026년 4월 7일 주식회사 누리바이오와 한빛데이터 주식회사 사이에 체결되었다.\"},{\"source\":\"박서연\",\"predicate\":\"signed\",\"target\":\"상호 비밀유지계약\",\"quote\":\"상호 비밀유지계약은 누리바이오의 대표이사 박서연과 한빛데이터의 최고기술책임자 이도윤이 서명하였다.\"},{\"source\":\"공동연구 협약서\",\"predicate\":\"amends\",\"target\":\"상호 비밀유지계약\",\"quote\":\"공동연구 협약서는 상호 비밀유지계약을 보완하는 계약으로, 2026년 6월 체결을 목표로 협의 중이다.\"}]}",
+          "text": "비밀유지계약서 검토 메모\n\n검토 대상: 상호 비밀유지계약\n작성: 법무팀 한지수 변호사\n\n1. 개요\n상호 비밀유지계약은 2026년 4월 7일 주식회사 누리바이오와 한빛데이터 주식회사 사이에 체결되었다. 이 계약의 준거법은 대한민국 법이다. 주식회사 누리바이오(이하 \"누리바이오\")는 대전에 본사를 두고 있으며, 한빛데이터 주식회사(이하 \"한빛데이터\")는 성남에 본사를 두고 있다. 두 회사는 신약 후보 물질의 임상 데이터를 공동으로 분석하기 위해 이 계약을 맺었다.\n\n2. 주요 조항\n상호 비밀유지계약에는 제3조 비밀정보의 정의, 제6조 계약기간, 제9조 손해배상이 포함되어 있다. 제6조 계약기간에 따르면 계약기간은 체결일로부터 3년이며, 만료 후에도 비밀유지 의무는 2년간 유지된다. 제9조 손해배상은 위반한 당사자가 상대방의 실제 손해액을 배상하도록 정한다.\n\n3. 서명\n상호 비밀유지계약은 누리바이오의 대표이사 박서연과 한빛데이터의 최고기술책임자 이도윤이 서명하였다.\n\n4. 후속 계약\n공동연구 협약서는 상호 비밀유지계약을 보완하는 계약으로, 2026년 6월 체결을 목표로 협의 중이다. 협약서에는 연구 성과의 귀속과 논문 발표 절차가 담길 예정이다.\n\n5. 실무 담당자",
+          "tokens": 370
+        },
+        {
+          "finish": "stop",
+          "ms": 77156,
+          "reply": "{\"context\":\"The passage discusses the roles of individuals in a research agreement and recommendations for the data disclosure procedure.\",\"entities\":[{\"name\":\"누리바이오\",\"type\":\"party\"},{\"name\":\"정하늘 연구기획팀장\",\"type\":\"person\"},{\"name\":\"한빛데이터\",\"type\":\"party\"},{\"name\":\"오세훈 사업개발 매니저\",\"type\":\"person\"},{\"name\":\"계약서 원본\",\"type\":\"place\"}],\"relations\":[{\"source\":\"누리바이오\",\"predicate\":\"party_to\",\"target\":\"계약서 원본\",\"quote\":\"계약서 원본은 양사가 1부씩 보관하며, 전자 서명본도 같은 효력을 가진다.\"},{\"source\":\"정하늘 연구기획팀장\",\"predicate\":\"signed\",\"target\":\"계약서 원본\",\"quote\":\"계약서 원본은 양사가 1부씩 보관하며, 전자 서명본도 같은 효력을 가진다.\"},{\"source\":\"오세훈 사업개발 매니저\",\"predicate\":\"signed\",\"target\":\"계약서 원본\",\"quote\":\"계약서 원본은 양사가 1부씩 보관하며, 전자 서명본도 같은 효력을 가진다.\"},{\"source\":\"한빛데이터\",\"predicate\":\"party_to\",\"target\":\"계약서 원본\",\"quote\":\"계약서 원본은 양사가 1부씩 보관하며, 전자 서명본도 같은 효력을 가진다.\"}]}",
+          "text": "- 누리바이오: 정하늘 연구기획팀장\n- 한빛데이터: 오세훈 사업개발 매니저\n\n6. 검토 의견\n현재 조항으로 공동 분석을 시작하는 데 문제가 없다. 다만 데이터 반출 절차를 공동연구 협약서에서 구체적으로 정할 것을 권고한다.\n\n7. 기타 확인 사항\n계약서 원본은 양사가 1부씩 보관하며, 전자 서명본도 같은 효력을 가진다. 비밀정보를 받은 당사자는 계약이 끝나면 30일 안에 자료를 반환하거나 폐기하고, 그 사실을 서면으로 알려야 한다. 연구원 교육 자료에 비밀정보 취급 기준을 넣는 일정은 아직 정해지지 않았으므로, 다음 분기 안에 확정할 것을 제안한다. 외부 자문위원에게 자료를 보여 줄 때는 사전에 서면 동의를 받아야 한다는 점도 실무진에게 다시 안내할 필요가 있다.",
+          "tokens": 307
+        }
+      ]
+    },
+    {
+      "domain": "contracts",
+      "id": "contracts_05",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 57377,
+          "reply": "{\"context\":\"The passage describes a supply agreement between a buyer and a supplier, with logistics details provided.\",\"entities\":[{\"name\":\"SUPPLY AGREEMENT No. SA-2026-118\",\"type\":\"contract\"},{\"name\":\"Ostrava Cycle Works s.r.o. (Brno)\",\"type\":\"party\"},{\"name\":\"Tamsin Alloys Ltd (Sheffield)\",\"type\":\"party\"},{\"name\":\"Velde Freight BV (Rotterdam)\",\"type\":\"party\"}],\"relations\":[{\"source\":\"SUPPLY AGREEMENT No. SA-2026-118\",\"predicate\":\"party_to\",\"target\":\"Ostrava Cycle Works s.r.o. (Brno)\",\"quote\":\"Buyer ........ Ostrava Cycle Works s.r.o. (Brno) (Sheffield)\"},\"source\":\"SUPPLY AGREEMENT No. SA-2026-118\",\"predicate\":\"party_to\",\"target\":\"Tamsin Alloys Ltd (Sheffield)\",\"quote\":\"Supplier ..... Tamsin Alloys Ltd (Sheffield)\"},\"source\":\"SUPPLY AGREEMENT No. SA-2026-118\",\"predicate\":\"party_to\",\"target\":\"Velde Freight BV (Rotterdam)\",\"quote\":\"Logistics .... Velde Freight BV (Rotterdam)\"}]\"}",
+          "text": "SUPPLY AGREEMENT No. SA-2026-118\nEffective date: 2 February 2026\n\nPARTIES (name, registered city)\nBuyer ........ Ostrava Cycle Works s.r.o. (Brno)\nSupplier ..... Tamsin Alloys Ltd (Sheffield)\nLogistics .... Velde Freight BV (Rotterdam)",
+          "tokens": 261
+        },
+        {
+          "finish": "stop",
+          "ms": 75145,
+          "reply": "{\"context\":\"The passage discusses a Supply Agreement between Ostrava Cycle Works s.r.o. and Tamsin Alloys Ltd, with details about the terms of delivery and price adjustment.\",\"entities\":[{\"name\":\"Ostrava Cycle Works s.r.o.\",\"type\":\"party\"},{\"name\":\"Tamsin Alloys Ltd\",\"type\":\"party\"},{\"name\":\"Velde Freight BV\",\"type\":\"party\"},{\"name\":\"Supply Agreement No. SA-2026-118\",\"type\":\"contract\"}],\"relations\":[{\"source\":\"Ostrava Cycle Works s.r.o.\",\"predicate\":\"party_to\",\"target\":\"Supply Agreement No. SA-2026-118\",\"quote\":\"The buyer will purchase at least 12,000 aluminium frames per year in three sizes. The Supply Agreement includes Clause 4 Price Adjustment, which links the unit price to the published aluminium index every quarter, and Clause 6 Delivery and Risk, under which risk passes when the frames are unloaded at the buyer's dock.\"},{\"source\":\"Tamsin Alloys Ltd\",\"predicate\":\"party_to\",\"target\":\"Supply Agreement No. SA-2026-118\",\"quote\":\"The buyer will purchase at least 12,000 aluminium frames per year in three sizes. The Supply Agreement includes Clause 4 Price Adjustment, which links the unit price to the published aluminium index every quarter, and Clause 6 Delivery and Risk, under which risk passes when the frames are unloaded at the buyer's dock.\"}]}",
+          "text": "1. The Supply Agreement No. SA-2026-118 (the \"Supply Agreement\") is made between Ostrava Cycle Works s.r.o. as buyer and Tamsin Alloys Ltd as supplier. Velde Freight BV carries the goods under its own terms and is not a party to the Supply Agreement.\n\n2. The buyer will purchase at least 12,000 aluminium frames per year in three sizes. The Supply Agreement includes Clause 4 Price Adjustment, which links the unit price to the published aluminium index every quarter, and Clause 6 Delivery and Risk, under which risk passes when the frames are unloaded at the buyer's dock.",
+          "tokens": 308
+        },
+        {
+          "finish": "stop",
+          "ms": 55911,
+          "reply": "{\"context\":\"The passage discusses a Supply Agreement and a Quality Side Letter.\",\"entities\":[{\"name\":\"Clause 14 Governing Law\",\"type\":\"clause\"},{\"name\":\"Supply Agreement\",\"type\":\"contract\"},{\"name\":\"Quality Side Letter\",\"type\":\"contract\"},{\"name\":\"Czech Republic\",\"type\":\"place\"},{\"name\":\"buyer's home city\",\"type\":\"place\"}],\"relations\":[{\"source\":\"Clause 14 Governing Law\",\"predicate\":\"governed_by\",\"target\":\"Czech Republic\",\"quote\":\"3. Clause 14 Governing Law states that the Supply Agreement is governed by the laws of the Czech Republic.\"},{\"source\":\"Quality Side Letter\",\"predicate\":\"amends\",\"target\":\"Supply Agreement\",\"quote\":\"4. A Quality Side Letter dated 20 February 2026 supplements the Supply Agreement.\"}]}",
+          "text": "3. Clause 14 Governing Law states that the Supply Agreement is governed by the laws of the Czech Republic. Disputes go to arbitration in the buyer's home city.\n\n4. A Quality Side Letter dated 20 February 2026 supplements the Supply Agreement. It sets a defect limit of 0.5 percent per batch and a joint audit once a year.",
+          "tokens": 165
+        },
+        {
+          "finish": "stop",
+          "ms": 75783,
+          "reply": "{\"context\":\"The passage discusses the signatures of representatives in a Supply Agreement\",\"entities\":[{\"name\":\"Ostrava Cycle Works s.r.o.\",\"type\":\"party\"},{\"name\":\"Tamsin Alloys Ltd.\",\"type\":\"party\"},{\"name\":\"Tereza Novotna\",\"type\":\"person\"},{\"name\":\"Gareth Pryce\",\"type\":\"person\"},{\"name\":\"Supply Agreement\",\"type\":\"contract\"}],\"relations\":[{\"source\":\"Ostrava Cycle Works s.r.o.\",\"predicate\":\"party_to\",\"target\":\"Supply Agreement\",\"quote\":\"For Ostrava Cycle Works s.r.o.: Tereza Novotna, Purchasing Director\"},{\"source\":\"Tamsin Alloys Ltd.\",\"predicate\":\"party_to\",\"target\":\"Supply Agreement\",\"quote\":\"For Tamsin Alloys Ltd: Gareth Pryce, Managing Director\"},{\"source\":\"Tereza Novotna\",\"predicate\":\"signed\",\"target\":\"Supply Agreement\",\"quote\":\"Both signed the Supply Agreement on 2 February 2026\"}]}",
+          "text": "5. Signatures\nFor Ostrava Cycle Works s.r.o.: Tereza Novotna, Purchasing Director\nFor Tamsin Alloys Ltd: Gareth Pryce, Managing Director\nBoth signed the Supply Agreement on 2 February 2026.",
+          "tokens": 197
+        }
+      ]
+    },
+    {
+      "domain": "contracts",
+      "id": "contracts_06",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 65417,
+          "reply": "{\"context\":\"Lumen Freight Inc. and Arden Advisory Group entered into a Consulting Services Agreement on 1 December 2024.\",\"entities\":[{\"name\":\"Lumen Freight Inc.\",\"type\":\"party\"},{\"name\":\"Arden Advisory Group\",\"type\":\"party\"},{\"name\":\"Consulting Services Agreement\",\"type\":\"contract\"}],\"relations\":[{\"source\":\"Lumen Freight Inc.\",\"predicate\":\"party_to\",\"target\":\"Consulting Services Agreement\",\"quote\":\"Lumen Freight Inc. and Arden Advisory Group entered into the Consulting Services Agreement on 1 December 2024\"},{\"source\":\"Arden Advisory Group\",\"predicate\":\"party_to\",\"target\":\"Consulting Services Agreement\",\"quote\":\"Lumen Freight Inc. and Arden Advisory Group entered into the Consulting Services Agreement on 1 December 2024\"},{\"source\":\"Consulting Services Agreement\",\"predicate\":\"governed_by\",\"target\":\"Illinois\",\"quote\":\"The Consulting Services Agreement is governed by the laws of Illinois and expires on 30 November 2026\"}]}",
+          "text": "# Memo: renewal of the consulting contract with Arden Advisory Group\n\n**To:** Nadia Okonkwo, VP Operations, Lumen Freight Inc.\n**From:** Felix Hartmann, Associate, Rowe & Lindqvist LLP\n**Date:** 9 November 2026\n\n## Background\n\nLumen Freight Inc. and Arden Advisory Group entered into the Consulting Services Agreement on 1 December 2024. Lumen Freight Inc. is headquartered in Chicago and Arden Advisory Group is based in Denver. The Consulting Services Agreement is governed by the laws of Illinois and expires on 30 November 2026.\n\nThe Consulting Services Agreement contains Section 3 Deliverables and Section 8 Non-Solicitation. Section 8 Non-Solicitation bars Lumen from hiring Arden consultants for one year after the engagement ends.",
+          "tokens": 207
+        },
+        {
+          "finish": "stop",
+          "ms": 73849,
+          "reply": "{\"context\":\"The passage discusses a Renewal Agreement 2027 and a Consulting Services Agreement, detailing their terms and signatories.\",\"entities\":[{\"name\":\"Renewal Agreement 2027\",\"type\":\"contract\"},{\"name\":\"Consulting Services Agreement\",\"type\":\"contract\"},{\"name\":\"Arden Advisory Group\",\"type\":\"party\"},{\"name\":\"Lumen Freight Inc.\",\"type\":\"party\"},{\"name\":\"Victor Lindgren\",\"type\":\"person\"},{\"name\":\"Nadia Okonkwo\",\"type\":\"person\"}],\"relations\":[{\"source\":\"Renewal Agreement 2027\",\"predicate\":\"amends\",\"target\":\"Consulting Services Agreement\",\"quote\":\"Renewal Agreement 2027 renews the Consulting Services Agreement for twelve months at a fee of USD 22,500 per month\"},{\"source\":\"Victor Lindgren\",\"predicate\":\"party_to\",\"target\":\"Consulting Services Agreement\",\"quote\":\"Victor Lindgren signed the Consulting Services Agreement for Arden Advisory Group in 2024 but has since left the firm\"},{\"source\":\"Nadia Okonkwo\",\"predicate\":\"party_to\",\"target\":\"Consulting Services Agreement\",\"quote\":\"Nadia Okonkwo signed it for Lumen Freight Inc.\"}]}",
+          "text": "## The renewal draft\n\nRenewal Agreement 2027 renews the Consulting Services Agreement for twelve months at a fee of USD 22,500 per month. The draft came from Arden on 2 November and has not been signed by either side.\n\nVictor Lindgren signed the Consulting Services Agreement for Arden Advisory Group in 2024 but has since left the firm. Nadia Okonkwo signed it for Lumen Freight Inc.",
+          "tokens": 252
+        },
+        {
+          "finish": "stop",
+          "ms": 50659,
+          "reply": "{\"context\":\"The passage discusses recommendations for Lumen regarding a renewal condition and a change to the deliverables list\",\"entities\":[{\"name\":\"Lumen\",\"type\":\"party\"},{\"name\":\"non-solicitation period\",\"type\":\"clause\"},{\"name\":\"quarterly route audit\",\"type\":\"clause\"}],\"relations\":[{\"source\":\"Lumen\",\"predicate\":\"party_to\",\"target\":\"contract\",\"quote\":\"We recommend that Lumen accept the renewal only after the non-solicitation period is cut to six months\"},{\"source\":\"quarterly route audit\",\"predicate\":\"has_clause\",\"target\":\"contract\",\"quote\":\"We also suggest that the new deliverables list name the quarterly route audit explicitly, because the current wording has caused two invoice disputes this year\"}]}",
+          "text": "## Recommendation\n\nWe recommend that Lumen accept the renewal only after the non-solicitation period is cut to six months. We also suggest that the new deliverables list name the quarterly route audit explicitly, because the current wording has caused two invoice disputes this year.",
+          "tokens": 145
+        }
+      ]
+    },
+    {
+      "domain": "orders",
+      "id": "orders_01",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 55656,
+          "reply": "{\"context\":\"Fernhill Outdoor placed PO-4471 on 6 October 2026\",\"entities\":[{\"name\":\"Fernhill Outdoor\",\"type\":\"customer\"},{\"name\":\"PO-4471\",\"type\":\"order\"},{\"name\":\"Reno Fulfillment Center\",\"type\":\"warehouse\"}],\"relations\":[{\"source\":\"Fernhill Outdoor\",\"predicate\":\"placed\",\"target\":\"PO-4471\",\"quote\":\"Fernhill Outdoor placed PO-4471 on 6 October 2026\"},{\"source\":\"PO-4471\",\"predicate\":\"fulfilled_from\",\"target\":\"Reno Fulfillment Center\",\"quote\":\"The order ships from the Reno Fulfillment Center once the last line is in stock, so please do not split it\"}]}",
+          "text": "Subject: PO-4471 confirmed - Fernhill Outdoor\n\nHi team,\n\nFernhill Outdoor placed PO-4471 on 6 October 2026. The order ships from the Reno Fulfillment Center once the last line is in stock, so please do not split it.\n\nLine items for PO-4471:\nSKU      Product                    Qty   Unit price\nHL-200   Halcyon Desk Lamp          40    USD 34.00\nTR-15    Trailhead Thermos 1L       120   USD 18.50\nCB-09    Cobalt Bivy Bag            25    USD 96.00",
+          "tokens": 161
+        },
+        {
+          "finish": "stop",
+          "ms": 69950,
+          "reply": "{\"context\":\"The passage discusses products and their suppliers, including the Halcyon Desk Lamp, Trailhead Thermos 1L, and Cobalt Bivy Bag, along with their warehouses and replacements.\",\"entities\":[{\"name\":\"Halcyon Desk Lamp\",\"type\":\"product\"},{\"name\":\"Lumora Lighting Co.\",\"type\":\"supplier\"},{\"name\":\"Trailhead Thermos 1L\",\"type\":\"product\"},{\"name\":\"Cobalt Bivy Bag\",\"type\":\"product\"},{\"name\":\"Northpeak Goods\",\"type\":\"supplier\"},{\"name\":\"Reno Fulfillment Center\",\"type\":\"warehouse\"},{\"name\":\"Ogden Distribution Hub\",\"type\":\"warehouse\"}],\"relations\":[{\"source\":\"Halcyon Desk Lamp\",\"predicate\":\"supplied_by\",\"target\":\"Lumora Lighting Co.\",\"quote\":\"The Halcyon Desk Lamp is made by Lumora Lighting Co.\"},{\"source\":\"Trailhead Thermos 1L\",\"predicate\":\"supplied_by\",\"target\":\"Northpeak Goods\",\"quote\":\"the Trailhead Thermos 1L and the Cobalt Bivy Bag are both supplied by Northpeak Goods\"},{\"source\":\"Cobalt Bivy Bag\",\"predicate\":\"replaces\",\"target\":\"Cobalt Bivy Classic\",\"quote\":\"The Cobalt Bivy Bag replaces the older Cobalt Bivy Classic\"},{\"source\":\"Halcyon Desk Lamp\",\"predicate\":\"stocked_at\",\"target\":\"Reno Fulfillment Center\",\"quote\":\"The Reno Fulfillment Center holds the Halcyon Desk Lamp\"},{\"source\":\"Cobalt Bivy Bag\",\"predicate\":\"stocked_at\",\"target\":\"Ogden Distribution Hub\",\"quote\":\"The Cobalt Bivy Bag is held at the Ogden Distribution Hub for now\"}]}",
+          "text": "The Halcyon Desk Lamp is made by Lumora Lighting Co., and the Trailhead Thermos 1L and the Cobalt Bivy Bag are both supplied by Northpeak Goods. The Cobalt Bivy Bag replaces the older Cobalt Bivy Classic.\n\nStock check: the Reno Fulfillment Center holds the Halcyon Desk Lamp and the Trailhead Thermos 1L. The Cobalt Bivy Bag is held at the Ogden Distribution Hub for now.",
+          "tokens": 340
+        },
+        {
+          "finish": "stop",
+          "ms": 30072,
+          "reply": "{\"context\":\"Fernhill Outdoor submitted PO-4390 last month, which was fulfilled from the Ogden Distribution Hub and billed on invoice INV-77120\",\"entities\":[{\"name\":\"PO-4390\",\"type\":\"order\"},{\"name\":\"INV-77120\",\"type\":\"invoice\"},{\"name\":\"Ogden Distribution Hub\",\"type\":\"warehouse\"}],\"relations\":[{\"source\":\"PO-4390\",\"predicate\":\"fulfilled_from\",\"target\":\"Ogden Distribution Hub\",\"quote\":\"PO-4390 was fulfilled from the Ogden Distribution Hub\"},{\"source\":\"PO-4390\",\"predicate\":\"billed\",\"target\":\"INV-77120\",\"quote\":\"PO-4390 was billed on invoice INV-77120\"}]}",
+          "text": "Fernhill Outdoor also asked about PO-4390, which it submitted last month. PO-4390 was fulfilled from the Ogden Distribution Hub and has been billed on invoice INV-77120.\n\nThanks,\nMarta Ruiz\nOrder desk",
+          "tokens": 167
+        }
+      ]
+    },
+    {
+      "domain": "orders",
+      "id": "orders_02",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 152864,
+          "reply": "{\"context\":\"This passage describes an invoice issued by Saltmarsh Ceramics Ltd to Copper Kettle Cafés Group, detailing a purchase order, products, and related information.\",\"entities\":[{\"name\":\"Saltmarsh Ceramics Ltd\",\"type\":\"customer\"},{\"name\":\"Copper Kettle Cafés Group\",\"type\":\"customer\"},{\"name\":\"PO-8812\",\"type\":\"order\"},{\"name\":\"Tidepool Mug 350ml\",\"type\":\"product\"},{\"name\":\"Tidepool Saucer\",\"type\":\"product\"},{\"name\":\"Barista Pitcher 600ml\",\"type\":\"product\"},{\"name\":\"Ferro Steelworks\",\"type\":\"supplier\"},{\"name\":\"Whitby Kiln Warehouse\",\"type\":\"warehouse\"},{\"name\":\"Leeds Cross-Dock\",\"type\":\"warehouse\"}],\"relations\":[{\"source\":\"Saltmarsh Ceramics Ltd\",\"predicate\":\"placed\",\"target\":\"PO-8812\",\"quote\":\"This invoice bills purchase order PO-8812, which Copper Kettle Cafés Group placed on 2026-09-12.\"},{\"source\":\"PO-8812\",\"predicate\":\"fulfilled_from\",\"target\":\"Whitby Kiln Warehouse\",\"quote\":\"PO-8812 was shipped from the Whitby Kiln Warehouse on 2026-09-28 in two pallets\"},{\"source\":\"Tidepool Mug 350ml\",\"predicate\":\"supplied_by\",\"target\":\"Saltmarsh Ceramics Ltd\",\"quote\":\"Tidepool Mug 350ml is made or supplied by Saltmarsh Ceramics Ltd\"},{\"source\":\"Tidepool Saucer\",\"predicate\":\"supplied_by\",\"target\":\"Saltmarsh Ceramics Ltd\",\"quote\":\"Tidepool Saucer is made or supplied by Saltmarsh Ceramics Ltd\"},{\"source\":\"Barista Pitcher 600ml\",\"predicate\":\"supplied_by\",\"target\":\"Ferro Steelworks\",\"quote\":\"Barista Pitcher 600ml is made or supplied by Ferro Steelworks\"},{\"source\":\"PO-8812\",\"predicate\":\"contains\",\"target\":\"Tidepool Mug 350ml\",\"quote\":\"| Tidepool Mug 350ml | Saltmarsh Ceramics Ltd | 600 | 6.20 | 3,720.00 |\"},{\"source\":\"PO-8812\",\"predicate\":\"contains\",\"target\":\"Tidepool Saucer\",\"quote\":\"| Tidepool Saucer | Saltmarsh Ceramics Ltd | 600 | 3.10 | 1,860.00 |\"},{\"source\":\"PO-8812\",\"predicate\":\"contains\",\"target\":\"Barista Pitcher 600ml\",\"quote\":\"| Barista Pitcher 600ml | Ferro Steelworks | 80 | 14.75 | 1,180.00 |\"},{\"source\":\"PO-8812\",\"predicate\":\"stocked_at\",\"target\":\"Leeds Cross-Dock\",\"quote\":\"The Barista Pitcher 600ml is stocked at the Leeds Cross-Dock rather than at the Whitby Kiln Warehouse, so its delivery note is separate.\"}]}",
+          "text": "# Invoice INV-2026-0912\n\n**Issued by:** Saltmarsh Ceramics Ltd, 14 Harbour Row, Whitby\n**Bill to:** Copper Kettle Cafés Group\n**Invoice date:** 2026-09-30\n**Due:** 2026-10-30\n\nThis invoice bills purchase order PO-8812, which Copper Kettle Cafés Group placed on 2026-09-12. PO-8812 was shipped from the Whitby Kiln Warehouse on 2026-09-28 in two pallets.\n\n## Lines of PO-8812\n\n| Product | Supplier | Qty | Unit (GBP) | Line total |\n|---|---|---|---|---|\n| Tidepool Mug 350ml | Saltmarsh Ceramics Ltd | 600 | 6.20 | 3,720.00 |\n| Tidepool Saucer | Saltmarsh Ceramics Ltd | 600 | 3.10 | 1,860.00 |\n| Barista Pitcher 600ml | Ferro Steelworks | 80 | 14.75 | 1,180.00 |\n\nSubtotal GBP 6,760.00, VAT GBP 1,352.00, total due GBP 8,112.00.\n\n## Notes\n\nThe Tidepool Mug 350ml replaces the Tidepool Mug 300ml, which is no longer sold. Copper Kettle Cafés Group has also placed PO-8840, which contains 200 units of the Tidepool Saucer; PO-8840 will be invoiced separately. The Barista Pitcher 600ml is stocked at the Leeds Cross-Dock rather than at the Whitby Kiln Warehouse, so its delivery note is separate.\n\nPlease quote the invoice number on your remittance.",
+          "tokens": 656
+        }
+      ]
+    },
+    {
+      "domain": "orders",
+      "id": "orders_03",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 35822,
+          "reply": "{\"context\":\"Four products join the catalog this season, and one is retired.\",\"entities\":[{\"name\":\"Aurora Standing Desk\",\"type\":\"product\"},{\"name\":\"Kvist Furniture AB\",\"type\":\"supplier\"},{\"name\":\"Gdansk Distribution Center\",\"type\":\"warehouse\"},{\"name\":\"Rotterdam Hub\",\"type\":\"warehouse\"}],\"relations\":[{\"source\":\"Aurora Standing Desk\",\"predicate\":\"supplied_by\",\"target\":\"Kvist Furniture AB\",\"quote\":\"The Aurora Standing Desk is manufactured by Kvist Furniture AB\"},{\"source\":\"Aurora Standing Desk\",\"predicate\":\"stocked_at\",\"target\":\"Gdansk Distribution Center\",\"quote\":\"The Aurora Standing Desk is stocked at the Gdansk Distribution Center\"},{\"source\":\"Aurora Standing Desk\",\"predicate\":\"stocked_at\",\"target\":\"Rotterdam Hub\",\"quote\":\"The Aurora Standing Desk is stocked at the Rotterdam Hub\"}]}",
+          "text": "CATALOG UPDATE - AUTUMN 2026 (internal)\n\nFour products join the catalog this season, and one is retired.\n\nThe Aurora Standing Desk is manufactured by Kvist Furniture AB. It replaces the Aurora Desk Mk1, whose lift motor failed too often under heavy loads. The Aurora Standing Desk is stocked at the Gdansk Distribution Center and at the Rotterdam Hub.",
+          "tokens": 175
+        },
+        {
+          "finish": "stop",
+          "ms": 75694,
+          "reply": "{\"context\":\"The passage discusses products and their suppliers, including the Pebble Monitor Arm, Lull Acoustic Panel, and Drift Cable Tray, along with their respective warehouses and suppliers\",\"entities\":[{\"name\":\"Pebble Monitor Arm\",\"type\":\"product\"},{\"name\":\"Lull Acoustic Panel\",\"type\":\"product\"},{\"name\":\"Drift Cable Tray\",\"type\":\"product\"},{\"name\":\"Ardent Mounts Ltd\",\"type\":\"supplier\"},{\"name\":\"Feltwerk GmbH\",\"type\":\"supplier\"},{\"name\":\"Kvist Furniture AB\",\"type\":\"supplier\"},{\"name\":\"Rotterdam Hub\",\"type\":\"warehouse\"},{\"name\":\"Gdansk Distribution Center\",\"type\":\"warehouse\"}],\"relations\":[{\"source\":\"Pebble Monitor Arm\",\"predicate\":\"supplied_by\",\"target\":\"Ardent Mounts Ltd\",\"quote\":\"The Pebble Monitor Arm is supplied by Ardent Mounts Ltd\"},{\"source\":\"Lull Acoustic Panel\",\"predicate\":\"supplied_by\",\"target\":\"Feltwerk GmbH\",\"quote\":\"The Lull Acoustic Panel is supplied by Feltwerk GmbH\"},{\"source\":\"Pebble Monitor Arm\",\"predicate\":\"stocked_at\",\"target\":\"Rotterdam Hub\",\"quote\":\"The Pebble Monitor Arm is held only at the Rotterdam Hub\"},{\"source\":\"Lull Acoustic Panel\",\"predicate\":\"stocked_at\",\"target\":\"Gdansk Distribution Center\",\"quote\":\"It is stocked at the Gdansk Distribution Center, where it ships in packs of four\"}]}",
+          "text": "The Pebble Monitor Arm is supplied by Ardent Mounts Ltd and is held only at the Rotterdam Hub. The Lull Acoustic Panel is supplied by Feltwerk GmbH. It is stocked at the Gdansk Distribution Center, where it ships in packs of four.\n\nPrice list (EUR, excl. VAT)\nAurora Standing Desk ....... 489.00   supplier: Kvist Furniture AB\nPebble Monitor Arm ......... 79.00    supplier: Ardent Mounts Ltd\nLull Acoustic Panel ........ 54.00    supplier: Feltwerk GmbH\nDrift Cable Tray ........... 19.00    supplier: Ardent Mounts Ltd",
+          "tokens": 291
+        },
+        {
+          "finish": "stop",
+          "ms": 60295,
+          "reply": "{\"context\":\"The passage discusses the retirement of the Aurora Desk Mk1 and the placement of orders for other products\",\"entities\":[{\"name\":\"Aurora Desk Mk1\",\"type\":\"product\"},{\"name\":\"Brightline Coworking\",\"type\":\"customer\"},{\"name\":\"SO-30551\",\"type\":\"order\"},{\"name\":\"Gdansk Distribution Center\",\"type\":\"warehouse\"},{\"name\":\"Halden Schools\",\"type\":\"customer\"},{\"name\":\"SO-30560\",\"type\":\"order\"},{\"name\":\"Lull Acoustic Panel\",\"type\":\"product\"},{\"name\":\"Pebble Monitor Arm\",\"type\":\"product\"}],\"relations\":[{\"source\":\"SO-30551\",\"predicate\":\"placed\",\"target\":\"Brightline Coworking\",\"quote\":\"Brightline Coworking placed SO-30551 for 60 units of the Aurora Standing Desk\"},{\"source\":\"SO-30551\",\"predicate\":\"fulfilled_from\",\"target\":\"Gdansk Distribution Center\",\"quote\":\"SO-30551 will be fulfilled from the Gdansk Distribution Center in two waves\"},{\"source\":\"SO-30560\",\"predicate\":\"contains\",\"target\":\"Lull Acoustic Panel\",\"quote\":\"Halden Schools placed SO-30560, which contains 400 units of the Lull Acoustic Panel and 30 units of the Pebble Monitor Arm\"}]}",
+          "text": "The Aurora Desk Mk1 is retired and can no longer be ordered.\n\nEarly demand\nBrightline Coworking placed SO-30551 for 60 units of the Aurora Standing Desk. SO-30551 will be fulfilled from the Gdansk Distribution Center in two waves. Halden Schools placed SO-30560, which contains 400 units of the Lull Acoustic Panel and 30 units of the Pebble Monitor Arm.",
+          "tokens": 287
+        },
+        {
+          "finish": "stop",
+          "ms": 7767,
+          "reply": "{\"context\":\"Sales should quote six weeks of lead time for any order above 100 desks.\",\"entities\":[],\"relations\":[]}",
+          "text": "Sales should quote six weeks of lead time for any order above 100 desks.",
+          "tokens": 28
+        }
+      ]
+    },
+    {
+      "domain": "orders",
+      "id": "orders_04",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 178316,
+          "reply": "{\"context\":\"주문 처리 메모 (2026년 11월 3일)에 대한 정보를 제공하는 문서입니다.\",\"entities\":[{\"name\":\"주식회사 다온마켓\",\"type\":\"customer\"},{\"name\":\"PO-K2207\",\"type\":\"order\"},{\"name\":\"한결 무선청소기 H5\",\"type\":\"product\"},{\"name\":\"한결 물걸레 패드\",\"type\":\"product\"},{\"name\":\"소담 전기포트\",\"type\":\"product\"},{\"name\":\"한결전자\",\"type\":\"supplier\"},{\"name\":\"소담리빙\",\"type\":\"supplier\"},{\"name\":\"이천 물류센터\",\"type\":\"warehouse\"},{\"name\":\"평택 물류센터\",\"type\":\"warehouse\"}],\"relations\":[{\"source\":\"주식회사 다온마켓\",\"predicate\":\"placed\",\"target\":\"PO-K2207\",\"quote\":\"주식회사 다온마켓은 11월 2일 발주서 PO-K2207을 제출했다.\"},{\"source\":\"PO-K2207\",\"predicate\":\"contains\",\"target\":\"한결 무선청소기 H5\",\"quote\":\"PO-K2207에는 한결 무선청소기 H5, 한결 물걸레 패드, 소담 전기포트가 포함되어 있다.\"},{\"source\":\"PO-K2207\",\"predicate\":\"fulfilled_from\",\"target\":\"이천 물류센터\",\"quote\":\"PO-K2207은 이천 물류센터에서 출고된다.\"},{\"source\":\"한결 무선청소기 H5\",\"predicate\":\"supplied_by\",\"target\":\"한결전자\",\"quote\":\"한결 무선청소기 H5와 한결 물걸레 패드는 한결전자에서 공급받는다.\"},{\"source\":\"한결 물걸레 패드\",\"predicate\":\"supplied_by\",\"target\":\"한결전자\",\"quote\":\"한결 무선청소기 H5와 한결 물걸레 패드는 한결전자에서 공급받는다.\"},{\"source\":\"소담 전기포트\",\"predicate\":\"produced_by\",\"target\":\"소담리빙\",\"quote\":\"소담 전기포트는 소담리빙이 제조한다.\"},{\"source\":\"소담 전기포트\",\"predicate\":\"bills\",\"target\":\"PO-K2207\",\"quote\":\"소담 전기포트는 연말 판촉 기간이라 단가가 8% 인하된 가격으로 반영되었다.\"}]}",
+          "text": "주문 처리 메모 (2026년 11월 3일)\n\n주식회사 다온마켓은 11월 2일 발주서 PO-K2207을 제출했다. PO-K2207에는 한결 무선청소기 H5, 한결 물걸레 패드, 소담 전기포트가 포함되어 있다. PO-K2207은 이천 물류센터에서 출고된다.\n\n한결 무선청소기 H5와 한결 물걸레 패드는 한결전자에서 공급받는다. 소담 전기포트는 소담리빙이 제조한다. 소담 전기포트는 연말 판촉 기간이라 단가가 8% 인하된 가격으로 반영되었다.\n\n재고 현황\n- 이천 물류센터: 한결 무선청소기 H5, 소담 전기포트\n- 평택 물류센터: 한결 물걸레 패드",
+          "tokens": 519
+        },
+        {
+          "finish": "stop",
+          "ms": 160231,
+          "reply": "{\"context\":\"The passage discusses inventory status, order information, and delivery notes for products\",\"entities\":[{\"name\":\"이천 물류센터\",\"type\":\"warehouse\"},{\"name\":\"평택 물류센터\",\"type\":\"warehouse\"},{\"name\":\"한결 무선청소기 H5\",\"type\":\"product\"},{\"name\":\"소담 전기포트\",\"type\":\"product\"},{\"name\":\"한결 물걸레 패드\",\"type\":\"product\"},{\"name\":\"PO-K2207\",\"type\":\"order\"},{\"name\":\"INV-K-5530\",\"type\":\"invoice\"},{\"name\":\"주식회사 다온마켓\",\"type\":\"customer\"}],\"relations\":[{\"source\":\"이천 물류센터\",\"predicate\":\"stocked_at\",\"target\":\"한결 물걸레 패드\",\"quote\":\"이천 물류센터에 한결 물걸레 패드 재고가 없어 출고 일정이 하루 늦어질 수 있다.\"},{\"source\":\"이천 물류센터\",\"predicate\":\"stocked_at\",\"target\":\"소담 전기포트\",\"quote\":\"이천 물류센터에 한결 물걸레 패드 재고가 없어 출고 일정이 하루 늦어질 수 있다.\"},{\"source\":\"PO-K2207\",\"predicate\":\"bills\",\"target\":\"INV-K-5530\",\"quote\":\"세금계산서 INV-K-5530은 PO-K2207에 대해 발행되었으며, 수신처는 주식회사 다온마켓이다.\"},{\"source\":\"PO-K2207\",\"predicate\":\"replaces\",\"target\":\"PO-K2150\",\"quote\":\"청구 세금계산서 INV-K-5530은 PO-K2207에 대해 발행되었으며, 수신처는 주식회사 다온마켓이다.\"},{\"source\":\"PO-K2207\",\"predicate\":\"fulfilled_from\",\"target\":\"이천 물류센터\",\"quote\":\"이천 물류센터에 한결 물걸레 패드 재고가 없어 출고 일정이 하루 늦어질 수 있다.\"}]}",
+          "text": "재고 현황\n- 이천 물류센터: 한결 무선청소기 H5, 소담 전기포트\n- 평택 물류센터: 한결 물걸레 패드\n\n이천 물류센터에 한결 물걸레 패드 재고가 없어 출고 일정이 하루 늦어질 수 있다. 고객사에는 11월 4일 오전까지 확정 일정을 안내하기로 했다.\n\n청구\n세금계산서 INV-K-5530은 PO-K2207에 대해 발행되었으며, 수신처는 주식회사 다온마켓이다. 결제 조건은 월말 마감 후 30일이다.\n\n참고\n지난달 들어온 PO-K2150도 다온마켓이 제출한 발주이며, 이미 배송이 완료되었다. 반품 요청은 아직 없다.\n\n배송 메모\n고객사 요청에 따라 모든 상자에 발주 번호 라벨을 붙인다. 파손 위험이 있는 제품은 완충재를 두 겹으로 감싸고, 상자 윗면에 취급 주의 표시를 한다. 배송 기사에게는 오후 2시 이전 도착을 요청했으며, 하차는 고객사 창고 직원이 맡는다.",
+          "tokens": 447
+        },
+        {
+          "finish": "stop",
+          "ms": 114078,
+          "reply": "{\"context\":\"The passage discusses delivery and settlement notes, as well as upcoming tasks for inventory and order processing.\",\"entities\":[{\"name\":\"고객사\",\"type\":\"customer\"},{\"name\":\"발주 번호 라벨\",\"type\":\"product\"},{\"name\":\"완충재\",\"type\":\"product\"},{\"name\":\"재고 수량\",\"type\":\"product\"},{\"name\":\"포장 인력\",\"type\":\"product\"},{\"name\":\"출고 전날\",\"type\":\"date\"},{\"name\":\"연말\",\"type\":\"date\"},{\"name\":\"12월 첫 주\",\"type\":\"date\"}],\"relations\":[{\"source\":\"고객사\",\"predicate\":\"placed\",\"target\":\"발주 번호 라벨\",\"quote\":\"고객사 요청에 따라 모든 상자에 발주 번호 라벨을 붙인다.\"},{\"source\":\"발주 번호 라벨\",\"predicate\":\"contains\",\"target\":\"완충재\",\"quote\":\"파손 위험이 있는 제품은 완충재를 두 겹으로 감싸고,\"},{\"source\":\"발주 번호 라벨\",\"predicate\":\"fulfilled_from\",\"target\":\"고객사 창고 직원\",\"quote\":\"하차는 고객사 창고 직원이 맡는다.\"},{\"source\":\"발주 번호 라벨\",\"predicate\":\"stocked_at\",\"target\":\"고객사 창고 직원\",\"quote\":\"하차는 고객사 창고 직원이 맡는다.\"}]}",
+          "text": "배송 메모\n고객사 요청에 따라 모든 상자에 발주 번호 라벨을 붙인다. 파손 위험이 있는 제품은 완충재를 두 겹으로 감싸고, 상자 윗면에 취급 주의 표시를 한다. 배송 기사에게는 오후 2시 이전 도착을 요청했으며, 하차는 고객사 창고 직원이 맡는다.\n\n정산 메모\n이번 달부터 할인 금액은 세금계산서에 별도 줄로 표시한다. 단가가 바뀐 품목은 발주 확인 단계에서 담당자가 금액을 직접 다시 계산해야 한다. 지난달에는 단가 반영이 늦어 정정 발행이 두 번 있었고, 고객사 회계 담당자의 항의를 받았다.\n\n다음 할 일\n출고 전날 오후에 재고 수량을 한 번 더 확인하고, 수량이 맞지 않으면 바로 영업 담당에게 알린다. 연말에는 주문이 평소보다 40% 정도 늘어날 것으로 보여, 12월 첫 주부터 포장 인력을 두 명 더 배치한다.",
+          "tokens": 299
+        }
+      ]
+    },
+    {
+      "domain": "orders",
+      "id": "orders_05",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 218008,
+          "reply": "{\"context\":\"The passage discusses orders, customers, warehouses, and invoices related to a company's operations and logistics.\",\"entities\":[{\"name\":\"Marigold Hotels\",\"type\":\"customer\"},{\"name\":\"Juniper Clinics\",\"type\":\"customer\"},{\"name\":\"Oakmere Textiles\",\"type\":\"supplier\"},{\"name\":\"Corran Medical Apparel\",\"type\":\"supplier\"},{\"name\":\"SO-1180\",\"type\":\"order\"},{\"name\":\"SO-1184\",\"type\":\"order\"},{\"name\":\"SO-1191\",\"type\":\"order\"},{\"name\":\"Columbus DC\",\"type\":\"warehouse\"},{\"name\":\"Memphis DC\",\"type\":\"warehouse\"},{\"name\":\"INV-55021\",\"type\":\"invoice\"}],\"relations\":[{\"source\":\"SO-1180\",\"predicate\":\"contains\",\"target\":\"Vela Linen Set\",\"quote\":\"SO-1180 contains the Vela Linen Set and the Vela Pillow Pair, both made by Oakmere Textiles\"},{\"source\":\"SO-1180\",\"predicate\":\"contains\",\"target\":\"Vela Pillow Pair\",\"quote\":\"SO-1180 contains the Vela Linen Set and the Vela Pillow Pair, both made by Oakmere Textiles\"},{\"source\":\"SO-1184\",\"predicate\":\"contains\",\"target\":\"Arc Scrub Top\",\"quote\":\"SO-1184 contains the Arc Scrub Top, which is supplied by Corran Medical Apparel\"},{\"source\":\"Arc Scrub Top\",\"predicate\":\"supplied_by\",\"target\":\"Corran Medical Apparel\",\"quote\":\"SO-1184 contains the Arc Scrub Top, which is supplied by Corran Medical Apparel\"},{\"source\":\"SO-1184\",\"predicate\":\"fulfilled_from\",\"target\":\"Columbus DC\",\"quote\":\"The Arc Scrub Top is out of stock at the Columbus DC but is stocked at the Memphis DC. That is why SO-1184 is still open; moving it to the other site would add two days of transit, and Juniper Clinics asked us to wait instead\"},{\"source\":\"SO-1184\",\"predicate\":\"stocked_at\",\"target\":\"Memphis DC\",\"quote\":\"The Arc Scrub Top is out of stock at the Columbus DC but is stocked at the Memphis DC. That is why SO-1184 is still open; moving it to the other site would add two days of transit, and Juniper Clinics asked us to wait instead\"},{\"source\":\"SO-1184\",\"predicate\":\"placed\",\"target\":\"Marigold Hotels\",\"quote\":\"Invoice INV-55021 was issued to Marigold Hotels for SO-1191\"},{\"source\":\"SO-1191\",\"predicate\":\"fulfilled_from\",\"target\":\"Columbus DC\",\"quote\":\"Invoice INV-55021 was issued to Marigold Hotels for SO-1191. Payment is expected within 14 days\"}]}",
+          "text": "# Weekly order status - week 44\n\nPrepared by the order desk for the Monday operations call.\n\n| Order | Customer | Warehouse | Status |\n|---|---|---|---|\n| SO-1180 | Marigold Hotels | Columbus DC | shipped |\n| SO-1184 | Juniper Clinics | Columbus DC | open |\n| SO-1191 | Marigold Hotels | Memphis DC | delivered |\n\nIn the table, Customer is the account that placed the order and Warehouse is the site it ships from.\n\n## Notes\n\nSO-1180 contains the Vela Linen Set and the Vela Pillow Pair, both made by Oakmere Textiles. SO-1184 contains the Arc Scrub Top, which is supplied by Corran Medical Apparel.\n\nThe Arc Scrub Top is out of stock at the Columbus DC but is stocked at the Memphis DC. That is why SO-1184 is still open; moving it to the other site would add two days of transit, and Juniper Clinics asked us to wait instead.\n\nInvoice INV-55021 was issued to Marigold Hotels for SO-1191. Payment is expected within 14 days.\n\n## Next week\n\nWe expect SO-1184 to ship on Wednesday once the Columbus DC receives its next truck. No other orders are at risk.",
+          "tokens": 600
+        }
+      ]
+    },
+    {
+      "domain": "orders",
+      "id": "orders_06",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 119165,
+          "reply": "{\"context\":\"Greystone Builders Supply placed a backorder on PO-6620 for 500 units of the Tern Impact Driver and 200 units of the Tern Battery 4Ah\",\"entities\":[{\"name\":\"Greystone Builders Supply\",\"type\":\"customer\"},{\"name\":\"PO-6620\",\"type\":\"order\"},{\"name\":\"Tern Impact Driver\",\"type\":\"product\"},{\"name\":\"Tern Battery 4Ah\",\"type\":\"product\"},{\"name\":\"Joliet Warehouse\",\"type\":\"warehouse\"},{\"name\":\"Tern Power Tools Ltd\",\"type\":\"supplier\"},{\"name\":\"Voltis Cells Co.\",\"type\":\"supplier\"}],\"relations\":[{\"source\":\"Greystone Builders Supply\",\"predicate\":\"placed\",\"target\":\"PO-6620\",\"quote\":\"Greystone Builders Supply placed PO-6620 on 2 November 2026 for 500 units of the Tern Impact Driver and 200 units of the Tern Battery 4Ah\"},{\"source\":\"PO-6620\",\"predicate\":\"fulfilled_from\",\"target\":\"Joliet Warehouse\",\"quote\":\"PO-6620 is being fulfilled from the Joliet Warehouse, which holds only 120 units of the Tern Impact Driver\"},{\"source\":\"Tern Impact Driver\",\"predicate\":\"supplied_by\",\"target\":\"Tern Power Tools Ltd\",\"quote\":\"The Tern Impact Driver is supplied by Tern Power Tools Ltd\"},{\"source\":\"Tern Battery 4Ah\",\"predicate\":\"supplied_by\",\"target\":\"Voltis Cells Co.\",\"quote\":\"The Tern Battery 4Ah is supplied by Voltis Cells Co. and was not affected\"}]}",
+          "text": "INCIDENT NOTE: backorder on PO-6620\n\nSummary. Greystone Builders Supply placed PO-6620 on 2 November 2026 for 500 units of the Tern Impact Driver and 200 units of the Tern Battery 4Ah. PO-6620 is being fulfilled from the Joliet Warehouse, which holds only 120 units of the Tern Impact Driver.\n\nRoot cause. The Tern Impact Driver is supplied by Tern Power Tools Ltd, whose September shipment arrived three weeks late. The Tern Battery 4Ah is supplied by Voltis Cells Co. and was not affected.",
+          "tokens": 338
+        },
+        {
+          "finish": "stop",
+          "ms": 99587,
+          "reply": "{\"context\":\"The passage discusses a shipment of drivers and batteries for PO-6620, including billing details for an invoice\",\"entities\":[{\"name\":\"PO-6620\",\"type\":\"order\"},{\"name\":\"Gary Overflow Site\",\"type\":\"warehouse\"},{\"name\":\"Joliet Warehouse\",\"type\":\"warehouse\"},{\"name\":\"Tern Impact Driver\",\"type\":\"product\"},{\"name\":\"Greystone Builders Supply\",\"type\":\"customer\"},{\"name\":\"INV-31877\",\"type\":\"invoice\"}],\"relations\":[{\"source\":\"PO-6620\",\"predicate\":\"fulfilled_from\",\"target\":\"Gary Overflow Site\",\"quote\":\"PO-6620 will also be fulfilled from the Gary Overflow Site, which stocks the Tern Impact Driver as a safety reserve\"},{\"source\":\"Joliet Warehouse\",\"predicate\":\"stocked_at\",\"target\":\"Gary Overflow Site\",\"quote\":\"The first 120 drivers and all 200 batteries left the Joliet Warehouse on 5 November\"},{\"source\":\"PO-6620\",\"predicate\":\"contains\",\"target\":\"Tern Impact Driver\",\"quote\":\"The first 120 drivers and all 200 batteries left the Joliet Warehouse on 5 November; the remaining 380 drivers follow on 12 November\"},{\"source\":\"INV-31877\",\"predicate\":\"issued_to\",\"target\":\"Greystone Builders Supply\",\"quote\":\"Invoice INV-31877 was issued to Greystone Builders Supply for the first partial shipment of PO-6620\"}]}",
+          "text": "Interim fix. PO-6620 will also be fulfilled from the Gary Overflow Site, which stocks the Tern Impact Driver as a safety reserve. The first 120 drivers and all 200 batteries left the Joliet Warehouse on 5 November; the remaining 380 drivers follow on 12 November.\n\nBilling. Invoice INV-31877 was issued to Greystone Builders Supply for the first partial shipment of PO-6620. A second invoice will follow the remaining drivers.",
+          "tokens": 313
+        },
+        {
+          "finish": "stop",
+          "ms": 59255,
+          "reply": "{\"context\":\"The passage discusses related orders and customer contact information\",\"entities\":[{\"name\":\"Greystone Builders Supply\",\"type\":\"customer\"},{\"name\":\"PO-6631\",\"type\":\"order\"},{\"name\":\"Tern Battery 4Ah\",\"type\":\"product\"},{\"name\":\"Tern Drill Case\",\"type\":\"product\"},{\"name\":\"Joliet Warehouse\",\"type\":\"warehouse\"},{\"name\":\"Rosa Delgado\",\"type\":\"customer\"}],\"relations\":[{\"source\":\"Greystone Builders Supply\",\"predicate\":\"placed\",\"target\":\"PO-6631\",\"quote\":\"Greystone Builders Supply also placed PO-6631\"},{\"source\":\"PO-6631\",\"predicate\":\"contains\",\"target\":\"Tern Battery 4Ah\",\"quote\":\"PO-6631 contains the Tern Battery 4Ah and the Tern Drill Case\"},{\"source\":\"PO-6631\",\"predicate\":\"fulfilled_from\",\"target\":\"Joliet Warehouse\",\"quote\":\"PO-6631 shipped complete from the Joliet Warehouse on 6 November\"},{\"source\":\"Greystone Builders Supply\",\"predicate\":\"issued_to\",\"target\":\"Rosa Delgado\",\"quote\":\"Rosa Delgado on the account team owns that update\"}]}",
+          "text": "Related orders. Greystone Builders Supply also placed PO-6631, which contains the Tern Battery 4Ah and the Tern Drill Case. PO-6631 shipped complete from the Joliet Warehouse on 6 November.\n\nCustomer contact. Greystone has asked for a daily status update until the backorder is closed. Rosa Delgado on the account team owns that update.",
+          "tokens": 245
+        }
+      ]
+    },
+    {
+      "domain": "papers",
+      "id": "papers_01",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 60645,
+          "reply": "{\"context\":\"We present TideNet, a lightweight segmentation network for in-situ plankton images.\",\"entities\":[{\"name\":\"TideNet\",\"type\":\"paper\"},{\"name\":\"U-Lattice\",\"type\":\"method\"},{\"name\":\"PlanktonSet-2\",\"type\":\"dataset\"},{\"name\":\"CoralScan\",\"type\":\"dataset\"}],\"relations\":[{\"source\":\"TideNet\",\"predicate\":\"proposes\",\"target\":\"U-Lattice\",\"quote\":\"TideNet builds on U-Lattice and replaces its encoder with depthwise separable blocks, which cuts memory use enough to run on a buoy-mounted camera\"},{\"source\":\"TideNet\",\"predicate\":\"evaluated_on\",\"target\":\"PlanktonSet-2\",\"quote\":\"We report experiments on PlanktonSet-2\"},{\"source\":\"TideNet\",\"predicate\":\"evaluated_on\",\"target\":\"CoralScan\",\"quote\":\"We report experiments on PlanktonSet-2 and CoralScan\"}]}",
+          "text": "# TideNet: Lightweight Segmentation of Plankton Imagery\n\nAuthors: Mireille Okonjo (Halden Institute of Marine Science), Keiko Amari (Northgate University)\n\n## Abstract\n\nWe present TideNet, a lightweight segmentation network for in-situ plankton images. TideNet builds on U-Lattice and replaces its encoder with depthwise separable blocks, which cuts memory use enough to run on a buoy-mounted camera. We report experiments on PlanktonSet-2 and CoralScan. On PlanktonSet-2, TideNet outperforms AtrousFormer by 3.1 mIoU while using one fifth of the parameters. It also beats U-Lattice on CoralScan by 2.4 mIoU.",
+          "tokens": 188
+        },
+        {
+          "finish": "stop",
+          "ms": 73537,
+          "reply": "{\"context\":\"Encoder-decoder networks remain the default for marine imagery because labelled data is scarce and objects are small. U-Lattice was introduced in \\\"U-Lattice: Dense Skip Paths for Image Segmentation\\\" and is still the most common baseline in the field. PlanktonSet-2 was released by the Halden Institute of Marine Science in 2024; CoralScan was collected by Reefwatch Labs from reef surveys in shallow water. Both datasets contain hand-drawn masks for every organism larger than 20 pixels.\",\"entities\":[{\"name\":\"U-Lattice\",\"type\":\"paper\"},{\"name\":\"PlanktonSet-2\",\"type\":\"dataset\"},{\"name\":\"CoralScan\",\"type\":\"dataset\"},{\"name\":\"Halden Institute of Marine Science\",\"type\":\"institution\"},{\"name\":\"Reefwatch Labs\",\"type\":\"institution\"}],\"relations\":[{\"source\":\"U-Lattice\",\"predicate\":\"proposes\",\"target\":\"paper\",\"quote\":\"U-Lattice was introduced in \\\"U-Lattice: Dense Skip Paths for Image Segmentation\\\"\"},{\"source\":\"PlanktonSet-2\",\"predicate\":\"released_by\",\"target\":\"Halden Institute of Marine Science\",\"quote\":\"PlanktonSet-2 was released by the Halden Institute of Marine Science in 2024\"},{\"source\":\"CoralScan\",\"predicate\":\"collected_by\",\"target\":\"Reefwatch Labs\",\"quote\":\"CoralScan was collected by Reefwatch Labs from reef surveys in shallow water\"},{\"source\":\"PlanktonSet-2\",\"predicate\":\"evaluated_on\",\"target\":\"dataset\",\"quote\":\"Both datasets contain hand-drawn masks for every organism larger than 20 pixels\"}]}",
+          "text": "## Related work\n\nEncoder-decoder networks remain the default for marine imagery because labelled data is scarce and objects are small. U-Lattice was introduced in \"U-Lattice: Dense Skip Paths for Image Segmentation\" and is still the most common baseline in the field. PlanktonSet-2 was released by the Halden Institute of Marine Science in 2024; CoralScan was collected by Reefwatch Labs from reef surveys in shallow water. Both datasets contain hand-drawn masks for every organism larger than 20 pixels.",
+          "tokens": 335
+        },
+        {
+          "finish": "stop",
+          "ms": 21982,
+          "reply": "{\"context\":\"The passage discusses the release of code and trained weights under the Apache-2.0 license and mentions correspondence with Mireille Okonjo\",\"entities\":[{\"name\":\"Code and trained weights\",\"type\":\"dataset\"},{\"name\":\"Mireille Okonjo\",\"type\":\"author\"}],\"relations\":[{\"source\":\"Code and trained weights\",\"predicate\":\"released_by\",\"target\":\"institution\",\"quote\":\"Code and trained weights are released under the Apache-2.0 license\"},{\"source\":\"Mireille Okonjo\",\"predicate\":\"author\",\"target\":\"paper\",\"quote\":\"Correspondence: Mireille Okonjo\"}]}",
+          "text": "## Data availability\n\nCode and trained weights are released under the Apache-2.0 license. Correspondence: Mireille Okonjo.",
+          "tokens": 125
+        }
+      ]
+    },
+    {
+      "domain": "papers",
+      "id": "papers_02",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 44481,
+          "reply": "{\"context\":\"Open-domain question answering in low-resource languages still depends on retrievers trained for English.\",\"entities\":[{\"name\":\"Lina Haddad\",\"type\":\"author\"},{\"name\":\"Daniel Ferreira\",\"type\":\"author\"},{\"name\":\"Carrow University\",\"type\":\"institution\"},{\"name\":\"Meridian AI Research\",\"type\":\"institution\"}],\"relations\":[{\"source\":\"Lina Haddad\",\"predicate\":\"author\",\"target\":\"Carrow University\",\"quote\":\"Lina Haddad (Carrow University) and Daniel Ferreira (Meridian AI Research)\"},\"source\":\"Daniel Ferreira\",\"predicate\":\"author\",\"target\":\"Meridian AI Research\",\"quote\":\"Lina Haddad (Carrow University) and Daniel Ferreira (Meridian AI Research)\"],\"relations\":[{\"source\":\"Carrow University\",\"predicate\":\"affiliated_with\",\"target\":\"Lina Haddad\",\"quote\":\"Lina Haddad (Carrow University) and Daniel Ferreira (Meridian AI Research)\"},\"source\":\"Meridian AI Research\",\"predicate\":\"affiliated_with\",\"target\":\"Daniel Ferreira\",\"quote\":\"Lina Haddad (Carrow University) and Daniel Ferreira (Meridian AI Research)\"]}}",
+          "text": "Sparse Retrieval Adapters for Low-Resource Question Answering\nLina Haddad (Carrow University) and Daniel Ferreira (Meridian AI Research)\n\n1 Introduction\n\nOpen-domain question answering in low-resource languages still depends on retrievers trained for English. Such retrievers miss rare word forms and spend most of their capacity on languages they will never serve.",
+          "tokens": 237
+        },
+        {
+          "finish": "stop",
+          "ms": 46215,
+          "reply": "{\"context\":\"This paper proposes Sparse Retrieval Adapters (SpRA), small adapter layers that sit on top of a frozen dense retriever.\",\"entities\":[{\"name\":\"Sparse Retrieval Adapters (SpRA)\",\"type\":\"paper\"},{\"name\":\"DenseBridge\",\"type\":\"paper\"},{\"name\":\"DenseBridge: Joint Passage Retrieval and Reading\",\"type\":\"paper\"},{\"name\":\"adaptive layers\",\"type\":\"method\"},{\"name\":\"40 MB\",\"type\":\"dataset\"}],\"relations\":[{\"source\":\"Sparse Retrieval Adapters (SpRA)\",\"predicate\":\"proposes\",\"target\":\"paper\",\"quote\":\"In this paper we propose Sparse Retrieval Adapters (SpRA), small adapter layers that sit on top of a frozen dense retriever.\"},{\"source\":\"DenseBridge\",\"predicate\":\"extends\",\"target\":\"paper\",\"quote\":\"DenseBridge, the retriever introduced in \\\"DenseBridge: Joint Passage Retrieval and Reading\\\", by adding a learned sparse vocabulary for each target language.\"},{\"source\":\"Sparse Retrieval Adapters (SpRA)\",\"predicate\":\"evaluated_on\",\"target\":\"dataset\",\"quote\":\"Only the adapters are trained, so a new language costs about 40 MB of extra weights.\"}]}",
+          "text": "In this paper we propose Sparse Retrieval Adapters (SpRA), small adapter layers that sit on top of a frozen dense retriever. SpRA extends DenseBridge, the retriever introduced in \"DenseBridge: Joint Passage Retrieval and Reading\", by adding a learned sparse vocabulary for each target language. Only the adapters are trained, so a new language costs about 40 MB of extra weights.",
+          "tokens": 240
+        },
+        {
+          "finish": "stop",
+          "ms": 39357,
+          "reply": "{\"context\":\"The passage discusses evaluating two benchmarks and the performance of SpRA against DenseBridge and TermMatch\",\"entities\":[{\"name\":\"SwahiliQA-1k\",\"type\":\"dataset\"},{\"name\":\"TyQA-Lite\",\"type\":\"dataset\"},{\"name\":\"SpRA\",\"type\":\"paper\"},{\"name\":\"DenseBridge\",\"type\":\"paper\"},{\"name\":\"TermMatch\",\"type\":\"paper\"}],\"relations\":[{\"source\":\"SwahiliQA-1k\",\"predicate\":\"evaluated_on\",\"target\":\"SpRA\",\"quote\":\"SwahiliQA-1k was released by Carrow University in 2025, and TyQA-Lite was released by Meridian AI Research\"},{\"source\":\"SpRA\",\"predicate\":\"outperforms\",\"target\":\"DenseBridge\",\"quote\":\"SpRA outperforms DenseBridge on both benchmarks\"},{\"source\":\"SpRA\",\"predicate\":\"outperforms\",\"target\":\"TermMatch\",\"quote\":\"SpRA outperforms the lexical baseline TermMatch by 9 points of recall@20 on SwahiliQA-1k\"}]}",
+          "text": "We evaluate on two benchmarks. SwahiliQA-1k was released by Carrow University in 2025, and TyQA-Lite was released by Meridian AI Research. SpRA outperforms DenseBridge on both benchmarks, and it outperforms the lexical baseline TermMatch by 9 points of recall@20 on SwahiliQA-1k.\n\nContributions:\n- the SpRA adapter and its training recipe (Section 3);\n- a vocabulary-sharing scheme across related languages (Section 4);\n- an error analysis of the questions that every system still gets wrong (Section 6).",
+          "tokens": 213
+        }
+      ]
+    },
+    {
+      "domain": "papers",
+      "id": "papers_03",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 46348,
+          "reply": "{\"context\":\"Graph Priors for Traffic Forecasting: A Replication Study discusses the performance of three graph-based forecasting methods in road traffic.\",\"entities\":[{\"name\":\"RoadGCN\",\"type\":\"paper\"},{\"name\":\"FlowAttn\",\"type\":\"paper\"},{\"name\":\"STMixer\",\"type\":\"paper\"}],\"relations\":[{\"source\":\"RoadGCN\",\"predicate\":\"proposes\",\"target\":\"RoadGCN\",\"quote\":\"RoadGCN: Graph Convolution over Road Networks\"},{\"source\":\"FlowAttn\",\"predicate\":\"proposes\",\"target\":\"FlowAttn\",\"quote\":\"Attention Is Enough for Traffic\"},{\"source\":\"STMixer\",\"predicate\":\"outperforms\",\"target\":\"RoadGCN\",\"quote\":\"STMixer outperforms RoadGCN\"},{\"source\":\"STMixer\",\"predicate\":\"outperforms\",\"target\":\"FlowAttn\",\"quote\":\"FlowAttn outperforms both of them on horizons shorter than 30 minutes\"}]}",
+          "text": "Graph Priors for Traffic Forecasting: A Replication Study\n\nHenrik Vass, Amara Diallo - Oresund Technical University\n\n2 Related Work\n\nGraph-based forecasters dominate recent work on road traffic. RoadGCN was proposed in \"RoadGCN: Graph Convolution over Road Networks\", and FlowAttn was proposed in \"Attention Is Enough for Traffic\". STMixer extends RoadGCN with a temporal mixing block that shares weights across sensors. In the original reports, STMixer outperforms RoadGCN, and FlowAttn outperforms both of them on horizons shorter than 30 minutes.",
+          "tokens": 184
+        },
+        {
+          "finish": "stop",
+          "ms": 28514,
+          "reply": "{\"context\":\"This passage discusses a study that re-runs three models on the MetroFlow-8 benchmark with a strict chronological split and proposes GraphPrior-Lite as a regularizer.\",\"entities\":[{\"name\":\"MetroFlow-8\",\"type\":\"dataset\"},{\"name\":\"Kestrel Mobility Lab\",\"type\":\"institution\"},{\"name\":\"GraphPrior-Lite\",\"type\":\"method\"}],\"relations\":[{\"source\":\"MetroFlow-8\",\"predicate\":\"evaluated_on\",\"target\":\"dataset\"},{\"source\":\"Kestrel Mobility Lab\",\"predicate\":\"affiliated_with\",\"target\":\"institution\"},{\"source\":\"GraphPrior-Lite\",\"predicate\":\"proposes\",\"target\":\"method\"}]}",
+          "text": "The standard benchmark is MetroFlow-8, released by Kestrel Mobility Lab in 2023. It holds two years of loop-detector readings from 8 cities at five-minute resolution. Most published numbers on MetroFlow-8 use a random split, which leaks future traffic into training.\n\n3 This Study\n\nWe re-run all three models on MetroFlow-8 with a strict chronological split and identical tuning budgets. Our paper also proposes GraphPrior-Lite, a regularizer that pulls the learned adjacency toward the physical road graph. GraphPrior-Lite can be added to any of the three models without changing their architecture. We report how much of each published gap survives the stricter protocol, and we release every configuration file.",
+          "tokens": 128
+        }
+      ]
+    },
+    {
+      "domain": "papers",
+      "id": "papers_04",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 122818,
+          "reply": "{\"context\":\"This paper proposes a syllable streaming method for Korean speech recognition, comparing it to token streaming methods and discussing its performance on datasets.\",\"entities\":[{\"name\":\"김하린(한빛과학기술원)\",\"type\":\"author\"},{\"name\":\"박소율(누리음성연구소)\",\"type\":\"author\"},{\"name\":\"누리말뭉치-음성\",\"type\":\"dataset\"},{\"name\":\"사투리셋\",\"type\":\"dataset\"},{\"name\":\"바람-L\",\"type\":\"method\"},{\"name\":\"음절증류법\",\"type\":\"method\"}],\"relations\":[{\"source\":\"김하린(한빛과학기술원)\",\"predicate\":\"author\",\"target\":\"본 논문\",\"quote\":\"저자원 한국어 음성 인식을 위한 음절증류법을 제안한다.\"},{\"source\":\"박소율(누리음성연구소)\",\"predicate\":\"author\",\"target\":\"본 논문\",\"quote\":\"저자원 한국어 음성 인식을 위한 음절증류법을 제안한다.\"},{\"source\":\"누리말뭉치-음성\",\"predicate\":\"released_by\",\"target\":\"누리음성연구소\",\"quote\":\"누리말뭉치-음성은 누리음성연구소가 공개한 데이터셋이며,\"},{\"source\":\"사투리셋\",\"predicate\":\"released_by\",\"target\":\"제주어보존센터\",\"quote\":\"사투리셋은 제주어보존센터가 구축하였다.\"},{\"source\":\"바람-L\",\"predicate\":\"proposes\",\"target\":\"음절증류법\",\"quote\":\"토큰증류법을 확장한 방법으로, 토큰 대신 음절을 증류 단위로 삼는다.\"}]}",
+          "text": "# 저자원 한국어 음성 인식을 위한 음절 단위 증류\n\n저자: 김하린(한빛과학기술원), 박소율(누리음성연구소)\n\n## 초록\n\n본 논문은 저자원 한국어 음성 인식을 위한 음절증류법을 제안한다. 음절증류법은 대형 교사 모델의 출력을 음절 단위로 압축하여 작은 학생 모델에 전달한다. 학생 모델의 크기는 교사 모델의 8% 수준이지만, 방언이 섞인 발화에서도 안정적으로 동작한다.\n\n실험은 누리말뭉치-음성과 사투리셋에서 수행하였다. 누리말뭉치-음성은 누리음성연구소가 공개한 데이터셋이며, 사투리셋은 제주어보존센터가 구축하였다. 두 데이터셋 모두 전사 기준을 통일한 뒤 사용하였다.\n\n음절증류법은 기존의 토큰증류법보다 성능이 높았으며, 문자 오류율이 1.8%p 낮았다.\n\n## 서론\n\n한국어 음성 인식은 표준어 낭독체에서는 이미 높은 정확도를 보이지만, 데이터가 적은 방언이나 고령 화자의 발화에서는 오류율이 크게 높아진다. 대형 모델을 그대로 배포하기에는 연산 비용이 커서, 작은 모델로 지식을 옮기는 증류 기법이 주목받고 있다. 그러나 기존 기법은 대부분 영어의 하위 단어 단위를 전제로 설계되어, 음절 구조가 뚜렷한 한국어의 특성을 충분히 살리지 못한다.\n\n## 관련 연구\n\n토큰증류법은 「음성 인식 모델의 토큰 수준 지식 증류」에서 처음 제안되었다. 음절증류법은 토큰증류법을 확장한 방법으로, 토큰 대신 음절을 증류 단위로 삼는다. 바람-L은 「바람: 대규모 한국어 음성 기반 모델」에서 소개된 대형 음성 모델이다.\n\n## 한계\n\n본 연구는 낭독체 발화가 대부분인 데이터로 실험하였으므로, 자유 발화에서의 성능은 추가 검증이 필요하다. 또한 학생 모델을 더 작게 만들었을 때 성능이 어떻게 변하는지는 후속 연구에서 다룬다. 학습에 쓴 코드와 설정 파일은 논문 게재 후 공개할 예정이며, 재현에 필요한 하이퍼파라미터는 부록에 모두 적었다.",
+          "tokens": 364
+        }
+      ]
+    },
+    {
+      "domain": "papers",
+      "id": "papers_05",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 73333,
+          "reply": "{\"context\":\"Yield forecasts guide insurance pricing and food-security planning, yet most models report a single number without a usable error band. We introduce YieldQuant, a quantile regression head for multispectral time series.\",\"entities\":[{\"name\":\"YieldQuant\",\"type\":\"paper\"},{\"name\":\"TempoSat\",\"type\":\"method\"},{\"name\":\"AgriSat-US\",\"type\":\"dataset\"},{\"name\":\"CropWatch-EU\",\"type\":\"dataset\"}],\"relations\":[{\"source\":\"YieldQuant\",\"predicate\":\"proposes\",\"target\":\"TempoSat\",\"quote\":\"YieldQuant builds on the TempoSat encoder, which was proposed in \\\"TempoSat: Self-Supervised Encoders for Satellite Time Series\\\"\"},{\"source\":\"AgriSat-US\",\"predicate\":\"released_by\",\"target\":\"Orbis Earth Analytics\",\"quote\":\"AgriSat-US was released by Orbis Earth Analytics\"},{\"source\":\"CropWatch-EU\",\"predicate\":\"compiled_by\",\"target\":\"European Crop Monitoring Office\",\"quote\":\"CropWatch-EU was compiled by the European Crop Monitoring Office\"}]}",
+          "text": "# Calibrated Uncertainty for Crop Yield Forecasts from Satellite Time Series\n\n## Authors\n\n| Author | Affiliation |\n|---|---|\n| Elena Marchetti | Verdana Agricultural University |\n| Tomas Ibarra | Verdana Agricultural University |\n| Grace Whitfield | Orbis Earth Analytics |\n\n## Abstract\n\nYield forecasts guide insurance pricing and food-security planning, yet most models report a single number without a usable error band. We introduce YieldQuant, a quantile regression head for multispectral time series. YieldQuant builds on the TempoSat encoder, which was proposed in \"TempoSat: Self-Supervised Encoders for Satellite Time Series\", and keeps its weights frozen.\n\nWe evaluate on AgriSat-US and CropWatch-EU. AgriSat-US was released by Orbis Earth Analytics; CropWatch-EU was compiled by the European Crop Monitoring Office.\n\n## Results (CRPS, lower is better)\n\n| Method | AgriSat-US | CropWatch-EU |\n|---|---|---|\n| TempoSat + linear head | 0.142 | 0.188 |\n| YieldQuant | 0.117 | 0.161 |\n\nYieldQuant outperforms TempoSat on both datasets, and its 90% intervals cover 89.4% of the held-out county yields.",
+          "tokens": 208
+        }
+      ]
+    },
+    {
+      "domain": "papers",
+      "id": "papers_06",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 38192,
+          "reply": "{\"context\":\"This passage discusses VocabFree-FL, a method for federated fine-tuning without shared vocabularies, introduced by Ruth Adeyemi and Jonas Weller.\",\"entities\":[{\"name\":\"VocabFree-FL\",\"type\":\"method\"},{\"name\":\"FedSplit\",\"type\":\"method\"},{\"name\":\"Ruth Adeyemi\",\"type\":\"author\"},{\"name\":\"Lakemont University\",\"type\":\"institution\"},{\"name\":\"Fennic Labs\",\"type\":\"institution\"}],\"relations\":[{\"source\":\"VocabFree-FL\",\"predicate\":\"proposes\",\"target\":\"FedSplit\",\"quote\":\"VocabFree-FL extends FedSplit, a split-learning protocol.\"},{\"source\":\"Ruth Adeyemi\",\"predicate\":\"authored\",\"target\":\"VocabFree-FL\",\"quote\":\"FedSplit was introduced in 'FedSplit: Splitting Models Across Clients', written by Ruth Adeyemi and Omar Saleh.\"}]}",
+          "text": "Federated Fine-Tuning Without Shared Vocabularies\nRuth Adeyemi, Lakemont University\nJonas Weller, Fennic Labs\n\nAbstract. Federated fine-tuning usually assumes that all clients share one tokenizer, which breaks down when hospitals or banks in different countries train together. This paper introduces VocabFree-FL, which lets each client keep its own vocabulary and aligns the vocabularies through a shared byte-level bridge. VocabFree-FL extends FedSplit, a split-learning protocol. FedSplit was introduced in \"FedSplit: Splitting Models Across Clients\", written by Ruth Adeyemi and Omar Saleh.",
+          "tokens": 184
+        },
+        {
+          "finish": "stop",
+          "ms": 66614,
+          "reply": "{\"context\":\"Experiments. We test VocabFree-FL on MedNotes-Fed and on PolyChat-12.\",\"entities\":[{\"name\":\"MedNotes-Fed\",\"type\":\"dataset\"},{\"name\":\"PolyChat-12\",\"type\":\"dataset\"},{\"name\":\"VocabFree-FL\",\"type\":\"paper\"},{\"name\":\"FedAvg-Tok\",\"type\":\"paper\"},{\"name\":\"FedSplit\",\"type\":\"method\"},{\"name\":\"Fennic Labs\",\"type\":\"institution\"},{\"name\":\"Lakemont University\",\"type\":\"institution\"}],\"relations\":[{\"source\":\"MedNotes-Fed\",\"predicate\":\"released_by\",\"target\":\"Fennic Labs\",\"quote\":\"MedNotes-Fed was released by Fennic Labs\"},{\"source\":\"PolyChat-12\",\"predicate\":\"assembled_by\",\"target\":\"Lakemont University\",\"quote\":\"PolyChat-12 was assembled by Lakemont University from public chat logs in twelve languages\"},{\"source\":\"VocabFree-FL\",\"predicate\":\"outperforms\",\"target\":\"FedAvg-Tok\",\"quote\":\"VocabFree-FL outperforms FedAvg-Tok on PolyChat-12 by 4.2 BLEU\"},{\"source\":\"VocabFree-FL\",\"predicate\":\"matches\",\"target\":\"FedSplit\",\"quote\":\"VocabFree-FL matches FedSplit on MedNotes-Fed while sending 30% less data per round\"}]}",
+          "text": "Experiments. We test VocabFree-FL on MedNotes-Fed and on PolyChat-12. MedNotes-Fed was released by Fennic Labs; PolyChat-12 was assembled by Lakemont University from public chat logs in twelve languages. VocabFree-FL outperforms FedAvg-Tok on PolyChat-12 by 4.2 BLEU, and it matches FedSplit on MedNotes-Fed while sending 30% less data per round.",
+          "tokens": 279
+        },
+        {
+          "finish": "stop",
+          "ms": 37561,
+          "reply": "{\"context\":\"The passage discusses Adeyemi's analysis on vocabulary drift affecting rare languages and Weller's contribution to a privacy audit in a paper\",\"entities\":[{\"name\":\"Adeyemi\",\"type\":\"author\"},{\"name\":\"Weller\",\"type\":\"author\"},{\"name\":\"vocabulary drift\",\"type\":\"method\"},{\"name\":\"rare languages\",\"type\":\"dataset\"},{\"name\":\"Section 5\",\"type\":\"section\"}],\"relations\":[{\"source\":\"Adeyemi\",\"predicate\":\"author\",\"target\":\"paper\",\"quote\":\"Adeyemi's earlier analysis showed that vocabulary drift hurts rare languages most\"},{\"source\":\"Weller\",\"predicate\":\"author\",\"target\":\"paper\",\"quote\":\"Weller contributed the privacy audit in Section 5, which bounds what a curious server can learn from the bridge\"}]}",
+          "text": "Discussion. Adeyemi's earlier analysis showed that vocabulary drift hurts rare languages most; the new results confirm the effect for 9 of the 12 languages. Weller contributed the privacy audit in Section 5, which bounds what a curious server can learn from the bridge.",
+          "tokens": 157
+        }
+      ]
+    },
+    {
+      "domain": "medical",
+      "id": "medical_01",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 61529,
+          "reply": "{\"context\":\"The passage describes the discharge summary of Elliot Marsh at St. Brigid General Hospital, including his diagnosis of non-ST elevation myocardial infarction and type 2 diabetes.\",\"entities\":[{\"name\":\"Elliot Marsh\",\"type\":\"patient\"},{\"name\":\"St. Brigid General Hospital\",\"type\":\"facility\"},{\"name\":\"Dr. Naomi Castell\",\"type\":\"clinician\"}],\"relations\":[{\"source\":\"Elliot Marsh\",\"predicate\":\"diagnosed_with\",\"target\":\"non-ST elevation myocardial infarction\",\"quote\":\"Elliot Marsh was admitted to St. Brigid General Hospital with chest pain and was diagnosed with non-ST elevation myocardial infarction\"},{\"source\":\"Elliot Marsh\",\"predicate\":\"treated\",\"target\":\"type 2 diabetes\",\"quote\":\"He also has type 2 diabetes, first diagnosed in 2015\"}]}",
+          "text": "DISCHARGE SUMMARY\nPatient: Elliot Marsh    DOB: 1961-04-18    MRN: 448-201\nHospital: St. Brigid General Hospital, ward 6B\nAdmitted: 2026-08-02    Discharged: 2026-08-07\nAttending: Dr. Naomi Castell, Cardiology, St. Brigid General Hospital\n\nDiagnoses\nElliot Marsh was admitted to St. Brigid General Hospital with chest pain and was diagnosed with non-ST elevation myocardial infarction. He also has type 2 diabetes, first diagnosed in 2015.",
+          "tokens": 171
+        },
+        {
+          "finish": "stop",
+          "ms": 101119,
+          "reply": "{\"context\":\"The passage describes a hospital course for Mr. Marsh, including a coronary angiography and percutaneous coronary intervention performed by Dr. Rafael Oduya, a single stent placement, and discharge medications.\",\"entities\":[{\"name\":\"Mr. Marsh\",\"type\":\"patient\"},{\"name\":\"Dr. Rafael Oduya\",\"type\":\"clinician\"},{\"name\":\"ticagrelor\",\"type\":\"medication\"},{\"name\":\"Metformin\",\"type\":\"medication\"}],\"relations\":[{\"source\":\"Mr. Marsh\",\"predicate\":\"underwent\",\"target\":\"coronary angiography\",\"quote\":\"On 2026-08-03 Mr. Marsh underwent coronary angiography and percutaneous coronary intervention, both performed by Dr. Rafael Oduya\"},{\"source\":\"Dr. Rafael Oduya\",\"predicate\":\"performed\",\"target\":\"coronary angiography\",\"quote\":\"On 2026-08-03 Mr. Marsh underwent coronary angiography and percutaneous coronary intervention, both performed by Dr. Rafael Oduya\"},{\"source\":\"Mr. Marsh\",\"predicate\":\"underwent\",\"target\":\"percutaneous coronary intervention\",\"quote\":\"On 2026-08-03 Mr. Marsh underwent coronary angiography and percutaneous coronary intervention, both performed by Dr. Rafael Oduya\"},{\"source\":\"Dr. Rafael Oduya\",\"predicate\":\"performed\",\"target\":\"percutaneous coronary intervention\",\"quote\":\"On 2026-08-03 Mr. Marsh underwent coronary angiography and percutaneous coronary intervention, both performed by Dr. Rafael Oduya\"},{\"source\":\"Mr. Marsh\",\"predicate\":\"received\",\"target\":\"single stent\",\"quote\":\"A single stent was placed in the left anterior descending artery\"},{\"source\":\"Dr. Naomi Castell\",\"predicate\":\"started\",\"target\":\"ticagrelor\",\"quote\":\"Dr. Naomi Castell started ticagrelor for the myocardial infarction\"},{\"source\":\"Mr. Marsh\",\"predicate\":\"continued\",\"target\":\"metformin\",\"quote\":\"Metformin is continued for type 2 diabetes at the same dose\"}]}",
+          "text": "Hospital course\nOn 2026-08-03 Mr. Marsh underwent coronary angiography and percutaneous coronary intervention, both performed by Dr. Rafael Oduya. A single stent was placed in the left anterior descending artery. Recovery was uneventful and he walked the ward corridor on day two.\n\nMedication\nDr. Naomi Castell started ticagrelor for the myocardial infarction. Metformin is continued for type 2 diabetes at the same dose.\nDischarge medications for Mr. Marsh:",
+          "tokens": 434
+        },
+        {
+          "finish": "stop",
+          "ms": 47267,
+          "reply": "{\"context\":\"The passage lists medications and a follow-up appointment for a patient with type 2 diabetes\",\"entities\":[{\"name\":\"aspirin\",\"type\":\"medication\"},{\"name\":\"ticagrelor\",\"type\":\"medication\"},{\"name\":\"metformin\",\"type\":\"medication\"},{\"name\":\"Dr. Priya Raman\",\"type\":\"clinician\"},{\"name\":\"Linden Street Clinic\",\"type\":\"facility\"}],\"relations\":[{\"source\":\"aspirin\",\"predicate\":\"takes\",\"target\":\"patient\",\"quote\":\"aspirin 81 mg once daily\"},{\"source\":\"ticagrelor\",\"predicate\":\"takes\",\"target\":\"patient\",\"quote\":\"ticagrelor 90 mg twice daily\"},{\"source\":\"metformin\",\"predicate\":\"takes\",\"target\":\"patient\",\"quote\":\"metformin 500 mg twice daily\"},{\"source\":\"Dr. Priya Raman\",\"predicate\":\"works_at\",\"target\":\"Linden Street Clinic\",\"quote\":\"Dr. Priya Raman, an endocrinologist at Linden Street Clinic, will review his type 2 diabetes in four weeks\"}]}",
+          "text": "- aspirin 81 mg once daily\n- ticagrelor 90 mg twice daily\n- metformin 500 mg twice daily\n\nFollow-up\nDr. Priya Raman, an endocrinologist at Linden Street Clinic, will review his type 2 diabetes in four weeks. He should avoid heavy lifting for one week and return at once if chest pain recurs.",
+          "tokens": 217
+        }
+      ]
+    },
+    {
+      "domain": "medical",
+      "id": "medical_02",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 95420,
+          "reply": "{\"context\":\"A patient, Amelia Tran, presents with wheeze and asthma, diagnosed in childhood, and seasonal allergic rhinitis, seen by a family physician at Harbourview Family Practice. She is prescribed medication for her conditions.\",\"entities\":[{\"name\":\"Amelia Tran\",\"type\":\"patient\"},{\"name\":\"Dr. Jonah Pell\",\"type\":\"clinician\"},{\"name\":\"Harbourview Family Practice\",\"type\":\"facility\"},{\"name\":\"Cetirizine\",\"type\":\"medication\"},{\"name\":\"Budesonide-formoterol 200/6\",\"type\":\"medication\"},{\"name\":\"Westmere Lung Centre\",\"type\":\"facility\"},{\"name\":\"Spirometry\",\"type\":\"procedure\"}],\"relations\":[{\"source\":\"Amelia Tran\",\"predicate\":\"seen_at\",\"target\":\"Harbourview Family Practice\",\"quote\":\"Ms. Tran reports wheeze at night three times a week for the past month, worse after running outdoors. She has asthma, diagnosed in childhood, and seasonal allergic rhinitis. She does not smoke.\"},{\"source\":\"Dr. Jonah Pell\",\"predicate\":\"prescribed\",\"target\":\"Budesonide-formoterol 200/6\",\"quote\":\"Dr. Jonah Pell prescribed Ms. Tran budesonide-formoterol 200/6, two puffs twice daily, for asthma.\"},{\"source\":\"Amelia Tran\",\"predicate\":\"takes\",\"target\":\"Cetirizine\",\"quote\":\"Ms. Tran will continue cetirizine 10 mg daily for seasonal allergic rhinitis.\"},{\"source\":\"Amelia Tran\",\"predicate\":\"underwent\",\"target\":\"Spirometry\",\"quote\":\"Mild expiratory wheeze on both sides. Ms. Tran's spirometry was performed today by nurse Kofi Mensah; FEV1 was 78% of predicted and improved by 14% after a bronchodilator.\"}]}",
+          "text": "# Clinic note - Harbourview Family Practice\n\n**Patient:** Amelia Tran (DOB 1994-11-02)\n**Seen by:** Dr. Jonah Pell, family physician at Harbourview Family Practice\n**Date:** 2026-10-14\n\n## Subjective\nMs. Tran reports wheeze at night three times a week for the past month, worse after running outdoors. She has asthma, diagnosed in childhood, and seasonal allergic rhinitis. She does not smoke.\n\n## Objective\nMild expiratory wheeze on both sides. Ms. Tran's spirometry was performed today by nurse Kofi Mensah; FEV1 was 78% of predicted and improved by 14% after a bronchodilator.\n\n## Assessment\n1. Asthma, partly controlled.\n2. Seasonal allergic rhinitis, stable.\n\n## Plan\n- Dr. Jonah Pell prescribed Ms. Tran budesonide-formoterol 200/6, two puffs twice daily, for asthma.\n- Ms. Tran will continue cetirizine 10 mg daily for seasonal allergic rhinitis.\n- Inhaler technique reviewed; written asthma action plan given.\n- If symptoms are not better in 6 weeks, refer to Dr. Leah Okafor, a pulmonologist at Westmere Lung Centre.",
+          "tokens": 384
+        }
+      ]
+    },
+    {
+      "domain": "medical",
+      "id": "medical_03",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 57115,
+          "reply": "{\"context\":\"A prescription record for Gregor Lindqvist, detailing his diagnosis and medication prescription by Dr. Simone Achterberg\",\"entities\":[{\"name\":\"Gregor Lindqvist\",\"type\":\"patient\"},{\"name\":\"Dr. Simone Achterberg\",\"type\":\"clinician\"},{\"name\":\"rheumatoid arthritis\",\"type\":\"condition\"},{\"name\":\"methotrexate\",\"type\":\"medication\"},{\"name\":\"folic acid\",\"type\":\"medication\"}],\"relations\":[{\"source\":\"Gregor Lindqvist\",\"predicate\":\"treated\",\"target\":\"Dr. Simone Achterberg\",\"quote\":\"Prescribed by Dr. Simone Achterberg for Gregor Lindqvist: Rx 1 methotrexate 15 mg once weekly, oral for rheumatoid arthritis Rx 2 folic acid 5 mg once weekly, oral taken the day after methotrexate\"},{\"source\":\"Gregor Lindqvist\",\"predicate\":\"diagnosed_with\",\"target\":\"rheumatoid arthritis\",\"quote\":\"Diagnosis: rheumatoid arthritis (since 2019)\"}]}",
+          "text": "PRESCRIPTION RECORD\nPharmacy: Calder Row Pharmacy\nPrescriber: Dr. Simone Achterberg, Northfield Rheumatology Clinic\nPatient: Gregor Lindqvist, born 1958-02-27\nDiagnosis: rheumatoid arthritis (since 2019)\n\nPrescribed by Dr. Simone Achterberg for Gregor Lindqvist:\nRx 1  methotrexate 15 mg once weekly, oral    for rheumatoid arthritis\nRx 2  folic acid 5 mg once weekly, oral       taken the day after methotrexate",
+          "tokens": 217
+        },
+        {
+          "finish": "stop",
+          "ms": 96294,
+          "reply": "{\"context\":\"A pharmacist at Calder Row Pharmacy reviewed a patient's record on 2026-09-08. Mr. Lindqvist has hypertension and takes amlodipine 5 mg daily, prescribed by his GP, Dr. Owen Fairley. No interaction between methotrexate and amlodipine was found. Mr. Lindqvist had a baseline chest X-ray at Northfield Rheumatology Clinic on 2026-09-01 before methotrexate was started.\",\"entities\":[{\"name\":\"Hana Ruiz\",\"type\":\"clinician\"},{\"name\":\"Calder Row Pharmacy\",\"type\":\"facility\"},{\"name\":\"Mr. Lindqvist\",\"type\":\"patient\"},{\"name\":\"Dr. Owen Fairley\",\"type\":\"clinician\"},{\"name\":\"amlodipine 5 mg\",\"type\":\"medication\"},{\"name\":\"methotrexate\",\"type\":\"condition\"},{\"name\":\"Northfield Rheumatology Clinic\",\"type\":\"facility\"},{\"name\":\"2026-09-01\",\"type\":\"date\"},{\"name\":\"2026-09-08\",\"type\":\"date\"}],\"relations\":[{\"source\":\"Hana Ruiz\",\"predicate\":\"works_at\",\"target\":\"Calder Row Pharmacy\",\"quote\":\"Hana Ruiz, pharmacist at Calder Row Pharmacy, reviewed the record on 2026-09-08\"},{\"source\":\"Mr. Lindqvist\",\"predicate\":\"treats\",\"target\":\"Dr. Owen Fairley\",\"quote\":\"Mr. Lindqvist also has hypertension and takes amlodipine 5 mg daily for it, prescribed by his GP, Dr. Owen Fairley\"},{\"source\":\"Mr. Lindqvist\",\"predicate\":\"takes\",\"target\":\"amlodipine 5 mg\",\"quote\":\"Mr. Lindqvist also has hypertension and takes amlodipine 5 mg daily for it, prescribed by his GP, Dr. Owen Fairley\"},{\"source\":\"Mr. Lindqvist\",\"predicate\":\"underwent\",\"target\":\"Northfield Rheumatology Clinic\",\"quote\":\"Mr. Lindqvist had a baseline chest X-ray at Northfield Rheumatology Clinic on 2026-09-01 before methotrexate was started\"}]}",
+          "text": "Pharmacist note\nHana Ruiz, pharmacist at Calder Row Pharmacy, reviewed the record on 2026-09-08. Mr. Lindqvist also has hypertension and takes amlodipine 5 mg daily for it, prescribed by his GP, Dr. Owen Fairley. No interaction between methotrexate and amlodipine was found. Mr. Lindqvist had a baseline chest X-ray at Northfield Rheumatology Clinic on 2026-09-01 before methotrexate was started.",
+          "tokens": 459
+        },
+        {
+          "finish": "stop",
+          "ms": 47721,
+          "reply": "{\"context\":\"The passage discusses a patient's counseling instructions and the use of a printed dosing calendar.\",\"entities\":[{\"name\":\"patient\",\"type\":\"patient\"},{\"name\":\"alcohol\",\"type\":\"medication\"},{\"name\":\"mouth ulcers\",\"type\":\"condition\"},{\"name\":\"fever\",\"type\":\"condition\"},{\"name\":\"blood tests\",\"type\":\"procedure\"},{\"name\":\"dosage calendar\",\"type\":\"medication\"}],\"relations\":[{\"source\":\"patient\",\"predicate\":\"treats\",\"target\":\"blood tests\",\"quote\":\"attend monthly blood tests for the first three months\"},{\"source\":\"patient\",\"predicate\":\"takes\",\"target\":\"alcohol\",\"quote\":\"avoid alcohol\"},{\"source\":\"patient\",\"predicate\":\"treats\",\"target\":\"mouth ulcers\",\"quote\":\"report mouth ulcers or fever at once\"},{\"source\":\"patient\",\"predicate\":\"treats\",\"target\":\"fever\",\"quote\":\"report mouth ulcers or fever at once\"},{\"source\":\"patient\",\"predicate\":\"underwent\",\"target\":\"dosage calendar\",\"quote\":\"The patient was given a printed dosing calendar because the weekly schedule is easy to get wrong\"}]}",
+          "text": "Counselling given: avoid alcohol, report mouth ulcers or fever at once, and attend monthly blood tests for the first three months. The patient was given a printed dosing calendar because the weekly schedule is easy to get wrong.",
+          "tokens": 218
+        }
+      ]
+    },
+    {
+      "domain": "medical",
+      "id": "medical_04",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 91742,
+          "reply": "{\"context\":\"This passage describes the medical record of a patient admitted to a hospital for acute cholecystitis, including her diagnosis, treatment, and recovery details.\",\"entities\":[{\"name\":\"정미숙\",\"type\":\"patient\"},{\"name\":\"서울한마음병원 소화기내과 병동\",\"type\":\"facility\"},{\"name\":\"강태훈\",\"type\":\"clinician\"},{\"name\":\"윤재석\",\"type\":\"clinician\"},{\"name\":\"복강경 담낭절제술\",\"type\":\"procedure\"}],\"relations\":[{\"source\":\"정미숙\",\"predicate\":\"diagnosed_with\",\"target\":\"급성 담낭염\",\"quote\":\"정미숙 환자는 상복부 통증으로 서울한마음병원에 입원하였으며, 급성 담낭염으로 진단되었다.\"},{\"source\":\"정미숙\",\"predicate\":\"treated\",\"target\":\"복강경 담낭절제술\",\"quote\":\"9월 15일 정미숙 환자는 복강경 담낭절제술을 받았다.\"},{\"source\":\"윤재석\",\"predicate\":\"performed\",\"target\":\"복강경 담낭절제술\",\"quote\":\"수술은 외과 윤재석 교수가 집도하였으며,\"},{\"source\":\"정미숙\",\"predicate\":\"seen_at\",\"target\":\"서울한마음병원 소화기내과 병동\",\"quote\":\"정미숙 환자는 서울한마음병원에 입원하였으며\"}]}",
+          "text": "퇴원 요약지\n\n환자: 정미숙 (1957년 3월 9일생, 여)\n병원: 서울한마음병원 소화기내과 병동\n입원일: 2026년 9월 14일 / 퇴원일: 2026년 9월 19일\n주치의: 강태훈 (서울한마음병원 소화기내과)\n\n진단\n정미숙 환자는 상복부 통증으로 서울한마음병원에 입원하였으며, 급성 담낭염으로 진단되었다. 환자는 고혈압과 골다공증도 앓고 있다.\n\n경과\n9월 15일 정미숙 환자는 복강경 담낭절제술을 받았다. 수술은 외과 윤재석 교수가 집도하였으며, 출혈이나 합병증은 없었다. 수술 후 이틀째부터 미음을 시작했고 통증은 빠르게 줄었다. 입원 당시 체온은 38.2도였고 백혈구 수치가 높았으나, 항생제 투여 이틀 만에 정상 범위로 돌아왔다.",
+          "tokens": 310
+        },
+        {
+          "finish": "length",
+          "ms": 217775,
+          "reply": "{\"context\":\"The passage describes the treatment and care provided to a patient after hospitalization, including medication administration, follow-up plans, and patient instructions.\",\"entities\":[{\"name\":\"강태훈 주치의\",\"type\":\"clinician\"},{\"name\":\"정미숙 환자\",\"type\":\"patient\"},{\"name\":\"세프트리악손\",\"type\":\"medication\"},{\"name\":\"암로디핀\",\"type\":\"medication\"},{\"name\":\"알렌드로네이트\",\"type\":\"medication\"},{\"name\":\"수술 상처\",\"type\":\"procedure\"},{\"name\":\"혈액 검사\",\"type\":\"procedure\"},{\"name\":\"기름진 음식\",\"type\":\"procedure\"},{\"name\":\"열이 나거나 복통\",\"type\":\"condition\"},{\"name\":\"골다공증\",\"type\":\"condition\"}],\"relations\":[{\"source\":\"강태훈 주치의\",\"predicate\":\"prescribed\",\"target\":\"세프트리악손\",\"quote\":\"강태훈 주치의는 급성 담낭염 치료를 위해 세프트리악손을 처방하였으며,\"},{\"source\":\"정미숙 환자\",\"predicate\":\"takes\",\"target\":\"세프트리악손\",\"quote\":\"정미숙 환자는 입원 기간 동안 이를 정맥으로 투여받았다,\"},{\"source\":\"정미숙 환자\",\"predicate\":\"treats\",\"target\":\"암로디핀\",\"quote\":\"정미숙 환자는 고혈압 때문에 기존에 복용하던 암로디핀을 계속 복용하며,\"},{\"source\":\"정미숙 환자\",\"predicate\":\"treats\",\"target\":\"알렌드로네이트\",\"quote\":\"골다공증 치료제인 알렌드로네이트도 계속 복용한다.\"},{\"source\":\"정미숙 환자\",\"predicate\":\"underwent\",\"target\":\"수술 상처\",\"quote\":\"퇴원 2주 뒤 외래에서 수술 상처를 확인하고,\"},{\"source\":\"정미숙 환자\",\"predicate\":\"underwent\",\"target\":\"혈액 검사\",\"quote\":\"혈액 검사로 염증 수치를 다시 본다.\"},{\"source\":\"정미숙 환자\",\"predicate\":\"avoided\",\"target\":\"기름진 음식\",\"quote\":\"기름진 음식은 한 달간 피하도록 안내하였고,\"},{\"source\":\"정미숙 환자\",\"predicate\":\"warned\",\"target\":\"열이 나거나 복통\",\"quote\":\"열이 나거나 복통이 다시 생기면 바로 응급실로 오도록 설명하였다.\"},{\"source\":\"정미숙 환자\",\"predicate\":\"has\",\"target\":\"골다공증\",\"quote\":\"퇴원 시 활력 징후는 안정적이었고,\"},{\"source\":\"정미숙 환자\",\"predicate\":\"had\",\"target\":\"식사\",\"quote\":\"식사는 일반식으로 바꾸었다.\"},{\"source\":\"정미숙 환자\",\"predicate\":\"receiving\",\"target\":\"소독\",\"quote\":\"수술 부위 소독은 집에서 하루 한 번 하도록 교육하였으며,\"},{\"source\":\"정미숙 환자\",\"predicate\":\"receiving\",\"target\":\"샤워\",\"quote\":\"샤워는 퇴원 사흘 뒤부터 가능하다고 안내",
+          "text": "약물\n강태훈 주치의는 급성 담낭염 치료를 위해 세프트리악손을 처방하였으며, 정미숙 환자는 입원 기간 동안 이를 정맥으로 투여받았다. 정미숙 환자는 고혈압 때문에 기존에 복용하던 암로디핀을 계속 복용하며, 골다공증 치료제인 알렌드로네이트도 계속 복용한다.\n\n퇴원 후 계획\n퇴원 2주 뒤 외래에서 수술 상처를 확인하고, 혈액 검사로 염증 수치를 다시 본다. 기름진 음식은 한 달간 피하도록 안내하였고, 열이 나거나 복통이 다시 생기면 바로 응급실로 오도록 설명하였다.\n\n퇴원 시 활력 징후는 안정적이었고, 식사는 일반식으로 바꾸었다. 수술 부위 소독은 집에서 하루 한 번 하도록 교육하였으며, 샤워는 퇴원 사흘 뒤부터 가능하다고 안내하였다. 보호자인 딸에게도 같은 내용을 설명하였고, 복용하는 약은 모두 아침 식후에 먹도록 시간을 맞추었다.",
+          "tokens": 700
+        },
+        {
+          "finish": "stop",
+          "ms": 48185,
+          "reply": "{\"context\":\"환자 교육 내용을 설명한 문서\",\"entities\":[{\"name\":\"담낭\",\"type\":\"procedure\"},{\"name\":\"식사량\",\"type\":\"procedure\"},{\"name\":\"가족\",\"type\":\"clinician\"},{\"name\":\"약 이름\",\"type\":\"medication\"},{\"name\":\"복약 수첩\",\"type\":\"facility\"}],\"relations\":[{\"source\":\"담낭\",\"predicate\":\"underwent\",\"target\":\"식사량\",\"quote\":\"담낭을 떼어 낸 뒤에는 한동안 기름진 음식을 먹으면 설사가 생길 수 있다는 점을 설명하였다\"},{\"source\":\"가족\",\"predicate\":\"seen_at\",\"target\":\"환자\",\"quote\":\"혼자 사는 환자이므로 퇴원 첫 주에는 가족이 하루 한 번 상태를 확인하기로 하였고\"},{\"source\":\"약 이름\",\"predicate\":\"treats\",\"target\":\"환자\",\"quote\":\"복약 수첩에 약 이름과 복용 시간을 적어 주었다\"}]}",
+          "text": "환자 교육\n담낭을 떼어 낸 뒤에는 한동안 기름진 음식을 먹으면 설사가 생길 수 있다는 점을 설명하였다. 식사량은 조금씩 늘리고, 하루 세 끼를 규칙적으로 먹도록 권하였다. 혼자 사는 환자이므로 퇴원 첫 주에는 가족이 하루 한 번 상태를 확인하기로 하였고, 복약 수첩에 약 이름과 복용 시간을 적어 주었다. 다음 외래 예약은 원무과에서 문자로 다시 안내한다.",
+          "tokens": 213
+        }
+      ]
+    },
+    {
+      "domain": "medical",
+      "id": "medical_05",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 95924,
+          "reply": "{\"context\":\"A letter from Dr. Ayesha Qureshi to Dr. Martin Kessler regarding Thomas Avery's care at Riverside Cancer Institute\",\"entities\":[{\"name\":\"Thomas Avery\",\"type\":\"patient\"},{\"name\":\"Dr. Martin Kessler\",\"type\":\"clinician\"},{\"name\":\"Dr. Ayesha Qureshi\",\"type\":\"clinician\"},{\"name\":\"Riverside Cancer Institute\",\"type\":\"facility\"},{\"name\":\"capecitabine\",\"type\":\"medication\"},{\"name\":\"apixaban\",\"type\":\"medication\"},{\"name\":\"laparoscopic right hemicolectomy\",\"type\":\"procedure\"},{\"name\":\"Dr. Lucia Ferraz\",\"type\":\"clinician\"}],\"relations\":[{\"source\":\"Thomas Avery\",\"predicate\":\"seen_at\",\"target\":\"Riverside Cancer Institute\",\"quote\":\"I saw Thomas Avery at Riverside Cancer Institute on 2 December 2026\"},{\"source\":\"Thomas Avery\",\"predicate\":\"diagnosed_with\",\"target\":\"stage II colon adenocarcinoma\",\"quote\":\"Mr. Avery was diagnosed with stage II colon adenocarcinoma in September\"},{\"source\":\"Thomas Avery\",\"predicate\":\"underwent\",\"target\":\"laparoscopic right hemicolectomy\",\"quote\":\"He underwent laparoscopic right hemicolectomy on 18 September; the operation was performed by Dr. Lucia Ferraz\"},{\"source\":\"Thomas Avery\",\"predicate\":\"treats\",\"target\":\"apixaban\",\"quote\":\"Mr. Avery's atrial fibrillation is treated with apixaban\"},{\"source\":\"Ayesha Qureshi\",\"predicate\":\"prescribed\",\"target\":\"apixaban\",\"quote\":\"Dr. Kessler prescribed apixaban\"},{\"source\":\"Ayesha Qureshi\",\"predicate\":\"started\",\"target\":\"capecitabine\",\"quote\":\"I have started Mr. Avery on capecitabine for colon adenocarcinoma\"},{\"source\":\"Ayesha Qureshi\",\"predicate\":\"works_at\",\"target\":\"Riverside Cancer Institute\",\"quote\":\"Dr. Ayesha Qureshi works at Riverside Cancer Institute\"}]}",
+          "text": "# Oncology clinic letter\n\n**To:** Dr. Martin Kessler, Brookfield Family Medicine\n**From:** Dr. Ayesha Qureshi, Medical Oncology, Riverside Cancer Institute\n**Re:** Thomas Avery, born 1969-07-30\n\nDear Dr. Kessler,\n\nI saw Thomas Avery at Riverside Cancer Institute on 2 December 2026. Mr. Avery was diagnosed with stage II colon adenocarcinoma in September. He underwent laparoscopic right hemicolectomy on 18 September; the operation was performed by Dr. Lucia Ferraz. Pathology showed clear margins and no cancer in 14 lymph nodes.\n\nI have started Mr. Avery on capecitabine for colon adenocarcinoma, eight cycles of three weeks each. He understands the common side effects and has a direct number for the chemotherapy unit.\n\nMr. Avery's atrial fibrillation is treated with apixaban, which Dr. Kessler prescribed in 2023. Because capecitabine can raise bleeding risk with anticoagulants, we will check his blood counts before each cycle. Please do not change the apixaban dose without speaking to us first.\n\nKind regards,\nAyesha Qureshi",
+          "tokens": 414
+        }
+      ]
+    },
+    {
+      "domain": "medical",
+      "id": "medical_06",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 22128,
+          "reply": "{\"context\":\"The passage describes a night shift handover at Kingsgate Community Hospital involving charge nurse Bethany Cole and patient Harold Finch-Ito.\",\"entities\":[{\"name\":\"Kingsgate Community Hospital\",\"type\":\"facility\"},{\"name\":\"Bethany Cole\",\"type\":\"clinician\"},{\"name\":\"Harold Finch-Ito\",\"type\":\"patient\"},{\"name\":\"amoxicillin-clavulanate\",\"type\":\"medication\"},{\"name\":\"chronic obstructive pulmonary disease\",\"type\":\"condition\"},{\"name\":\"pneumonia\",\"type\":\"condition\"}],\"relations\":[{\"source\":\"Harold Finch-Ito\",\"predicate\":\"treated\",\"target\":\"Dr. Imran Shah\",\"quote\":\"Mr. Finch-Ito also has chronic obstructive pulmonary disease. Dr. Imran Shah prescribed amoxicillin-clavulanate for the pneumonia; Mr. Finch-Ito received the third dose at 22:00.\"},{\"source\":\"Harold Finch-Ito\",\"predicate\":\"diagnosed_with\",\"target\":\"pneumonia\",\"quote\":\"Admitted to Kingsgate Community Hospital on 2026-11-18 with community-acquired pneumonia.\"}]}",
+          "text": "WARD 4 HANDOVER - night shift, 2026-11-20\nKingsgate Community Hospital\nCharge nurse: Bethany Cole, Kingsgate Community Hospital\n\nBed 2 - Harold Finch-Ito, 81\nAdmitted to Kingsgate Community Hospital on 2026-11-18 with community-acquired pneumonia. Mr. Finch-Ito also has chronic obstructive pulmonary disease. Dr. Imran Shah prescribed amoxicillin-clavulanate for the pneumonia; Mr. Finch-Ito received the third dose at 22:00. Saturation 93% on room air. Encourage fluids and sit him up for meals.",
+          "tokens": 230
+        },
+        {
+          "finish": "stop",
+          "ms": 36766,
+          "reply": "{\"context\":\"Rosa Delacroix was admitted to Kingsgate Community Hospital on 2026-11-19 with cellulitis of the left leg and has type 2 diabetes\",\"entities\":[{\"name\":\"Rosa Delacroix\",\"type\":\"patient\"},{\"name\":\"Kingsgate Community Hospital\",\"type\":\"facility\"},{\"name\":\"Oral cephalexin\",\"type\":\"medication\"},{\"name\":\"Insulin glargine 18 units\",\"type\":\"medication\"},{\"name\":\"Cellulitis\",\"type\":\"condition\"},{\"name\":\"Type 2 diabetes\",\"type\":\"condition\"}],\"relations\":[{\"source\":\"Rosa Delacroix\",\"predicate\":\"seen_at\",\"target\":\"Kingsgate Community Hospital\",\"quote\":\"Rosa Delacroix was admitted to Kingsgate Community Hospital on 2026-11-19 with cellulitis of the left leg\"},{\"source\":\"Dr. Imran Shah\",\"predicate\":\"prescribed\",\"target\":\"Oral cephalexin\",\"quote\":\"Dr. Imran Shah prescribed her oral cephalexin for cellulitis after two days of improvement\"},{\"source\":\"Rosa Delacroix\",\"predicate\":\"treats\",\"target\":\"Insulin glargine 18 units\",\"quote\":\"Ms. Delacroix continues insulin glargine 18 units at night for type 2 diabetes\"}]}",
+          "text": "Bed 5 - Rosa Delacroix, 67\nRosa Delacroix was admitted to Kingsgate Community Hospital on 2026-11-19 with cellulitis of the left leg. She also has type 2 diabetes. Dr. Imran Shah prescribed her oral cephalexin for cellulitis after two days of improvement. Ms. Delacroix continues insulin glargine 18 units at night for type 2 diabetes. Leg elevated; redness marked with pen at 18:00.",
+          "tokens": 273
+        },
+        {
+          "finish": "stop",
+          "ms": 8624,
+          "reply": "{\"context\":\"The passage describes tasks for overnight care in two beds\",\"entities\":[{\"name\":\"Bed 2\",\"type\":\"procedure\"},{\"name\":\"Bed 5\",\"type\":\"procedure\"}],\"relations\":[{\"source\":\"Bed 2\",\"predicate\":\"underwent\",\"target\":\"procedure\",\"quote\":\"Bed 2: repeat observations every four hours.\"},{\"source\":\"Bed 5\",\"predicate\":\"underwent\",\"target\":\"procedure\",\"quote\":\"Bed 5: capillary glucose before breakfast; call the on-call doctor if above 15 mmol/L.\"}]}",
+          "text": "Overnight tasks\n- Bed 2: repeat observations every four hours.\n- Bed 5: capillary glucose before breakfast; call the on-call doctor if above 15 mmol/L.",
+          "tokens": 110
+        }
+      ]
+    },
+    {
+      "domain": "meetings",
+      "id": "meetings_01",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 52736,
+          "reply": "{\"context\":\"The passage discusses a meeting with attendees and decisions related to project management and team responsibilities\",\"entities\":[{\"name\":\"Leona Fischer\",\"type\":\"participant\"},{\"name\":\"Dev Malhotra\",\"type\":\"participant\"},{\"name\":\"Tomasz Wilk\",\"type\":\"participant\"},{\"name\":\"Ines Duarte\",\"type\":\"participant\"},{\"name\":\"Platform Team\",\"type\":\"team\"},{\"name\":\"Billing Team\",\"type\":\"team\"},{\"name\":\"Project Atlas\",\"type\":\"project\"},{\"name\":\"Ledger Sync\",\"type\":\"project\"}],\"relations\":[{\"source\":\"Leona Fischer\",\"predicate\":\"member_of\",\"target\":\"Platform Team\",\"quote\":\"Leona Fischer and Dev Malhotra are members of the Platform Team\"},{\"source\":\"Dev Malhotra\",\"predicate\":\"owned\",\"target\":\"Project Atlas\",\"quote\":\"The Platform Team owns Project Atlas\"},{\"source\":\"Tomasz Wilk\",\"predicate\":\"member_of\",\"target\":\"Billing Team\",\"quote\":\"Tomasz Wilk is a member of the Billing Team\"},{\"source\":\"Tomasz Wilk\",\"predicate\":\"attended\",\"target\":\"Ledger Sync\",\"quote\":\"Tomasz Wilk joined for the Ledger Sync item\"},{\"source\":\"Decision D1\",\"predicate\":\"concerns\",\"target\":\"Project Atlas\",\"quote\":\"Decision D1: move Project Atlas to the new cluster in Q1. The cost review showed a 22% saving over two years\"},{\"source\":\"Decision D2\",\"predicate\":\"concerns\",\"target\":\"Ledger Sync\",\"quote\":\"Decision D2: pause Ledger Sync until the external audit closes\"},{\"source\":\"AI-1\",\"predicate\":\"assigned_to\",\"target\":\"Dev Malhotra\",\"quote\":\"AI-1: draft the Atlas migration plan - owner Dev Malhotra, due 2026-10-19 (Project Atlas)\"},{\"source\":\"AI-2\",\"predicate\":\"assigned_to\",\"target\":\"Tomasz Wilk\",\"quote\":\"AI-2: tell finance about the Ledger Sync pause - owner Tomasz Wilk, due 2026-10-09 (Ledger Sync)\"},{\"source\":\"Ines Duarte\",\"predicate\":\"attended\",\"target\":\"AI-1\",\"quote\":\"Ines Duarte will be asked to review AI-1 before then, since she wrote the original cluster sizing\"}]}",
+          "text": "# Q4 Platform Planning - minutes\n\n**Date:** 2026-10-05\n**Chair:** Leona Fischer\n**Present:** Leona Fischer, Dev Malhotra, Tomasz Wilk\n**Absent:** Ines Duarte\n\n## Context\nLeona Fischer and Dev Malhotra are members of the Platform Team. Tomasz Wilk is a member of the Billing Team and joined for the Ledger Sync item. The Platform Team owns Project Atlas, and the Billing Team owns Ledger Sync.\n\n## Decisions\n- Decision D1: move Project Atlas to the new cluster in Q1. The cost review showed a 22% saving over two years.\n- Decision D2: pause Ledger Sync until the external audit closes.\n\n## Action items\n- AI-1: draft the Atlas migration plan - owner Dev Malhotra, due 2026-10-19 (Project Atlas)\n- AI-2: tell finance about the Ledger Sync pause - owner Tomasz Wilk, due 2026-10-09 (Ledger Sync)\n\n## Next meeting\n2026-10-19. Ines Duarte will be asked to review AI-1 before then, since she wrote the original cluster sizing.",
+          "tokens": 463
+        }
+      ]
+    },
+    {
+      "domain": "meetings",
+      "id": "meetings_02",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 45904,
+          "reply": "{\"context\":\"The passage discusses a stand-up meeting of the Mobile Squad on Tuesday, 3 November 2026, with details about the facilitator, attendees, and team memberships.\",\"entities\":[{\"name\":\"Mobile Squad\",\"type\":\"meeting\"},{\"name\":\"Owen Price\",\"type\":\"participant\"},{\"name\":\"Sakura Mori\",\"type\":\"participant\"},{\"name\":\"Greta Lund\",\"type\":\"participant\"},{\"name\":\"Design Guild\",\"type\":\"team\"},{\"name\":\"Web Platform Team\",\"type\":\"team\"},{\"name\":\"Project Kite\",\"type\":\"project\"},{\"name\":\"Halo Web\",\"type\":\"project\"}],\"relations\":[{\"source\":\"Mobile Squad\",\"predicate\":\"attended\",\"target\":\"Owen Price\",\"quote\":\"Owen Price, Sakura Mori, Greta Lund are on the Mobile Squad.\"},{\"source\":\"Mobile Squad\",\"predicate\":\"attended\",\"target\":\"Sakura Mori\",\"quote\":\"Owen Price, Sakura Mori, Greta Lund are on the Mobile Squad.\"},{\"source\":\"Mobile Squad\",\"predicate\":\"attended\",\"target\":\"Greta Lund\",\"quote\":\"Owen Price, Sakura Mori, Greta Lund are on the Mobile Squad.\"},{\"source\":\"Owen Price\",\"predicate\":\"chair\",\"target\":\"Mobile Squad\",\"quote\":\"Owen Price, Sakura Mori, Greta Lund are on the Mobile Squad.\"},{\"source\":\"Greta Lund\",\"predicate\":\"member_of\",\"target\":\"Design Guild\",\"quote\":\"Greta Lund is a member of the Design Guild and joined to review screens.\"},{\"source\":\"Mobile Squad\",\"predicate\":\"owns\",\"target\":\"Project Kite\",\"quote\":\"The Mobile Squad owns Project Kite\"},{\"source\":\"Halo Web\",\"predicate\":\"owns\",\"target\":\"Web Platform Team\",\"quote\":\"Halo Web is owned by the Web Platform Team\"}]}",
+          "text": "Mobile Squad stand-up - Tuesday 3 November 2026\nFacilitator: Owen Price\nAttendees: Owen Price, Sakura Mori, Greta Lund\nAbsent: Bilal Haddad (out this week)\n\nOwen Price, Sakura Mori and Bilal Haddad are on the Mobile Squad. Greta Lund is a member of the Design Guild and joined to review screens. The Mobile Squad owns Project Kite; Halo Web is owned by the Web Platform Team.",
+          "tokens": 350
+        },
+        {
+          "finish": "stop",
+          "ms": 31855,
+          "reply": "{\"context\":\"Updates: Sakura Mori reported that offline mode for Project Kite is blocked by the sync library, which drops edits made on two devices at once. She took over AI-7: fix offline sync conflicts in Project Kite from Bilal Haddad. Greta Lund showed the new onboarding screens. Both squads liked the shorter sign-up form, and nobody objected to dropping the tutorial carousel.\",\"entities\":[{\"name\":\"Project Kite\",\"type\":\"project\"},{\"name\":\"AI-7\",\"type\":\"decision\"},{\"name\":\"Sakura Mori\",\"type\":\"participant\"},{\"name\":\"Bilal Haddad\",\"type\":\"participant\"},{\"name\":\"Greta Lund\",\"type\":\"participant\"},{\"name\":\"squads\",\"type\":\"team\"}],\"relations\":[{\"source\":\"Project Kite\",\"predicate\":\"concerns\",\"target\":\"AI-7\",\"quote\":\"Sakura Mori reported that offline mode for Project Kite is blocked by the sync library, which drops edits made on two devices at once. She took over AI-7: fix offline sync conflicts in Project Kite from Bilal Haddad.\"},{\"source\":\"Sakura Mori\",\"predicate\":\"attended\",\"target\":\"AI-7\",\"quote\":\"Sakura Mori reported that offline mode for Project Kite is blocked by the sync library, which drops edits made on two devices at once. She took over AI-7: fix offline sync conflicts in Project Kite from Bilal Haddad.\"},{\"source\":\"Greta Lund\",\"predicate\":\"attended\",\"target\":\"squads\",\"quote\":\"Greta Lund showed the new onboarding screens. Both squads liked the shorter sign-up form, and nobody objected to dropping the tutorial carousel.\"}]}",
+          "text": "Updates\nSakura Mori reported that offline mode for Project Kite is blocked by the sync library, which drops edits made on two devices at once. She took over AI-7: fix offline sync conflicts in Project Kite from Bilal Haddad.\n\nGreta Lund showed the new onboarding screens. Both squads liked the shorter sign-up form, and nobody objected to dropping the tutorial carousel.",
+          "tokens": 340
+        },
+        {
+          "finish": "stop",
+          "ms": 24891,
+          "reply": "{\"context\":\"Greta Lund showed the new onboarding screens. Both squads liked the shorter sign-up form, and nobody objected to dropping the tutorial carousel.\",\"entities\":[{\"name\":\"Greta Lund\",\"type\":\"participant\"},{\"name\":\"Halo Web\",\"type\":\"project\"}],\"relations\":[{\"source\":\"Greta Lund\",\"predicate\":\"attended\",\"target\":\"meeting\",\"quote\":\"Greta Lund showed the new onboarding screens.\"},{\"source\":\"Halo Web\",\"predicate\":\"concerns\",\"target\":\"project\",\"quote\":\"Decision 4: Halo Web ships its new onboarding in December.\"},{\"source\":\"AI-7\",\"predicate\":\"assigned_to\",\"target\":\"Sakura Mori\",\"quote\":\"AI-7: fix offline sync conflicts in Project Kite - Sakura Mori - due Friday\"},{\"source\":\"AI-8\",\"predicate\":\"assigned_to\",\"target\":\"Greta Lund\",\"quote\":\"AI-8: write the onboarding release notes - Greta Lund - due 1 December (Halo Web)\"}]}",
+          "text": "Greta Lund showed the new onboarding screens. Both squads liked the shorter sign-up form, and nobody objected to dropping the tutorial carousel.\n\nDecision 4: Halo Web ships its new onboarding in December.\n\nAction items\nAI-7: fix offline sync conflicts in Project Kite - Sakura Mori - due Friday\nAI-8: write the onboarding release notes - Greta Lund - due 1 December (Halo Web)",
+          "tokens": 200
+        }
+      ]
+    },
+    {
+      "domain": "meetings",
+      "id": "meetings_03",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 27966,
+          "reply": "{\"context\":\"The passage discusses the November Data Governance Review meeting on 12 November 2026, chaired by Margaret Osei, with attendees including Raul Montes, Fiona Blake, and Nora Elling.\",\"entities\":[{\"name\":\"November Data Governance Review\",\"type\":\"meeting\"},{\"name\":\"Margaret Osei\",\"type\":\"participant\"},{\"name\":\"Raul Montes\",\"type\":\"participant\"},{\"name\":\"Fiona Blake\",\"type\":\"participant\"},{\"name\":\"Nora Elling\",\"type\":\"participant\"}],\"relations\":[{\"source\":\"November Data Governance Review\",\"predicate\":\"attended\",\"target\":\"Margaret Osei\",\"quote\":\"Chaired by: Margaret Osei (Chief Data Officer)\"},\"{\"source\":\"November Data Governance Review\",\"predicate\":\"attended\",\"target\":\"Raul Montes\",\"quote\":\"Present: Margaret Osei, Raul Montes, Fiona Blake, Nora Elling (observer)\"},\"{\"source\":\"Project Beacon\",\"predicate\":\"owns\",\"target\":\"Security Office\",\"quote\":\"Project Beacon is run by the Security Office\"},\"{\"source\":\"Decision SC-11\",\"predicate\":\"concerns\",\"target\":\"Project Beacon\",\"quote\":\"Decision SC-11: adopt 90-day log retention for Project Beacon was approved without objection\"}]}",
+          "text": "DATA GOVERNANCE - MINUTES\nMeeting: November Data Governance Review, 12 November 2026\nChaired by: Margaret Osei (Chief Data Officer)\nPresent: Margaret Osei, Raul Montes, Fiona Blake, Nora Elling (observer)\n\n1. Log retention\nRaul Montes, who heads the Security Office, presented the proposal to shorten log retention to 90 days. Project Beacon is run by the Security Office. Decision SC-11: adopt 90-day log retention for Project Beacon was approved without objection.\n\n2. Data catalog\nFiona Blake, lead of the Analytics Guild, reported that Project Lantern has catalogued 1,400 tables so far. Project Lantern is owned by the Analytics Guild. Decision SC-12: Project Lantern becomes the system of record for dataset owners. Nora Elling asked how disputes over ownership will be settled; this will be covered next month.\n\n3. Actions\nSC-A1: publish the retention runbook (Project Beacon) - owner Raul Montes - due 2026-11-30\nSC-A2: tag all personal-data tables in Project Lantern - owner Fiona Blake - due 2026-12-15",
+          "tokens": 249
+        },
+        {
+          "finish": "stop",
+          "ms": 6129,
+          "reply": "{\"context\":\"The passage discusses a review scheduled for 10 December 2026.\",\"entities\":[{\"name\":\"Next review\",\"type\":\"meeting\"}],\"relations\":[{\"source\":\"Next review\",\"predicate\":\"attended\",\"target\":\"meeting\",\"quote\":\"Next review: 10 December 2026.\"}]}",
+          "text": "Next review: 10 December 2026.",
+          "tokens": 65
+        }
+      ]
+    },
+    {
+      "domain": "meetings",
+      "id": "meetings_04",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 86937,
+          "reply": "{\"context\":\"This passage describes a weekly meeting on the payment weekly meeting held on November 9, 2026, discussing various project-related matters and action items.\",\"entities\":[{\"name\":\"11월 2주차 결제 주간회의\",\"type\":\"meeting\"},{\"name\":\"최유나\",\"type\":\"participant\"},{\"name\":\"김도현\",\"type\":\"participant\"},{\"name\":\"이서준\",\"type\":\"participant\"},{\"name\":\"한예린\",\"type\":\"participant\"},{\"name\":\"페이브릿지 프로젝트\",\"type\":\"project\"},{\"name\":\"정산허브 프로젝트\",\"type\":\"project\"}],\"relations\":[{\"source\":\"11월 2주차 결제 주간회의\",\"predicate\":\"attended\",\"target\":\"최유나\",\"quote\":\"최유나는 결제팀 팀장이고, 김도현도 결제팀 소속이다.\"},{\"source\":\"11월 2주차 결제 주간회의\",\"predicate\":\"attended\",\"target\":\"김도현\",\"quote\":\"김도현은 페이브릿지의 결제 승인 속도가 지난주보다 15% 개선되었다고 보고했다.\"},{\"source\":\"11월 2주차 결제 주간회의\",\"predicate\":\"attended\",\"target\":\"이서준\",\"quote\":\"이서준은 정산허브의 외부 감사 일정이 연말 마감과 겹친다고 설명했다.\"},{\"source\":\"11월 2주차 결제 주간회의\",\"predicate\":\"attended\",\"target\":\"한예린\",\"quote\":\"이서준은 정산 마감 주간에는 배포를 피해 달라고 요청했고, 참석자 모두 동의했다.\"},{\"source\":\"11월 2주차 결제 주간회의\",\"predicate\":\"attended\",\"target\":\"최유나\",\"quote\":\"회의에서는 장애 대응 절차도 함께 점검했다.\"},{\"source\":\"11월 2주차 결제 주간회의\",\"predicate\":\"attended\",\"target\":\"이서준\",\"quote\":\"회의에서는 장애 대응 절차도 함께 점검했다.\"},{\"source\":\"11월 2주차 결제 주간회의\",\"predicate\":\"attended\",\"target\":\"김도현\",\"quote\":\"회의에서는 장애 대응 절차도 함께 점검했다.\"},{\"source\":\"11월 2주차 결제 주간회의\",\"predicate\":\"attended\",\"target\":\"한예린\",\"quote\":\"회의록은 매주 월요일 오후까지 공유 폴더에 올린다.\"},{\"source\":\"11월 2주차 결제 주간회의\",\"predicate\":\"attended\",\"target\":\"한예린\",\"quote\":\"결정 사항이 바뀌면 회의록을 새로 쓰지 않고 기존 문서에 변경 이력을 남긴다.\"}]}",
+          "text": "# 결제팀 주간 회의록\n\n- 회의명: 11월 2주차 결제 주간회의\n- 일시: 2026년 11월 9일(월) 10:00\n- 진행: 최유나\n- 참석: 최유나, 김도현, 이서준\n- 불참: 한예린\n\n## 논의 내용\n최유나는 결제팀 팀장이고, 김도현도 결제팀 소속이다. 이서준은 정산팀 소속으로, 정산 일정 공유를 위해 참석했다. 결제팀은 페이브릿지 프로젝트를 담당하고, 정산팀은 정산허브 프로젝트를 담당한다.\n\n김도현은 페이브릿지의 결제 승인 속도가 지난주보다 15% 개선되었다고 보고했다. 이서준은 정산허브의 외부 감사 일정이 연말 마감과 겹친다고 설명했다. 그는 정산 마감 주간에는 배포를 피해 달라고 요청했고, 참석자 모두 동의했다.\n\n회의에서는 장애 대응 절차도 함께 점검했다. 야간에 결제 오류가 급증하면 당직자가 30분 안에 원인을 1차로 분류하고, 고객 영향이 크면 바로 공지를 올리기로 했다. 지난달 장애 때는 공지가 늦어 고객 문의가 평소의 세 배로 늘었다. 다음 회의 전까지 당직표를 다시 정리하고, 연락이 닿지 않을 때의 대체 연락 순서도 문서로 남긴다.\n\n## 결정 사항\n- 결정 1: 페이브릿지 출시일을 12월 14일로 확정\n- 결정 2: 정산허브 외부 감사 대응을 1월로 연기\n\n## 액션 아이템\n- 액션 1: 페이브릿지 부하 테스트 시나리오 작성 — 담당 김도현, 기한 11월 16일\n- 액션 2: 정산허브 감사 자료 목록 정리 — 담당 이서준, 기한 11월 20일\n\n한예린은 복귀 후 액션 1의 결과를 검토하기로 했다.\n\n## 기타\n회의록은 매주 월요일 오후까지 공유 폴더에 올린다. 결정 사항이 바뀌면 회의록을 새로 쓰지 않고 기존 문서에 변경 이력을 남긴다. 다음 회의는 11월 16일 같은 시간에 열며, 출시 전 마지막 점검 회의로 진행한다. 안건이 있으면 금요일까지 미리 알려 달라는 요청이 있었다.",
+          "tokens": 599
+        }
+      ]
+    },
+    {
+      "domain": "meetings",
+      "id": "meetings_05",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 67641,
+          "reply": "{\"context\":\"The passage discusses meetings and team activities related to software development and project management\",\"entities\":[{\"name\":\"Hannah Becker\",\"type\":\"participant\"},{\"name\":\"Luis Ortega\",\"type\":\"participant\"},{\"name\":\"Sam Whitley\",\"type\":\"participant\"},{\"name\":\"Checkout Team\",\"type\":\"team\"},{\"name\":\"Payments Risk Team\",\"type\":\"team\"},{\"name\":\"Express Checkout v2\",\"type\":\"project\"},{\"name\":\"Fraud Shield\",\"type\":\"project\"},{\"name\":\"Decision R-1\",\"type\":\"decision\"},{\"name\":\"Decision R-2\",\"type\":\"decision\"},{\"name\":\"R41-1\",\"type\":\"action_item\"},{\"name\":\"R41-2\",\"type\":\"action_item\"}],\"relations\":[{\"source\":\"Hannah Becker\",\"predicate\":\"attended\",\"target\":\"Meeting\",\"quote\":\"Hannah Becker and Luis Ortega are members of the Checkout Team. Sam Whitley is a member of the Payments Risk Team and joined as a guest.\"},{\"source\":\"Luis Ortega\",\"predicate\":\"member_of\",\"target\":\"Checkout Team\",\"quote\":\"Hannah Becker and Luis Ortega are members of the Checkout Team. Sam Whitley is a member of the Payments Risk Team and joined as a guest.\"},{\"source\":\"Sam Whitley\",\"predicate\":\"member_of\",\"target\":\"Payments Risk Team\",\"quote\":\"Hannah Becker and Luis Ortega are members of the Checkout Team. Sam Whitley is a member of the Payments Risk Team and joined as a guest.\"},{\"source\":\"Checkout Team\",\"predicate\":\"owns\",\"target\":\"Express Checkout v2\",\"quote\":\"The Checkout Team owns Express Checkout v2, which shipped on time with no rollback. Conversion on mobile rose by 1.8 points in the first week.\"},{\"source\":\"Payments Risk Team\",\"predicate\":\"owns\",\"target\":\"Fraud Shield\",\"quote\":\"Fraud Shield, owned by the Payments Risk Team, flagged 3% of orders as false positives during the launch weekend. This caused 240 extra support tickets.\"},{\"source\":\"Decision R-1\",\"predicate\":\"concerns\",\"target\":\"Express Checkout v2\",\"quote\":\"Decision R-1: Express Checkout v2 keeps the address autofill\"},{\"source\":\"Decision R-2\",\"predicate\":\"concerns\",\"target\":\"Fraud Shield\",\"quote\":\"Decision R-2: Fraud Shield moves to review mode for orders under 50 euros\"},{\"source\":\"R41-1\",\"predicate\":\"action_for\",\"target\":\"Express Checkout v2\",\"quote\":\"R41-1: add retry metrics to the payment step\"},{\"source\":\"R41-2\",\"predicate\":\"action_for\",\"target\":\"Fraud Shield\",\"quote\":\"R41-2: tune the false-positive threshold\"}]}",
+          "text": "# Sprint 41 Retrospective - Checkout Team\n\nFacilitated by Hannah Becker. Attendees: Hannah Becker, Luis Ortega, Sam Whitley.\n\nHannah Becker and Luis Ortega are members of the Checkout Team. Sam Whitley is a member of the Payments Risk Team and joined as a guest.\n\n## What went well\nThe Checkout Team owns Express Checkout v2, which shipped on time with no rollback. Conversion on mobile rose by 1.8 points in the first week.\n\n## What did not go well\nFraud Shield, owned by the Payments Risk Team, flagged 3% of orders as false positives during the launch weekend. This caused 240 extra support tickets.\n\n## Decisions\n- Decision R-1: Express Checkout v2 keeps the address autofill\n- Decision R-2: Fraud Shield moves to review mode for orders under 50 euros\n\n## Action items\n\n| ID | Action | Owner | Project | Due |\n|---|---|---|---|---|\n| R41-1 | add retry metrics to the payment step | Luis Ortega | Express Checkout v2 | 2026-11-27 |\n| R41-2 | tune the false-positive threshold | Sam Whitley | Fraud Shield | 2026-12-04 |",
+          "tokens": 549
+        }
+      ]
+    },
+    {
+      "domain": "meetings",
+      "id": "meetings_06",
+      "passages": [
+        {
+          "finish": "stop",
+          "ms": 34681,
+          "reply": "{\"context\":\"Project Juniper is the fraud-analytics rollout that Corvid Analytics runs for Alder & Finch Bank.\",\"entities\":[{\"name\":\"Project Juniper\",\"type\":\"project\"},{\"name\":\"Corvid Analytics\",\"type\":\"team\"},{\"name\":\"Alder & Finch Bank\",\"type\":\"team\"},{\"name\":\"Yara Nasser\",\"type\":\"participant\"},{\"name\":\"Mei Tanaka\",\"type\":\"participant\"},{\"name\":\"Gordon Hale\",\"type\":\"participant\"}],\"relations\":[{\"source\":\"Project Juniper\",\"predicate\":\"concerns\",\"target\":\"Corvid Analytics\"},{\"source\":\"Project Juniper\",\"predicate\":\"owns\",\"target\":\"Alder & Finch Bank\"},{\"source\":\"Yara Nasser\",\"predicate\":\"chair\",\"target\":\"Project Juniper\"},{\"source\":\"Gordon Hale\",\"predicate\":\"attended\",\"target\":\"Project Juniper\"}]}",
+          "text": "Notes: Kickoff with Alder & Finch Bank - 17 November 2026\n\nPresent\nCorvid Analytics: Yara Nasser (chair), Mei Tanaka\nAlder & Finch Bank: Gordon Hale\n\nBackground\nProject Juniper is the fraud-analytics rollout that Corvid Analytics runs for Alder & Finch Bank. This kickoff follows the Discovery Workshop on 3 November, which Yara Nasser chaired and Gordon Hale attended. At that workshop the bank shared six months of anonymised card transactions.",
+          "tokens": 162
+        },
+        {
+          "finish": "stop",
+          "ms": 33194,
+          "reply": "{\"context\":\"The passage discusses a discussion about the bank's rule engine, model documentation, and a decision to start a project.\",\"entities\":[{\"name\":\"Gordon\",\"type\":\"participant\"},{\"name\":\"Mei Tanaka\",\"type\":\"participant\"},{\"name\":\"Project Juniper\",\"type\":\"project\"}],\"relations\":[{\"source\":\"Gordon\",\"predicate\":\"attended\",\"target\":\"meeting\",\"quote\":\"Gordon described the bank's current rule engine and its weekly false-positive review.\"},{\"source\":\"Mei Tanaka\",\"predicate\":\"attended\",\"target\":\"meeting\",\"quote\":\"Mei Tanaka confirmed that the first model card will be ready in January\"},{\"source\":\"Decision K1\",\"predicate\":\"concerns\",\"target\":\"project\",\"quote\":\"Decision K1: Project Juniper starts with the card-payments portfolio. Mortgage and savings products follow in a second phase.\"}]}",
+          "text": "Discussion\nGordon described the bank's current rule engine and its weekly false-positive review. He asked for model documentation before any production traffic is scored. Mei Tanaka confirmed that the first model card will be ready in January.\n\nDecision\nDecision K1: Project Juniper starts with the card-payments portfolio. Mortgage and savings products follow in a second phase.",
+          "tokens": 171
+        },
+        {
+          "finish": "stop",
+          "ms": 47376,
+          "reply": "{\"context\":\"The passage discusses a decision regarding the start of Project Juniper and actions related to it\",\"entities\":[{\"name\":\"Decision K1\",\"type\":\"decision\"},{\"name\":\"Project Juniper\",\"type\":\"project\"},{\"name\":\"Mei Tanaka\",\"type\":\"participant\"},{\"name\":\"Yara Nasser\",\"type\":\"participant\"}],\"relations\":[{\"source\":\"Decision K1\",\"predicate\":\"concerns\",\"target\":\"Project Juniper\",\"quote\":\"Decision K1: Project Juniper starts with the card-payments portfolio. Mortgage and savings products follow in a second phase.\"},{\"source\":\"J-1\",\"predicate\":\"assigned_to\",\"target\":\"Mei Tanaka\",\"quote\":\"J-1: data-access request for Project Juniper - Mei Tanaka - due 24 November\"},{\"source\":\"Yara Nasser\",\"predicate\":\"assigned_to\",\"target\":\"Yara Nasser\",\"quote\":\"Yara Nasser will circulate these notes to both teams by Friday.\"}]}",
+          "text": "Decision\nDecision K1: Project Juniper starts with the card-payments portfolio. Mortgage and savings products follow in a second phase.\n\nActions\nJ-1: data-access request for Project Juniper - Mei Tanaka - due 24 November\nYara Nasser will circulate these notes to both teams by Friday.",
+          "tokens": 194
+        }
+      ]
+    }
+  ],
+  "max_tokens": 700,
+  "onto": "v2",
+  "url": "http://127.0.0.1:8201/v1"
+}

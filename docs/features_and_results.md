@@ -234,6 +234,28 @@ pair of changes. Ablations on TEST: guidance -30 points, stale filter -10, forge
 adopted: free Python programs, an LLM optimiser, programs for rooms. Details: [assessment](research/hyperharness_assessment.md),
 [specification](spec/personal_harness_spec.md), [decision 030](decisions/030-personal-harness-phase40.md).
 
+## Phase 41: an ontology that governs the knowledge graph, after Ontology Anything (2026-12-13)
+
+A base's ontology gains relation types (source, target, synonyms, cardinality), synonyms and properties; relations are
+mapped and checked for direction in code; every fact passes a grounding ladder (quote, its sentence, a pronoun window)
+and records its span and the step that accepted it; what fails is held with a reason; short names join their full
+name within a document; tables are read by header without the model; the graph exports in seven formats. Fixed: a
+custom ontology's own types were mapped away. Measured on Ontology Anything's domain benchmark (5 schemas, 30
+documents, 370 gold entities, 434 gold relations; System 1, 72 passages per arm; `benchmarks/ontology_phase41/`):
+
+| | Phase 40 | Phase 41 checks, same replies | Phase 41 |
+|---|---|---|---|
+| Entity F1 | 0.183 | 0.594 | 0.676 |
+| Relation F1 (type and direction) | 0.060 | 0.067 | 0.327 |
+| Unsupported fact rate | 7.6 % | 3.9 % | 1.5 % |
+| Facts held back with a reason | 0 | 61 | 93 |
+| Checks per passage | 2.27 ms | 0.58 ms | 1.44 ms |
+
+Relation recall stays 0.21. Export of 20,000 entities and 40,000 relations: under 1 s in every format. Not adopted:
+Ontology Anything's hosted multi-view strategies, its symbolic extractor, schema induction and fuzzy matching.
+Details: [assessment](research/ontology_anything_assessment.md), [specification](spec/ontology_upgrade_spec.md),
+[decision 031](decisions/031-ontology-phase41.md).
+
 ## The numbers at a glance (moved from the README, Phase 25)
 
 Measured on one 4-core Intel i3-8100 with no GPU, shared with other work, so absolute speeds are lower bounds. Every figure comes from a stored run in [`benchmarks/`](../benchmarks/).

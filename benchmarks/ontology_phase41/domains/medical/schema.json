@@ -1,0 +1,177 @@
+{
+ "entity_types": [
+  {
+   "description": "A named patient",
+   "keys": [
+    "name"
+   ],
+   "name": "Patient",
+   "properties": {
+    "date_of_birth": {
+     "type": "date"
+    },
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "sex": {
+     "enum_values": [
+      "female",
+      "male",
+      "other",
+      "unknown"
+     ],
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A named doctor, nurse, pharmacist or other care provider",
+   "keys": [
+    "name"
+   ],
+   "name": "Clinician",
+   "properties": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "specialty": {
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A diagnosed disease, disorder or injury named in the record (not symptoms, not lab results)",
+   "keys": [
+    "name"
+   ],
+   "name": "Condition",
+   "properties": {
+    "icd10_code": {
+     "type": "string"
+    },
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "status": {
+     "enum_values": [
+      "active",
+      "resolved",
+      "suspected"
+     ],
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A named drug, by its generic or brand name as written",
+   "keys": [
+    "name"
+   ],
+   "name": "Medication",
+   "properties": {
+    "dose_mg": {
+     "type": "number"
+    },
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "route": {
+     "enum_values": [
+      "oral",
+      "intravenous",
+      "subcutaneous",
+      "inhaled",
+      "topical"
+     ],
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A named operation, imaging study, endoscopy or lung-function test performed on a patient (not lab tests, not drug therapy)",
+   "keys": [
+    "name"
+   ],
+   "name": "Procedure",
+   "properties": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "procedure_date": {
+     "type": "date"
+    }
+   }
+  },
+  {
+   "description": "A named hospital, clinic, practice or pharmacy",
+   "keys": [
+    "name"
+   ],
+   "name": "Facility",
+   "properties": {
+    "city": {
+     "type": "string"
+    },
+    "name": {
+     "required": true,
+     "type": "string"
+    }
+   }
+  }
+ ],
+ "relation_types": [
+  {
+   "description": "Patient has or was diagnosed with Condition",
+   "name": "DIAGNOSED_WITH",
+   "source": "Patient",
+   "target": "Condition"
+  },
+  {
+   "description": "Patient takes, receives or is prescribed Medication",
+   "name": "TAKES",
+   "source": "Patient",
+   "target": "Medication"
+  },
+  {
+   "description": "Clinician prescribed or started Medication",
+   "name": "PRESCRIBED",
+   "source": "Clinician",
+   "target": "Medication"
+  },
+  {
+   "description": "Medication is given for Condition, as the text states",
+   "name": "TREATS",
+   "source": "Medication",
+   "target": "Condition"
+  },
+  {
+   "description": "Patient underwent Procedure",
+   "name": "UNDERWENT",
+   "source": "Patient",
+   "target": "Procedure"
+  },
+  {
+   "description": "Clinician performed Procedure",
+   "name": "PERFORMED",
+   "source": "Clinician",
+   "target": "Procedure"
+  },
+  {
+   "description": "Clinician works at Facility",
+   "name": "WORKS_AT",
+   "source": "Clinician",
+   "target": "Facility"
+  },
+  {
+   "description": "Patient was admitted to, treated at or seen at Facility",
+   "name": "SEEN_AT",
+   "source": "Patient",
+   "target": "Facility"
+  }
+ ]
+}

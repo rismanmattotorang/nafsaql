@@ -5642,7 +5642,7 @@
           "knowledge"
         ],
         "operationId": "getOntology",
-        "summary": "The ontology the base's graph is built under (FR-K54) - the entity types and their definitions, as data, with the hash recorded on every extraction",
+        "summary": "The ontology the base's graph is built under (FR-K54, FR-K83) - entity types, relation types with their source and target types, the mode, and the hash recorded on every extracted fact",
         "parameters": [
           {
             "name": "kb",
@@ -5677,7 +5677,7 @@
           "knowledge"
         ],
         "operationId": "putOntology",
-        "summary": "Replace the ontology (an empty list restores the default). Passages read from now on use it; rebuild the graph with fresh=true to re-read the rest",
+        "summary": "Replace the ontology (no types restores the default). Accepts our version 1 or 2, or an Ontology Anything / auto-ontology-mcp schema (entity_types, relation_types), converted to snake_case names (FR-K84). Passages read from now on use it; rebuild the graph with fresh=true to re-read the rest",
         "parameters": [
           {
             "name": "kb",
@@ -5693,27 +5693,224 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "types": {
-                    "type": "array",
-                    "maxItems": 24,
-                    "items": {
-                      "$ref": "#/components/schemas/OntoType"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "version": {
+                        "type": "integer",
+                        "enum": [
+                          1,
+                          2
+                        ]
+                      },
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "open",
+                          "strict"
+                        ]
+                      },
+                      "types": {
+                        "type": "array",
+                        "maxItems": 24,
+                        "items": {
+                          "$ref": "#/components/schemas/OntoType"
+                        }
+                      },
+                      "relations": {
+                        "type": "array",
+                        "maxItems": 32,
+                        "items": {
+                          "$ref": "#/components/schemas/OntoRelation"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "description": "an Ontology Anything / auto-ontology-mcp schema",
+                    "required": [
+                      "entity_types"
+                    ],
+                    "properties": {
+                      "entity_types": {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        }
+                      },
+                      "relation_types": {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        }
+                      }
                     }
                   }
-                }
+                ]
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "The ontology now in force",
+            "description": "The ontology now in force, with notes on what an imported schema was converted to",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Ontology"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/kb/{kb}/graph/held": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "operationId": "graphHeld",
+        "summary": "Facts the graph build read but did not store, newest first, each with its reason (evidence_not_found, weak_evidence, type_conflict, conflict, reply_invalid), detail and quote (FR-K91)",
+        "parameters": [
+          {
+            "name": "kb",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "evidence_not_found",
+                "weak_evidence",
+                "type_conflict",
+                "conflict",
+                "reply_invalid"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "{held: [{id, doc, doc_title, chunk, kind, name, reason, detail, quote, created_at}]}",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "held": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/kb/{kb}/graph/export": {
+      "get": {
+        "tags": [
+          "knowledge"
+        ],
+        "operationId": "graphExport",
+        "summary": "The model-built graph as a download (FR-K95) - JSON, Turtle (RDF with the ontology as OWL classes and properties), JSON-LD, GraphML, Mermaid, or Neo4j import CSV; at most 20,000 entities",
+        "parameters": [
+          {
+            "name": "kb",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "turtle",
+                "jsonld",
+                "graphml",
+                "mermaid",
+                "nodes_csv",
+                "relations_csv"
+              ],
+              "default": "json"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The graph in the requested format, with Content-Disposition attachment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              },
+              "text/turtle": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "application/ld+json": {
+                "schema": {
+                  "type": "object"
+                }
+              },
+              "application/graphml+xml": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
                 }
               }
             }
@@ -6220,6 +6417,83 @@
             "type": "string",
             "maxLength": 200,
             "description": "the one-line definition the extraction prompt carries"
+          },
+          "synonyms": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "description": "words the model may write for this type"
+          },
+          "properties": {
+            "type": "object",
+            "description": "typed properties (filled from tables)",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "string",
+                    "integer",
+                    "number",
+                    "boolean",
+                    "date"
+                  ]
+                },
+                "enum": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "OntoRelation": {
+        "type": "object",
+        "required": [
+          "name",
+          "definition",
+          "source",
+          "target"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,39}$"
+          },
+          "definition": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "source": {
+            "type": "string",
+            "description": "a declared type name or *"
+          },
+          "target": {
+            "type": "string",
+            "description": "a declared type name or *"
+          },
+          "synonyms": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string"
+            }
+          },
+          "cardinality": {
+            "type": "string",
+            "enum": [
+              "many",
+              "one"
+            ],
+            "default": "many",
+            "description": "one = a source has at most one target"
           }
         }
       },
@@ -6231,15 +6505,43 @@
           "default"
         ],
         "properties": {
+          "version": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "open",
+              "strict"
+            ],
+            "description": "open keeps undeclared predicates as written; strict holds them"
+          },
           "types": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OntoType"
             }
           },
+          "relations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OntoRelation"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "what an imported schema was converted to"
+          },
           "hash": {
             "type": "string",
-            "description": "sha256 prefix of the types as the prompt sees them"
+            "description": "sha256 prefix of the ontology as the prompt and the checks see it (unchanged for a version 1 ontology)"
           },
           "default": {
             "type": "boolean",

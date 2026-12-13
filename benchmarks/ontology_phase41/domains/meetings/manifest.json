@@ -1,0 +1,18 @@
+{
+ "dataset_name": "domain-meetings",
+ "schema": "schema.json",
+ "sources": [
+  {
+   "commercial_use": true,
+   "id": "self-authored-meetings",
+   "kind": "self-authored",
+   "license": "Apache-2.0",
+   "notes": "Fictional documents written for this project. Names, companies, patients and events are invented.",
+   "tool": "scripts/build_domain_bench.py"
+  }
+ ],
+ "splits": {
+  "test": "test/gold.json"
+ },
+ "version": "1.0.0"
+}

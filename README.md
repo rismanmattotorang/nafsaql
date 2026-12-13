@@ -106,6 +106,21 @@ flowchart LR
 
 The gate escalates only when the error it expects to save is worth the waiting time. Where a checker exists its verdict is final; agreement between samples is a hint, never proof.
 
+## New: an ontology for the knowledge graph
+
+After [Ontology Anything](https://github.com/gogoymh/ontology-anything) (Apache-2.0): the graph the quick model reads from your documents now follows the kinds of things *you* say they contain. In the Graph view, *Kinds of things* takes the kinds (supplier, product, order) and, if you like, the relations between them (*supplier ships product*), from a template or your own; Ontology Anything's schema files load as they are. A relation of a declared kind is checked for direction and turned round when the model wrote it backwards. Every fact is checked against its passage, by its quote, the sentence around it, or the sentences beside it when it says "she" or "it", and keeps its place in the text and the check that accepted it. What fails is not dropped silently: *Held back* lists it with the reason. A short name ("Okonjo") joins the full one ("Mireille Okonjo") within a document. Tables whose header names a kind are read row by row with no model. *Export* saves the graph as JSON, Turtle, JSON-LD, GraphML, Mermaid or Neo4j CSV.
+
+It also fixes a bug: with your own kinds, an entity the model typed correctly (`ship`) was stored under a default kind or under the last one in your list. Measured on Ontology Anything's 30 documents under five schemas (contracts, medical notes, meetings, orders, papers), each arm reading the same 72 passages with the quick model:
+
+| | Before | Same replies, new checks | **Now** |
+|---|---|---|---|
+| Things found with the right kind (F1) | 0.18 | 0.59 | **0.68** |
+| Relations found with the right kind and direction (F1) | 0.06 | 0.07 | **0.33** |
+| Facts the document does not support | 7.6 % | 3.9 % | **1.5 %** |
+| Facts held back with a reason | 0 (dropped silently) | 61 | 93 |
+
+The checks take 1.4 ms per passage, and exporting 20,000 things and 40,000 relations takes under a second in every format. The quick model still states only about a fifth of the relations a person would; a second reading of each passage is the next thing to measure. The 30 documents are short and are the only ones with a gold graph, and the prompt was revised once after reading one of them. [Assessment](docs/research/ontology_anything_assessment.md) · [Specification](docs/spec/ontology_upgrade_spec.md) · [Decision 031](docs/decisions/031-ontology-phase41.md) · [Measurements](benchmarks/ontology_phase41/).
+
 ## New: a personal harness for the memory
 
 After HyperHarness (Tan et al., University of Notre Dame, UC Santa Barbara and Microsoft, [arXiv 2611.29062](https://arxiv.org/abs/2611.29062)): instead of one memory procedure for everyone, each person gets a small program written from their own history. It decides, for each request, whether earlier conversations are read, with which queries and how deep (`route`); which records stay out (`keep`: statements the person later reversed, things they asked to forget); and what short guidance goes to the model (`guidance`: their stated likes, limits and facts, in their own words). The program is JSON run by a fixed Rust interpreter under a step budget, with no model call on the request path. It is written in milliseconds by rule, or improved by the reasoning model while the machine is idle; either way a host check refuses it unless every word of its guidance comes from the person's history and nothing in it addresses the assistant's rules. Any deletion in the memory deletes the program, which is then written again from what remains.
@@ -215,6 +230,7 @@ Current state: [docs/roadmap/STATUS.md](docs/roadmap/STATUS.md).
 | [Answer rendering](docs/decisions/024-rich-answers-and-graph-phase31.md) | tables, maths, diagrams and code, and the knowledge graph |
 | [Reasoning cache, after CPU-ARC](docs/research/reasoning_cache.md) · [Specification](docs/spec/reasoning_cache_spec.md) | answers worked out once, kept as code and run again |
 | [Engine: FreeToken's ideas on a CPU](docs/research/freetoken_assessment.md) · [Product pass](docs/decisions/027-product-quality-phase35.md) | what 0.2.0 changed, with its measurements |
+| [Ontology for the graph, after Ontology Anything](docs/research/ontology_anything_assessment.md) · [Specification](docs/spec/ontology_upgrade_spec.md) | your own kinds of things and relations, checked facts, held-back facts, export |
 | [Context filesystem](docs/spec/context_fs_spec.md) · [ShadowPrefill](docs/spec/shadow_prefill_spec.md) | one place for documents, memory, skills and chats; keeping the careful model warm |
 | [Serving](docs/serving_and_operations.md) · [Runbook](docs/operations/operator_runbook.md) · [API](docs/api/api_reference.md) | running it |
 | [All documents](docs/index.md) | specifications, research notes, decisions |
@@ -239,6 +255,7 @@ Issues and pull requests are welcome. Run `make test`, keep `cargo fmt` and `car
 
 - **Smiley Core**, the default inference engine, is ParagonCorp's Rust CPU engine. It is built into this repository (`rust/crates/smiley-core`).
 - **Peregrine**, the second inference engine, is [RantAI](https://rantai.dev)'s CPU engine ([RantAI-dev/peregrine](https://github.com/RantAI-dev/peregrine), Apache-2.0). It is built from `third_party/peregrine`.
+- **Ontology Anything** ([gogoymh/ontology-anything](https://github.com/gogoymh/ontology-anything), Apache-2.0): its evidence checks are adapted in `rust/crates/nafs-kb/src/ground.rs`, and its domain benchmark is in `benchmarks/ontology_phase41/`.
 - Qwen3 models by the Qwen team; llama.cpp, vLLM, SurrealDB and the other components listed in [NOTICE](NOTICE).
 
 ## License

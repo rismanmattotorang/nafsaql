@@ -8,9 +8,13 @@ pub mod dataset;
 pub mod embed;
 pub mod export;
 pub mod graph;
+pub mod graph_export;
+pub mod ground;
 pub mod index;
 pub mod layout;
+pub mod ontology;
 pub mod parse;
+pub mod records;
 pub mod store;
 pub mod vcache;
 
@@ -829,6 +833,12 @@ impl Kb {
             .map_err(|e| e.to_string())?
             .unwrap_or_default();
         let prompt = ontology.extraction_prompt();
+        // FR-K93: every fact records the ontology it was read under.
+        let onto = ontology.hash();
+        let mut held_n = 0usize;
+        // FR-K92: (type, name, record key) of the entities this document has named so far, so a later passage's
+        // short name ("Okonjo") joins the full one ("Mireille Okonjo").
+        let mut doc_names: Vec<(String, String, String)> = Vec::new();
         let doc_title = self
             .store
             .get_document(kb, doc)
@@ -866,9 +876,12 @@ impl Kb {
                 Ok(ex) => ex,
                 Err(why) => {
                     skipped += 1;
+                    held_n += 1;
                     tracing::debug!(chunk = %chunk_id, %why, "graph extraction skipped");
+                    // FR-K91: the passage is held with the parser's reason, not only logged.
+                    let h = json!({ "kind": "passage", "name": "", "reason": "reply_invalid", "detail": why, "quote": "" });
                     self.store
-                        .store_extraction(kb, doc, chunk_id, &[], &[])
+                        .store_extraction(kb, doc, chunk_id, &[], &[], &[h])
                         .await
                         .map_err(|e| e.to_string())?;
                     continue;
@@ -903,6 +916,17 @@ impl Kb {
                     .ok(),
                 _ => None,
             };
+            let entity_json = |id: &str,
+                               e: &graph::ExtractedEntity,
+                               v: Option<Vec<f32>>,
+                               aliases: Vec<String>| {
+                let mut x = json!({ "id": id, "key": e.key, "name": e.name, "type": e.kind, "v": v,
+                                    "aliases": aliases, "onto": onto });
+                if !e.props.is_empty() {
+                    x["props"] = json!(serde_json::to_string(&e.props).unwrap_or_default());
+                }
+                x
+            };
             for e in &ex.entities {
                 let id = if let Some(id) = resolved.get(&e.key) {
                     id.clone()
@@ -910,7 +934,19 @@ impl Kb {
                     let own = graph::entity_id(kb, &e.key);
                     let mut id = own.clone();
                     let mut v = None;
-                    if !existing.contains_key(&own) {
+                    // FR-K92: a short form of exactly one entity of the same type this document named before.
+                    let short: Vec<&(String, String, String)> = if existing.contains_key(&own) {
+                        Vec::new()
+                    } else {
+                        doc_names
+                            .iter()
+                            .filter(|(k, n, _)| *k == e.kind && ground::is_short_form(&e.name, n))
+                            .collect()
+                    };
+                    if let [(_, _, other)] = short[..] {
+                        id = other.clone();
+                        merged += 1;
+                    } else if !existing.contains_key(&own) {
                         if let Some(i) = need.iter().position(|n| n.key == e.key) {
                             v = vecs.as_ref().and_then(|vs| vs.get(i).cloned());
                             if let Some(vv) = &v {
@@ -927,14 +963,18 @@ impl Kb {
                     }
                     resolved.insert(e.key.clone(), id.clone());
                     if id == own {
-                        ents.push(json!({ "id": id, "key": e.key, "name": e.name, "type": e.kind, "v": v }));
+                        doc_names.push((e.kind.clone(), e.name.clone(), id.clone()));
+                        ents.push(entity_json(&id, e, v, e.aliases.clone()));
                     } else {
-                        ents.push(json!({ "id": id, "key": e.key, "name": e.name, "type": e.kind, "v": null }));
+                        // Merged into another entity: this name becomes one of its aliases.
+                        let mut aliases = e.aliases.clone();
+                        aliases.push(e.name.clone());
+                        ents.push(entity_json(&id, e, None, aliases));
                     }
                     id
                 };
                 if !ents.iter().any(|x| x["id"] == json!(id)) {
-                    ents.push(json!({ "id": id, "key": e.key, "name": e.name, "type": e.kind, "v": null }));
+                    ents.push(entity_json(&id, e, None, e.aliases.clone()));
                 }
                 rec.insert(e.key.clone(), id);
             }
@@ -943,11 +983,14 @@ impl Kb {
                 .iter()
                 .filter_map(|r| {
                     let (s, t) = (rec.get(&r.source)?, rec.get(&r.target)?);
-                    (s != t).then(|| json!({ "id": graph::relation_id(kb, s, &r.predicate, t), "s": s, "t": t, "p": r.predicate, "quote": r.quote }))
+                    (s != t).then(|| json!({ "id": graph::relation_id(kb, s, &r.predicate, t), "s": s, "t": t, "p": r.predicate,
+                        "quote": r.quote, "span": r.span.map(|(a, b)| vec![a, b]), "by": r.accepted_by, "onto": onto }))
                 })
                 .collect();
+            let held: Vec<Value> = ex.held.iter().map(|h| json!(h)).collect();
+            held_n += held.len();
             self.store
-                .store_extraction(kb, doc, chunk_id, &ents, &rels)
+                .store_extraction(kb, doc, chunk_id, &ents, &rels, &held)
                 .await
                 .map_err(|e| e.to_string())?;
             // FR-K53: the context line the same call wrote, stored and folded into the words index. Its vector is
@@ -969,6 +1012,7 @@ impl Kb {
             skipped,
             merged,
             quote_drops,
+            held = held_n,
             tokens,
             ms = t0.elapsed().as_millis() as u64,
             "knowledge graph read"
@@ -1117,6 +1161,57 @@ impl Kb {
             o.validate().map_err(KbError::BadInput)?;
         }
         self.store.set_ontology(kb, ontology.as_ref()).await
+    }
+
+    /// FR-K91: the facts the graph build held back, newest first.
+    pub async fn graph_held(
+        &self,
+        kb: &str,
+        reason: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<Value>, KbError> {
+        self.store.get_kb(kb).await?;
+        self.store.graph_held(kb, reason, limit).await
+    }
+
+    /// FR-K95: the model graph written in one of `graph_export::FORMATS`: (body, content type, file name).
+    pub async fn graph_export(
+        &self,
+        kb: &str,
+        format: &str,
+    ) -> Result<(String, &'static str, String), KbError> {
+        let summary = self.store.get_kb(kb).await?;
+        let Some((_, ctype, ext)) = graph_export::FORMATS.iter().find(|f| f.0 == format) else {
+            return Err(KbError::BadInput(format!(
+                "format is one of {}",
+                graph_export::FORMATS
+                    .iter()
+                    .map(|f| f.0)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )));
+        };
+        let ontology = self.store.get_ontology(kb).await?.unwrap_or_default();
+        let (entities, relations) = self.store.graph_dump(kb, 20_000).await?;
+        let dump = graph_export::GraphDump {
+            kb: kb.to_string(),
+            ontology: Some(ontology),
+            entities,
+            relations,
+        };
+        let body = dump.write(format).unwrap_or_default();
+        let stem: String = summary
+            .name
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() || c == '-' {
+                    c
+                } else {
+                    '_'
+                }
+            })
+            .collect();
+        Ok((body, ctype, format!("{stem}-graph.{ext}")))
     }
 
     /// FR-K56: the facts around the seed entities, two hops out, each scored by the path that reached it.

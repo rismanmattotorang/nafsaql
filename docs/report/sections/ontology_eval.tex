@@ -1,0 +1,54 @@
+\subsection{Does an ontology make the model's graph right?}
+\label{sec:eval:ontology}
+The graph of Section~\ref{sec:kb:ontology} was measured on Ontology
+Anything's domain benchmark \cite{ontologyanything2026}
+(\texttt{benchmarks/ontology\_phase41}): five user schemas (contracts,
+medical, meetings, orders, papers), 30 short English documents written by
+that project, and their gold graphs with 370 entities and 434 relations. An
+entity is right when its type matches and a normalised name or alias matches;
+a relation when its type matches and both ends match in direction. The
+\emph{unsupported fact rate} counts predicted entities whose name is not in
+the document and relations whose ends are not named within two sentences of
+each other. System~1 read the same 72 passages in each arm. Arm A is the
+Phase~40 code given each schema's entity types; arm B is the Phase~41 code
+given the whole schema; arm C runs the Phase~41 checks on arm A's replies, so
+it isolates the checks from the prompt. All 30 documents are test documents,
+and the version~2 prompt was revised once after reading the replies to one of
+them (relation ends must be entity names, never type names).
+
+\begin{table*}[t]
+\centering
+\caption{The model's graph against the gold graphs of 30 documents (System~1,
+72 passages per arm). F1 with precision and recall in brackets.}
+\label{tab:ontology}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & A: Phase 40 & C: checks only & B: Phase 41 \\
+\midrule
+Entities & 0.183 (0.19, 0.18) & 0.594 (0.62, 0.57) & \textbf{0.676} (0.76, 0.61) \\
+Relations, typed & 0.060 (0.10, 0.04) & 0.067 (0.12, 0.05) & \textbf{0.327} (0.78, 0.21) \\
+Relations, ends only & 0.262 & 0.257 & 0.342 \\
+Unsupported fact rate & 7.6\,\% & 3.9\,\% & \textbf{1.5\,\%} \\
+Facts held back, with a reason & 0 & 61 & 93 \\
+Checks per passage & 2.27\,ms & 0.58\,ms & 1.44\,ms \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:ontology} answers in three steps. The type mapping fix alone
+(A to C, the same replies) triples entity F1: Phase~40 stored a schema's own
+types (\texttt{party}, \texttt{medication}) under a default name or under the
+schema's last type. On the same replies the grounding ladder halves the
+unsupported facts (41 to 20) and costs five of 80 true relations counted by
+their ends. Relation types in the prompt, mapped and checked in code, raise
+the relations that carry the schema's type from 20 to 90 of 434, at precision
+0.78. Recall is the weak point: the 1.7B model states about a fifth of the
+gold relations, so the second reading of each passage that Ontology Anything
+uses is the next thing to measure. Mean F1 per domain rises in every domain,
+from 0.06--0.19 to 0.33--0.74; orders, where tables carry most facts, gains
+most. These numbers compare arms on the same documents and are not comparable
+with Ontology Anything's own scores, which come from hosted models making
+about twenty calls per document. Exporting a graph of 20{,}000 entities and
+40{,}000 relations takes under 1\,s in each of the seven formats; JSON-LD
+took 20\,s until this measurement found a scan of every relation for each
+entity.

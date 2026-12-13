@@ -1,0 +1,1546 @@
+{
+ "docs": [
+  {
+   "category": "medical",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [
+      "Mr. Marsh"
+     ],
+     "evidence": {
+      "char_end": 39,
+      "char_start": 27
+     },
+     "key": "elliot marsh",
+     "name": "Elliot Marsh",
+     "type": "Patient"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 112,
+      "char_start": 85
+     },
+     "key": "st. brigid general hospital",
+     "name": "St. Brigid General Hospital",
+     "type": "Facility"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1059,
+      "char_start": 1039
+     },
+     "key": "linden street clinic",
+     "name": "Linden Street Clinic",
+     "type": "Facility"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 197,
+      "char_start": 184
+     },
+     "key": "naomi castell",
+     "name": "Naomi Castell",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 586,
+      "char_start": 574
+     },
+     "key": "rafael oduya",
+     "name": "Rafael Oduya",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1015,
+      "char_start": 1004
+     },
+     "key": "priya raman",
+     "name": "Priya Raman",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [
+      "myocardial infarction"
+     ],
+     "evidence": {
+      "char_end": 384,
+      "char_start": 346
+     },
+     "key": "non-st elevation myocardial infarction",
+     "name": "non-ST elevation myocardial infarction",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 413,
+      "char_start": 398
+     },
+     "key": "type 2 diabetes",
+     "name": "type 2 diabetes",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 511,
+      "char_start": 491
+     },
+     "key": "coronary angiography",
+     "name": "coronary angiography",
+     "type": "Procedure"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 550,
+      "char_start": 516
+     },
+     "key": "percutaneous coronary intervention",
+     "name": "percutaneous coronary intervention",
+     "type": "Procedure"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 909,
+      "char_start": 902
+     },
+     "key": "aspirin",
+     "name": "aspirin",
+     "type": "Medication"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 770,
+      "char_start": 760
+     },
+     "key": "ticagrelor",
+     "name": "ticagrelor",
+     "type": "Medication"
+    },
+    {
+     "aliases": [
+      "Metformin"
+     ],
+     "evidence": {
+      "char_end": 811,
+      "char_start": 802
+     },
+     "key": "metformin",
+     "name": "metformin",
+     "type": "Medication"
+    }
+   ],
+   "file": "files/medical_01.txt",
+   "id": "medical_01",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 238,
+      "char_start": 169
+     },
+     "source": "Naomi Castell",
+     "target": "St. Brigid General Hospital",
+     "type": "WORKS_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 385,
+      "char_start": 250
+     },
+     "source": "Elliot Marsh",
+     "target": "St. Brigid General Hospital",
+     "type": "SEEN_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 385,
+      "char_start": 250
+     },
+     "source": "Elliot Marsh",
+     "target": "non-ST elevation myocardial infarction",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 439,
+      "char_start": 250
+     },
+     "source": "Elliot Marsh",
+     "target": "type 2 diabetes",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 587,
+      "char_start": 457
+     },
+     "source": "Elliot Marsh",
+     "target": "coronary angiography",
+     "type": "UNDERWENT"
+    },
+    {
+     "evidence": {
+      "char_end": 587,
+      "char_start": 457
+     },
+     "source": "Elliot Marsh",
+     "target": "percutaneous coronary intervention",
+     "type": "UNDERWENT"
+    },
+    {
+     "evidence": {
+      "char_end": 587,
+      "char_start": 457
+     },
+     "source": "Rafael Oduya",
+     "target": "coronary angiography",
+     "type": "PERFORMED"
+    },
+    {
+     "evidence": {
+      "char_end": 587,
+      "char_start": 457
+     },
+     "source": "Rafael Oduya",
+     "target": "percutaneous coronary intervention",
+     "type": "PERFORMED"
+    },
+    {
+     "evidence": {
+      "char_end": 801,
+      "char_start": 734
+     },
+     "source": "Naomi Castell",
+     "target": "ticagrelor",
+     "type": "PRESCRIBED"
+    },
+    {
+     "evidence": {
+      "char_end": 801,
+      "char_start": 734
+     },
+     "source": "ticagrelor",
+     "target": "non-ST elevation myocardial infarction",
+     "type": "TREATS"
+    },
+    {
+     "evidence": {
+      "char_end": 862,
+      "char_start": 802
+     },
+     "source": "metformin",
+     "target": "type 2 diabetes",
+     "type": "TREATS"
+    },
+    {
+     "evidence": {
+      "char_end": 988,
+      "char_start": 863
+     },
+     "source": "Elliot Marsh",
+     "target": "aspirin",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 988,
+      "char_start": 863
+     },
+     "source": "Elliot Marsh",
+     "target": "ticagrelor",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 988,
+      "char_start": 863
+     },
+     "source": "Elliot Marsh",
+     "target": "metformin",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 1107,
+      "char_start": 1000
+     },
+     "source": "Priya Raman",
+     "target": "Linden Street Clinic",
+     "type": "WORKS_AT"
+    }
+   ],
+   "source": "self-authored-medical"
+  },
+  {
+   "category": "medical",
+   "content_type": "text/markdown",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 43,
+      "char_start": 16
+     },
+     "key": "harbourview family practice",
+     "name": "Harbourview Family Practice",
+     "type": "Facility"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 1024,
+      "char_start": 1004
+     },
+     "key": "westmere lung centre",
+     "name": "Westmere Lung Centre",
+     "type": "Facility"
+    },
+    {
+     "aliases": [
+      "Ms. Tran"
+     ],
+     "evidence": {
+      "char_end": 69,
+      "char_start": 58
+     },
+     "key": "amelia tran",
+     "name": "Amelia Tran",
+     "type": "Patient"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 114,
+      "char_start": 104
+     },
+     "key": "jonah pell",
+     "name": "Jonah Pell",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 508,
+      "char_start": 497
+     },
+     "key": "kofi mensah",
+     "name": "Kofi Mensah",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 983,
+      "char_start": 972
+     },
+     "key": "leah okafor",
+     "name": "Leah Okafor",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [
+      "Asthma"
+     ],
+     "evidence": {
+      "char_end": 316,
+      "char_start": 310
+     },
+     "key": "asthma",
+     "name": "asthma",
+     "type": "Condition"
+    },
+    {
+     "aliases": [
+      "Seasonal allergic rhinitis"
+     ],
+     "evidence": {
+      "char_end": 372,
+      "char_start": 346
+     },
+     "key": "seasonal allergic rhinitis",
+     "name": "seasonal allergic rhinitis",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 467,
+      "char_start": 457
+     },
+     "key": "spirometry",
+     "name": "spirometry",
+     "type": "Procedure"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 731,
+      "char_start": 710
+     },
+     "key": "budesonide-formoterol",
+     "name": "budesonide-formoterol",
+     "type": "Medication"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 809,
+      "char_start": 799
+     },
+     "key": "cetirizine",
+     "name": "cetirizine",
+     "type": "Medication"
+    }
+   ],
+   "file": "files/medical_02.md",
+   "id": "medical_02",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 163,
+      "char_start": 0
+     },
+     "source": "Amelia Tran",
+     "target": "Harbourview Family Practice",
+     "type": "SEEN_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 163,
+      "char_start": 87
+     },
+     "source": "Jonah Pell",
+     "target": "Harbourview Family Practice",
+     "type": "WORKS_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 373,
+      "char_start": 200
+     },
+     "source": "Amelia Tran",
+     "target": "asthma",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 373,
+      "char_start": 200
+     },
+     "source": "Amelia Tran",
+     "target": "seasonal allergic rhinitis",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 579,
+      "char_start": 446
+     },
+     "source": "Amelia Tran",
+     "target": "spirometry",
+     "type": "UNDERWENT"
+    },
+    {
+     "evidence": {
+      "char_end": 579,
+      "char_start": 446
+     },
+     "source": "Kofi Mensah",
+     "target": "spirometry",
+     "type": "PERFORMED"
+    },
+    {
+     "evidence": {
+      "char_end": 773,
+      "char_start": 673
+     },
+     "source": "Jonah Pell",
+     "target": "budesonide-formoterol",
+     "type": "PRESCRIBED"
+    },
+    {
+     "evidence": {
+      "char_end": 773,
+      "char_start": 673
+     },
+     "source": "Amelia Tran",
+     "target": "budesonide-formoterol",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 773,
+      "char_start": 673
+     },
+     "source": "budesonide-formoterol",
+     "target": "asthma",
+     "type": "TREATS"
+    },
+    {
+     "evidence": {
+      "char_end": 853,
+      "char_start": 774
+     },
+     "source": "Amelia Tran",
+     "target": "cetirizine",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 853,
+      "char_start": 774
+     },
+     "source": "cetirizine",
+     "target": "seasonal allergic rhinitis",
+     "type": "TREATS"
+    },
+    {
+     "evidence": {
+      "char_end": 1025,
+      "char_start": 918
+     },
+     "source": "Leah Okafor",
+     "target": "Westmere Lung Centre",
+     "type": "WORKS_AT"
+    }
+   ],
+   "source": "self-authored-medical"
+  },
+  {
+   "category": "medical",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 49,
+      "char_start": 30
+     },
+     "key": "calder row pharmacy",
+     "name": "Calder Row Pharmacy",
+     "type": "Facility"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 115,
+      "char_start": 85
+     },
+     "key": "northfield rheumatology clinic",
+     "name": "Northfield Rheumatology Clinic",
+     "type": "Facility"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 83,
+      "char_start": 66
+     },
+     "key": "simone achterberg",
+     "name": "Simone Achterberg",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 439,
+      "char_start": 430
+     },
+     "key": "hana ruiz",
+     "name": "Hana Ruiz",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 625,
+      "char_start": 613
+     },
+     "key": "owen fairley",
+     "name": "Owen Fairley",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [
+      "Mr. Lindqvist"
+     ],
+     "evidence": {
+      "char_end": 141,
+      "char_start": 125
+     },
+     "key": "gregor lindqvist",
+     "name": "Gregor Lindqvist",
+     "type": "Patient"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 190,
+      "char_start": 170
+     },
+     "key": "rheumatoid arthritis",
+     "name": "rheumatoid arthritis",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 546,
+      "char_start": 534
+     },
+     "key": "hypertension",
+     "name": "hypertension",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 281,
+      "char_start": 269
+     },
+     "key": "methotrexate",
+     "name": "methotrexate",
+     "type": "Medication"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 350,
+      "char_start": 340
+     },
+     "key": "folic acid",
+     "name": "folic acid",
+     "type": "Medication"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 567,
+      "char_start": 557
+     },
+     "key": "amlodipine",
+     "name": "amlodipine",
+     "type": "Medication"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 729,
+      "char_start": 718
+     },
+     "key": "chest x-ray",
+     "name": "chest X-ray",
+     "type": "Procedure"
+    }
+   ],
+   "file": "files/medical_03.txt",
+   "id": "medical_03",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 115,
+      "char_start": 50
+     },
+     "source": "Simone Achterberg",
+     "target": "Northfield Rheumatology Clinic",
+     "type": "WORKS_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 203,
+      "char_start": 116
+     },
+     "source": "Gregor Lindqvist",
+     "target": "rheumatoid arthritis",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 412,
+      "char_start": 205
+     },
+     "source": "Simone Achterberg",
+     "target": "methotrexate",
+     "type": "PRESCRIBED"
+    },
+    {
+     "evidence": {
+      "char_end": 412,
+      "char_start": 205
+     },
+     "source": "Simone Achterberg",
+     "target": "folic acid",
+     "type": "PRESCRIBED"
+    },
+    {
+     "evidence": {
+      "char_end": 412,
+      "char_start": 205
+     },
+     "source": "Gregor Lindqvist",
+     "target": "methotrexate",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 412,
+      "char_start": 205
+     },
+     "source": "Gregor Lindqvist",
+     "target": "folic acid",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 333,
+      "char_start": 263
+     },
+     "source": "methotrexate",
+     "target": "rheumatoid arthritis",
+     "type": "TREATS"
+    },
+    {
+     "evidence": {
+      "char_end": 510,
+      "char_start": 430
+     },
+     "source": "Hana Ruiz",
+     "target": "Calder Row Pharmacy",
+     "type": "WORKS_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 626,
+      "char_start": 511
+     },
+     "source": "Gregor Lindqvist",
+     "target": "hypertension",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 626,
+      "char_start": 511
+     },
+     "source": "Gregor Lindqvist",
+     "target": "amlodipine",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 626,
+      "char_start": 511
+     },
+     "source": "amlodipine",
+     "target": "hypertension",
+     "type": "TREATS"
+    },
+    {
+     "evidence": {
+      "char_end": 626,
+      "char_start": 511
+     },
+     "source": "Owen Fairley",
+     "target": "amlodipine",
+     "type": "PRESCRIBED"
+    },
+    {
+     "evidence": {
+      "char_end": 810,
+      "char_start": 689
+     },
+     "source": "Gregor Lindqvist",
+     "target": "chest X-ray",
+     "type": "UNDERWENT"
+    },
+    {
+     "evidence": {
+      "char_end": 810,
+      "char_start": 689
+     },
+     "source": "Gregor Lindqvist",
+     "target": "Northfield Rheumatology Clinic",
+     "type": "SEEN_AT"
+    }
+   ],
+   "source": "self-authored-medical"
+  },
+  {
+   "category": "medical",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 15,
+      "char_start": 12
+     },
+     "key": "정미숙",
+     "name": "정미숙",
+     "type": "Patient"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 45,
+      "char_start": 38
+     },
+     "key": "서울한마음병원",
+     "name": "서울한마음병원",
+     "type": "Facility"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 101,
+      "char_start": 98
+     },
+     "key": "강태훈",
+     "name": "강태훈",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 239,
+      "char_start": 236
+     },
+     "key": "윤재석",
+     "name": "윤재석",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 162,
+      "char_start": 156
+     },
+     "key": "급성 담낭염",
+     "name": "급성 담낭염",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 179,
+      "char_start": 176
+     },
+     "key": "고혈압",
+     "name": "고혈압",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 185,
+      "char_start": 181
+     },
+     "key": "골다공증",
+     "name": "골다공증",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 222,
+      "char_start": 213
+     },
+     "key": "복강경 담낭절제술",
+     "name": "복강경 담낭절제술",
+     "type": "Procedure"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 391,
+      "char_start": 385
+     },
+     "key": "세프트리악손",
+     "name": "세프트리악손",
+     "type": "Medication"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 462,
+      "char_start": 458
+     },
+     "key": "암로디핀",
+     "name": "암로디핀",
+     "type": "Medication"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 490,
+      "char_start": 483
+     },
+     "key": "알렌드로네이트",
+     "name": "알렌드로네이트",
+     "type": "Medication"
+    }
+   ],
+   "file": "files/medical_04.txt",
+   "id": "medical_04",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 117,
+      "char_start": 93
+     },
+     "source": "강태훈",
+     "target": "서울한마음병원",
+     "type": "WORKS_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 171,
+      "char_start": 122
+     },
+     "source": "정미숙",
+     "target": "서울한마음병원",
+     "type": "SEEN_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 171,
+      "char_start": 122
+     },
+     "source": "정미숙",
+     "target": "급성 담낭염",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 193,
+      "char_start": 122
+     },
+     "source": "정미숙",
+     "target": "고혈압",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 193,
+      "char_start": 122
+     },
+     "source": "정미숙",
+     "target": "골다공증",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 228,
+      "char_start": 198
+     },
+     "source": "정미숙",
+     "target": "복강경 담낭절제술",
+     "type": "UNDERWENT"
+    },
+    {
+     "evidence": {
+      "char_end": 266,
+      "char_start": 198
+     },
+     "source": "윤재석",
+     "target": "복강경 담낭절제술",
+     "type": "PERFORMED"
+    },
+    {
+     "evidence": {
+      "char_end": 432,
+      "char_start": 362
+     },
+     "source": "강태훈",
+     "target": "세프트리악손",
+     "type": "PRESCRIBED"
+    },
+    {
+     "evidence": {
+      "char_end": 432,
+      "char_start": 362
+     },
+     "source": "세프트리악손",
+     "target": "급성 담낭염",
+     "type": "TREATS"
+    },
+    {
+     "evidence": {
+      "char_end": 432,
+      "char_start": 362
+     },
+     "source": "정미숙",
+     "target": "세프트리악손",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 500,
+      "char_start": 433
+     },
+     "source": "정미숙",
+     "target": "암로디핀",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 500,
+      "char_start": 433
+     },
+     "source": "암로디핀",
+     "target": "고혈압",
+     "type": "TREATS"
+    },
+    {
+     "evidence": {
+      "char_end": 500,
+      "char_start": 433
+     },
+     "source": "정미숙",
+     "target": "알렌드로네이트",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 500,
+      "char_start": 433
+     },
+     "source": "알렌드로네이트",
+     "target": "골다공증",
+     "type": "TREATS"
+    }
+   ],
+   "source": "self-authored-medical"
+  },
+  {
+   "category": "medical",
+   "content_type": "text/markdown",
+   "entities": [
+    {
+     "aliases": [
+      "Kessler"
+     ],
+     "evidence": {
+      "char_end": 52,
+      "char_start": 38
+     },
+     "key": "martin kessler",
+     "name": "Martin Kessler",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 80,
+      "char_start": 54
+     },
+     "key": "brookfield family medicine",
+     "name": "Brookfield Family Medicine",
+     "type": "Facility"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 109,
+      "char_start": 95
+     },
+     "key": "ayesha qureshi",
+     "name": "Ayesha Qureshi",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 155,
+      "char_start": 129
+     },
+     "key": "riverside cancer institute",
+     "name": "Riverside Cancer Institute",
+     "type": "Facility"
+    },
+    {
+     "aliases": [
+      "Mr. Avery"
+     ],
+     "evidence": {
+      "char_end": 176,
+      "char_start": 164
+     },
+     "key": "thomas avery",
+     "name": "Thomas Avery",
+     "type": "Patient"
+    },
+    {
+     "aliases": [
+      "colon adenocarcinoma"
+     ],
+     "evidence": {
+      "char_end": 341,
+      "char_start": 312
+     },
+     "key": "stage ii colon adenocarcinoma",
+     "name": "stage II colon adenocarcinoma",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 401,
+      "char_start": 369
+     },
+     "key": "laparoscopic right hemicolectomy",
+     "name": "laparoscopic right hemicolectomy",
+     "type": "Procedure"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 466,
+      "char_start": 454
+     },
+     "key": "lucia ferraz",
+     "name": "Lucia Ferraz",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 573,
+      "char_start": 561
+     },
+     "key": "capecitabine",
+     "name": "capecitabine",
+     "type": "Medication"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 756,
+      "char_start": 737
+     },
+     "key": "atrial fibrillation",
+     "name": "atrial fibrillation",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 781,
+      "char_start": 773
+     },
+     "key": "apixaban",
+     "name": "apixaban",
+     "type": "Medication"
+    }
+   ],
+   "file": "files/medical_05.md",
+   "id": "medical_05",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 80,
+      "char_start": 26
+     },
+     "source": "Martin Kessler",
+     "target": "Brookfield Family Medicine",
+     "type": "WORKS_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 155,
+      "char_start": 81
+     },
+     "source": "Ayesha Qureshi",
+     "target": "Riverside Cancer Institute",
+     "type": "WORKS_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 282,
+      "char_start": 214
+     },
+     "source": "Thomas Avery",
+     "target": "Riverside Cancer Institute",
+     "type": "SEEN_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 355,
+      "char_start": 283
+     },
+     "source": "Thomas Avery",
+     "target": "stage II colon adenocarcinoma",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 467,
+      "char_start": 283
+     },
+     "source": "Thomas Avery",
+     "target": "laparoscopic right hemicolectomy",
+     "type": "UNDERWENT"
+    },
+    {
+     "evidence": {
+      "char_end": 467,
+      "char_start": 356
+     },
+     "source": "Lucia Ferraz",
+     "target": "laparoscopic right hemicolectomy",
+     "type": "PERFORMED"
+    },
+    {
+     "evidence": {
+      "char_end": 633,
+      "char_start": 533
+     },
+     "source": "Ayesha Qureshi",
+     "target": "capecitabine",
+     "type": "PRESCRIBED"
+    },
+    {
+     "evidence": {
+      "char_end": 633,
+      "char_start": 533
+     },
+     "source": "Thomas Avery",
+     "target": "capecitabine",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 633,
+      "char_start": 533
+     },
+     "source": "capecitabine",
+     "target": "stage II colon adenocarcinoma",
+     "type": "TREATS"
+    },
+    {
+     "evidence": {
+      "char_end": 820,
+      "char_start": 725
+     },
+     "source": "Thomas Avery",
+     "target": "atrial fibrillation",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 820,
+      "char_start": 725
+     },
+     "source": "Thomas Avery",
+     "target": "apixaban",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 820,
+      "char_start": 725
+     },
+     "source": "apixaban",
+     "target": "atrial fibrillation",
+     "type": "TREATS"
+    },
+    {
+     "evidence": {
+      "char_end": 820,
+      "char_start": 725
+     },
+     "source": "Martin Kessler",
+     "target": "apixaban",
+     "type": "PRESCRIBED"
+    }
+   ],
+   "source": "self-authored-medical"
+  },
+  {
+   "category": "medical",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 70,
+      "char_start": 42
+     },
+     "key": "kingsgate community hospital",
+     "name": "Kingsgate Community Hospital",
+     "type": "Facility"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 97,
+      "char_start": 85
+     },
+     "key": "bethany cole",
+     "name": "Bethany Cole",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [
+      "Mr. Finch-Ito"
+     ],
+     "evidence": {
+      "char_end": 153,
+      "char_start": 137
+     },
+     "key": "harold finch-ito",
+     "name": "Harold Finch-Ito",
+     "type": "Patient"
+    },
+    {
+     "aliases": [
+      "pneumonia"
+     ],
+     "evidence": {
+      "char_end": 246,
+      "char_start": 218
+     },
+     "key": "community-acquired pneumonia",
+     "name": "community-acquired pneumonia",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 308,
+      "char_start": 271
+     },
+     "key": "chronic obstructive pulmonary disease",
+     "name": "chronic obstructive pulmonary disease",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 324,
+      "char_start": 314
+     },
+     "key": "imran shah",
+     "name": "Imran Shah",
+     "type": "Clinician"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 359,
+      "char_start": 336
+     },
+     "key": "amoxicillin-clavulanate",
+     "name": "amoxicillin-clavulanate",
+     "type": "Medication"
+    },
+    {
+     "aliases": [
+      "Ms. Delacroix"
+     ],
+     "evidence": {
+      "char_end": 521,
+      "char_start": 507
+     },
+     "key": "rosa delacroix",
+     "name": "Rosa Delacroix",
+     "type": "Patient"
+    },
+    {
+     "aliases": [
+      "cellulitis"
+     ],
+     "evidence": {
+      "char_end": 615,
+      "char_start": 605
+     },
+     "key": "cellulitis of the left leg",
+     "name": "cellulitis of the left leg",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 661,
+      "char_start": 646
+     },
+     "key": "type 2 diabetes",
+     "name": "type 2 diabetes",
+     "type": "Condition"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 708,
+      "char_start": 698
+     },
+     "key": "cephalexin",
+     "name": "cephalexin",
+     "type": "Medication"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 795,
+      "char_start": 779
+     },
+     "key": "insulin glargine",
+     "name": "insulin glargine",
+     "type": "Medication"
+    }
+   ],
+   "file": "files/medical_06.txt",
+   "id": "medical_06",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 127,
+      "char_start": 71
+     },
+     "source": "Bethany Cole",
+     "target": "Kingsgate Community Hospital",
+     "type": "WORKS_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 247,
+      "char_start": 129
+     },
+     "source": "Harold Finch-Ito",
+     "target": "Kingsgate Community Hospital",
+     "type": "SEEN_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 247,
+      "char_start": 129
+     },
+     "source": "Harold Finch-Ito",
+     "target": "community-acquired pneumonia",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 309,
+      "char_start": 248
+     },
+     "source": "Harold Finch-Ito",
+     "target": "chronic obstructive pulmonary disease",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 426,
+      "char_start": 310
+     },
+     "source": "Imran Shah",
+     "target": "amoxicillin-clavulanate",
+     "type": "PRESCRIBED"
+    },
+    {
+     "evidence": {
+      "char_end": 426,
+      "char_start": 310
+     },
+     "source": "amoxicillin-clavulanate",
+     "target": "community-acquired pneumonia",
+     "type": "TREATS"
+    },
+    {
+     "evidence": {
+      "char_end": 426,
+      "char_start": 310
+     },
+     "source": "Harold Finch-Ito",
+     "target": "amoxicillin-clavulanate",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 632,
+      "char_start": 526
+     },
+     "source": "Rosa Delacroix",
+     "target": "Kingsgate Community Hospital",
+     "type": "SEEN_AT"
+    },
+    {
+     "evidence": {
+      "char_end": 632,
+      "char_start": 526
+     },
+     "source": "Rosa Delacroix",
+     "target": "cellulitis of the left leg",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 662,
+      "char_start": 526
+     },
+     "source": "Rosa Delacroix",
+     "target": "type 2 diabetes",
+     "type": "DIAGNOSED_WITH"
+    },
+    {
+     "evidence": {
+      "char_end": 754,
+      "char_start": 663
+     },
+     "source": "Imran Shah",
+     "target": "cephalexin",
+     "type": "PRESCRIBED"
+    },
+    {
+     "evidence": {
+      "char_end": 754,
+      "char_start": 663
+     },
+     "source": "cephalexin",
+     "target": "cellulitis of the left leg",
+     "type": "TREATS"
+    },
+    {
+     "evidence": {
+      "char_end": 754,
+      "char_start": 526
+     },
+     "source": "Rosa Delacroix",
+     "target": "cephalexin",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 834,
+      "char_start": 755
+     },
+     "source": "Rosa Delacroix",
+     "target": "insulin glargine",
+     "type": "TAKES"
+    },
+    {
+     "evidence": {
+      "char_end": 834,
+      "char_start": 755
+     },
+     "source": "insulin glargine",
+     "target": "type 2 diabetes",
+     "type": "TREATS"
+    }
+   ],
+   "source": "self-authored-medical"
+  }
+ ],
+ "split": "test"
+}

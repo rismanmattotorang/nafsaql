@@ -151,6 +151,8 @@ That is a mechanism, not noise, and §3.1 fixes it.
 
 ## 4. What Phase 21 implements, and what it defers
 
+> Phase 41 extends FR-K54 and FR-K55: relation types, a grounding ladder in place of the verbatim-only check, held facts, tables and export. See [`ontology_upgrade_spec.md`](ontology_upgrade_spec.md) (FR-K83 to FR-K95).
+
 **Implemented now:** FR-K50, FR-K51, FR-K52, FR-K53, FR-K54, FR-K55, FR-K56, FR-K59, NFR-K11.
 
 **Specified and deferred, with the reason:**

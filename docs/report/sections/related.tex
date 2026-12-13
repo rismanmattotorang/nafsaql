@@ -128,3 +128,14 @@ less context. Our harness follows its three layers and its selection rule,
 writes rule programs instead of Python, adds a host check for grounding, and
 selects the generator by a search over registered parameters instead of a
 model that edits code.
+
+\subsection{Ontology-guided extraction}
+OntoSmith \cite{ontosmith2026} gave our graph its ontology as data and its
+quote gate. Ontology Anything \cite{ontologyanything2026} turns text, images,
+audio and video into a graph under a user's schema with provenance for every
+fact, and scores strategies against gold graphs; its best strategies read a
+document from several views with a hosted model, about twenty calls per
+document. We took the parts that need no model: the schema form with relation
+types, its normaliser and quote ladder, short-form joining, reading tables by
+their header, its export formats and its domain benchmark, and kept one call
+per passage to a 1.7B model on the CPU.

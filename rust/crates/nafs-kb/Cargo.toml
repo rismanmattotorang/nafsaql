@@ -22,6 +22,8 @@ uuid = { workspace = true }
 time = { workspace = true }
 sha2 = { workspace = true }
 regex = { workspace = true }
+# Phase 41 (ground.rs): NFC before quotes and names are compared. Already in the lockfile through other crates.
+unicode-normalization = "0.1.26"
 tracing = { workspace = true }
 pdf_oxide = { version = "0.3.78", default-features = false }
 zip = { version = "9.4.1", default-features = false, features = ["deflate"] }

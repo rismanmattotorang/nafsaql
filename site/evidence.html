@@ -166,6 +166,18 @@
         </tbody>
       </table>
     </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Knowledge graph under an ontology results" style="margin-top:28px">
+      <table class="data">
+        <caption>Knowledge graph under your ontology, after Ontology Anything (new since 0.2.0)</caption>
+        <thead><tr><th scope="col">Result</th><th scope="col">What was measured</th><th scope="col">How</th><th scope="col">Source</th></tr></thead>
+        <tbody>
+          <tr><td class="n">0.18 → 0.68</td><td>Entity F1 of the knowledge graph the quick model reads under a user's schema: things found with the right kind, before and after Phase 41. The checks alone, on the old replies, give 0.59: the old code stored a schema's own kinds under a default kind.</td><td>30 documents under five schemas (Ontology Anything's benchmark), 370 gold entities; same 72 passages per arm, Qwen3-1.7B</td><td><a class="src" href="https://github.com/rismanmattotorang/nafsaql/blob/main/benchmarks/ontology_phase41/README.md">README.md</a></td></tr>
+          <tr><td class="n">0.06 → 0.33</td><td>Relation F1 with the right kind and direction, at precision 0.78. Recall stays 0.21: the quick model states about a fifth of the gold relations.</td><td>434 gold relations</td><td><a class="src" href="https://github.com/rismanmattotorang/nafsaql/blob/main/benchmarks/ontology_phase41/README.md">README.md</a></td></tr>
+          <tr><td class="n">7.6 → 1.5&nbsp;%</td><td>Facts the document does not support (a name not in it, or relation ends not named within two sentences of each other). What fails a check is held back with a reason: 93 facts.</td><td>Same documents; the prompt was revised once after reading one of them</td><td><a class="src" href="https://github.com/rismanmattotorang/nafsaql/blob/main/benchmarks/ontology_phase41/README.md">README.md</a></td></tr>
+          <tr><td class="n">&lt; 1 s</td><td>Exporting 20,000 entities and 40,000 relations, in each of JSON, Turtle, JSON-LD, GraphML, Mermaid and Neo4j CSV. Checks per passage: 1.4 ms.</td><td>Release build, shared host</td><td><a class="src" href="https://github.com/rismanmattotorang/nafsaql/blob/main/benchmarks/ontology_phase41/README.md">README.md</a></td></tr>
+        </tbody>
+      </table>
+    </div>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Engine results before 0.2.0" style="margin-top:28px">
       <table class="data">
         <caption>Engine, before 0.2.0</caption>

@@ -1,0 +1,211 @@
+{
+  "accepted_by": {
+    "quote": 89,
+    "sentence": 6,
+    "table": 14,
+    "window": 7
+  },
+  "check_ms_per_passage": 1.44,
+  "docs": 30,
+  "domains": {
+    "contracts": {
+      "entities": {
+        "f1": 0.743,
+        "fn": 26,
+        "fp": 12,
+        "precision": 0.821,
+        "recall": 0.679,
+        "tp": 55
+      },
+      "mean_f1": 0.597,
+      "relations": {
+        "f1": 0.45,
+        "fn": 61,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.291,
+        "tp": 25
+      },
+      "relations_untyped": {
+        "f1": 0.45,
+        "fn": 61,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.291,
+        "tp": 25
+      },
+      "unsupported": {
+        "entities": 0,
+        "rate": 0.0,
+        "relations": 0
+      }
+    },
+    "medical": {
+      "entities": {
+        "f1": 0.586,
+        "fn": 31,
+        "fp": 24,
+        "precision": 0.619,
+        "recall": 0.557,
+        "tp": 39
+      },
+      "mean_f1": 0.421,
+      "relations": {
+        "f1": 0.255,
+        "fn": 70,
+        "fp": 6,
+        "precision": 0.684,
+        "recall": 0.157,
+        "tp": 13
+      },
+      "relations_untyped": {
+        "f1": 0.255,
+        "fn": 70,
+        "fp": 6,
+        "precision": 0.684,
+        "recall": 0.157,
+        "tp": 13
+      },
+      "unsupported": {
+        "entities": 0,
+        "rate": 0.0732,
+        "relations": 6
+      }
+    },
+    "meetings": {
+      "entities": {
+        "f1": 0.583,
+        "fn": 37,
+        "fp": 16,
+        "precision": 0.698,
+        "recall": 0.5,
+        "tp": 37
+      },
+      "mean_f1": 0.372,
+      "relations": {
+        "f1": 0.161,
+        "fn": 80,
+        "fp": 14,
+        "precision": 0.391,
+        "recall": 0.101,
+        "tp": 9
+      },
+      "relations_untyped": {
+        "f1": 0.171,
+        "fn": 73,
+        "fp": 14,
+        "precision": 0.391,
+        "recall": 0.11,
+        "tp": 9
+      },
+      "unsupported": {
+        "entities": 0,
+        "rate": 0.0,
+        "relations": 0
+      }
+    },
+    "orders": {
+      "entities": {
+        "f1": 0.913,
+        "fn": 10,
+        "fp": 2,
+        "precision": 0.969,
+        "recall": 0.863,
+        "tp": 63
+      },
+      "mean_f1": 0.742,
+      "relations": {
+        "f1": 0.571,
+        "fn": 52,
+        "fp": 2,
+        "precision": 0.947,
+        "recall": 0.409,
+        "tp": 36
+      },
+      "relations_untyped": {
+        "f1": 0.571,
+        "fn": 52,
+        "fp": 2,
+        "precision": 0.947,
+        "recall": 0.409,
+        "tp": 36
+      },
+      "unsupported": {
+        "entities": 0,
+        "rate": 0.0,
+        "relations": 0
+      }
+    },
+    "papers": {
+      "entities": {
+        "f1": 0.517,
+        "fn": 41,
+        "fp": 17,
+        "precision": 0.646,
+        "recall": 0.431,
+        "tp": 31
+      },
+      "mean_f1": 0.329,
+      "relations": {
+        "f1": 0.141,
+        "fn": 81,
+        "fp": 4,
+        "precision": 0.636,
+        "recall": 0.08,
+        "tp": 7
+      },
+      "relations_untyped": {
+        "f1": 0.191,
+        "fn": 74,
+        "fp": 2,
+        "precision": 0.818,
+        "recall": 0.108,
+        "tp": 9
+      },
+      "unsupported": {
+        "entities": 0,
+        "rate": 0.0,
+        "relations": 0
+      }
+    }
+  },
+  "held": 93,
+  "model_calls": 72,
+  "model_s": 5127,
+  "onto": "v2",
+  "passages": 72,
+  "replies_invalid": 4,
+  "tokens": 19964,
+  "total": {
+    "entities": {
+      "f1": 0.676,
+      "fn": 145,
+      "fp": 71,
+      "precision": 0.76,
+      "recall": 0.608,
+      "tp": 225
+    },
+    "mean_f1": 0.502,
+    "relations": {
+      "f1": 0.327,
+      "fn": 344,
+      "fp": 26,
+      "precision": 0.776,
+      "recall": 0.207,
+      "tp": 90
+    },
+    "relations_untyped": {
+      "f1": 0.342,
+      "fn": 330,
+      "fp": 24,
+      "precision": 0.793,
+      "recall": 0.218,
+      "tp": 92
+    },
+    "unsupported": {
+      "entities": 0,
+      "rate": 0.0146,
+      "relations": 6
+    }
+  }
+}

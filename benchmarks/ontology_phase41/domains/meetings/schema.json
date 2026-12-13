@@ -1,0 +1,167 @@
+{
+ "entity_types": [
+  {
+   "description": "A named meeting, review, stand-up, retrospective or workshop",
+   "keys": [
+    "name"
+   ],
+   "name": "Meeting",
+   "properties": {
+    "meeting_date": {
+     "type": "date"
+    },
+    "meeting_kind": {
+     "enum_values": [
+      "standup",
+      "review",
+      "planning",
+      "retrospective",
+      "workshop",
+      "other"
+     ],
+     "type": "string"
+    },
+    "name": {
+     "required": true,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A named person mentioned in the notes, whether present or not",
+   "keys": [
+    "name"
+   ],
+   "name": "Participant",
+   "properties": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "role": {
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A named team, squad, guild, department or company",
+   "keys": [
+    "name"
+   ],
+   "name": "Team",
+   "properties": {
+    "department": {
+     "type": "string"
+    },
+    "name": {
+     "required": true,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A named project, product or initiative",
+   "keys": [
+    "name"
+   ],
+   "name": "Project",
+   "properties": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "status": {
+     "enum_values": [
+      "planned",
+      "active",
+      "paused",
+      "done"
+     ],
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A recorded decision, named by its label and text as written, e.g. 'Decision D2: pause Ledger Sync'",
+   "keys": [
+    "name"
+   ],
+   "name": "Decision",
+   "properties": {
+    "name": {
+     "required": true,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A recorded action item, named by its label (and text, when written with the label) as written, e.g. 'AI-3: migrate billing exports'",
+   "keys": [
+    "name"
+   ],
+   "name": "ActionItem",
+   "properties": {
+    "due_date": {
+     "type": "date"
+    },
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "status": {
+     "enum_values": [
+      "open",
+      "in_progress",
+      "done",
+      "blocked"
+     ],
+     "type": "string"
+    }
+   }
+  }
+ ],
+ "relation_types": [
+  {
+   "description": "Participant was present at Meeting (the chair included)",
+   "name": "ATTENDED",
+   "source": "Participant",
+   "target": "Meeting"
+  },
+  {
+   "description": "Participant chaired or facilitated Meeting",
+   "name": "CHAIRED",
+   "source": "Participant",
+   "target": "Meeting"
+  },
+  {
+   "description": "Participant is a member or lead of Team",
+   "name": "MEMBER_OF",
+   "source": "Participant",
+   "target": "Team"
+  },
+  {
+   "description": "Team owns or runs Project",
+   "name": "OWNS",
+   "source": "Team",
+   "target": "Project"
+  },
+  {
+   "description": "Decision is about Project",
+   "name": "CONCERNS",
+   "source": "Decision",
+   "target": "Project"
+  },
+  {
+   "description": "ActionItem is assigned to (owned by) Participant",
+   "name": "ASSIGNED_TO",
+   "source": "ActionItem",
+   "target": "Participant"
+  },
+  {
+   "description": "ActionItem is work for Project",
+   "name": "ACTION_FOR",
+   "source": "ActionItem",
+   "target": "Project"
+  }
+ ]
+}

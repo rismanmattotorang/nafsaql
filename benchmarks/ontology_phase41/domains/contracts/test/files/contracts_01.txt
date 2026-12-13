@@ -1,0 +1,16 @@
+MASTER SERVICES AGREEMENT - EXECUTION SUMMARY
+
+This Master Services Agreement (the "Agreement") takes effect on March 3, 2026. The parties to the Agreement are Halvorsen Logistics AS, which is registered in Oslo, and Brightwater Data Inc., which is headquartered in Austin. Halvorsen Logistics AS is the client and Brightwater Data Inc. ("Brightwater") is the service provider.
+
+The Agreement contains the following operative sections: Section 2 Scope of Services, Section 5 Fees and Payment, and Section 9 Termination. Section 2 Scope of Services covers hosting and maintenance of the route-planning platform for 36 months. Section 5 Fees and Payment sets a monthly fee of USD 48,000, payable within 30 days of invoice. Section 9 Termination lets either party end the Agreement on 90 days' written notice.
+
+The Agreement is governed by the laws of New York.
+
+The Data Processing Addendum, dated the same day, supplements the Agreement. It sets out how Brightwater may handle shipment and driver data on behalf of the client.
+
+Signatures
+The Agreement was signed by Ingrid Solberg, Chief Operating Officer of Halvorsen Logistics AS, and by Marcus Feld, General Counsel of Brightwater Data Inc.
+
+Notice contacts
+Halvorsen Logistics AS: Petter Aas, Procurement Lead
+Brightwater Data Inc.: Dana Whitcombe, Contracts Manager

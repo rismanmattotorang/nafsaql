@@ -1,0 +1,14 @@
+PRESCRIPTION RECORD
+Pharmacy: Calder Row Pharmacy
+Prescriber: Dr. Simone Achterberg, Northfield Rheumatology Clinic
+Patient: Gregor Lindqvist, born 1958-02-27
+Diagnosis: rheumatoid arthritis (since 2019)
+
+Prescribed by Dr. Simone Achterberg for Gregor Lindqvist:
+Rx 1  methotrexate 15 mg once weekly, oral    for rheumatoid arthritis
+Rx 2  folic acid 5 mg once weekly, oral       taken the day after methotrexate
+
+Pharmacist note
+Hana Ruiz, pharmacist at Calder Row Pharmacy, reviewed the record on 2026-09-08. Mr. Lindqvist also has hypertension and takes amlodipine 5 mg daily for it, prescribed by his GP, Dr. Owen Fairley. No interaction between methotrexate and amlodipine was found. Mr. Lindqvist had a baseline chest X-ray at Northfield Rheumatology Clinic on 2026-09-01 before methotrexate was started.
+
+Counselling given: avoid alcohol, report mouth ulcers or fever at once, and attend monthly blood tests for the first three months. The patient was given a printed dosing calendar because the weekly schedule is easy to get wrong.
