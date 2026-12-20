@@ -1,0 +1,285 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "s1",
+ "track": "s",
+ "title": "Resource accounting: FLOPs, bytes and GPU-days",
+ "mins": 9,
+ "blurb": "Before anyone trains a model they can say, on one sheet of paper, how much arithmetic it takes, how much memory it needs and how many GPU-days it will cost.",
+ "keywords": [
+  "flops",
+  "6nd",
+  "memory",
+  "adam",
+  "bytes",
+  "per",
+  "parameter",
+  "activation",
+  "checkpointing",
+  "mfu",
+  "gpu",
+  "days",
+  "cost"
+ ],
+ "terms": [
+  "flops",
+  "mfu",
+  "parameter"
+ ],
+ "prereq": [
+  "d1",
+  "d2",
+  "a6"
+ ],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L2 PyTorch and resource accounting"
+  }
+ ],
+ "goals": [
+  "Count the FLOPs of a matrix product (2mnk) and of training a dense model (≈ 6ND).",
+  "List the 16 bytes per parameter of mixed-precision AdamW training, and say which ones an optimiser change removes.",
+  "Estimate activation memory and explain what checkpointing trades for it.",
+  "Turn FLOPs into GPU-days with a stated MFU, and check a published training run against it."
+ ],
+ "body": [
+  {
+   "md": "A training run has three bills: **arithmetic**, **memory** and **time**. All three can be computed before the run starts, to within a factor that matters less than people think, and the people who build models do exactly that. This lesson is the arithmetic."
+  },
+  {
+   "h": "One matrix product"
+  },
+  {
+   "md": "Everything starts here. Multiply an $m\\times k$ matrix by a $k\\times n$ one: each of the $mn$ outputs is a dot product of length $k$, which is $k$ multiplications and $k$ additions. So\n$$\\text{FLOPs}(m,k,n) = 2mnk.$$\nA [[flops|FLOP]] is one floating-point operation. A batch of $B$ tokens going through a $d\\times d$ weight matrix costs $2Bd^2$ FLOPs, which is two FLOPs **per token per parameter** of that matrix."
+  },
+  {
+   "h": "The whole model: 2N forward, 6N to train"
+  },
+  {
+   "md": "A dense transformer is almost entirely matrix products against its weights, so the forward pass costs about $2N$ FLOPs per token for $N$ parameters. Attention's own arithmetic is not against weights. For a token that sees a full window of $s$ earlier tokens, scoring it against every key ($QK^\\top$) and mixing the values ($AV$) are two products of length $s\\cdot d$ per layer: $4\\cdot L\\cdot s\\cdot d$ FLOPs per token for $L$ layers of width $d$. Under a causal mask the average token sees half the window, so over a sequence it is $2\\cdot L\\cdot s\\cdot d$ per token — the term Kaplan et al. use. With $N \\approx 12Ld^2$ that is a share of about $s/(12d)$ of the $2N$: **8% for a 7B model ($d = 4096$) at 4k context, 17% for a 1B model ($d = 2048$)**, and it grows linearly with the context. Not negligible, and the figure adds it on."
+  },
+  {
+   "md": "The backward pass costs twice the forward. For each weight matrix it computes two products of the same size: the gradient with respect to the input (to pass back) and the gradient with respect to the weights (to update). So training costs about $2N + 4N = 6N$ per token, and a whole run on $D$ tokens costs\n$$C \\approx 6ND.$$"
+  },
+  {
+   "anim": "s1-cost"
+  },
+  {
+   "h": "Memory: sixteen bytes a parameter"
+  },
+  {
+   "md": "The weights are the smallest part of what a training run holds. Mixed-precision AdamW keeps, for every parameter:\n\n| what | format | bytes |\n|---|---|---|\n| weights used in the forward and backward pass | bf16 | 2 |\n| gradients | bf16 | 2 |\n| master copy of the weights, which the optimiser updates | fp32 | 4 |\n| Adam's first moment $m$ (running mean of the gradient) | fp32 | 4 |\n| Adam's second moment $v$ (running mean of its square) | fp32 | 4 |\n| **total** | | **16** |\n\nA 7-billion-parameter model therefore needs 112 GB before it has stored a single activation — more than one 80 GB GPU holds. Switch the figure to SGD with momentum and one moment disappears (12 bytes); plain SGD has none (8). That is a large part of why memory-light optimisers are an active research area, and why lesson S4's sharding exists."
+  },
+  {
+   "h": "Activations, and buying memory with arithmetic"
+  },
+  {
+   "md": "The backward pass needs the intermediate values of the forward pass — the inputs to every matrix product, every normalisation and every nonlinearity. For a transformer layer this is roughly $34\\,s\\,b\\,d$ bytes in 16-bit for a batch of $b$ sequences of length $s$ when attention is computed with FlashAttention, so that the $s\\times s$ score matrix is never stored. It grows with the batch and the context, not with the parameter count."
+  },
+  {
+   "md": "**Activation checkpointing** stores only each layer's input and recomputes the rest during the backward pass. Memory falls to about $2sbd$ bytes per layer plus one layer's worth of working space; the price is a second forward pass, so the run executes about $8ND$ FLOPs instead of $6ND$. Tick the box in the figure and watch the red row shrink."
+  },
+  {
+   "h": "From FLOPs to days"
+  },
+  {
+   "md": "A GPU's datasheet gives a **peak** rate — 989 TFLOP/s of dense bf16 for an H100. No real run gets it. **Model FLOPs utilisation** is the share of peak that goes into the $6ND$ the model needs:\n$$\\text{MFU} = \\frac{6N \\times \\text{tokens per second}}{\\text{peak FLOP/s}}.$$\nWell-tuned large runs report 35–55%. With MFU in hand, time is simply $6ND / (\\text{peak} \\times \\text{MFU} \\times \\text{GPUs})$. Recomputed activations do not count towards MFU, which is why checkpointing lowers it even when the hardware is just as busy."
+  },
+  {
+   "md": "```python\n# Resource accounting for one training run, from the definitions.\ndef train_cost(N, D, peak_flops, mfu, gpus, bytes_per_param=16):\n    flops = 6 * N * D                       # 2N forward + 4N backward, per token\n    seconds = flops / (peak_flops * mfu * gpus)\n    state_gb = N * bytes_per_param / 1e9    # weights, grads, master, m, v\n    return flops, seconds / 86400, state_gb\n\n# bytes per parameter, mixed-precision AdamW\nparts = {\"bf16 weights\": 2, \"bf16 grads\": 2, \"fp32 master\": 4,\n         \"Adam m (fp32)\": 4, \"Adam v (fp32)\": 4}\nprint(\"bytes/param:\", sum(parts.values()))\n\nfor name, N, D in [(\"1.3B on 26B\", 1.3e9, 26e9), (\"7B on 2T\", 7e9, 2e12)]:\n    f, days, gb = train_cost(N, D, peak_flops=989e12, mfu=0.4, gpus=1024)\n    print(f\"{name}: {f:.2e} FLOPs, {days*24:.1f} hours on 1024 H100s, \"\n          f\"{gb:.0f} GB of model state\")\n\n# a matmul (m x k) @ (k x n) does m*n*k multiply-adds = 2mnk FLOPs\nm, k, n = 2048, 4096, 4096\nprint(f\"one 2048x4096 @ 4096x4096 matmul: {2*m*n*k:.3e} FLOPs\")\n```"
+  },
+  {
+   "md": "It prints `bytes/param: 16`, then `2.03e+20 FLOPs, 0.1 hours` and `21 GB` for the small model, `8.40e+22 FLOPs, 57.6 hours` and `112 GB` for the 7B one, and `6.872e+10 FLOPs` for the matrix product."
+  },
+  {
+   "callout": "note",
+   "md": "Check the arithmetic against a published run. Llama 2 70B was trained on 2 trillion tokens: $6 \\times 7\\times10^{10} \\times 2\\times10^{12} = 8.4\\times10^{23}$ FLOPs. Meta reported 1.7 million A100 GPU-hours. At 312 TFLOP/s that is an MFU of $8.4\\times10^{23} / (1.7\\times10^6 \\times 3600 \\times 3.12\\times10^{14}) \\approx 44\\%$ — squarely in the range the figure defaults to."
+  }
+ ],
+ "anims": [
+  {
+   "id": "s1-cost",
+   "kind": "frames",
+   "title": "What one training run costs",
+   "caption": "Compute is **6ND**: two FLOPs per parameter per token forward, four backward. Time is that divided by what the GPUs actually deliver — peak × **MFU** × how many. Memory is counted per parameter before a single activation is stored: mixed-precision AdamW holds **16 bytes** for every weight.",
+   "note": "Peak rates are the vendors' dense bf16 (or TF32, for fp32 training) figures. The model's shape is the real configuration near a published size (7B is Llama 2's 32 layers × 4096) and otherwise N ≈ 12·L·d² with d ≈ 128·L. Attention's share is the causal average, 6·L·s·d per token in training. Activations are for one 4,096-token sequence, about 34·s·d bytes per layer with FlashAttention (Korthikanti et al., 2022).",
+   "size": [
+    720,
+    334
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "s1-cost/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "H100",
+    "label": "GPU",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "s1-cost/v1-0.webp"
+       }
+      ],
+      "key": "gpu=A100",
+      "label": "A100"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "s1-cost/v2-0.webp"
+       }
+      ],
+      "key": "gpu=B200",
+      "label": "B200"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "A matrix product costs 2mnk FLOPs; a dense model costs about 2N per token forward and 6N to train, so a run costs ≈ 6ND.",
+  "Mixed-precision AdamW holds 16 bytes per parameter: 2 weights, 2 gradients, 4 master, 4 + 4 moments. The weights are the smallest part.",
+  "Activations scale with batch × context × width × depth; checkpointing trades a second forward pass (8ND) for most of that memory.",
+  "Time = 6ND ÷ (peak × MFU × GPUs). MFU of 35–55% is good; a plan that assumes peak is a plan that will be late."
+ ],
+ "exercises": [
+  {
+   "q": "How many FLOPs does it take to train a 7-billion-parameter dense model on 2 trillion tokens? Use $C = 6ND$.",
+   "answer": {
+    "num": 8.4e+22,
+    "tol": 0.02
+   },
+   "unit": "FLOPs",
+   "hint": "Multiply 6 by N and by D. Keep the powers of ten separate.",
+   "solution": "$C = 6 \\times 7\\times10^{9} \\times 2\\times10^{12} = 84\\times10^{21} = 8.4\\times10^{22}$ FLOPs."
+  },
+  {
+   "q": "A 1.3-billion-parameter model is trained with mixed-precision AdamW. How many gigabytes (10⁹ bytes) do its weights, gradients, master copy and two moments take together?",
+   "answer": {
+    "num": 20.8,
+    "tol": 0.02
+   },
+   "unit": "GB",
+   "hint": "2 + 2 + 4 + 4 + 4 bytes per parameter.",
+   "solution": "16 bytes per parameter × $1.3\\times10^9$ parameters = $2.08\\times10^{10}$ bytes = **20.8 GB**. Of that only 2.6 GB is the bf16 weights; the optimiser state alone (master + $m$ + $v$) is 15.6 GB."
+  },
+  {
+   "q": "The run in problem 1 uses 1,024 H100s (989 TFLOP/s dense bf16 each) at 40% MFU. How many days does it take?",
+   "answer": {
+    "num": 2.3999892919334904,
+    "tol": 0.02
+   },
+   "unit": "days",
+   "hint": "Seconds = FLOPs ÷ (peak × MFU × GPUs). Then divide by 86,400.",
+   "solution": "Delivered rate $= 9.89\\times10^{14} \\times 0.4 \\times 1024 = 4.05\\times10^{17}$ FLOP/s. Time $= 8.4\\times10^{22} / 4.05\\times10^{17} = 2.07\\times10^5$ s $=$ **2.40 days**, or about 2,458 GPU-days in total."
+  },
+  {
+   "q": "How many FLOPs does one product of a $2048\\times4096$ activation matrix with a $4096\\times4096$ weight matrix cost?",
+   "answer": {
+    "num": 68719476736,
+    "tol": 0.02
+   },
+   "unit": "FLOPs",
+   "hint": "2mnk with m = 2048, k = 4096, n = 4096.",
+   "solution": "$2 \\times 2048 \\times 4096 \\times 4096 = 6.87\\times10^{10}$ FLOPs — two FLOPs for each of the 2,048 tokens and each of the 16.8 million weights."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does training cost about 6N FLOPs per token when the forward pass costs 2N?",
+   "options": [
+    {
+     "label": "Backward computes input and weight gradients, each as costly as forward",
+     "right": true,
+     "why": "Each weight matrix's backward does two products the size of its forward one: gradients for its input (to pass back) and for its weights (to update). 2N + 4N = 6N."
+    },
+    {
+     "label": "The optimiser updates m, v and the weights for every token, about 4N FLOPs",
+     "why": "The optimiser runs once per step over N parameters, not once per token. With millions of tokens per step its cost per token is negligible."
+    },
+    {
+     "label": "Attention's backward pass is quadratic and adds roughly 4N per token",
+     "why": "Attention's own arithmetic is 2·L·s·d per token on the causal average — about s/(12d) of 2N, 8% for 7B at 4k — not 4N."
+    },
+    {
+     "label": "Activation checkpointing reruns the forward pass twice, adding 4N",
+     "why": "Checkpointing adds one extra forward (2N), making about 8N, and it is optional. The 6N count assumes no recomputation."
+    }
+   ]
+  },
+  {
+   "q": "Switching from AdamW to SGD with momentum, in mixed precision, saves how much memory per parameter?",
+   "options": [
+    {
+     "label": "4 bytes (16 → 12)",
+     "right": true,
+     "why": "Momentum keeps one fp32 running average where Adam keeps two. Weights, gradients and the fp32 master copy are unchanged."
+    },
+    {
+     "label": "8 bytes: momentum needs no fp32 copy of anything",
+     "why": "Momentum is itself an fp32 moment, and the fp32 master weights stay. Only plain SGD drops both moments (8 bytes saved)."
+    },
+    {
+     "label": "2 bytes: only the bf16 gradient copy goes away",
+     "why": "Every optimiser needs the gradients. What changes is the number of fp32 moments, 4 bytes each."
+    },
+    {
+     "label": "Nothing, since optimiser state normally lives in CPU memory",
+     "why": "In ordinary training it sits on the GPU beside the weights. Offloading it (ZeRO-Offload) is a choice, not the default."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Scaling Laws for Neural Language Models",
+   "who": "Kaplan, McCandlish, Henighan, et al.",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2001.08361",
+   "why": "Table 1 derives the 2N forward and 6N training FLOPs per token, including the attention term."
+  },
+  {
+   "title": "Mixed Precision Training",
+   "who": "Micikevicius, Narang, Alben, et al.",
+   "year": 2018,
+   "url": "https://arxiv.org/abs/1710.03740",
+   "why": "Where the fp32 master copy and the 16-bit weights and gradients come from."
+  },
+  {
+   "title": "Reducing Activation Recomputation in Large Transformer Models",
+   "who": "Korthikanti, Casper, Lym, et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2205.05198",
+   "why": "The 34·s·b·h bytes-per-layer activation count, term by term, and selective recomputation."
+  },
+  {
+   "title": "Training Deep Nets with Sublinear Memory Cost",
+   "who": "Chen, Xu, Zhang, Guestrin",
+   "year": 2016,
+   "url": "https://arxiv.org/abs/1604.06174",
+   "why": "Activation checkpointing: trading a recomputation for memory."
+  },
+  {
+   "title": "PaLM: Scaling Language Modeling with Pathways",
+   "who": "Chowdhery, Narang, Devlin, et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2204.02311",
+   "why": "Appendix B defines model FLOPs utilisation and why it, not hardware utilisation, is the honest number."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-s.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped"
+ }
+}

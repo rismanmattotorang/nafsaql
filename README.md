@@ -13,9 +13,9 @@ Runs on two CPU inference engines: **Smiley Core** by ParagonCorp and **Peregrin
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Runs on CPU](https://img.shields.io/badge/runs%20on-CPU-teal.svg)](docs/features_and_results.md)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-b7410e.svg)](rust/)
-[![Release](https://img.shields.io/badge/release-0.2.0-0f766e.svg)](docs/release/RELEASE-0.2.0.md)
+[![Release](https://img.shields.io/badge/release-0.3.0-0f766e.svg)](docs/release/RELEASE-0.3.0.md)
 
-[**Website**](https://rismanmattotorang.github.io/nafsaql/) · [Quick start](#quick-start) · [The product](#the-product) · [Proof](#proof) · [How it works](#how-it-works) · [Use cases](#who-it-is-for) · [Paper](docs/report/nafs_aql_report.pdf) · [Docs](docs/index.md)
+[**Website**](https://rismanmattotorang.github.io/nafsaql/) · [Quick start](#quick-start) · [Desktop app](#new-in-030-a-desktop-app-and-a-course) · [The product](#the-product) · [Proof](#proof) · [How it works](#how-it-works) · [Use cases](#who-it-is-for) · [Paper](docs/report/nafs_aql_report.pdf) · [Docs](docs/index.md)
 
 <br>
 
@@ -50,7 +50,11 @@ Neither tells you which of its answers to trust.
 
 **09 — Two engines, your choice.** The quick and the reasoning model each run on the engine you pick: Smiley Core (ParagonCorp, the default) or Peregrine (RantAI), and the Speed page compares them on the same questions, taking turns.
 
-**10 — Four CPU cores.** No GPU. No API key. Nothing leaves your machine.
+**10 — On the Web or on your desktop.** A native app for macOS and Windows, drawn by GPUI, with the same features as the Web app, tested side by side. Your chats, documents and progress live in the gateway, so either app picks up where the other left off.
+
+**11 — Learn how it works.** Seventy-five lessons in eleven tracks, from a dot product to the gate that decides when the careful model is worth the wait, with 101 figures you can step through, exercises and a quiz in each lesson.
+
+**12 — Four CPU cores.** No GPU. No API key. Nothing leaves your machine.
 
 ## Proof
 
@@ -88,7 +92,7 @@ make models
 make up
 ```
 
-Open **http://127.0.0.1:8080**. `make down` stops everything. Other ways to serve it: [serving and operations](docs/serving_and_operations.md).
+Open **http://127.0.0.1:8080**, or the desktop app: `cd desktop && cargo run --release` (Rust 1.100, which `desktop/rust-toolchain.toml` selects), or the installer for macOS (`.dmg`) or Windows from the [releases](https://github.com/rismanmattotorang/nafsaql/releases). `make down` stops everything. Other ways to serve it: [serving and operations](docs/serving_and_operations.md).
 
 ## How it works
 
@@ -105,6 +109,26 @@ flowchart LR
 ```
 
 The gate escalates only when the error it expects to save is worth the waiting time. Where a checker exists its verdict is final; agreement between samples is a hint, never proof.
+
+## New in 0.3.0: a desktop app, and a course
+
+<table>
+<tr>
+<td width="50%"><img src="docs/shared/screenshots/desktop_chat.png" alt="The Nafs-Aql desktop app: a chat with a checked answer" width="100%"><br><sub><b>The desktop app.</b> Native, drawn by GPUI. The same chat, queue, slash commands, checks and labels as the Web app.</sub></td>
+<td width="50%"><img src="docs/shared/screenshots/desktop_learn.png" alt="A Learn lesson in the desktop app with a figure that steps through a prefix cache" width="100%"><br><sub><b>Learn.</b> A lesson on the cache that keeps the careful model warm, with a figure you can step through.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/shared/screenshots/web_models.png" alt="Settings, Models: suggested reasoning models, each with the engines that can run it" width="100%"><br><sub><b>Models from Hugging Face.</b> Settings lists suggested models for the quick and the reasoning model, searches Hugging Face, downloads one with a progress bar and a checksum, and says which engine (Smiley Core or Peregrine) can run it. The same panel is in the desktop app.</sub></td>
+<td width="50%"><img src="docs/shared/screenshots/desktop_learn_layout.png" alt="A lesson's takeaways box and problem set in the desktop app" width="100%"><br><sub><b>Lessons that fit their boxes.</b> Takeaways, problems and figures wrap inside their cards on both apps; a tour checks the Web page element by element.</sub></td>
+</tr>
+</table>
+
+- **A desktop app on GPUI, not a webview.** The Rust UI framework of the Zed editor, drawing on the GPU (Metal on macOS, Direct3D 11 on Windows). It talks only to the gateway on your machine, and starts one if none is running. [Specification](docs/spec/desktop_gpui_spec.md) · [Why GPUI](docs/research/gpui_assessment.md).
+- **OpenBot's chat ideas, on the local Semantic Duo.** One question at a time from a queue while an answer streams, slash commands and `@` for a knowledge base, files attached to one question, a check you set (a value, tests or a format), pinned and searchable chats, a command palette. Its cloud bots and provider keys were left out. [Assessment](docs/research/openbot_assessment.md).
+- **The same features on both, tested.** Two tours drive the real Web and desktop apps through the same steps against a live gateway, and the results are compared side by side. [Parity matrix](docs/spec/ui_parity.md) · [Latest run](docs/research/ui_parity_run.md).
+- **Learn.** 75 lessons, 78 figures of captured frames and 23 scenes drawn live, 157 glossary terms, exercises, quizzes and progress that follows you between the apps. Every scene is checked to agree between the two apps at 2,013 instants. [Course schema](docs/spec/learn_schema.md) · [After Smiley Learn](docs/research/smiley_learn_assessment.md).
+- **Models from Hugging Face, in Settings.** Suggested files for the quick model (System 1) and the reasoning model (System 2), a search of Hugging Face, resumable downloads checked against the published SHA-256, and a verdict per engine read from the file's own header (which architectures and weight formats Smiley Core and Peregrine can run). Only models a processor can carry are offered; choosing one is a click and takes effect at the next start. Same panel, same routes in the Web and desktop apps. [Catalogue](config/models.catalog.json).
+- **Installers** for macOS (`.dmg`) and Windows (NSIS), built by CI. [Release notes](docs/release/RELEASE-0.3.0.md).
 
 ## New: an ontology for the knowledge graph
 
@@ -211,7 +235,7 @@ PDFs are read by their layout, not line by line: two-column papers come out in r
 
 ## Status
 
-A research preview, built in the open, running end to end on a CPU today. Current release: **0.2.0** ([notes](docs/release/RELEASE-0.2.0.md)); before it, [0.1.0](docs/release/RELEASE-0.1.0.md).
+A research preview, built in the open, running end to end on a CPU today. Current release: **0.3.0** ([notes](docs/release/RELEASE-0.3.0.md)); before it, [0.2.0](docs/release/RELEASE-0.2.0.md) and [0.1.0](docs/release/RELEASE-0.1.0.md).
 
 - **Open:** questions worded differently from the document are found in the first eight passages only a quarter of the time. A problem that is both reworded and re-numbered is recognised by the reasoning cache only 4 times in 12; the rest go to the models. The remedies need larger models than this release ships.
 - **Not done:** the release-scale evaluation, the first distillation cycle and the pre-training of the memory-token module need a faster machine. The learned gate waits for its ledger: 1,294 of the 2,900 checked answers it asks for.
@@ -229,6 +253,7 @@ Current state: [docs/roadmap/STATUS.md](docs/roadmap/STATUS.md).
 | [Features and measured results](docs/features_and_results.md) | everything built, with evidence, and how it compares |
 | [Answer rendering](docs/decisions/024-rich-answers-and-graph-phase31.md) | tables, maths, diagrams and code, and the knowledge graph |
 | [Reasoning cache, after CPU-ARC](docs/research/reasoning_cache.md) · [Specification](docs/spec/reasoning_cache_spec.md) | answers worked out once, kept as code and run again |
+| [Desktop app](docs/spec/desktop_gpui_spec.md) · [Web and desktop parity](docs/spec/ui_parity.md) · [Learn schema](docs/spec/learn_schema.md) | what 0.3.0 added, and how parity and the animations are tested |
 | [Engine: FreeToken's ideas on a CPU](docs/research/freetoken_assessment.md) · [Product pass](docs/decisions/027-product-quality-phase35.md) | what 0.2.0 changed, with its measurements |
 | [Ontology for the graph, after Ontology Anything](docs/research/ontology_anything_assessment.md) · [Specification](docs/spec/ontology_upgrade_spec.md) | your own kinds of things and relations, checked facts, held-back facts, export |
 | [Context filesystem](docs/spec/context_fs_spec.md) · [ShadowPrefill](docs/spec/shadow_prefill_spec.md) | one place for documents, memory, skills and chats; keeping the careful model warm |

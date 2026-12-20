@@ -1,0 +1,221 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "g4",
+ "track": "g",
+ "title": "Four ways to make the cache small",
+ "mins": 8,
+ "blurb": "The KV cache is what makes a long conversation expensive. Here is every mechanism the catalogue uses against it, with the arithmetic.",
+ "keywords": [
+  "kv",
+  "cache",
+  "gqa",
+  "mqa",
+  "mla",
+  "latent",
+  "attention",
+  "sliding",
+  "window",
+  "memory"
+ ],
+ "terms": [
+  "layer",
+  "token"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L4 Attention alternatives and MoE"
+  },
+  {
+   "course": "CS336",
+   "lec": "L10 Inference"
+  }
+ ],
+ "goals": [
+  "Compute KV-cache bytes per token from layers, KV heads, head width and precision",
+  "Compute the cache of a compressed-latent model and compare it with a GQA model",
+  "Work out the cache saving of a sliding-window schedule at a given length"
+ ],
+ "body": [
+  {
+   "md": "Lesson E2 gave the formula: two, times the layers, times the key/value heads, times the head width, times the bytes. Everything a model can do to shrink its cache is an attack on one of those terms."
+  },
+  {
+   "anim": "g4-cache"
+  },
+  {
+   "h": "The four attacks"
+  },
+  {
+   "md": "**Share the heads.** Grouped-query attention gives several query heads one key/value head. Qwen2.5-Coder 1.5B runs two KV heads and keeps about 29 KB a position; take it to one and you have multi-query attention, the limit of the idea."
+  },
+  {
+   "md": "**Compress instead of sharing.** DeepSeek-V4.1 keeps *one* 512-wide latent key/value head and rebuilds the per-head keys and values from it when attention runs. That is a different move from sharing: the cache stores a compressed representation and pays projection work to decompress it. Published figures for the V3 generation put it at about 70 KB a token against 516 KB for a 405-billion-parameter Llama."
+  },
+  {
+   "md": "**Keep less history.** Kolibri-1 runs four sliding-window layers — each seeing 512 positions — for every full-attention layer. Four fifths of the stack has a cache that stops growing."
+  },
+  {
+   "md": "**Keep no history in most layers at all.** That is the hybrids, and it is the next lesson."
+  },
+  {
+   "callout": "warn",
+   "md": "A smaller cache is not free. Grouped-query attention costs a little quality; a compressed latent costs decompression work on every token; a sliding window genuinely cannot see past its window, and whether that matters depends on your task. The honest reading of this figure is a list of trades, not a ranking."
+  }
+ ],
+ "anims": [
+  {
+   "id": "g4-cache",
+   "kind": "frames",
+   "title": "What a conversation costs, model by model",
+   "caption": "The key/value cache per token in 16-bit, computed from each model's own shape where the catalogue states it (KiB and GiB, powers of 1,024). Three mechanisms are drawn: **grouped-query** (fewer KV heads than query heads), **few KV heads** towards the limit, and **a compressed latent** instead of heads at all. The fourth, **sliding windows**, is Kolibri-1's — the catalogue does not state its head shape, so it cannot be drawn in bytes; the problem set works out the fraction of the cache it keeps.",
+   "size": [
+    720,
+    311
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "g4-cache/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "16384",
+    "label": "conversation length",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "g4-cache/v1-0.webp"
+       }
+      ],
+      "key": "ctx=115712",
+      "label": "115712"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "KV bytes per token = 2 × layers × KV heads × head width × bytes per value.",
+  "GQA and MQA cut the head term; a latent cache changes what is stored; a sliding window caps the length term.",
+  "Decode reads the whole cache every token, so a smaller cache saves bandwidth as well as memory.",
+  "A model's total size says little about its cache: a 763 B latent model can cache less per token than a dense 4 B one."
+ ],
+ "exercises": [
+  {
+   "q": "Qwen3 4B (`layers` 36, `n_kv` 8, `d_head` 128), cache in 16-bit. How many KiB of cache does one token add?",
+   "answer": {
+    "num": 144,
+    "tol": 0.01
+   },
+   "unit": "KiB",
+   "hint": "$2 × L × n_{kv} × d_{head} × 2$ bytes, then ÷ 1024.",
+   "solution": "$2 × 36 × 8 × 128 × 2 = 147{,}456$ bytes $= 144$ KiB. At its full 32,768-token context that is $147{,}456 × 32{,}768 = 4.5$ GiB — more than the 2.5 GB Q4_K_M file."
+  },
+  {
+   "q": "DeepSeek-V4.1-Flash (`layers` 40) caches one 512-wide latent per layer in 16-bit, as the figure assumes. How many KiB per token?",
+   "answer": {
+    "num": 40,
+    "tol": 0.01
+   },
+   "unit": "KiB",
+   "hint": "One vector of 512 values per layer, 2 bytes each.",
+   "solution": "$40 × 512 × 2 = 40{,}960$ bytes $= 40$ KiB — less than a third of Qwen3 4B's 144 KiB, from a model nearly 200 times larger."
+  },
+  {
+   "q": "Kolibri-1 (`layers` 50, `attn.ratio` 4:1, `attn.window` 512): 4 sliding layers per full one. At 131,072 tokens of context, what percentage of an all-full-attention cache of the same shape does it keep?",
+   "answer": {
+    "num": 20.3125,
+    "tol": 0.01
+   },
+   "unit": "%",
+   "hint": "10 full layers keep every position; 40 sliding layers keep 512.",
+   "solution": "$(10 × 131{,}072 + 40 × 512) / (50 × 131{,}072) = 0.2 + 0.8 × 512/131{,}072 = 0.2031$, so **20.3 %**. Almost all of what remains is the full layers."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "How does a compressed latent cache differ from grouped-query attention?",
+   "options": [
+    {
+     "label": "GQA shares heads; a latent compresses what is stored",
+     "right": true,
+     "why": "Sharing reduces how many are stored; compression changes what is stored. The latent approach pays projection work at attention time in exchange for a much smaller cache."
+    },
+    {
+     "label": "They are two names for one trick: sharing key/value heads",
+     "why": "They attack different terms — one the head count, the other the representation — and can be combined."
+    },
+    {
+     "label": "A latent cache drops positions older than a fixed window",
+     "why": "That is a sliding window. The latent cache keeps every position, compressed."
+    },
+    {
+     "label": "A latent cache keeps keys only and recomputes the values",
+     "why": "Both keys and values are rebuilt from the one latent by projection; nothing is recomputed from the tokens."
+    }
+   ]
+  },
+  {
+   "q": "At decode, a model with a smaller KV cache per token is faster on long conversations. Why?",
+   "options": [
+    {
+     "label": "Every step reads the whole cache; less to read",
+     "right": true,
+     "why": "Decode is bandwidth-bound; attention over a long history is dominated by reading K and V. Shrinking them shortens every step."
+    },
+    {
+     "label": "Fewer query heads have to compute attention scores",
+     "why": "GQA keeps every query head; it is the K/V reads, not the score count, that shrink."
+    },
+    {
+     "label": "Positions already cached are skipped by attention",
+     "why": "Every cached position is attended to; only a sliding window drops positions."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints",
+   "who": "Ainslie et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.13245",
+   "why": "Grouped-query attention and uptraining an MHA model into it."
+  },
+  {
+   "title": "Fast Transformer Decoding: One Write-Head is All You Need",
+   "who": "Shazeer",
+   "year": 2019,
+   "url": "https://arxiv.org/abs/1911.02150",
+   "why": "Multi-query attention, argued from decode bandwidth."
+  },
+  {
+   "title": "DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model",
+   "who": "DeepSeek-AI",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2405.04434",
+   "why": "Multi-head latent attention: the compressed cache and the decoupled RoPE key."
+  },
+  {
+   "title": "Longformer: The Long-Document Transformer",
+   "who": "Beltagy, Peters, Cohan",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2004.05150",
+   "why": "Sliding-window attention mixed with global attention."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta3.js",
+   "ui/js/tutorlessons5.js"
+  ]
+ }
+}

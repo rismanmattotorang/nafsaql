@@ -1,0 +1,219 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "b3",
+ "track": "b",
+ "title": "Predicting the next token",
+ "mins": 7,
+ "blurb": "The entire training objective, stated once: given everything so far, put a probability on every possible next token. Everything a model appears to know is a side effect of getting good at this.",
+ "keywords": [
+  "language",
+  "model",
+  "next",
+  "token",
+  "prediction",
+  "ngram",
+  "perplexity",
+  "cross",
+  "entropy"
+ ],
+ "terms": [
+  "logit",
+  "logprob",
+  "perplexity"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L4 Language models and RNNs"
+  }
+ ],
+ "goals": [
+  "Estimate a next-token probability from n-gram counts.",
+  "Compute perplexity from a list of per-token log-probabilities.",
+  "Explain, with a count, why longer n-gram contexts become too sparse to use."
+ ],
+ "body": [
+  {
+   "md": "There is no \"understanding\" objective anywhere in training. There is one task: **predict the next token**. The model is shown a text, and at every position it must put a probability on each of the tens of thousands of tokens that could come next. It is scored by how much probability it put on the one that actually did."
+  },
+  {
+   "h": "The simplest thing that works"
+  },
+  {
+   "md": "You can do this by counting. Record what followed each short context in a big corpus, and when you meet that context again, answer with the proportions you recorded."
+  },
+  {
+   "anim": "b3-ngram"
+  },
+  {
+   "md": "Push the context from one word to three and the table gets sharper — and sparser. With a vocabulary of fifty thousand, there are more possible three-word contexts than atoms in your corpus, so almost every context at test time is one that was never seen, and the table has nothing to say. This is the wall that counting hits and that learning walks around: a neural model does not need to have seen *this* context, only contexts whose vectors point in a similar direction."
+  },
+  {
+   "h": "How a score is reported"
+  },
+  {
+   "md": "Two numbers appear everywhere, including in every serious evaluation report:\n- **Log-probability**: the natural log of the probability the model gave. 0 is certainty, −0.69 is one in two, −2.3 is one in ten. Averages of these behave sensibly; averages of probabilities do not.\n- **Perplexity**: $\\exp$ of minus the mean log-probability. A perplexity of 10 means the model was, on average, as unsure as if choosing between ten equally likely options."
+  },
+  {
+   "callout": "note",
+   "md": "**Perplexity is only comparable on identical text, measured the same way.** A careful tool uses one published method (llama.cpp's `llama-perplexity` is the common one) so its numbers can be checked; it is the usual yardstick for \"did this change to the weights hurt?\"."
+  },
+  {
+   "md": "So: a model is a function from a sequence of token ids to a probability for every possible next one. Track C is about the particular arrangement of matrices that turned out to do this astonishingly well."
+  }
+ ],
+ "anims": [
+  {
+   "id": "b3-ngram",
+   "kind": "frames",
+   "title": "Counting, and where counting stops working",
+   "caption": "An n-gram model answers “what came next, last time I saw this?” by counting. It is fast, it is honest, and it falls off a cliff the moment the context is one it has never seen — which, as the context grows, is almost always.",
+   "size": [
+    720,
+    237
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "b3-ngram/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "2 words",
+    "label": "context",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "b3-ngram/v1-0.webp"
+       }
+      ],
+      "key": "nn=2",
+      "label": "1 word"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "b3-ngram/v2-0.webp"
+       }
+      ],
+      "key": "nn=4",
+      "label": "3 words"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Training has one objective: put probability on the next token, scored by the probability given to the real one.",
+  "Counting n-grams works until contexts get long; then almost every test context is unseen.",
+  "A neural model generalises because similar contexts get similar vectors, not because it saw this one.",
+  "Log-probability averages sensibly; perplexity is $\\exp$ of minus the mean, an effective number of choices.",
+  "Perplexity compares only on identical text with identical tokenization."
+ ],
+ "exercises": [
+  {
+   "q": "In a corpus, *the* is followed by a word 8 times: *cat* 3 times, *mat* 4 times, *dog* once. What is the bigram estimate of $P(\\text{cat} \\mid \\text{the})$?",
+   "answer": {
+    "num": 0.375,
+    "tol": 0.01
+   },
+   "hint": "Count of *the cat* over count of *the* followed by anything.",
+   "solution": "$3 / 8 = 0.375$. And $P(\\text{bird} \\mid \\text{the}) = 0$ — the table has nothing to say about a continuation it never saw, which is what smoothing patches."
+  },
+  {
+   "q": "A model gives four tokens log-probabilities $-0.5, -2.0, -1.2, -0.3$. What is its perplexity on them?",
+   "answer": {
+    "num": 2.71828,
+    "tol": 0.01
+   },
+   "hint": "Perplexity is $\\exp(-\\text{mean log-probability})$.",
+   "solution": "Mean: $(-0.5 - 2.0 - 1.2 - 0.3)/4 = -1.0$. Perplexity $= e^{1} ≈ 2.718$: on average as unsure as choosing among about 2.7 equally likely tokens."
+  },
+  {
+   "q": "With a vocabulary of 50,000, how many distinct three-word contexts are possible?",
+   "answer": {
+    "num": 125000000000000,
+    "tol": 0.01
+   },
+   "unit": "contexts",
+   "hint": "Each of the three positions can hold any of 50,000 words.",
+   "solution": "$50{,}000^3 = 1.25 × 10^{14}$. No corpus comes close to covering that, so most three-word contexts at test time were never counted — the wall the lesson describes."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "An n-gram model with a three-word context has a worse perplexity on new text than one with a two-word context, even though it is strictly more specific. Why?",
+   "options": [
+    {
+     "label": "Most of its three-word contexts were never seen in training",
+     "right": true,
+     "why": "Sparsity. The longer the context, the more of them are unseen, and an unseen context carries no information — which is the wall that motivated learned representations."
+    },
+    {
+     "label": "Longer contexts are simply less informative about the next word",
+     "why": "They are more informative when you have them. The problem is how rarely you do."
+    },
+    {
+     "label": "It has more parameters and overfits",
+     "why": "There is no fitting here at all — the table is counts. The failure is coverage, not overfitting in the usual sense."
+    }
+   ]
+  },
+  {
+   "q": "A model scores a perplexity of exactly 1 on a text. What does that mean?",
+   "options": [
+    {
+     "label": "It gave every actual next token probability 1",
+     "right": true,
+     "why": "Perplexity 1 means mean log-probability 0, and log-probabilities are never positive, so every one was 0 — certainty, and right every time. On held-out text that almost always means the text was in the training data."
+    },
+    {
+     "label": "It was as unsure as choosing between two options",
+     "why": "That is perplexity 2. Perplexity 1 is one option: no uncertainty at all."
+    },
+    {
+     "label": "It was wrong on every token",
+     "why": "Wrong predictions give large negative log-probabilities and push perplexity up, not down to 1."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Prediction and entropy of printed English",
+   "who": "Shannon",
+   "year": 1951,
+   "url": "https://doi.org/10.1002/j.1538-7305.1951.tb01366.x",
+   "why": "Next-letter prediction as a measure of how much a reader knows — the objective of this lesson, seventy years early."
+  },
+  {
+   "title": "Speech and Language Processing, chapter 3: N-gram language models",
+   "who": "Jurafsky, Martin",
+   "year": 2025,
+   "url": "https://web.stanford.edu/~jurafsky/slp3/3.pdf",
+   "why": "Counting, smoothing and perplexity worked through carefully."
+  },
+  {
+   "title": "A neural probabilistic language model",
+   "who": "Bengio, Ducharme, Vincent, Jauvin",
+   "year": 2003,
+   "url": "https://www.jmlr.org/papers/v3/bengio03a.html",
+   "why": "The answer to the sparsity wall: give words vectors so that unseen contexts resemble seen ones."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

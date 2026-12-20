@@ -26,11 +26,19 @@
 // small, and a block table would cost an indirection on the hottest loop in the engine for nothing. No
 // speculation while batching: verifying a draft multiplies the rows per pass, which past the ridge above is
 // exactly where there are no spare FLOPs (measured elsewhere: 2.7x at one row falling to 1.6x at eight).
+//
+// nafs-aql (Phase 44): speculation for a user served alone, when `Engine::speculate` is set (the server's
+// `--speculate`). The session's model-free drafter (`suffix.rs`) proposes what followed the longest earlier
+// occurrence of the context's suffix, the measured verify cost (`session::choose_k`) says how much of it to verify,
+// and one pass over the anchor and the drafts keeps the longest run equal to what the slot samples itself, row by row
+// with the position-keyed draw: the tokens plain decoding would write. After Peregrine's `verify_step`.
 
 use crate::kv::{KvCache, KvPrec};
 use crate::model::{Caches, Model, State, StepStats};
 use crate::pool::Pool;
 use crate::prefix::{common_prefix, supersedes, CacheStore, MIN_PREFIX};
+use crate::session::{choose_k, VerifyCost};
+use crate::suffix::SuffixIndex;
 use crate::tokenizer::Utf8Stream;
 use std::sync::Arc;
 
@@ -41,6 +49,13 @@ pub const PREFILL_CHUNK: usize = 64;
 /// Users served at once by default. Above the machine's roofline ridge (about seven rows) another user adds no
 /// throughput, and every user's own tokens arrive more slowly, so this is deliberately below it.
 pub const DEFAULT_MAX_SLOTS: usize = 4;
+
+// nafs-aql (Phase 44): the speculation of a user served alone. Tokens proposed per step (the session's default),
+// the shortest suffix that counts as a match, and how often a draft the price refuses is verified anyway (two tokens),
+// so a confidence that is never tested can recover.
+const DRAFT_LEN: usize = 12;
+const MIN_ORDER: usize = 2;
+const PROBE_EVERY: u64 = 16;
 
 /// Why a slot stopped.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -237,6 +252,17 @@ pub struct Engine {
     pub shadow_done: u64,
     pub shadow_taken: u64,
     pub shadow_positions: u64,
+    // nafs-aql (Phase 44): speculate for a user served alone (off by default). The drafter's index is per request
+    // (`suffix_slot` names the one it holds), its learned confidences and the verify-cost curve are engine-wide.
+    pub speculate: bool,
+    suffix: SuffixIndex,
+    suffix_slot: SlotId,
+    vcost: VerifyCost,
+    spec_steps: u64,
+    /// Verification passes that carried a draft, drafted tokens verified, and drafted tokens accepted.
+    pub spec_rounds: u64,
+    pub spec_drafted: u64,
+    pub spec_accepted: u64,
 }
 
 impl Engine {
@@ -281,7 +307,8 @@ impl Engine {
         let mut state = State::new(
             &c,
             max_batch,
-            max_slots,
+            // nafs-aql (Phase 44): a verification pass wants a row of logits for the anchor and every draft.
+            max_slots.max(DRAFT_LEN + 1),
             max_ctx,
             // The per-worker scratch must serve the wider of the two pools.
             threads.max(prefill_threads),
@@ -313,6 +340,14 @@ impl Engine {
             shadow_done: 0,
             shadow_taken: 0,
             shadow_positions: 0,
+            speculate: false,
+            suffix: SuffixIndex::new(),
+            suffix_slot: 0,
+            vcost: VerifyCost::default(),
+            spec_steps: 0,
+            spec_rounds: 0,
+            spec_drafted: 0,
+            spec_accepted: 0,
         }
     }
 
@@ -764,6 +799,13 @@ impl Engine {
 
     /// One token for every ready slot, in one pass over the weights.
     fn decode(&mut self) -> Vec<Emission> {
+        // nafs-aql (Phase 44): a user served alone may have its next tokens drafted and verified in one pass.
+        let alone = self.speculate && self.slots.len() == 1;
+        if alone {
+            if let Some(out) = self.verify_step() {
+                return out;
+            }
+        }
         let t0 = std::time::Instant::now();
         let n = self.slots.len();
         let tokens: Vec<u32> = self.slots.iter().map(|s| s.next).collect();
@@ -802,6 +844,10 @@ impl Engine {
         }
         self.decode_steps += 1;
         self.decode_rows += n as u64;
+        if alone {
+            // The plain step is what every verification width is priced against.
+            self.vcost.observe(1, t0.elapsed().as_secs_f64());
+        }
         let share = t0.elapsed().as_secs_f64() / n as f64;
         let out: Vec<Emission> = (0..n).map(|b| self.emit(b, b, tokens[b], share)).collect();
         let finished: Vec<SlotId> = out
@@ -819,6 +865,113 @@ impl Engine {
             }
         }
         out
+    }
+
+    // nafs-aql (Phase 44): one speculative step for the only slot: draft from its own context, verify the anchor and
+    // the draft in one pass, and emit the run of rows whose input was the token the slot itself sampled before them.
+    // `None` when nothing is worth verifying: the caller takes a plain step. The emitted tokens are the ones plain
+    // decoding would write: each row is sampled by `emit` with the key of its position, as a plain step samples it,
+    // and a row is emitted only when the token it was fed is the one sampled from the row before.
+    fn verify_step(&mut self) -> Option<Vec<Emission>> {
+        let s = &self.slots[0];
+        if s.cfg.shadow || !s.ready() || s.fed + 1 != s.prompt.len() {
+            return None;
+        }
+        // The tokens the cache holds, in order: the prompt but its last token, then every token fed back.
+        let mut ctx: Vec<u32> = Vec::with_capacity(s.pos);
+        ctx.extend_from_slice(&s.prompt[..s.fed]);
+        ctx.extend_from_slice(&s.fed_back);
+        if ctx.len() != s.pos {
+            return None;
+        }
+        let (id, next, pos) = (s.id, s.next, s.pos);
+        // Room for the draft: within the cache, and within the request's own token budget.
+        let room = self
+            .max_ctx
+            .saturating_sub(pos + 2)
+            .min(s.cfg.max_tokens.saturating_sub(s.produced + 1));
+        if self.suffix_slot != id {
+            self.suffix.clear();
+            self.suffix_slot = id;
+        }
+        self.suffix.sync(&ctx, MIN_ORDER);
+        self.spec_steps += 1;
+        let d = self.suffix.propose(&ctx, next, DRAFT_LEN, MIN_ORDER);
+        let conf: Vec<f32> = d.cells.iter().map(|&c| self.suffix.conf(c)).collect();
+        let vcost = &self.vcost;
+        let mut k = choose_k(&conf, |w| vcost.cost(w));
+        if k == 0 && !d.toks.is_empty() && self.spec_steps.is_multiple_of(PROBE_EVERY) {
+            k = d.toks.len().min(2);
+        }
+        let k = k.min(room).min(d.toks.len());
+        if k == 0 {
+            self.suffix.cool();
+            return None;
+        }
+        let toks: Vec<u32> = std::iter::once(next)
+            .chain(d.toks[..k].iter().copied())
+            .collect();
+        let want: Vec<usize> = (0..=k).collect();
+        let t0 = std::time::Instant::now();
+        let r = self.model.forward(
+            &mut self.state,
+            &mut self.slots[0].kv,
+            &self.pool,
+            &toks,
+            pos,
+            &want,
+            &mut self.stats,
+        );
+        if let Err(e) = r {
+            // As a failed plain step: the caller is told, and the cache goes back to the store (it still holds what
+            // the slot says it holds; `keep_prefix` cuts it to that).
+            let s = self.slots.remove(0);
+            self.keep_prefix(s);
+            return Some(vec![Emission {
+                slot: id,
+                token: 0,
+                text: String::new(),
+                logprob: 0.0,
+                finish: Some(Finish::Error(e)),
+                cost: None,
+            }]);
+        }
+        let secs = t0.elapsed().as_secs_f64();
+        self.vcost.observe(k + 1, secs);
+        self.decode_steps += 1;
+        self.decode_rows += 1;
+        self.spec_rounds += 1;
+        self.spec_drafted += k as u64;
+        // Row `j` was fed `toks[j]` at `pos + j`. It is emitted (sampled, booked, its fed token kept) when `toks[j]` is
+        // what the slot sampled from row `j - 1`; the run ends at the first row whose sample differs from the next
+        // draft, or that ends the request (its sample is then never fed, as in plain decoding).
+        let mut out: Vec<Emission> = Vec::with_capacity(k + 1);
+        let mut matched = 0usize;
+        for (j, &fed) in toks.iter().enumerate() {
+            let em = self.emit(0, j, fed, 0.0);
+            let done = em.finish.is_some();
+            let hit = j < k && self.slots[0].next == toks[j + 1];
+            matched += hit as usize;
+            out.push(em);
+            if done || !hit {
+                break;
+            }
+        }
+        // The pass's time goes to the request (`emit` booked none of it); a request that ended here reports it too.
+        self.slots[0].decode_s += secs;
+        if let Some(c) = out.last_mut().and_then(|em| em.cost.as_mut()) {
+            c.decode_s = self.slots[0].decode_s;
+        }
+        self.spec_accepted += matched as u64;
+        self.suffix.observe(&d.cells[..k], matched);
+        // The cache keeps the rows that were emitted (their fed tokens); the rest of the pass is taken back.
+        let keep = self.slots[0].pos;
+        self.slots[0].kv.truncate(keep);
+        if out.last().is_some_and(|em| em.finish.is_some()) {
+            let s = self.slots.remove(0);
+            self.keep_prefix(s);
+        }
+        Some(out)
     }
 
     /// What one request cost: prompt tokens, tokens produced, and the seconds spent prefilling and decoding it
@@ -1212,6 +1365,52 @@ mod tests {
                     return (out, c.prefilled);
                 }
             }
+        }
+    }
+
+    /// nafs-aql (Phase 44): a user served alone with speculation gets exactly the tokens it gets without, greedy and
+    /// sampled, and the drafter was used (a copy task).
+    #[test]
+    fn speculation_for_a_user_served_alone_changes_no_token() {
+        let Some(m) = model() else {
+            eprintln!("skipped: set SMILEY_CORE_MODEL");
+            return;
+        };
+        let text = "<|im_start|>user\nCopy this list exactly, twice, one word per line: alpha beta gamma delta \
+                    epsilon zeta eta theta iota kappa lambda mu.<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
+        let prompt = m.tk.encode(text);
+        let stop: Vec<u32> = m.tk.id_of("<|im_end|>").into_iter().collect();
+        for temperature in [0.0f32, 0.8] {
+            let run = |spec: bool| {
+                let mut e = Engine::new(m.clone(), 3, 1024, 1, KvPrec::F16, 0);
+                e.speculate = spec;
+                let c = SlotCfg {
+                    max_tokens: 60,
+                    temperature,
+                    stop: stop.clone(),
+                    ..SlotCfg::default()
+                };
+                let id = e.admit(prompt.clone(), c).unwrap();
+                let mut out = vec![];
+                'serve: loop {
+                    for em in e.step() {
+                        assert_eq!(em.slot, id);
+                        assert!(!matches!(em.finish, Some(Finish::Error(_))));
+                        out.push(em.token);
+                        if em.finish.is_some() {
+                            break 'serve;
+                        }
+                    }
+                }
+                (out, e.spec_rounds, e.spec_accepted)
+            };
+            let (plain, rounds, _) = run(false);
+            assert_eq!(rounds, 0);
+            let (spec, rounds, accepted) = run(true);
+            assert_eq!(plain, spec, "temperature {temperature}");
+            // The drafter ran (acceptance depends on the model copying; the A/B script measures it).
+            assert!(rounds > 0, "{rounds} rounds, {accepted} accepted");
+            eprintln!("temperature {temperature}: {rounds} rounds, {accepted} accepted");
         }
     }
 

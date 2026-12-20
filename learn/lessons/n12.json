@@ -1,0 +1,1190 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "n12",
+ "track": "n",
+ "title": "Measuring the Duo honestly",
+ "mins": 10,
+ "blurb": "Four shared cores are a poor laboratory. Alternating the arms, pairing by item and counting only the discordant cases still give numbers that can be believed, and say plainly when ten items cannot tell.",
+ "keywords": [
+  "A/B test",
+  "interleaving",
+  "ordering effect",
+  "paired difference",
+  "standard error",
+  "confidence interval",
+  "t distribution",
+  "McNemar",
+  "sign test",
+  "noise",
+  "shared machine",
+  "benchmark"
+ ],
+ "terms": [
+  "interleaved_ab",
+  "ordering_effect",
+  "paired_test",
+  "mcnemar",
+  "sign_test"
+ ],
+ "prereq": [
+  "d9",
+  "p5",
+  "n10"
+ ],
+ "goals": [
+  "Explain why a sequential A/B on a shared machine measures the load, and how alternating the arms removes it.",
+  "Compute a paired mean, its standard error and a 95 % interval, and read it against zero.",
+  "Apply McNemar's exact test or a sign test to paired right/wrong or faster/slower outcomes."
+ ],
+ "body": [
+  {
+   "md": "Every lesson in this track quotes a comparison: 0.882 against 0.926, 164 s against 428 s, 53 against 44. This lesson is about how those comparisons were made on a poor laboratory: four cores of an Intel i3-8100, shared with the owner's other work. During the P7-T11 study the owner's mistral.rs and Ollama ran at 170 to 210 % CPU, with load averages of 10 to 23 (decision 003). Absolute speeds from such a machine are lower bounds (A-027). Comparisons can still be honest, if they are built to be."
+  },
+  {
+   "h": "Alternate the arms"
+  },
+  {
+   "md": "A sequential benchmark (every run of A, then every run of B) measures A and B *and whatever the machine was doing at the time*. Early on, a sequential llama-bench run suggested that turning flash attention off made the quick model 30 % faster. An [[interleaved_ab|interleaved]] repeat, alternating on, off, on, off with three repetitions each at load average 13, showed no difference beyond the spread: prompt reading at 87 and 72 tokens/s with it on, 69 and 83 with it off (A-044). The first result was an [[ordering_effect|ordering effect]] of the shared load. Since then every A/B in the project alternates its arms, per item, per round or per prompt, and records the host load."
+  },
+  {
+   "anim": "n12-order"
+  },
+  {
+   "h": "Pair the items"
+  },
+  {
+   "md": "Items differ far more than settings do. In the P7-T11 study, reasoning fully took 81 s on one MBPP+ item and 745 s on another. Comparing two arms' means would bury a large effect under that spread. Running both arms on the same items, one right after the other, and working with each item's difference $d_i = t_{A,i} - t_{B,i}$ cancels whatever makes one item slow. From the $n$ differences:\n\n$$\\bar d = \\frac1n\\sum_i d_i, \\qquad \\mathrm{SE} = \\frac{s_d}{\\sqrt n}, \\qquad \\bar d \\pm t_{n-1}\\,\\mathrm{SE},$$\n\nwith $s_d$ the standard deviation of the differences and $t_9 = 2.262$ for a 95 % interval on 10 items. This is the [[paired_test|paired test]] of Smiley's gate, with a $t$ in place of the $z$ because ten items is few."
+  },
+  {
+   "anim": "n12-paired"
+  },
+  {
+   "md": "The figure uses the study's own per-item times. *Verifier exit against reasoning fully*: mean saving 263 s, SE 60 s, interval 128 to 399 s, nine of ten items faster. That is a real effect. *Exit plus retry decay against exit alone*: mean saving 56 s, SE 37 s, interval −28 to 139 s. The record's means, 164 s against 109 s, are a true description of these runs, a third off the mean. But two items (247 s and 297 s saved) carry nearly all of it, and the interval crosses zero. Ten items cannot tell the decay from noise, which is one more reason decision 003 waits for a longer run."
+  },
+  {
+   "h": "Count the discordant items"
+  },
+  {
+   "md": "When the outcome is right or wrong, the paired evidence is in the **discordant** items: those one arm got right and the other wrong. Items both arms got right, or both got wrong, say nothing about the difference. [[mcnemar|McNemar's exact test]] asks how surprising the split of the discordant items would be if each were a fair coin. With $b$ and $c$ discordant items each way and $n = b + c$,\n\n$$p = 2\\sum_{k=0}^{\\min(b,c)} \\binom{n}{k}\\,2^{-n}.$$\n\nDecision 006's harness A/B verified 4 of 10 tasks against 2 of 10: two discordant tasks, both favouring the new harness, $p = 0.5$. The record calls it *indicative, not significant*. Decision 030's memory programs gained 12 answers and lost 3: $p = 0.035$. The same arithmetic on timing pairs is a [[sign_test|sign test]]: three decode threads beat four in 6 of 6 interleaved pairs (decision 011), $p = 2 \\times 2^{-6} = 0.031$."
+  },
+  {
+   "h": "Noise you can see"
+  },
+  {
+   "md": "Run-to-run spread on this host is large enough to manufacture results. A software-prefetch setting measured +5.0 %, +3.1 % and −11.3 % in three interleaved rounds against the default, so the default stayed: the differences were inside the host's noise (Phase 17, decision 011). The same ten quick-model tasks verified 4 times in one round and 5 in the next, *in both arms*, so a difference of one task is noise (decision 010, `docs/research/harness_gaps.md` §6). The rules the project follows, collected:\n- Alternate the arms and record the host load. A time from a shared machine bounds the latency from above and the speed from below.\n- Pair by item. Report the interval or the discordant counts, not only the two means.\n- Adopt a change only when it wins such a comparison. Report the ones that did not pay, with their numbers.\n- Say when an item set was looked at while a rule was being written (decisions 028 and 031): that result is optimistic."
+  },
+  {
+   "callout": "note",
+   "md": "None of this needs a quiet machine. Alternation costs nothing and removed a false 30 % (A-044); pairing turned ten items with a nine-fold spread in difficulty into a clear result for one comparison and an honest \"cannot tell\" for the next. What a noisy host cannot give is a fast absolute number, and the records do not claim one."
+  }
+ ],
+ "anims": [
+  {
+   "id": "n12-order",
+   "kind": "scene",
+   "title": "An ordering effect, removed by alternating",
+   "caption": "Measured with llama-bench on the shared machine (ASSUMPTIONS A-044, `docs/roadmap/STATUS.md`): the interleaved repeat of a sequential result that had blamed flash attention. Tokens per second, two rounds of each arm.",
+   "view": [
+    760,
+    280
+   ],
+   "autoplay": true,
+   "hold": 1000,
+   "elements": [
+    {
+     "id": "seq",
+     "label": {
+      "x": 40,
+      "y": 16,
+      "text": "A sequential run said: flash attention off is 30 % faster on the quick model.",
+      "size": 12,
+      "weight": 700,
+      "tone": "red"
+     }
+    },
+    {
+     "id": "b0",
+     "bars": {
+      "x": 40,
+      "y": 56,
+      "w": 95,
+      "h": 150,
+      "values": [
+       0
+      ],
+      "labels": [
+       "on, 1st"
+      ],
+      "max": 100,
+      "format": 0,
+      "tones": [
+       "blue"
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "b1",
+     "bars": {
+      "x": 145,
+      "y": 56,
+      "w": 95,
+      "h": 150,
+      "values": [
+       0
+      ],
+      "labels": [
+       "off, 1st"
+      ],
+      "max": 100,
+      "format": 0,
+      "tones": [
+       "c7"
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "b2",
+     "bars": {
+      "x": 250,
+      "y": 56,
+      "w": 95,
+      "h": 150,
+      "values": [
+       0
+      ],
+      "labels": [
+       "on, 2nd"
+      ],
+      "max": 100,
+      "format": 0,
+      "tones": [
+       "blue"
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "b3",
+     "bars": {
+      "x": 355,
+      "y": 56,
+      "w": 95,
+      "h": 150,
+      "values": [
+       0
+      ],
+      "labels": [
+       "off, 2nd"
+      ],
+      "max": 100,
+      "format": 0,
+      "tones": [
+       "c7"
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "n0",
+     "label": {
+      "x": 480,
+      "y": 80,
+      "text": "",
+      "size": 12,
+      "mono": true,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "n1",
+     "label": {
+      "x": 480,
+      "y": 108,
+      "text": "",
+      "size": 12,
+      "mono": true,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "n2",
+     "label": {
+      "x": 480,
+      "y": 144,
+      "text": "",
+      "size": 12,
+      "mono": true,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "n3",
+     "label": {
+      "x": 480,
+      "y": 172,
+      "text": "",
+      "size": 12,
+      "mono": true,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "ver",
+     "label": {
+      "x": 480,
+      "y": 206,
+      "text": "no difference beyond the spread",
+      "size": 13,
+      "weight": 700,
+      "tone": "green",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "foot",
+     "label": {
+      "x": 40,
+      "y": 262,
+      "text": "interleaved on, off, on, off; 3 repetitions each; load average 13 (A-044)",
+      "size": 11,
+      "tone": "muted"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "on",
+     "ms": 600,
+     "caption": "Round 1, flash attention on.",
+     "set": {
+      "b0": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "off",
+     "ms": 600,
+     "caption": "Round 2, off, straight after.",
+     "set": {
+      "b1": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "on again",
+     "ms": 600,
+     "caption": "Round 3, on: the same setting as round 1, and slower than it. That is the host, not the setting.",
+     "set": {
+      "b2": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "off again",
+     "ms": 600,
+     "caption": "Round 4, off again. Alternating means whatever the load did, it did to both arms.",
+     "set": {
+      "b3": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "compare",
+     "ms": 800,
+     "caption": "The arms differ by less than either arm differs from itself. The 30 % was when each arm happened to run.",
+     "set": {
+      "n0": {
+       "opacity": 1
+      },
+      "n1": {
+       "opacity": 1
+      },
+      "n2": {
+       "opacity": 1
+      },
+      "n3": {
+       "opacity": 1
+      },
+      "ver": {
+       "opacity": 1
+      }
+     }
+    }
+   ],
+   "controls": [
+    {
+     "key": "measure",
+     "type": "seg",
+     "label": "measure",
+     "options": [
+      "prompt",
+      "generation"
+     ],
+     "value": "prompt"
+    }
+   ],
+   "variants": {
+    "measure=prompt": {
+     "set": {
+      "b0": {
+       "values": [
+        87
+       ],
+       "max": 100,
+       "format": 0
+      },
+      "b1": {
+       "values": [
+        69
+       ],
+       "max": 100,
+       "format": 0
+      },
+      "b2": {
+       "values": [
+        72
+       ],
+       "max": 100,
+       "format": 0
+      },
+      "b3": {
+       "values": [
+        83
+       ],
+       "max": 100,
+       "format": 0
+      },
+      "n0": {
+       "text": "on: 87 and 72, mean 79.5"
+      },
+      "n1": {
+       "text": "off: 69 and 83, mean 76.0"
+      },
+      "n2": {
+       "text": "difference of means: 3.5"
+      },
+      "n3": {
+       "text": "spread inside one arm: 14 to 15"
+      }
+     }
+    },
+    "measure=generation": {
+     "set": {
+      "b0": {
+       "values": [
+        7.4
+       ],
+       "max": 9,
+       "format": 1
+      },
+      "b1": {
+       "values": [
+        7.7
+       ],
+       "max": 9,
+       "format": 1
+      },
+      "b2": {
+       "values": [
+        7.2
+       ],
+       "max": 9,
+       "format": 1
+      },
+      "b3": {
+       "values": [
+        6.5
+       ],
+       "max": 9,
+       "format": 1
+      },
+      "n0": {
+       "text": "on: 7.4 and 7.2, mean 7.3"
+      },
+      "n1": {
+       "text": "off: 7.7 and 6.5, mean 7.1"
+      },
+      "n2": {
+       "text": "difference of means: 0.2"
+      },
+      "n3": {
+       "text": "spread inside one arm: 0.2 to 1.2"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "n12-paired",
+   "kind": "scene",
+   "title": "Paired differences and their interval",
+   "caption": "Real per-item wall times from the P7-T11 study (`benchmarks/p7_t11_code_exit_study.json`, decision 003). Each dot is one item's saving; the bar is the mean ± $t_9$·SE with $t_9 = 2.262$. Switch the comparison: the first is a real effect, the second cannot be told from noise on ten items.",
+   "view": [
+    760,
+    300
+   ],
+   "autoplay": true,
+   "hold": 1200,
+   "elements": [
+    {
+     "id": "lt",
+     "label": {
+      "x": 20,
+      "y": 12,
+      "text": "10 MBPP+ items, arms interleaved item by item; one row per item",
+      "size": 11,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "r0",
+     "label": {
+      "x": 92,
+      "y": 34,
+      "text": "#2",
+      "size": 10,
+      "mono": true,
+      "align": "right",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "r1",
+     "label": {
+      "x": 92,
+      "y": 50,
+      "text": "#3",
+      "size": 10,
+      "mono": true,
+      "align": "right",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "r2",
+     "label": {
+      "x": 92,
+      "y": 66,
+      "text": "#4",
+      "size": 10,
+      "mono": true,
+      "align": "right",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "r3",
+     "label": {
+      "x": 92,
+      "y": 82,
+      "text": "#6",
+      "size": 10,
+      "mono": true,
+      "align": "right",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "r4",
+     "label": {
+      "x": 92,
+      "y": 98,
+      "text": "#7",
+      "size": 10,
+      "mono": true,
+      "align": "right",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "r5",
+     "label": {
+      "x": 92,
+      "y": 114,
+      "text": "#8",
+      "size": 10,
+      "mono": true,
+      "align": "right",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "r6",
+     "label": {
+      "x": 92,
+      "y": 130,
+      "text": "#9",
+      "size": 10,
+      "mono": true,
+      "align": "right",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "r7",
+     "label": {
+      "x": 92,
+      "y": 146,
+      "text": "#11",
+      "size": 10,
+      "mono": true,
+      "align": "right",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "r8",
+     "label": {
+      "x": 92,
+      "y": 162,
+      "text": "#12",
+      "size": 10,
+      "mono": true,
+      "align": "right",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "r9",
+     "label": {
+      "x": 92,
+      "y": 178,
+      "text": "#14",
+      "size": 10,
+      "mono": true,
+      "align": "right",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "zero",
+     "arrow": {
+      "from": [
+       202.42424242424244,
+       22
+      ],
+      "to": [
+       202.42424242424244,
+       236
+      ],
+      "head": false,
+      "dashed": true,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "x0",
+     "label": {
+      "x": 110.0,
+      "y": 248,
+      "text": "−100",
+      "size": 10,
+      "align": "center",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "x100",
+     "label": {
+      "x": 202.42424242424244,
+      "y": 248,
+      "text": "0",
+      "size": 10,
+      "align": "center",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "x200",
+     "label": {
+      "x": 294.8484848484849,
+      "y": 248,
+      "text": "100",
+      "size": 10,
+      "align": "center",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "x300",
+     "label": {
+      "x": 387.27272727272725,
+      "y": 248,
+      "text": "200",
+      "size": 10,
+      "align": "center",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "x400",
+     "label": {
+      "x": 479.6969696969697,
+      "y": 248,
+      "text": "300",
+      "size": 10,
+      "align": "center",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "x500",
+     "label": {
+      "x": 572.1212121212121,
+      "y": 248,
+      "text": "400",
+      "size": 10,
+      "align": "center",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "x600",
+     "label": {
+      "x": 664.5454545454545,
+      "y": 248,
+      "text": "500",
+      "size": 10,
+      "align": "center",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "xt",
+     "label": {
+      "x": 720,
+      "y": 266,
+      "text": "seconds saved per item, first arm minus second",
+      "size": 11,
+      "align": "right",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "d0",
+     "box": {
+      "x": 382.180303030303,
+      "y": 29,
+      "w": 10,
+      "h": 10,
+      "r": 5,
+      "fill": "solid",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "d1",
+     "box": {
+      "x": 459.4469696969697,
+      "y": 45,
+      "w": 10,
+      "h": 10,
+      "r": 5,
+      "fill": "solid",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "d2",
+     "box": {
+      "x": 685.0545454545454,
+      "y": 61,
+      "w": 10,
+      "h": 10,
+      "r": 5,
+      "fill": "solid",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "d3",
+     "box": {
+      "x": 654.9242424242424,
+      "y": 77,
+      "w": 10,
+      "h": 10,
+      "r": 5,
+      "fill": "solid",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "d4",
+     "box": {
+      "x": 127.55151515151516,
+      "y": 93,
+      "w": 10,
+      "h": 10,
+      "r": 5,
+      "fill": "solid",
+      "tone": "c7",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "d5",
+     "box": {
+      "x": 228.1090909090909,
+      "y": 109,
+      "w": 10,
+      "h": 10,
+      "r": 5,
+      "fill": "solid",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "d6",
+     "box": {
+      "x": 499.46666666666664,
+      "y": 125,
+      "w": 10,
+      "h": 10,
+      "r": 5,
+      "fill": "solid",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "d7",
+     "box": {
+      "x": 555.6606060606061,
+      "y": 141,
+      "w": 10,
+      "h": 10,
+      "r": 5,
+      "fill": "solid",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "d8",
+     "box": {
+      "x": 355.7469696969697,
+      "y": 157,
+      "w": 10,
+      "h": 10,
+      "r": 5,
+      "fill": "solid",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "d9",
+     "box": {
+      "x": 459.16969696969693,
+      "y": 173,
+      "w": 10,
+      "h": 10,
+      "r": 5,
+      "fill": "solid",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "ci",
+     "box": {
+      "x": 320.27179513697956,
+      "y": 204,
+      "w": 250.91853093816212,
+      "h": 12,
+      "r": 3,
+      "tone": "accent",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "mn",
+     "box": {
+      "x": 443.73106060606057,
+      "y": 198,
+      "w": 4,
+      "h": 24,
+      "r": 1,
+      "fill": "solid",
+      "tone": "accent",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "hz",
+     "highlight": {
+      "rect": [
+       199.4,
+       22,
+       6,
+       214
+      ],
+      "tone": "red",
+      "opacity": 0,
+      "pad": 3
+     }
+    },
+    {
+     "id": "verdict",
+     "label": {
+      "x": 20,
+      "y": 288,
+      "text": "",
+      "size": 13,
+      "mono": true,
+      "weight": 700,
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "one row per item",
+     "ms": 900,
+     "caption": "Each item ran in both arms, one right after the other. A dot is that item's difference: blue saved time, orange lost it.",
+     "set": {
+      "d0": {
+       "opacity": 1
+      },
+      "d1": {
+       "opacity": 1
+      },
+      "d2": {
+       "opacity": 1
+      },
+      "d3": {
+       "opacity": 1
+      },
+      "d4": {
+       "opacity": 1
+      },
+      "d5": {
+       "opacity": 1
+      },
+      "d6": {
+       "opacity": 1
+      },
+      "d7": {
+       "opacity": 1
+      },
+      "d8": {
+       "opacity": 1
+      },
+      "d9": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the mean",
+     "ms": 700,
+     "caption": "The mean difference $\\bar d$. Item difficulty, which differs by a factor of nine here, has cancelled inside each dot.",
+     "set": {
+      "mn": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "± t·SE",
+     "ms": 800,
+     "caption": "$\\mathrm{SE} = s_d/\\sqrt{10}$; the 95 % interval is $\\bar d \\pm 2.262\\,\\mathrm{SE}$.",
+     "set": {
+      "ci": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "against zero",
+     "ms": 700,
+     "caption": "Does the interval clear zero? That, not the size of the mean, says whether ten items have shown anything.",
+     "set": {
+      "hz": {
+       "opacity": 1
+      },
+      "verdict": {
+       "opacity": 1
+      }
+     }
+    }
+   ],
+   "controls": [
+    {
+     "key": "pair",
+     "type": "seg",
+     "label": "comparison",
+     "options": [
+      "exit vs full",
+      "decay vs exit"
+     ],
+     "value": "exit vs full"
+    }
+   ],
+   "variants": {
+    "pair=exit vs full": {
+     "set": {
+      "d0": {
+       "x": 382.2,
+       "tone": "blue"
+      },
+      "d1": {
+       "x": 459.4,
+       "tone": "blue"
+      },
+      "d2": {
+       "x": 685.1,
+       "tone": "blue"
+      },
+      "d3": {
+       "x": 654.9,
+       "tone": "blue"
+      },
+      "d4": {
+       "x": 127.6,
+       "tone": "c7"
+      },
+      "d5": {
+       "x": 228.1,
+       "tone": "blue"
+      },
+      "d6": {
+       "x": 499.5,
+       "tone": "blue"
+      },
+      "d7": {
+       "x": 555.7,
+       "tone": "blue"
+      },
+      "d8": {
+       "x": 355.7,
+       "tone": "blue"
+      },
+      "d9": {
+       "x": 459.2,
+       "tone": "blue"
+      },
+      "ci": {
+       "x": 320.3,
+       "w": 250.9
+      },
+      "mn": {
+       "x": 443.7
+      },
+      "verdict": {
+       "text": "mean 263 s, 95 % interval 128 to 399 s: clear of zero",
+       "tone": "green"
+      },
+      "hz": {
+       "tone": "green"
+      }
+     }
+    },
+    "pair=decay vs exit": {
+     "set": {
+      "d0": {
+       "x": 425.3,
+       "tone": "blue"
+      },
+      "d1": {
+       "x": 239.5,
+       "tone": "blue"
+      },
+      "d2": {
+       "x": 213.4,
+       "tone": "blue"
+      },
+      "d3": {
+       "x": 195.3,
+       "tone": "c7"
+      },
+      "d4": {
+       "x": 471.6,
+       "tone": "blue"
+      },
+      "d5": {
+       "x": 197.5,
+       "tone": "blue"
+      },
+      "d6": {
+       "x": 187.7,
+       "tone": "c7"
+      },
+      "d7": {
+       "x": 166.4,
+       "tone": "c7"
+      },
+      "d8": {
+       "x": 178.2,
+       "tone": "c7"
+      },
+      "d9": {
+       "x": 212.5,
+       "tone": "blue"
+      },
+      "ci": {
+       "x": 176.7,
+       "w": 154.1
+      },
+      "mn": {
+       "x": 251.7
+      },
+      "verdict": {
+       "text": "mean 56 s, 95 % interval -28 to 139 s: crosses zero",
+       "tone": "red"
+      },
+      "hz": {
+       "tone": "red"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "takeaways": [
+  "On a shared machine a sequential A/B measures the load; alternating the arms removed a false 30 % speed-up (A-044).",
+  "Pair by item: the per-item difference cancels item difficulty. Report $\\bar d \\pm t\\cdot\\mathrm{SE}$ and read it against zero.",
+  "For right/wrong outcomes only the discordant items count: McNemar's exact test (2 of 2: p = 0.5; 12 against 3: p = 0.035).",
+  "A mean that improves can still be noise: exit plus decay saved 56 s on average with an interval from −28 to 139 s.",
+  "Report the comparisons that did not pay, and say when an item set shaped the rule it tests."
+ ],
+ "exercises": [
+  {
+   "q": "Exit plus retry decay against exit alone, 10 paired items: mean saving 55.5 s, standard error 36.9 s. With $t_9 = 2.262$, what is the lower end of the 95 % interval?",
+   "answer": {
+    "num": -28.0,
+    "tol": 0.02
+   },
+   "unit": "s",
+   "hint": "$\\bar d - 2.262 \\times \\mathrm{SE}$.",
+   "solution": "$55.5 - 2.262 \\times 36.9 = 55.5 - 83.5 = $ **−28.0 s**. The interval runs from −28 to 139 s and contains zero: ten items cannot tell whether the decay helps."
+  },
+  {
+   "q": "Three decode threads beat four in 6 of 6 interleaved pairs. Under the null hypothesis that each pair is a fair coin, what is the two-sided sign-test p-value?",
+   "answer": {
+    "num": 0.03125,
+    "tol": 0.01
+   },
+   "hint": "Both all-six-one-way outcomes count: $2 \\times 0.5^6$.",
+   "solution": "$2 \\times (1/2)^6 = 2/64 = $ **0.031**. Six of six is the least that can reach $p < 0.05$ with six pairs; five of six would give $p = 0.22$."
+  },
+  {
+   "q": "With personal memory programs, 12 answers became right and 3 became wrong (the rest unchanged). What is McNemar's exact two-sided p-value?",
+   "answer": {
+    "num": 0.0352,
+    "tol": 0.02
+   },
+   "hint": "$n = 15$ discordant items; $p = 2\\sum_{k=0}^{3}\\binom{15}{k}/2^{15}$.",
+   "solution": "$\\binom{15}{0} + \\binom{15}{1} + \\binom{15}{2} + \\binom{15}{3} = 1 + 15 + 105 + 455 = 576$; $p = 2 \\times 576 / 32768 = $ **0.035**, as decision 030 reports."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A sequential benchmark shows setting B 30 % faster than A on the shared machine. What is the first thing to do?",
+   "options": [
+    {
+     "label": "Repeat it interleaved (A, B, A, B) and compare the difference with the spread inside each arm",
+     "right": true,
+     "why": "A-044: exactly this repeat turned a 30 % gain into no difference. Load drifts, and a sequential run hands all the drift to one arm."
+    },
+    {
+     "label": "Adopt B, since 30 % is far above any plausible noise",
+     "why": "On this host one setting moved 15 tokens/s between two of its own rounds; 30 % is within what ordering alone produced."
+    },
+    {
+     "label": "Run B again three times and average",
+     "why": "More runs of one arm in a row keep the ordering problem; the arms must alternate."
+    }
+   ]
+  },
+  {
+   "q": "A harness change verified 4 of 10 tasks against the old harness's 2 of 10; the two discordant tasks both favour the change. What may be concluded?",
+   "options": [
+    {
+     "label": "It is indicative but not significant: two discordant pairs give McNemar p = 0.5",
+     "right": true,
+     "why": "Decision 006 says exactly that. Only the discordant tasks carry evidence, and two coin flips landing the same way is common."
+    },
+    {
+     "label": "The new harness doubles the verified rate",
+     "why": "That is the ratio of two small counts; its uncertainty is far larger than the doubling."
+    },
+    {
+     "label": "Nothing at all, because 10 tasks is below any minimum sample size",
+     "why": "Ten paired tasks can show a large effect (the exit study did, for time); here the effect on verified counts is just not established."
+    }
+   ]
+  },
+  {
+   "q": "Why work with per-item differences instead of comparing the two arms' mean times?",
+   "options": [
+    {
+     "label": "Item difficulty is in both arms' times and cancels in the difference, so the spread left is the setting's",
+     "right": true,
+     "why": "Item times ranged from 81 s to 745 s in one arm; pairing removes that from the comparison, leaving a much smaller standard error."
+    },
+    {
+     "label": "Because differences are always positive",
+     "why": "They are not: item #7 was slower with the exit, and several items were slower with the decay."
+    },
+    {
+     "label": "Because the mean of differences differs from the difference of means",
+     "why": "They are equal. What differs is the standard error, which pairing makes smaller."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Trustworthy Online Controlled Experiments: A Practical Guide to A/B Testing",
+   "who": "Kohavi, Tang and Xu (Cambridge University Press)",
+   "year": 2020,
+   "why": "Designing an experiment so its number can be believed: randomisation, variance, and the checks that catch a broken test."
+  },
+  {
+   "title": "Note on the sampling error of the difference between correlated proportions or percentages",
+   "who": "McNemar (Psychometrika)",
+   "year": 1947,
+   "why": "The paired test for right/wrong outcomes that the decision records use."
+  },
+  {
+   "title": "Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations",
+   "who": "Miller",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2411.00640",
+   "why": "Standard errors, paired differences and clustered questions for language-model evaluations."
+  },
+  {
+   "title": "Smiley Core: engine speed, model switching and the harness's cost",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/research/smiley_engine_perf.md`: interleaved rounds on a loaded host, and which differences were judged to be noise."
+  }
+ ],
+ "source": {
+  "from": "nafs-aql",
+  "grounding": [
+   "docs/decisions/003-code-exit-rollout.md",
+   "benchmarks/p7_t11_code_exit_study.json",
+   "docs/decisions/006-codex-harness.md",
+   "docs/decisions/010-harness-gaps.md",
+   "docs/decisions/011-engine-switching-costs.md",
+   "docs/decisions/030-personal-harness-phase40.md",
+   "ASSUMPTIONS.md",
+   "docs/roadmap/STATUS.md",
+   "docs/research/smiley_engine_perf.md",
+   "docs/research/harness_gaps.md"
+  ]
+ }
+}

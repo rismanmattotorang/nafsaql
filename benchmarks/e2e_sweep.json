@@ -1,7 +1,7 @@
 {
- "measured_at": "2026-11-23T16:51:43Z",
+ "measured_at": "2026-12-20T19:12:59Z",
  "base": "http://127.0.0.1:8080",
- "passed": 103,
+ "passed": 111,
  "failed": 0,
  "results": [
   {
@@ -12,17 +12,17 @@
   {
    "check": "GET /metrics",
    "pass": true,
-   "detail": "200 text/plain 2286 B"
+   "detail": "200 text/plain 7187 B"
   },
   {
    "check": "GET /openapi.json",
    "pass": true,
-   "detail": "200 application/json 229856 B"
+   "detail": "200 application/json 264483 B"
   },
   {
    "check": "GET /v1/alerts",
    "pass": true,
-   "detail": "200 application/json 1006 B"
+   "detail": "200 application/json 1064 B"
   },
   {
    "check": "GET /v1/arc",
@@ -32,7 +32,7 @@
   {
    "check": "GET /v1/audits",
    "pass": true,
-   "detail": "200 application/json 3603 B"
+   "detail": "200 application/json 4315 B"
   },
   {
    "check": "GET /v1/bench/prompt-sets",
@@ -42,17 +42,17 @@
   {
    "check": "GET /v1/bench/runs",
    "pass": true,
-   "detail": "200 application/json 55792 B"
+   "detail": "200 application/json 57631 B"
   },
   {
    "check": "GET /v1/conversations",
    "pass": true,
-   "detail": "200 application/json 21511 B"
+   "detail": "200 application/json 28652 B"
   },
   {
    "check": "GET /v1/drift",
    "pass": true,
-   "detail": "200 application/json 13387 B"
+   "detail": "200 application/json 12519 B"
   },
   {
    "check": "GET /v1/eval/datasets",
@@ -92,12 +92,12 @@
   {
    "check": "GET /v1/gate",
    "pass": true,
-   "detail": "200 application/json 6917 B"
+   "detail": "200 application/json 7734 B"
   },
   {
    "check": "GET /v1/gate/labels",
    "pass": true,
-   "detail": "200 application/json 791 B"
+   "detail": "200 application/json 798 B"
   },
   {
    "check": "GET /v1/gate/params",
@@ -107,7 +107,7 @@
   {
    "check": "GET /v1/gates",
    "pass": true,
-   "detail": "200 application/json 4312 B"
+   "detail": "200 application/json 4307 B"
   },
   {
    "check": "GET /v1/harness",
@@ -117,7 +117,7 @@
   {
    "check": "GET /v1/harness/runs",
    "pass": true,
-   "detail": "200 application/json 292 B"
+   "detail": "200 application/json 2954 B"
   },
   {
    "check": "GET /v1/kb",
@@ -135,9 +135,24 @@
    "detail": "200 application/json 4478 B"
   },
   {
+   "check": "GET /v1/learn/course",
+   "pass": true,
+   "detail": "200 application/json 35970 B"
+  },
+  {
+   "check": "GET /v1/learn/glossary",
+   "pass": true,
+   "detail": "200 application/json 66139 B"
+  },
+  {
+   "check": "GET /v1/learn/progress",
+   "pass": true,
+   "detail": "200 application/json 550 B"
+  },
+  {
    "check": "GET /v1/memory",
    "pass": true,
-   "detail": "200 application/json 4830 B"
+   "detail": "200 application/json 17197 B"
   },
   {
    "check": "GET /v1/memory/diff",
@@ -145,9 +160,34 @@
    "detail": "200 application/json 11 B"
   },
   {
+   "check": "GET /v1/models/catalog",
+   "pass": true,
+   "detail": "200 application/json 8373 B"
+  },
+  {
+   "check": "GET /v1/models/downloads",
+   "pass": true,
+   "detail": "200 application/json 16 B"
+  },
+  {
+   "check": "GET /v1/models/installed",
+   "pass": true,
+   "detail": "200 application/json 1564 B"
+  },
+  {
    "check": "GET /v1/perf/stages",
    "pass": true,
-   "detail": "200 application/json 2256 B"
+   "detail": "200 application/json 1902 B"
+  },
+  {
+   "check": "GET /v1/persona",
+   "pass": true,
+   "detail": "200 application/json 1565 B"
+  },
+  {
+   "check": "GET /v1/persona/generator",
+   "pass": true,
+   "detail": "200 application/json 631 B"
   },
   {
    "check": "GET /v1/preferences",
@@ -162,27 +202,27 @@
   {
    "check": "GET /v1/self-model",
    "pass": true,
-   "detail": "200 application/json 7152 B"
+   "detail": "200 application/json 8336 B"
   },
   {
    "check": "GET /v1/system",
    "pass": true,
-   "detail": "200 application/json 12316 B"
+   "detail": "200 application/json 13948 B"
   },
   {
    "check": "GET /v1/system/activity",
    "pass": true,
-   "detail": "200 application/json 35613 B"
+   "detail": "200 application/json 34736 B"
   },
   {
    "check": "GET /v1/tazkiya",
    "pass": true,
-   "detail": "200 application/json 1244 B"
+   "detail": "200 application/json 1245 B"
   },
   {
    "check": "GET /v1/tazkiya/review",
    "pass": true,
-   "detail": "200 application/json 31757 B"
+   "detail": "200 application/json 35093 B"
   },
   {
    "check": "GET /v1/verifiers",
@@ -197,7 +237,7 @@
   {
    "check": "chat: verified math reply",
    "pass": true,
-   "detail": "fast verified 2.3s"
+   "detail": "fast verified 7.2s"
   },
   {
    "check": "chat: stage timings recorded (NFR-030)",
@@ -207,7 +247,7 @@
   {
    "check": "chat: unverified math stages add up to the wall time",
    "pass": true,
-   "detail": "counted 2853 ms of 8012 ms; 0 sample_after stage(s)"
+   "detail": "counted 11825 ms of 34427 ms; 0 sample_after stage(s)"
   },
   {
    "check": "rooms: create normalises the name (201)",
@@ -267,7 +307,7 @@
   {
    "check": "perf: latency breakdown (P7-T01)",
    "pass": true,
-   "detail": "266 replies"
+   "detail": "396 replies"
   },
   {
    "check": "system: switching to a stopped backend is refused",
@@ -432,12 +472,12 @@
   {
    "check": "ui: Settings opens from its link with every setting explained",
    "pass": true,
-   "detail": "{'open': True, 'rows': 12, 'hints': 0, 'form': False, 'reset': True}"
+   "detail": "{'open': True, 'rows': 16, 'hints': 0, 'form': False, 'reset': True}"
   },
   {
    "check": "ui: the dialog is not a form (Enter in a text box does not close it)",
    "pass": true,
-   "detail": "{'open': True, 'rows': 12, 'hints': 0, 'form': False, 'reset': True}"
+   "detail": "{'open': True, 'rows': 16, 'hints': 0, 'form': False, 'reset': True}"
   },
   {
    "check": "ui: every control in Settings has a name",

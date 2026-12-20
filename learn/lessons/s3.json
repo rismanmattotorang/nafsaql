@@ -1,0 +1,281 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "s3",
+ "track": "s",
+ "title": "Number formats and mixed precision",
+ "mins": 9,
+ "blurb": "Sixteen bits can be spent on range or on precision. Training needs range more than anyone expected, which is why bf16 won.",
+ "keywords": [
+  "fp32",
+  "fp16",
+  "bf16",
+  "fp8",
+  "e4m3",
+  "e5m2",
+  "mantissa",
+  "exponent",
+  "underflow",
+  "overflow",
+  "loss",
+  "scaling",
+  "stochastic",
+  "rounding",
+  "mixed",
+  "precision"
+ ],
+ "terms": [
+  "bf16",
+  "lossscale",
+  "quantisation"
+ ],
+ "prereq": [
+  "s1",
+  "e1"
+ ],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L2 Resource accounting (floating point)"
+  },
+  {
+   "course": "CS336",
+   "lec": "L5 GPUs (low precision)"
+  }
+ ],
+ "goals": [
+  "Decode a floating-point number from its sign, exponent and mantissa bits.",
+  "Compute the largest value, smallest normal and smallest subnormal of a format from its field widths.",
+  "Explain loss scaling and why bf16 makes it unnecessary.",
+  "Say which fp8 variant is used for which tensor, and why."
+ ],
+ "body": [
+  {
+   "md": "Lesson [[lesson:e1|E1]] shrank weights to four bits for inference. Training is harder: the gradients and updates span many orders of magnitude, and a format that cannot represent a small gradient turns it into exactly zero. This lesson opens the bits."
+  },
+  {
+   "h": "Three fields"
+  },
+  {
+   "md": "A binary floating-point number has a **sign** bit $s$, an **exponent** field $e$ of $E$ bits and a **mantissa** (fraction) field $m$ of $M$ bits. For a normal number the value is\n$$x = (-1)^s \\times 2^{\\,e - \\text{bias}} \\times \\left(1 + \\frac{m}{2^M}\\right),\\qquad \\text{bias} = 2^{E-1}-1.$$\nThe leading 1 is implicit, so the mantissa buys $M$ bits of precision for free. An exponent field of all zeros means **subnormal**: no implicit 1, $x = 2^{1-\\text{bias}} \\times m/2^M$, which fills the gap down to zero at reduced precision. In the IEEE-style formats an all-ones exponent is reserved for infinity and NaN. **e4m3 is the exception**: the OCP \"FN\" variant spends its all-ones exponent on ordinary numbers, has no infinity, and keeps only S.1111.111 as NaN — so its largest value is $1.75\\times2^{8} = 448$ rather than the $1.875\\times2^{7} = 240$ the IEEE rule would give."
+  },
+  {
+   "md": "From those rules come every number that matters: the spacing between neighbours near 1 is $2^{-M}$ (precision), the largest value is about $2^{\\,2^E - 1 - \\text{bias}}$ (range), and the smallest subnormal is $2^{\\,1-\\text{bias}-M}$."
+  },
+  {
+   "md": "| format | E | M | largest | smallest normal | smallest subnormal | spacing at 1 |\n|---|---|---|---|---|---|---|\n| fp32 | 8 | 23 | 3.4 × 10³⁸ | 1.2 × 10⁻³⁸ | 1.4 × 10⁻⁴⁵ | 1.2 × 10⁻⁷ |\n| fp16 | 5 | 10 | 65,504 | 6.1 × 10⁻⁵ | 6.0 × 10⁻⁸ | 9.8 × 10⁻⁴ |\n| bf16 | 8 | 7 | 3.4 × 10³⁸ | 1.2 × 10⁻³⁸ | 9.2 × 10⁻⁴¹ | 7.8 × 10⁻³ |\n| fp8 e4m3 | 4 | 3 | 448 | 1.6 × 10⁻² | 2.0 × 10⁻³ | 0.125 |\n| fp8 e5m2 | 5 | 2 | 57,344 | 6.1 × 10⁻⁵ | 1.5 × 10⁻⁵ | 0.25 |"
+  },
+  {
+   "anim": "s3-formats"
+  },
+  {
+   "h": "fp16, and loss scaling"
+  },
+  {
+   "md": "The first mixed-precision recipe (Micikevicius et al., 2018) used fp16, which has three more mantissa bits than bf16 but three fewer exponent bits. Its smallest subnormal is $6\\times10^{-8}$, and the activation gradients of real networks have a long tail below that. In the figure, with the loss scale at 1, about one gradient in six rounds to exactly zero in fp16, and most of the rest are subnormals carrying only a few bits."
+  },
+  {
+   "md": "The fix is [[lossscale|loss scaling]]. Backpropagation is linear in the loss, so multiplying the loss by $S$ multiplies every gradient by $S$, shifting the whole histogram right by $\\log_{10} S$ decades — out of the underflow zone. The optimiser divides by $S$ in fp32 before the update. Too large a scale and the top of the histogram overflows to infinity; **dynamic** loss scaling starts high, halves on every overflow (skipping that step) and creeps back up after a run of clean steps."
+  },
+  {
+   "h": "Why bf16 won"
+  },
+  {
+   "md": "bf16 is simply fp32 with the bottom 16 mantissa bits cut off. Its range is fp32's, so gradients never underflow at any scale a network produces, and no loss scaling is needed. Its precision is poor — about two and a half significant digits — but the precision that matters is kept where it matters: the **fp32 master weights** receive the updates (a bf16 weight of 1.0 cannot register an update smaller than 0.004), and matrix products **accumulate in fp32** inside the tensor cores. The forward and backward passes tolerate the rounding; the optimiser state does not, which is why lesson S1's table has both formats in it."
+  },
+  {
+   "md": "```python\nimport numpy as np\n\ndef to_bf16(x):\n    \"\"\"Round float32 -> bfloat16 (round to nearest, ties to even), return float32.\"\"\"\n    b = np.asarray(x, dtype=np.float32).view(np.uint32)\n    lsb = (b >> 16) & 1                      # last bit that bf16 keeps\n    b = (b + 0x7FFF + lsb) & 0xFFFF0000      # add half an ulp, cut 16 bits\n    return b.view(np.float32)\n\ndef bits(x):\n    u = int(np.float32(x).view(np.uint32))\n    s = f\"{u:032b}\"\n    return s[0] + \" \" + s[1:9] + \" \" + s[9:16] + \"|\" + s[16:]\n\nfor x in [np.pi, 1/3, 1e-30, 65504.0 * 4]:\n    y = to_bf16(np.float32(x))\n    print(f\"{x:>12.6g} -> bf16 {float(y):<12.6g} bits {bits(y)}\")\n\n# fp16 would have overflowed on the last one, and flushed 1e-30 to zero\nwith np.errstate(over=\"ignore\"):\n    print(\"fp16:\", np.float16(65504.0 * 4), np.float16(1e-30))\nprint(\"spacing at 1: fp16\", np.spacing(np.float16(1)), \" bf16\", 2.0**-7)\n```"
+  },
+  {
+   "md": "It prints π as `3.14062`, ⅓ as `0.333984`, 10⁻³⁰ as `9.98402e-31` and 262,016 as `262144` in bf16, each with its 16 kept bits followed by sixteen zeros; then `fp16: inf 0.0` — fp16 overflows on one and flushes the other — and spacings of 0.000977 and 0.0078125."
+  },
+  {
+   "h": "fp8, and the two variants"
+  },
+  {
+   "md": "Recent GPUs multiply fp8 at twice the bf16 rate. With only 8 bits the trade-off is stark, so there are two formats: **e4m3** (more precision, max 448) for weights and activations in the forward pass, and **e5m2** (more range) for gradients in the backward pass. Neither has the range to cover a whole tensor's values safely, so fp8 training keeps a **scale factor per tensor** (or per block of a tensor), chosen from the recent maximum absolute value — loss scaling again, done everywhere. Select fp8 in the figure and look how narrow the green band is."
+  },
+  {
+   "h": "Stochastic rounding, briefly"
+  },
+  {
+   "md": "Round-to-nearest is biased for repeated small updates: add $10^{-4}$ to a bf16 weight of 1.0 a thousand times and nothing happens, because each addition rounds back to 1.0. **Stochastic rounding** rounds up with probability equal to the fractional distance to the next value, so the expected result is exact and the thousand updates add up to about 0.1 on average. Gupta et al. (2015) trained networks in 16-bit fixed point this way; it is one route to dropping the fp32 master copy."
+  }
+ ],
+ "anims": [
+  {
+   "id": "s3-formats",
+   "kind": "frames",
+   "title": "A number, stored in five formats",
+   "caption": "The value is **encoded for real**: rounded to nearest-even into the chosen format, and the bits drawn are the bits that result. Exponent bits buy **range**; mantissa bits buy **precision**. The bottom strip is a population of gradients — slide the **loss scale** and watch how many fall off the bottom of fp16 or fp8 and become exactly zero.",
+   "note": "e4m3 is the OCP \"FN\" variant: no infinity, largest value 448. bf16 keeps fp32's eight exponent bits, which is why it needs no loss scaling — its range starts at 10⁻³⁸, the same as fp32.",
+   "size": [
+    720,
+    380
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "s3-formats/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "bf16",
+    "label": "format",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "s3-formats/v1-0.webp"
+       }
+      ],
+      "key": "fmt=fp32",
+      "label": "fp32"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "s3-formats/v2-0.webp"
+       }
+      ],
+      "key": "fmt=fp16",
+      "label": "fp16"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "s3-formats/v3-0.webp"
+       }
+      ],
+      "key": "fmt=e4m3",
+      "label": "fp8 e4m3"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Value = (−1)^s × 2^(e − bias) × (1 + m/2^M). Exponent bits set the range, mantissa bits the precision (spacing 2^−M).",
+  "fp16 has precision but little range: small gradients underflow, so it needs loss scaling (multiply the loss, divide the gradients).",
+  "bf16 has fp32's range and little precision; with fp32 master weights and fp32 accumulation that is the better trade for training.",
+  "fp8 uses e4m3 forward and e5m2 backward, each with per-tensor or per-block scale factors."
+ ],
+ "exercises": [
+  {
+   "q": "What is the largest finite fp16 value? Use $(2 - 2^{-M}) \\times 2^{\\,2^E - 2 - \\text{bias}}$ with $E = 5$, $M = 10$, bias = 15.",
+   "answer": {
+    "num": 65504,
+    "tol": 0.001
+   },
+   "hint": "The top exponent field (all ones) is reserved, so the largest usable field is 30, i.e. 2^15.",
+   "solution": "$(2 - 2^{-10}) \\times 2^{30-15} = 1.9990234 \\times 32768 =$ **65,504**. Anything that rounds above it becomes +∞."
+  },
+  {
+   "q": "What is the spacing between 1 and the next representable bf16 number?",
+   "answer": {
+    "num": 0.0078125,
+    "tol": 0.001
+   },
+   "hint": "bf16 has 7 mantissa bits.",
+   "solution": "$2^{-7} = 0.0078125$. So a bf16 weight of 1.0 cannot register any update smaller than half of that, about 0.0039 — the reason the optimiser updates an fp32 master copy."
+  },
+  {
+   "q": "A gradient of $3\\times10^{-8}$ must be lifted above fp16's smallest normal number, $2^{-14} \\approx 6.10\\times10^{-5}$. What is the smallest exponent $k$ such that a loss scale of $2^k$ does it?",
+   "answer": {
+    "num": 11,
+    "tol": 0,
+    "abs": 0.01
+   },
+   "hint": "You need 2^k ≥ 6.10e−5 / 3e−8. Take log base 2 and round up.",
+   "solution": "$6.10\\times10^{-5} / 3\\times10^{-8} = 2035$, and $\\log_2 2035 = 10.99$, so $k =$ **11** (a loss scale of 2,048). With $k = 10$ the gradient would land at $3.07\\times10^{-5}$, a subnormal with only about nine bits of precision."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does bf16 training not need loss scaling when fp16 training does?",
+   "options": [
+    {
+     "label": "Its 8 exponent bits give fp32's range, so small gradients survive",
+     "right": true,
+     "why": "fp16's 5 exponent bits stop at 6 × 10⁻⁸; bf16 trades mantissa for exponent and reaches 10⁻³⁸ like fp32."
+    },
+    {
+     "label": "It has more mantissa bits than fp16, so small values keep precision",
+     "why": "It has fewer: 7 against fp16's 10. bf16 is the less precise format; it wins on range."
+    },
+    {
+     "label": "Its gradients are accumulated in fp32, which cannot underflow",
+     "why": "Accumulation precision matters for sums, but underflow happens when a single gradient is stored. bf16 avoids it by range."
+    },
+    {
+     "label": "It uses stochastic rounding, which never rounds a value to zero",
+     "why": "Ordinary bf16 training uses round-to-nearest, and stochastic rounding can still round tiny values to zero. Range is the reason."
+    }
+   ]
+  },
+  {
+   "q": "In fp8 training, which format is the natural choice for gradients in the backward pass?",
+   "options": [
+    {
+     "label": "e5m2, because gradients need range more than precision",
+     "right": true,
+     "why": "Gradients span many orders of magnitude; e5m2's extra exponent bit doubles the number of binades. The forward pass uses e4m3 for its extra mantissa bit."
+    },
+    {
+     "label": "e4m3, because its extra mantissa bit matters most for gradients",
+     "why": "With two or three mantissa bits neither is precise; the backward pass's risk is values falling off the ends of the range."
+    },
+    {
+     "label": "Neither: gradient tensors must stay in fp32 throughout",
+     "why": "The master weights and optimiser state stay fp32, but the gradients flowing through the backward matmuls can be fp8 with scaling."
+    },
+    {
+     "label": "e4m3, because it has no infinity to overflow into",
+     "why": "Having no infinity does not widen the range: e4m3 still tops out at 448, and gradients need the range e5m2 gives."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Mixed Precision Training",
+   "who": "Micikevicius, Narang, Alben, et al.",
+   "year": 2018,
+   "url": "https://arxiv.org/abs/1710.03740",
+   "why": "fp16 with fp32 master weights, loss scaling, and the gradient histogram that motivates it."
+  },
+  {
+   "title": "A Study of BFLOAT16 for Deep Learning Training",
+   "who": "Kalamkar, Mudigere, Mellempudi, et al.",
+   "year": 2019,
+   "url": "https://arxiv.org/abs/1905.12322",
+   "why": "The evidence that bf16 trains the same networks to the same accuracy with no loss scaling."
+  },
+  {
+   "title": "FP8 Formats for Deep Learning",
+   "who": "Micikevicius, Stosic, Burgess, et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2209.05433",
+   "why": "e4m3 and e5m2, why there are two, and per-tensor scaling."
+  },
+  {
+   "title": "Deep Learning with Limited Numerical Precision",
+   "who": "Gupta, Agrawal, Gopalakrishnan, Narayanan",
+   "year": 2015,
+   "url": "https://arxiv.org/abs/1502.02551",
+   "why": "Stochastic rounding, and why it rescues low-precision updates."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-s.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped"
+ }
+}

@@ -1,0 +1,348 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "r5",
+ "track": "r",
+ "title": "Learning from people and from logs: imitation, offline RL and RLHF",
+ "mins": 10,
+ "blurb": "When the reward is hard to write down, learn from what people do or what they prefer. Each route has one characteristic way to fail.",
+ "keywords": [
+  "imitation",
+  "learning",
+  "behaviour",
+  "cloning",
+  "compounding",
+  "error",
+  "dagger",
+  "distribution",
+  "shift",
+  "offline",
+  "rl",
+  "preferences",
+  "bradley",
+  "terry",
+  "reward",
+  "model",
+  "rlhf",
+  "kl",
+  "regularised",
+  "dpo"
+ ],
+ "terms": [
+  "behaviour_cloning",
+  "dagger",
+  "offline_rl",
+  "bradley_terry",
+  "rlhf"
+ ],
+ "prereq": [
+  "r3",
+  "r2"
+ ],
+ "concordance": [
+  {
+   "course": "CS234",
+   "lec": "L8 Imitation learning"
+  },
+  {
+   "course": "CS234",
+   "lec": "L9–10 Offline RL, RLHF and DPO"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L8 Post-training: RLHF"
+  }
+ ],
+ "goals": [
+  "Explain compounding error in behaviour cloning, where the T² comes from, and why DAgger's labels on the learner's own states remove it.",
+  "Estimate a new policy's value from a log by importance sampling, and say why its variance grows with the horizon.",
+  "Fit a Bradley–Terry reward from pairwise preferences, and compute a preference probability from a reward difference.",
+  "Derive the optimum of the KL-regularised objective, π* ∝ π_ref · exp(r/β), and connect it to PPO and DPO."
+ ],
+ "body": [
+  {
+   "md": "Everything so far assumed a reward function. For driving, helpful answers, or good prose, nobody can write one down. People can do two other things: **show** what to do, and **compare** two attempts. This lesson is about learning from each — and from the special case where all you have is a log of what was done before."
+  },
+  {
+   "h": "Behaviour cloning, and why it drifts"
+  },
+  {
+   "md": "[[behaviour_cloning|Behaviour cloning]] treats demonstrations as a labelled dataset of (state, action) pairs and fits $\\pi$ by supervised learning. Supervised fine-tuning of a language model, which [[lesson:d4|D4]] covers later, is exactly this. It is cheap and often good — and it has one structural flaw. The learner is trained on states *the expert* visits. Its first small mistake puts it somewhere slightly different; there it is less accurate; its next mistake is likelier and larger."
+  },
+  {
+   "md": "The arithmetic is short. Suppose the learner errs with probability ε at each step while on the expert's distribution, and that once off it, it may never get back. The chance that the first error has happened by step $t$ is at most $t\\varepsilon$, and every step after that can be a loss, so the expected number of mistakes over a horizon $T$ is up to\n$$\\sum_{t=1}^{T}\\varepsilon\\,(T-t+1)\\approx \\varepsilon\\,\\frac{T^2}{2}=O(\\varepsilon T^2),$$\nnot the $\\varepsilon T$ that a supervised error rate would suggest (Ross and Bagnell, 2010)."
+  },
+  {
+   "anim": "r5-dagger"
+  },
+  {
+   "h": "DAgger: ask about the states you actually reach"
+  },
+  {
+   "md": "[[dagger|DAgger]] (Ross, Gordon and Bagnell, 2011) attacks the cause. Train on the demonstrations; **run the learner**; ask the expert what it *should* have done in each state the learner visited; add those labels to the dataset; retrain; repeat. After a few rounds the training distribution contains the learner's own mistakes and their corrections, and the bound becomes linear in $T$. In the figure, one round usually removes most of the crashes. The cost is an expert you can query on arbitrary states — a human driver cannot label a skid they were never in, which is why injecting noise into the demonstrations (raise **expert noise**; DART, Laskey et al., 2017) is a common cheaper substitute."
+  },
+  {
+   "h": "Offline RL: learning from a log"
+  },
+  {
+   "md": "[[offline_rl|Offline RL]] has a fixed dataset of past transitions and no further interaction — the situation of anyone with logs and no simulator. Running Q-learning on it fails in a specific way: $\\max_{a'}Q(s',a')$ is taken over actions the log never tried in $s'$, where $Q$ is pure extrapolation, and the max selects precisely the ones it over-estimates. The policy then heads for exactly the states and actions the data says least about. The remedies all keep the learned policy near the data — penalise values of unseen actions, or constrain the policy's divergence from the logging policy. Hold on to that last idea."
+  },
+  {
+   "h": "Evaluating a policy from someone else's log"
+  },
+  {
+   "md": "Before trusting a new policy learned offline you would like to know its value — from the same log. **Importance sampling** does it without a model. A logged trajectory was produced by the behaviour policy $\\pi_b$; reweight its return by how much more (or less) likely the new policy $\\pi$ was to produce it. The dynamics cancel in the ratio, as they did in R3's derivation, leaving\n$$\\hat V(\\pi)=\\frac1n\\sum_{i=1}^{n}\\Big(\\prod_{t=0}^{T-1}\\frac{\\pi(a_t^i\\mid s_t^i)}{\\pi_b(a_t^i\\mid s_t^i)}\\Big)\\,G^i,$$\nwhich is unbiased whenever $\\pi_b$ gives positive probability to everything $\\pi$ might do. Its weakness is the **product**: each factor has mean one under $\\pi_b$, but a product of $T$ of them has a variance that grows exponentially with $T$, so over long horizons a handful of trajectories with huge weights decide the answer. Per-decision weighting, weight normalisation and doubly robust estimators (which add a learned $Q$ as a control variate) all exist to tame it. PPO's ratio $\\rho$ ([[lesson:d5|D5]]) is a *single* factor of this product per token — and its clip is a blunt way of refusing the variance that a large factor would bring."
+  },
+  {
+   "h": "Preferences, and the Bradley–Terry model"
+  },
+  {
+   "md": "Comparisons are easier to give than scores: a labeller who cannot say whether an answer is a 6 or a 7 can usually say which of two answers is better. The [[bradley_terry|Bradley–Terry model]] turns comparisons into a reward. Give each item a score $r$, and model\n$$P(i\\succ j)=\\sigma(r_i-r_j)=\\frac{1}{1+e^{-(r_i-r_j)}}.$$\nFitting is maximum likelihood: maximise $\\sum\\log\\sigma(r_{\\text{win}}-r_{\\text{lose}})$ over the observed pairs. The gradient for each pair pushes the winner up and the loser down by $1-\\sigma(r_{\\text{win}}-r_{\\text{lose}})$ — hard by how surprised the model was. Only differences are identified, so scores are fixed up to a constant. A reward model for RLHF is this with $r(x,y)$ computed by a language model with a scalar head, trained on human comparisons of two answers $y$ to the same prompt $x$."
+  },
+  {
+   "anim": "r5-bt"
+  },
+  {
+   "h": "RLHF is KL-regularised RL"
+  },
+  {
+   "md": "With a reward model in hand, [[rlhf|RLHF]] maximises it — but not freely. The reward is wrong away from the answers it was fitted on, which is offline RL's problem again, and the fix is the same: stay near the data. The objective is\n$$\\max_\\pi\\ \\mathbb E_{y\\sim\\pi}[r(x,y)]-\\beta\\,\\mathrm{KL}\\big(\\pi(\\cdot\\mid x)\\,\\|\\,\\pi_{\\text{ref}}(\\cdot\\mid x)\\big).$$\nFor one prompt, write it as $\\sum_y\\pi(y)\\,[r(y)-\\beta\\log\\pi(y)+\\beta\\log\\pi_{\\text{ref}}(y)]$, add a multiplier for $\\sum_y\\pi(y)=1$ and set the derivative to zero: $r(y)-\\beta\\log\\pi(y)-\\beta+\\beta\\log\\pi_{\\text{ref}}(y)-\\lambda=0$, so\n$$\\pi^*(y)=\\frac{1}{Z}\\,\\pi_{\\text{ref}}(y)\\,e^{r(y)/\\beta}.$$\nThe optimal policy is the reference reweighted by exponentiated reward; β sets how far it may move. PPO (D5) approaches this optimum by policy-gradient steps with the KL as a penalty. DPO (D6) notices that the identity can be solved for $r$ — $r(y)=\\beta\\log\\frac{\\pi^*(y)}{\\pi_{\\text{ref}}(y)}+\\beta\\log Z$ — and substitutes it into the Bradley–Terry likelihood, where $Z$ cancels in the difference. The reward model disappears and the preferences train the policy directly."
+  },
+  {
+   "md": "```python\nimport numpy as np\n\nrng = np.random.default_rng(0)\nr_true = np.array([-1.2, -0.4, 0.0, 0.3, 0.9, 1.5])   # six answers' hidden rewards\nK, M = len(r_true), 2000\nsig = lambda x: 1 / (1 + np.exp(-x))\n\n# M comparisons: a rater sees answers i and j and prefers i with prob sig(r_i - r_j)\ni = rng.integers(K, size=M)\nj = (i + rng.integers(1, K, size=M)) % K               # any answer but i\ni_wins = rng.random(M) < sig(r_true[i] - r_true[j])\nwin, lose = np.where(i_wins, i, j), np.where(i_wins, j, i)\n\n# Fit r by gradient ascent on the log-likelihood  sum log sig(r_win - r_lose)\nr = np.zeros(K)\nfor it in range(2000):\n    p = sig(r[win] - r[lose])\n    grad = np.zeros(K)\n    np.add.at(grad, win, 1 - p)\n    np.add.at(grad, lose, -(1 - p))\n    r += 0.5 * grad / M * K\n    r -= r.mean()                                        # only differences are identified\n\nprint(\"true (centred):\", np.round(r_true - r_true.mean(), 2))\nprint(\"fitted:        \", np.round(r, 2))\nprint(\"log-likelihood per comparison:\", round(np.mean(np.log(sig(r[win] - r[lose]))), 3))\n```"
+  },
+  {
+   "md": "With 2,000 noiseless comparisons it recovers the centred rewards $(-1.38, -0.58, -0.18, 0.12, 0.72, 1.32)$ to within about 0.1 — printed as $(-1.45, -0.66, -0.10, 0.19, 0.70, 1.33)$ — and a log-likelihood of −0.53 per comparison."
+  }
+ ],
+ "anims": [
+  {
+   "id": "r5-dagger",
+   "kind": "frames",
+   "title": "Behaviour cloning drifts; DAgger asks the expert where it went",
+   "caption": "A car in a steady crosswind. The expert steers $a^*=-d-\\tfrac12 y$ and stays near the centre line. The learner is a lookup table over 40 bands of lateral position $y$: the expert's average action where it has data, and no steering where it has none (the shaded bands are where it has data). **Behaviour cloning** trains on the expert's own drives; one unlucky gust takes it into a band it has never seen, the wind does the rest, and it leaves the road. **DAgger** runs the learner, asks the expert to label the states the *learner* reached, and retrains.",
+   "note": "Raise the expert noise and behaviour cloning improves without any change to the learner — the idea behind DART (Laskey et al., 2017): a noisier expert visits more states, so its data covers more of what the learner will meet. More demonstrations help the same way, more slowly. DAgger fixes the cause instead — the mismatch between the expert's state distribution and the learner's.",
+   "size": [
+    720,
+    382
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "r5-dagger/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "0",
+    "label": "expert noise",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "r5-dagger/v1-0.webp"
+       }
+      ],
+      "key": "sigmaE=0.04",
+      "label": "0.04"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "r5-dagger/v2-0.webp"
+       }
+      ],
+      "key": "sigmaE=0.36",
+      "label": "0.36"
+     }
+    ]
+   }
+  },
+  {
+   "id": "r5-bt",
+   "kind": "frames",
+   "title": "A reward model from nothing but ‘this one is better’",
+   "caption": "Six answers have hidden rewards (rings). A rater is shown two and prefers $i$ with probability $\\sigma(r_i-r_j)$; with probability equal to the **label noise** the recorded winner is then flipped. The dots are the rewards that maximise $\\sum\\log\\sigma(\\hat r_{\\text{win}}-\\hat r_{\\text{lose}})$, fitted by Newton's method. Only differences are identified, so both sets are centred on zero. The matrix is how often the row answer beat the column answer.",
+   "note": "Two things to try. With few comparisons the order is often right and the sizes are not. With label noise the fitted rewards **shrink towards zero** even with thousands of comparisons — the model is faithfully fitting raters who are less decisive than the hidden rewards say, which is exactly what a real reward model inherits from disagreeing human labellers.",
+   "size": [
+    720,
+    333
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "r5-bt/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "120",
+    "label": "comparisons",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "r5-bt/v1-0.webp"
+       }
+      ],
+      "key": "M=250",
+      "label": "250"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "r5-bt/v2-0.webp"
+       }
+      ],
+      "key": "M=1760",
+      "label": "1760"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Behaviour cloning is supervised learning on the expert's states; the learner's own mistakes take it off that distribution, and errors compound as O(εT²).",
+  "DAgger labels the states the learner actually visits and brings the bound down to O(εT), at the cost of a queryable expert.",
+  "Offline RL fails by maximising over actions the data never tried; the cure is to stay near the data.",
+  "Bradley–Terry: P(i preferred to j) = σ(rᵢ − rⱼ), fitted by maximum likelihood; it is how RLHF reward models are trained.",
+  "RLHF is KL-regularised RL with optimum π* ∝ π_ref · exp(r/β); PPO climbs towards it, DPO solves it for r and skips the reward model."
+ ],
+ "exercises": [
+  {
+   "q": "A reward model scores answer A at 1.0 higher than answer B. Under Bradley–Terry, with what probability does a rater prefer A?",
+   "answer": {
+    "num": 0.7311,
+    "tol": 0.005
+   },
+   "hint": "$\\sigma(1)=1/(1+e^{-1})$.",
+   "solution": "$\\sigma(1)=1/(1+0.3679)=0.7311$."
+  },
+  {
+   "q": "Raters prefer answer A to answer B in 80 % of comparisons, and these are the only data about the pair. What reward difference $r_A-r_B$ does the maximum-likelihood Bradley–Terry fit give?",
+   "answer": {
+    "num": 1.3863,
+    "tol": 0.01
+   },
+   "hint": "Maximum likelihood sets $\\sigma(r_A-r_B)=0.8$. Invert the sigmoid.",
+   "solution": "$r_A-r_B=\\log\\frac{0.8}{0.2}=\\ln4=1.386$."
+  },
+  {
+   "q": "KL-regularised RL on three answers. The reference policy is $\\pi_{\\text{ref}}=(0.5,\\,0.3,\\,0.2)$, the rewards are $r=(0,\\,1,\\,2)$ and $\\beta=1$. What probability does the optimal policy $\\pi^*$ give the third answer?",
+   "answer": {
+    "num": 0.5291,
+    "tol": 0.005
+   },
+   "hint": "$\\pi^*(y)\\propto\\pi_{\\text{ref}}(y)\\,e^{r(y)/\\beta}$; compute the three weights and normalise.",
+   "solution": "Weights $0.5\\cdot1=0.5$, $0.3e=0.8155$, $0.2e^2=1.4778$; total 2.7933. $\\pi^*(3)=1.4778/2.7933=0.529$. The reference gave it 0.2; with $\\beta=10$ it would get only 0.24."
+  },
+  {
+   "q": "Off-policy evaluation. A logged three-step trajectory has return $G=1$. At each step the behaviour policy chose the logged action with probability 0.5; the policy you want to evaluate would choose it with probability 0.8. What is this trajectory's importance-sampling estimate of the new policy's value?",
+   "answer": {
+    "num": 4.096,
+    "tol": 0.01
+   },
+   "hint": "Multiply the three per-step ratios $0.8/0.5$, then multiply by the return.",
+   "solution": "$(0.8/0.5)^3\\cdot1=1.6^3=4.096$. A return of at most 1 has produced an estimate above 4: one trajectory's weight can dwarf the rest, and over 30 steps the same ratio would give a weight of about 1.3 million. That is the variance problem."
+  },
+  {
+   "q": "A cloned driving policy errs with probability ε = 0.002 per step on the expert's distribution. Using the lesson's sum $\\sum_{t=1}^{T}\\varepsilon\\,(T-t+1)$, how many mistakes could it make over a horizon of $T=50$ steps?",
+   "answer": {
+    "num": 2.55,
+    "tol": 0.01
+   },
+   "unit": "mistakes",
+   "hint": "$\\sum_{t=1}^{T}(T-t+1)=T(T+1)/2$.",
+   "solution": "$0.002\\cdot50\\cdot51/2=2.55$ (≈ $\\varepsilon T^2/2=2.5$), against $\\varepsilon T=0.1$ for a learner that never left the expert's distribution — the gap DAgger closes."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does behaviour cloning's error grow faster than linearly with the horizon?",
+   "options": [
+    {
+     "label": "Its mistakes lead to states with no data, where it errs more",
+     "right": true,
+     "why": "The training and test distributions differ, and the learner itself causes the difference. DAgger closes it by collecting expert labels on the learner's own states."
+    },
+    {
+     "label": "Because the expert's demonstrations are noisy, and the noise accumulates over the steps",
+     "why": "Expert noise actually helps: it spreads the demonstrations over more states. The figure shows behaviour cloning improving as it rises."
+    },
+    {
+     "label": "Because supervised learning cannot fit sequential data",
+     "why": "It fits the demonstrated states well. The problem is the states it was never shown."
+    }
+   ]
+  },
+  {
+   "q": "In the KL-regularised objective, what happens to the optimal policy as β grows very large?",
+   "options": [
+    {
+     "label": "It approaches the reference policy, since exp(r/β) → 1 for every answer",
+     "right": true,
+     "why": "A large β makes moving away from the reference expensive; the reward barely reweights it. A small β lets the policy collapse onto the highest-reward answer — and onto the reward model's mistakes."
+    },
+    {
+     "label": "It puts all of its probability on the single highest-reward answer",
+     "why": "That is the small-β limit, where the KL penalty stops mattering."
+    },
+    {
+     "label": "It becomes uniform over the possible answers",
+     "why": "The KL is to the reference, not to the uniform distribution."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "A Reduction of Imitation Learning and Structured Prediction to No-Regret Online Learning",
+   "who": "Stéphane Ross, Geoffrey J. Gordon, J. Andrew Bagnell",
+   "year": 2011,
+   "url": "https://arxiv.org/abs/1011.0686",
+   "why": "DAgger, and the T² versus T analysis."
+  },
+  {
+   "title": "Deep Reinforcement Learning from Human Preferences",
+   "who": "Paul Christiano, Jan Leike, Tom Brown, Miljan Martic, Shane Legg, Dario Amodei",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1706.03741",
+   "why": "Bradley–Terry reward models from pairwise human comparisons, driving RL agents."
+  },
+  {
+   "title": "Training language models to follow instructions with human feedback",
+   "who": "Long Ouyang et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2203.02155",
+   "why": "InstructGPT: SFT, a reward model and PPO with a KL penalty — the recipe of lesson D5."
+  },
+  {
+   "title": "Offline Reinforcement Learning: Tutorial, Review, and Perspectives on Open Problems",
+   "who": "Sergey Levine, Aviral Kumar, George Tucker, Justin Fu",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2005.01643",
+   "why": "Why distribution shift breaks offline RL, and the families of fixes."
+  },
+  {
+   "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+   "who": "Rafael Rafailov, Archit Sharma, Eric Mitchell, Stefano Ermon, Christopher D. Manning, Chelsea Finn",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.18290",
+   "why": "The closed-form optimum above, substituted into Bradley–Terry."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-r.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped"
+ }
+}

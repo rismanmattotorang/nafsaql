@@ -1,0 +1,273 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "a6",
+ "track": "a",
+ "title": "Optimisers and schedules",
+ "mins": 9,
+ "blurb": "Plain gradient descent trains nothing at this scale. What actually runs is Adam with a warm-up and a cosine decay, and both halves of that are worth seeing.",
+ "keywords": [
+  "sgd",
+  "momentum",
+  "rmsprop",
+  "adam",
+  "adamw",
+  "learning",
+  "rate",
+  "schedule",
+  "warmup",
+  "cosine"
+ ],
+ "terms": [],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS231n",
+   "lec": "L3 Regularization and optimization"
+  },
+  {
+   "course": "CS336",
+   "lec": "L3 Architectures, hyperparameters"
+  }
+ ],
+ "goals": [
+  "Say what SGD, momentum, RMSProp and Adam each divide or average by.",
+  "Compute the size of Adam's first step and explain why it is about the learning rate whatever the gradient.",
+  "Compute the memory needed to train with Adam from the parameter count.",
+  "Compute the learning rate at any step of a warm-up plus cosine schedule."
+ ],
+ "body": [
+  {
+   "md": "Lesson A4 stepped downhill by the learning rate times the slope. That rule has one number for every weight in the model, and weights differ enormously in how large their gradients are — so one number is always too large for some of them and too small for the rest."
+  },
+  {
+   "anim": "a6-optim"
+  },
+  {
+   "md": "The four rules differ in what they divide by:\n\n- **SGD** divides by nothing. Every weight gets the same step size.\n- **Momentum** keeps a running average of the gradient and follows that. In a long narrow valley the sideways components cancel out of the average while the downhill ones accumulate — which is exactly the shape a loss surface mostly is.\n- **RMSProp** keeps a running average of each coordinate's *squared* gradient and divides by its square root, so a weight with small gradients still moves.\n- **Adam** does both, and adds a bias correction for the fact that both averages start at zero."
+  },
+  {
+   "callout": "aside",
+   "md": "**AdamW**, the one that actually trains these models, is Adam with one change: the weight decay is applied directly to the weights rather than added into the gradient. The difference matters because Adam's division would otherwise scale the decay differently for every weight, which is not what anyone meant by \"decay\". It is a one-line change and it measurably improves large runs."
+  },
+  {
+   "h": "The price"
+  },
+  {
+   "md": "Adam keeps two numbers per weight. With the weights themselves and their gradients, training a model needs about four times its own size in memory before any activations — which is the arithmetic behind lesson D3's claim that full fine-tuning a 7-billion-parameter model needs over 100 GB."
+  },
+  {
+   "h": "The schedule"
+  },
+  {
+   "anim": "a6-sched"
+  },
+  {
+   "md": "The first steps are taken by a randomly initialised model, where the gradient points somewhere nearly arbitrary; a large step there is wasted at best. The last steps are a polish, where a large step undoes work. Warm up, then decay — and not to zero, because a model that stops moving stops improving."
+  }
+ ],
+ "anims": [
+  {
+   "id": "a6-optim",
+   "kind": "frames",
+   "title": "Four rules, one surface",
+   "caption": "The contours are **real iso-lines** of the function, by marching squares; the paths are four optimisers started from the same point with the same learning rate. They differ in one thing: what they divide the step by. Momentum divides by nothing and accumulates; RMSProp divides by the recent size of each coordinate's gradient; Adam does both.",
+   "note": "The gradient of each surface is exact and is checked against a finite difference in `tests/tutorlab.test.mjs`. Nothing here is fitted or drawn by hand.",
+   "size": [
+    720,
+    364
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "a6-optim/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "narrow valley",
+    "label": "surface",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a6-optim/v1-0.webp"
+       }
+      ],
+      "key": "surface=rosen",
+      "label": "curved ravine"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a6-optim/v2-0.webp"
+       }
+      ],
+      "key": "surface=saddle",
+      "label": "saddle"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a6-sched",
+   "kind": "frames",
+   "title": "The learning rate over a run",
+   "caption": "Not one number but a curve: a short **warm-up** because the very first steps are taken with a randomly initialised model and a large step then is wasted or worse, and a **cosine decay** so the end of the run is a fine polish rather than a continued stumble. This is the schedule the course's own trainer runs; the markers are the steps D1 passes through.",
+   "size": [
+    720,
+    250
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "a6-sched/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "0.006",
+    "label": "peak rate",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a6-sched/v1-0.webp"
+       }
+      ],
+      "key": "peak=0.003",
+      "label": "0.003"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a6-sched/v2-0.webp"
+       }
+      ],
+      "key": "peak=0.018",
+      "label": "0.018"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "One learning rate for every weight is too large for some and too small for others; adaptive methods fix that per weight.",
+  "Adam keeps a running mean of the gradient and of its square, with a bias correction for their zero start.",
+  "AdamW applies weight decay directly to the weights instead of through Adam's division.",
+  "Weights, gradients and two Adam moments in fp32 are 16 bytes per parameter before activations.",
+  "Warm up, then decay — and not to zero."
+ ],
+ "exercises": [
+  {
+   "q": "Adam (with $\\beta_1 = 0.9$, $\\beta_2 = 0.999$, $\\epsilon = 10^{-8}$, learning rate 0.001) takes its first step on a weight whose gradient is 0.05. How large is the step?",
+   "answer": {
+    "num": 0.001,
+    "tol": 0.01
+   },
+   "hint": "After bias correction, $\\hat m = g$ and $\\hat v = g^2$ on step one.",
+   "solution": "$\\hat m = 0.05$, $\\sqrt{\\hat v} = 0.05$, so the step is $0.001 × 0.05 / (0.05 + 10^{-8}) ≈ 0.001$. Adam's first step is the learning rate in size whatever the gradient's scale — a gradient of 50 or 0.00005 would give the same."
+  },
+  {
+   "q": "Full fine-tuning of a 7-billion-parameter model keeps fp32 weights, fp32 gradients and Adam's two fp32 moments. How much memory is that, before any activations? (1 GB = $10^9$ bytes.)",
+   "answer": {
+    "num": 112,
+    "tol": 0.02
+   },
+   "unit": "GB",
+   "hint": "Four arrays of 4 bytes per parameter.",
+   "solution": "$4 × 4 = 16$ bytes per parameter; $16 × 7 × 10^9 = 1.12 × 10^{11}$ bytes $= 112$ GB. That is the lesson's \"four times its own size\" (an fp32 copy is 28 GB) and why full fine-tuning a 7B model needs over 100 GB."
+  },
+  {
+   "q": "The course's schedule is $\\eta(s) = \\eta_{peak} · \\min(1, s/w) · (0.9 · \\tfrac12(1 + \\cos(\\pi s / S)) + 0.1)$, with peak 0.006, warm-up $w = 40$ and run length $S = 2600$. What is the learning rate at step 1300?",
+   "answer": {
+    "num": 0.0033,
+    "tol": 0.01
+   },
+   "hint": "Step 1300 is past warm-up and exactly half-way through the run, where the cosine term is $\\tfrac12$.",
+   "solution": "$\\min(1, 1300/40) = 1$. $\\cos(\\pi/2) = 0$, so $\\tfrac12(1+0) = 0.5$. $0.9 × 0.5 + 0.1 = 0.55$. $0.006 × 0.55 = 0.0033$. The floor of 0.1 is why it never reaches zero."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does Adam need roughly twice the optimiser memory of momentum?",
+   "options": [
+    {
+     "label": "It keeps two running averages per weight — of the gradient and of its square",
+     "right": true,
+     "why": "Momentum keeps one. That extra array per parameter is a real cost at scale and part of why fine-tuning memory is quoted as four to six times the model's size."
+    },
+    {
+     "label": "It stores the weights in higher precision",
+     "why": "Mixed-precision training does keep a master copy, but that is a separate choice from the optimiser."
+    },
+    {
+     "label": "It keeps a copy of the whole batch",
+     "why": "No optimiser does; the batch is consumed by the forward and backward pass."
+    }
+   ]
+  },
+  {
+   "q": "What is the one change that makes Adam into AdamW?",
+   "options": [
+    {
+     "label": "Decay is applied to the weights directly, not via the gradient",
+     "right": true,
+     "why": "Added into the gradient, the decay would then be divided by each weight's $\\sqrt{\\hat v}$ — so heavily-updated weights would barely decay. Decoupling it makes decay mean the same thing for every weight."
+    },
+    {
+     "label": "It keeps a third running moment of the gradient to steady each step",
+     "why": "Still two moments, so the same memory as Adam."
+    },
+    {
+     "label": "It warms the learning rate up",
+     "why": "Warm-up is a schedule, used with any optimiser. It is not what the W stands for."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Adam: a method for stochastic optimization",
+   "who": "Kingma, Ba",
+   "year": 2015,
+   "url": "https://arxiv.org/abs/1412.6980",
+   "why": "The two moments and the bias correction, derived — and why the first step is about the learning rate in size."
+  },
+  {
+   "title": "Decoupled weight decay regularization",
+   "who": "Loshchilov, Hutter",
+   "year": 2019,
+   "url": "https://arxiv.org/abs/1711.05101",
+   "why": "AdamW: why L2 in the gradient and weight decay stop being the same thing under Adam."
+  },
+  {
+   "title": "SGDR: stochastic gradient descent with warm restarts",
+   "who": "Loshchilov, Hutter",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1608.03983",
+   "why": "Where the cosine schedule comes from."
+  },
+  {
+   "title": "Accurate, large minibatch SGD: training ImageNet in 1 hour",
+   "who": "Goyal et al.",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1706.02677",
+   "why": "The case for a warm-up, measured: large early steps on a random model do damage."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons4.js"
+  ]
+ }
+}

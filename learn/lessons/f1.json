@@ -1,0 +1,203 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "f1",
+ "track": "f",
+ "title": "What is inside the file",
+ "mins": 6,
+ "blurb": "A model you download is one file with four parts. Here is what each one holds and why a 20 GB file can be read instantly.",
+ "keywords": [
+  "gguf",
+  "file",
+  "format",
+  "tensors",
+  "metadata",
+  "header",
+  "safetensors"
+ ],
+ "terms": [
+  "gguf",
+  "tensor",
+  "metadata",
+  "bpw"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L10 Inference"
+  },
+  {
+   "course": "CS336",
+   "lec": "L2 Resource accounting"
+  }
+ ],
+ "goals": [
+  "Name the parts of a GGUF file and what each holds.",
+  "Compute a tensor's size in bytes from its shape and quantisation type.",
+  "Explain how a reader describes a whole model from the header without loading the weights."
+ ],
+ "body": [
+  {
+   "md": "Everything Track C described has to be stored somewhere. For local models that somewhere is almost always a **GGUF** file: one file holding the settings, the vocabulary and every weight."
+  },
+  {
+   "anim": "f1-gguf"
+  },
+  {
+   "h": "Why the layout matters"
+  },
+  {
+   "md": "The tensor table carries a name, a shape, a type and a byte offset for every tensor. A reader can therefore answer \"what is in here?\" — how many layers, how wide, which quantisation per tensor, how many parameters — after reading a few hundred kilobytes, without touching the weights at all."
+  },
+  {
+   "md": "That is the design decision that lets a model browser open a 20 GB file in under a second, draw every neuron in the model, and never load the model. Statistics over a tensor read only that tensor's bytes, by its offset."
+  },
+  {
+   "callout": "note",
+   "md": "**SafeTensors** is the other format you will meet, used for unquantised models. Same idea: a JSON header describing every tensor, then the raw bytes."
+  },
+  {
+   "h": "What to look at first"
+  },
+  {
+   "md": "Open a model file and the four things worth checking immediately are:\n- **architecture** — what the file claims to be, and whether the engine supports it;\n- **the chat template** — lesson D4's trap;\n- **bits per weight** — what quantisation it actually is, which is often not what the filename says;\n- **the tensor list** — whether the embedding and output head were kept at higher precision."
+  }
+ ],
+ "anims": [
+  {
+   "id": "f1-gguf",
+   "kind": "frames",
+   "title": "What a model file is made of",
+   "caption": "A GGUF is four things in a row: a short header, a block of key-value settings, a table saying where every tensor lives, and then the weights. Nothing is compressed and nothing is encrypted, which is why a tool can open a 20 GB file and describe it without loading any of it.",
+   "size": [
+    720,
+    221
+   ],
+   "mode": "time",
+   "loop": true,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "0.5 s",
+     "src": "f1-gguf/0.webp"
+    },
+    {
+     "label": "2.2 s",
+     "src": "f1-gguf/1.webp"
+    },
+    {
+     "label": "4.0 s",
+     "src": "f1-gguf/2.webp"
+    },
+    {
+     "label": "5.8 s",
+     "src": "f1-gguf/3.webp"
+    },
+    {
+     "label": "7.5 s",
+     "src": "f1-gguf/4.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "A GGUF holds a header, key–value metadata (including the vocabulary and chat template), a tensor table, and the tensor data.",
+  "The tensor table's name, shape, type and offset let a reader seek straight to any tensor.",
+  "A tensor's size is its element count × the type's bytes per block / weights per block.",
+  "Check architecture, chat template, real bits per weight and the embedding and output types first."
+ ],
+ "exercises": [
+  {
+   "q": "Q4_K stores 256 weights in 144 bytes. How many bytes does a $2560 \\times 9728$ feed-forward tensor take at Q4_K?",
+   "answer": {
+    "num": 14008320,
+    "tol": 0.001
+   },
+   "unit": "bytes",
+   "hint": "Count the 256-weight blocks.",
+   "solution": "$2560 \\times 9728 = 24{,}903{,}680$ weights $= 97{,}280$ blocks. $97{,}280 \\times 144 = 14{,}008{,}320$ bytes, about 14.0 MB."
+  },
+  {
+   "q": "Q6_K stores 256 weights in 210 bytes (6.5625 bits per weight). Qwen3-4B's embedding table is $151{,}936 \\times 2560$. How many MB (10⁶ bytes) is it at Q6_K?",
+   "answer": {
+    "num": 319.07,
+    "tol": 0.01
+   },
+   "unit": "MB",
+   "hint": "Elements × 210 / 256.",
+   "solution": "$151{,}936 \\times 2560 = 388{,}956{,}160$ weights; $\\times 210/256 = 319{,}065{,}600$ bytes, about 319 MB — one table, a noticeable share of a 2.5 GB file."
+  },
+  {
+   "q": "A GGUF file is 2.5 GB (10⁹ bytes) and its average is 4.9 bits per weight. About how many parameters, in billions, does it hold?",
+   "answer": {
+    "num": 4.082,
+    "tol": 0.02
+   },
+   "unit": "billion",
+   "hint": "Bits in the file ÷ bits per weight.",
+   "solution": "$2.5\\times10^9 \\times 8 / 4.9 = 4.08\\times10^9$ — about 4.1 billion parameters."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "How can a tool describe every tensor in a 20 GB model without loading it?",
+   "options": [
+    {
+     "label": "The tensor table near the start gives each tensor's name, shape, type and byte offset",
+     "right": true,
+     "why": "The file is laid out so a reader can know the whole structure from the first few hundred kilobytes, and then seek directly to any tensor it actually wants."
+    },
+    {
+     "label": "It keeps a cached summary from a previous run",
+     "why": "It does cache, but the first open is just as fast — the information is in the file's own header."
+    },
+    {
+     "label": "It loads the file into memory lazily via the operating system",
+     "why": "Memory mapping helps when reading tensor data, but the structural description comes from the table, not from the data."
+    }
+   ]
+  },
+  {
+   "q": "A file is named \"Q4_K_M\" but its tensors work out at 5.1 bits per weight. What is the likeliest reason?",
+   "options": [
+    {
+     "label": "Mixed types: some tensors — often the embedding, output head and parts of the FFN — are stored at higher precision",
+     "right": true,
+     "why": "The suffix names a recipe, not a single type. The tensor table shows each tensor's type, and the average includes all of them."
+    },
+    {
+     "label": "The file is corrupt",
+     "why": "A mixed-precision recipe is the normal case; corruption would not show as a tidy average."
+    },
+    {
+     "label": "Bits per weight counts the metadata as weights",
+     "why": "Metadata is tiny next to the tensors; the difference comes from the tensor types."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "GGUF file format specification",
+   "who": "ggml project",
+   "year": 2023,
+   "url": "https://github.com/ggml-org/ggml/blob/master/docs/gguf.md",
+   "why": "The header, metadata keys, tensor info and alignment, as the format's own documentation gives them."
+  },
+  {
+   "title": "safetensors",
+   "who": "Hugging Face",
+   "year": 2022,
+   "url": "https://github.com/huggingface/safetensors",
+   "why": "The other common format: a JSON header and raw bytes, with the design rationale."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons3.js"
+  ],
+  "edited": "figure f1-gguf: the \"Your own model\" button is dropped; the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

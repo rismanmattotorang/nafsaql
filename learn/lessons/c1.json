@@ -1,0 +1,198 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "c1",
+ "track": "c",
+ "title": "Why attention",
+ "mins": 6,
+ "blurb": "The problem attention solves, stated plainly: how does a word near the end of a sentence get at a word near the beginning, without everything in between having to carry it?",
+ "keywords": [
+  "attention",
+  "recurrent",
+  "rnn",
+  "context",
+  "bottleneck",
+  "long",
+  "range"
+ ],
+ "terms": [
+  "head",
+  "residual"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L4 Language models and RNNs"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L5 Transformers"
+  },
+  {
+   "course": "CS231n",
+   "lec": "L8 Attention and transformers"
+  }
+ ],
+ "goals": [
+  "State the bottleneck of a running-summary (recurrent) reader and why it also forced sequential work.",
+  "Explain the two things attention buys: direct access at any distance, and parallel computation across positions.",
+  "Count the position pairs causal attention scores and say how that grows with length."
+ ],
+ "body": [
+  {
+   "md": "Track B left us with a task — put a probability on the next token — and a representation: one vector per token. What is missing is the part where the vectors talk to each other, because *“the key”* in position four is what makes *“opened”* in position ten predictable, and nothing so far lets position ten see position four."
+  },
+  {
+   "anim": "c1-neck"
+  },
+  {
+   "md": "The older answer was to carry a running summary: read the words one at a time, update a fixed-size state, and hope the important things survive. They often did not, and worse, the reading had to happen in order — which meant a machine with thousands of cores could only ever work on one word at a time."
+  },
+  {
+   "h": "The change"
+  },
+  {
+   "md": "Attention replaces the summary with direct, weighted access. At every position the model asks a question of its own and gets back a blend of what the earlier positions hold, weighted by how well each one answers it. Two consequences follow immediately:"
+  },
+  {
+   "md": "- **Distance costs nothing.** Position ten reads position four as easily as position nine.\n- **Every position can be computed at once.** The pattern of who-reads-whom is one matrix multiplication, so training sees a whole sentence in a single pass."
+  },
+  {
+   "callout": "note",
+   "md": "The price is that the work grows with the *square* of the length: every position against every other. That single fact is behind a great deal of Track E — the KV cache, the context limits, and why a long chat costs more per token than a short one."
+  }
+ ],
+ "anims": [
+  {
+   "id": "c1-neck",
+   "kind": "frames",
+   "title": "A fixed state, and the thing that replaced it",
+   "caption": "**Above:** the older design. Every word is folded into one fixed-size state, passed along; by the end, early words survive only as whatever is left in it. **Below:** attention. Every position can read every earlier position directly, and what it reads is decided per position, at that moment.",
+   "size": [
+    720,
+    246
+   ],
+   "mode": "time",
+   "loop": true,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "0.5 s",
+     "src": "c1-neck/0.webp"
+    },
+    {
+     "label": "2.5 s",
+     "src": "c1-neck/1.webp"
+    },
+    {
+     "label": "4.5 s",
+     "src": "c1-neck/2.webp"
+    },
+    {
+     "label": "6.5 s",
+     "src": "c1-neck/3.webp"
+    },
+    {
+     "label": "8.5 s",
+     "src": "c1-neck/4.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "A recurrent reader squeezes everything into a fixed-size state and must read one word at a time.",
+  "Attention gives each position a weighted blend of earlier positions, chosen by what it is looking for.",
+  "Distance costs nothing: position ten reads position four as easily as position nine.",
+  "In training every position is computed at once; the price is work that grows with the square of the length."
+ ],
+ "exercises": [
+  {
+   "q": "In a recurrent model, information from the word at position 4 must reach position 10 by being carried through each state update in between. How many updates does it pass through? (With attention the answer is one step.)",
+   "answer": {
+    "num": 6,
+    "tol": 0.001
+   },
+   "unit": "updates",
+   "hint": "Count the updates at positions 5, 6, …, 10.",
+   "solution": "Positions 5 to 10 each overwrite part of the state: $10 - 4 = 6$ updates, each a chance to lose the information. Attention reads position 4 directly from position 10, so the path length is 1 whatever the distance."
+  },
+  {
+   "q": "A causal attention layer runs over a 10-token sentence. Each position scores itself and every earlier position. How many scores is that?",
+   "answer": {
+    "num": 55,
+    "tol": 0.001
+   },
+   "unit": "scores",
+   "hint": "$1 + 2 + \\dots + 10$.",
+   "solution": "$10 × 11 / 2 = 55$. Double the sentence to 20 tokens and it is 210 — nearly four times as many, which is the quadratic growth the lesson's note warns about."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "What does attention buy that a running summary state does not?",
+   "options": [
+    {
+     "label": "Direct access to any earlier position, and all positions at once",
+     "right": true,
+     "why": "Both, and the second is what made training at scale possible. The cost is quadratic work in the sequence length."
+    },
+    {
+     "label": "Far fewer parameters than a recurrent network of the same width",
+     "why": "Attention adds four matrices per block. It is not cheaper in parameters; it is better at reaching."
+    },
+    {
+     "label": "The ability to see future tokens as well as past ones, in one pass",
+     "why": "It is specifically prevented from doing so during training by the causal mask — lesson C3."
+    }
+   ]
+  },
+  {
+   "q": "Training computes every position of a sentence at once. Does that make *generating* a 100-token answer one parallel step?",
+   "options": [
+    {
+     "label": "No: each new token needs the one before it, so it is still serial",
+     "right": true,
+     "why": "In training the whole text is already known, so all positions can be computed together. When generating, token 51 does not exist until token 50 has been chosen."
+    },
+    {
+     "label": "Yes: attention computes every position of the answer in parallel",
+     "why": "Only positions whose inputs exist. During generation the inputs are being produced one at a time."
+    },
+    {
+     "label": "Yes, provided the KV cache is large enough to hold the whole answer",
+     "why": "The cache saves recomputing earlier positions; it cannot produce later ones before they are chosen."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Neural machine translation by jointly learning to align and translate",
+   "who": "Bahdanau, Cho, Bengio",
+   "year": 2015,
+   "url": "https://arxiv.org/abs/1409.0473",
+   "why": "Attention introduced precisely to remove the fixed-size summary bottleneck of a recurrent encoder."
+  },
+  {
+   "title": "Long short-term memory",
+   "who": "Hochreiter, Schmidhuber",
+   "year": 1997,
+   "url": "https://doi.org/10.1162/neco.1997.9.8.1735",
+   "why": "The best running-summary reader there was, and a clear view of why carrying information far is hard."
+  },
+  {
+   "title": "Attention is all you need",
+   "who": "Vaswani et al.",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1706.03762",
+   "why": "Dropping recurrence entirely, so every position is computed at once."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons2.js"
+  ]
+ }
+}

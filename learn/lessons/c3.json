@@ -1,0 +1,243 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "c3",
+ "track": "c",
+ "title": "The attention matrix, and the causal mask",
+ "mins": 8,
+ "blurb": "All the queries against all the keys, in one square — and the triangle that must stay empty.",
+ "keywords": [
+  "attention",
+  "matrix",
+  "causal",
+  "mask",
+  "triangular",
+  "softmax",
+  "rows"
+ ],
+ "terms": [
+  "pattern"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L5 Transformers"
+  },
+  {
+   "course": "CS336",
+   "lec": "L3 Architectures, hyperparameters"
+  }
+ ],
+ "goals": [
+  "Count the entries a causal mask leaves in an attention matrix.",
+  "Compute a masked row's weights by setting future scores to $-\\infty$ before the softmax.",
+  "Show with numbers why zeroing after the softmax leaks information.",
+  "Explain how the mask yields one honest prediction per position from a single pass."
+ ],
+ "body": [
+  {
+   "md": "Do what C2 did for one position, for every position at once, and you get a square: row $i$ is the weights position $i$ puts on each position $j$."
+  },
+  {
+   "anim": "c3-matrix"
+  },
+  {
+   "h": "The mask is not an optimisation"
+  },
+  {
+   "md": "Hide the upper triangle before the softmax, not after. Setting those scores to minus infinity makes their weights exactly zero and takes them out of the normalisation; zeroing afterwards would leave the remaining weights summing to less than one and let information about the future leak into the scale."
+  },
+  {
+   "md": "The mask is what makes training efficient: with it, one forward pass over a sentence of 1,000 tokens yields 1,000 next-token predictions, each one honestly made from only what came before it. Without it you would need a separate pass per position."
+  },
+  {
+   "anim": "c3-graph"
+  },
+  {
+   "callout": "note",
+   "md": "Switch the sentence to the ledger and watch where the arcs land. The model has to answer *what did ana have?* using only what is in the document, and the long arcs over the second half of the sentence are it doing exactly that. The next lesson finds the head responsible."
+  }
+ ],
+ "anims": [
+  {
+   "id": "c3-matrix",
+   "kind": "frames",
+   "title": "The whole pattern at once",
+   "caption": "One row per position doing the reading, one column per position being read. Each **row adds up to one**. The upper triangle is empty because a position may not read the future — that is the causal mask, and it is the only reason a model can be trained on every position of a sentence at once.",
+   "size": [
+    720,
+    698
+   ],
+   "mode": "steps",
+   "loop": false,
+   "ms": 1800,
+   "frames": [
+    {
+     "caption": "Every query against every key, including positions ahead — which the model must not see.",
+     "label": "raw scores",
+     "src": "c3-matrix/0.webp"
+    },
+    {
+     "caption": "Everything above the diagonal is set to minus infinity before the softmax.",
+     "label": "mask the future",
+     "src": "c3-matrix/1.webp"
+    },
+    {
+     "caption": "Now each row is a probability distribution over the positions this one may read.",
+     "label": "softmax each row",
+     "src": "c3-matrix/2.webp"
+    }
+   ]
+  },
+  {
+   "id": "c3-graph",
+   "kind": "frames",
+   "title": "The same head, as a graph over the sentence",
+   "caption": "The matrix and this picture hold identical numbers. A graph makes *reach* obvious — which words pull attention from far away, and which are ignored by everyone. Dodrio's radial layout is the idea; the weights are this model's.",
+   "size": [
+    720,
+    382
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "c3-graph/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "arc",
+    "label": "layout",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c3-graph/v1-0.webp"
+       }
+      ],
+      "key": "layout=radial",
+      "label": "radial"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c3-graph/v2-0.webp"
+       }
+      ],
+      "key": "layout=force",
+      "label": "relaxed"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Row $i$ of the attention matrix is the weights position $i$ puts on every position $j$; each row sums to one.",
+  "The causal mask sets future scores to $-\\infty$ before the softmax, so they take no part in the normalisation.",
+  "Zeroing after the softmax leaves rows summing to less than one, and the shortfall carries information about the future.",
+  "With the mask, one pass over $T$ tokens gives $T$ next-token predictions."
+ ],
+ "exercises": [
+  {
+   "q": "A training sequence has 1,000 tokens. How many entries of its attention matrix are left unmasked (the diagonal and below)?",
+   "answer": {
+    "num": 500500,
+    "tol": 0.001
+   },
+   "unit": "entries",
+   "hint": "$T(T+1)/2$.",
+   "solution": "$1000 × 1001 / 2 = 500{,}500$ of the $10^6$ entries. These carry the 1,000 predictions the pass trains on, each from only its own past."
+  },
+  {
+   "q": "Position 2 of a sequence has raw scores $(1.0, 2.0, 0.5, 3.0)$ against positions 1–4. With the mask applied before the softmax, what weight goes to position 2 itself?",
+   "answer": {
+    "num": 0.73106,
+    "tol": 0.01
+   },
+   "hint": "Positions 3 and 4 become $-\\infty$, so only $e^{1}$ and $e^{2}$ remain.",
+   "solution": "$e^2 / (e^1 + e^2) = 7.389 / 10.107 ≈ 0.731$, and $0.269$ to position 1. The row sums to one using only the past."
+  },
+  {
+   "q": "Same scores, but done wrongly: softmax over all four, then zero positions 3 and 4. What does the row now sum to?",
+   "answer": {
+    "num": 0.31743,
+    "tol": 0.01
+   },
+   "hint": "Sum of $e^{1}$ and $e^{2}$ over the sum of all four exponentials.",
+   "solution": "$(e^1 + e^2) / (e^1 + e^2 + e^{0.5} + e^3) = 10.107 / 31.841 ≈ 0.317$. The missing 0.683 depends on the future scores — a large future score shrinks the row — so the future has leaked into the present's output."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why is the causal mask applied before the softmax rather than after it?",
+   "options": [
+    {
+     "label": "So the masked positions take no part in the normalisation",
+     "right": true,
+     "why": "Minus infinity before the softmax gives exactly zero weight *and* leaves the remaining weights summing to one. Zeroing afterwards leaves rows summing to less than one, and the amount missing is itself information about the future."
+    },
+    {
+     "label": "It is faster that way",
+     "why": "The cost is essentially identical. The reason is correctness."
+    },
+    {
+     "label": "The softmax cannot handle negative numbers, so they must go first",
+     "why": "It handles them fine — that is rather the point of exponentiating."
+    }
+   ]
+  },
+  {
+   "q": "In a causal attention matrix, what sums to one?",
+   "options": [
+    {
+     "label": "Each row: one position's weights over what it may read",
+     "right": true,
+     "why": "The softmax runs along each row. A column is how much everyone reads one position, and that has no reason to sum to anything in particular."
+    },
+    {
+     "label": "Each column: how much everyone reads one given position",
+     "why": "Column $j$ collects how much every later position attends to $j$; an early position can be read heavily by many, so its column can sum to far more than one."
+    },
+    {
+     "label": "The whole matrix, since it is one big probability table",
+     "why": "With $T$ rows each summing to one, the whole matrix sums to $T$."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Attention is all you need",
+   "who": "Vaswani et al.",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1706.03762",
+   "why": "The masked self-attention in the decoder, set to $-\\infty$ before the softmax."
+  },
+  {
+   "title": "Improving language understanding by generative pre-training (GPT-1)",
+   "who": "Radford, Narasimhan, Salimans, Sutskever",
+   "year": 2018,
+   "url": "https://cdn.openai.com/research-covers/language-unsupervised/language_understanding_paper.pdf",
+   "why": "A decoder-only, causally masked transformer trained on next-token prediction — the shape of every model in this course."
+  },
+  {
+   "title": "A mathematical framework for transformer circuits",
+   "who": "Elhage et al.",
+   "year": 2021,
+   "url": "https://transformer-circuits.pub/2021/framework/index.html",
+   "why": "Reading attention patterns as rows of who-reads-whom."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons2.js"
+  ],
+  "edited": "figure c3-matrix: the \"Your own model\" button is dropped; the \"What this unlocks\" link to a Smiley view is dropped"
+ }
+}

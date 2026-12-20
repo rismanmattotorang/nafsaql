@@ -251,6 +251,39 @@ pub fn pack_units_sized(
     budget: usize,
     source_cost: &[usize],
 ) -> Vec<Packed> {
+    pack_units_opts(r, question, budget, source_cost, DEDUP_SENTENCES)
+}
+
+/// Phase 44: whether the packer leaves out a sentence that repeats one it already took (decision 032).
+pub const DEDUP_SENTENCES: bool = false;
+/// Phase 44: a sentence repeats another when their sets of content words overlap this much (Jaccard), and it has at
+/// least `DUP_MIN_WORDS` of them (shorter fragments, such as headings and list stubs, are never called repeats).
+pub const DUP_JACCARD: f64 = 0.8;
+const DUP_MIN_WORDS: usize = 4;
+
+/// Jaccard overlap of two sorted, deduplicated word lists.
+fn jaccard(a: &[String], b: &[String]) -> f64 {
+    let inter = a.iter().filter(|w| b.binary_search(w).is_ok()).count();
+    let union = a.len() + b.len() - inter;
+    if union == 0 {
+        0.0
+    } else {
+        inter as f64 / union as f64
+    }
+}
+
+/// `pack_units_sized`, with the repeat filter chosen (Phase 44, after MMR's redundancy penalty taken to its limit for
+/// near-duplicates): with `dedup`, a sentence whose words repeat a sentence already taken is not taken again, and a
+/// whole passage is charged and rendered without its repeated sentences (shown as a gap). The paper bases hold the
+/// same text as PDF and as TeX, and neighbouring chunks share 150 characters, so the same sentence reached the
+/// prompt twice.
+pub fn pack_units_opts(
+    r: &Retrieved,
+    question: &str,
+    budget: usize,
+    source_cost: &[usize],
+    dedup: bool,
+) -> Vec<Packed> {
     let q: Vec<String> = content_words(question);
     // Sentences of every passage, with their passage index.
     let sents: Vec<Vec<&str>> = r
@@ -307,6 +340,37 @@ pub fn pack_units_sized(
     });
     let mut taken: Vec<Vec<bool>> = sents.iter().map(|ss| vec![false; ss.len()]).collect();
     let mut used = 0usize;
+    // Phase 44: each sentence's word set (sorted, once), where each passage's sentences start in the flat order, and
+    // the sentences taken so far (flat indices) that a later one may repeat.
+    let starts: Vec<usize> = sents
+        .iter()
+        .scan(0, |at, ss| {
+            let s = *at;
+            *at += ss.len();
+            Some(s)
+        })
+        .collect();
+    let sets: Vec<Vec<String>> = if dedup {
+        sent_words
+            .iter()
+            .map(|w| {
+                let mut w = w.clone();
+                w.sort();
+                w.dedup();
+                w
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
+    let mut kept: Vec<usize> = Vec::new();
+    let repeats = |f: usize, kept: &[usize]| -> bool {
+        dedup
+            && sets[f].len() >= DUP_MIN_WORDS
+            && kept.iter().any(|&k| {
+                sets[k].len() >= DUP_MIN_WORDS && jaccard(&sets[f], &sets[k]) >= DUP_JACCARD
+            })
+    };
     // What opening passage `pi` costs: its header, once.
     let opening = |taken: &[Vec<bool>], pi: usize| -> usize {
         if taken[pi].iter().any(|t| *t) {
@@ -319,25 +383,32 @@ pub fn pack_units_sized(
         match si {
             Some(si) => {
                 let cost = chars + opening(&taken, pi);
-                if taken[pi][si] || used + cost > budget {
+                if taken[pi][si] || used + cost > budget || repeats(starts[pi] + si, &kept) {
                     continue;
                 }
                 taken[pi][si] = true;
+                kept.push(starts[pi] + si);
                 used += cost;
             }
             None => {
-                let left: usize = taken[pi]
-                    .iter()
-                    .zip(&sents[pi])
-                    .filter(|(t, _)| !**t)
-                    .map(|(_, s)| s.chars().count())
-                    .sum();
+                // The sentences the passage would add: neither taken already nor repeats of what was taken (a
+                // sentence that repeats an earlier one of the same passage counts as a repeat too).
+                let mut add: Vec<usize> = Vec::new();
+                let mut seen = kept.clone();
+                for (j, t) in taken[pi].iter().enumerate() {
+                    if !*t && !repeats(starts[pi] + j, &seen) {
+                        add.push(j);
+                        seen.push(starts[pi] + j);
+                    }
+                }
+                let left: usize = add.iter().map(|&j| sents[pi][j].chars().count()).sum();
                 let cost = left + opening(&taken, pi);
                 if left == 0 || used + cost > budget {
                     continue;
                 }
-                for t in taken[pi].iter_mut() {
-                    *t = true;
+                for &j in &add {
+                    taken[pi][j] = true;
+                    kept.push(starts[pi] + j);
                 }
                 used += cost;
             }
@@ -375,6 +446,15 @@ pub fn pack_units_sized(
 /// (FR-K52) chosen for `question`.
 pub fn prompt_block_for(r: &Retrieved, question: &str, max_chars: usize) -> String {
     render_block(r, pack_units(r, question, max_chars), false)
+}
+
+/// Phase 44: `prompt_block_for` with the repeat filter chosen (for measuring it against the default).
+pub fn prompt_block_opts(r: &Retrieved, question: &str, max_chars: usize, dedup: bool) -> String {
+    render_block(
+        r,
+        pack_units_opts(r, question, max_chars, &[], dedup),
+        false,
+    )
 }
 
 /// The characters a source's header and delimiters add to the prompt around its text.
@@ -521,6 +601,53 @@ mod tests {
             lexical_score: None,
             vector_score: Some(0.6),
         }
+    }
+
+    #[test]
+    fn a_sentence_already_packed_is_not_packed_again_with_the_repeat_filter() {
+        // The same paper as PDF (curly quotes) and as TeX (straight quotes, a thin space): one sentence twice.
+        let r = Retrieved {
+            kb_name: "Papers".into(),
+            passages: vec![
+                passage(
+                    "Paper (PDF)",
+                    "Switching",
+                    "The prefix store keeps 768 MB per model\u{2019}s caches. Alternating prompts now costs 0.1 s.",
+                ),
+                passage(
+                    "Paper (TeX)",
+                    "Switching",
+                    "The prefix store keeps 768\\,MB per model's caches. A shadow warms the other model.",
+                ),
+            ],
+            ..Default::default()
+        };
+        let q = "How much memory does the prefix store keep per model?";
+        let plain = pack_units_opts(&r, q, 4000, &[], false);
+        let dedup = pack_units_opts(&r, q, 4000, &[], true);
+        let all = |p: &[Packed]| {
+            p.iter()
+                .map(|u| u.text.clone())
+                .collect::<Vec<_>>()
+                .join(" ")
+        };
+        assert_eq!(all(&plain).matches("prefix store keeps").count(), 2);
+        assert_eq!(all(&dedup).matches("prefix store keeps").count(), 1);
+        // What is not a repeat stays: both passages' other sentences.
+        assert!(
+            all(&dedup).contains("Alternating prompts") && all(&dedup).contains("A shadow warms")
+        );
+        assert!(all(&dedup).len() < all(&plain).len());
+        // Short fragments are never called repeats.
+        let short = Retrieved {
+            passages: vec![
+                passage("A", "h", "See above. One."),
+                passage("B", "h", "See above. Two."),
+            ],
+            ..Default::default()
+        };
+        let packed = pack_units_opts(&short, "", 4000, &[], true);
+        assert_eq!(all(&packed).matches("See above.").count(), 2);
     }
 
     #[test]

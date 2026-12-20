@@ -36,3 +36,9 @@ Third-party components keep their own licences:
   header); the ontology schema model, table reading, export formats and scoring follow its design. Its domain
   benchmark (5 schemas, 30 self-authored documents with gold) is copied to benchmarks/ontology_phase41/domains with
   its licence.
+- Smiley (ParagonCorp, gitlab.com/risman.adnan/smiley, commit 60cb890e35b3776c3b10eec2473d64d473e208a8): Apache-2.0 as
+  stated in its README. The Learn course (Phase 43) ports 63 of its lessons (text, quizzes, problem sets, readings,
+  glossary) into learn/ with tools/learn/convert_smiley.mjs, and the frames under learn/figures/ are pictures drawn by
+  its own figure code (ui/js/tutorviz.js, tutorlab.js, tutorlessons*.js), captured by tools/learn/capture_figures.py.
+  Each ported lesson records its source commit and files in its `source` field; Smiley-product references were
+  rewritten (tools/learn/rewrites.json). Track N (The Semantic Duo) is new and not derived from Smiley.

@@ -85,14 +85,18 @@ fn index_config(k: &nafs_core::config::KnowledgeCfg) -> nafs_kb::IndexConfig {
                 weights: k.bm25_weights,
                 ..Bm25::default()
             },
-            fusion: if k.fusion == "convex" {
-                Fusion::Convex {
+            fusion: match k.fusion.as_str() {
+                "convex" => Fusion::Convex {
                     alpha: k.fusion_alpha,
-                }
-            } else {
-                Fusion::Rrf {
+                },
+                "adaptive" => Fusion::Adaptive {
+                    low: k.fusion_low,
+                    high: k.fusion_high,
+                    cover: k.fusion_cover,
+                },
+                _ => Fusion::Rrf {
                     vector_weight: k.vector_weight,
-                }
+                },
             },
             prf: None,
             fuzzy: k.fuzzy_terms,

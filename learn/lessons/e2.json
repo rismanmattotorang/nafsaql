@@ -1,0 +1,226 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "e2",
+ "track": "e",
+ "title": "The KV cache and the cost of context",
+ "mins": 7,
+ "blurb": "Why the second token is fast, why the ten-thousandth is not, and where a long conversation's memory goes.",
+ "keywords": [
+  "kv",
+  "cache",
+  "prefill",
+  "decode",
+  "context",
+  "window",
+  "memory",
+  "bandwidth"
+ ],
+ "terms": [
+  "token",
+  "layer"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L10 Inference"
+  },
+  {
+   "course": "CS336",
+   "lec": "L3 Architectures, hyperparameters"
+  }
+ ],
+ "goals": [
+  "Compute the KV-cache size as 2 · L · n_kv · d_head · bytes · T.",
+  "Distinguish prefill from decode and say which resource limits each.",
+  "Quantify what grouped-query attention, cache quantisation and paging save."
+ ],
+ "body": [
+  {
+   "md": "Generating token 200 needs the keys and values of tokens 1 to 199 — which have not changed. Recomputing them every step would make an answer cost quadratically in its own length. Keeping them is the **KV cache**, and it is the single most important implementation detail in serving a language model."
+  },
+  {
+   "anim": "e2-kv"
+  },
+  {
+   "h": "Two very different phases"
+  },
+  {
+   "md": "- **Prefill**: the prompt is processed in one pass, all positions at once. This is a large matrix multiplication per weight matrix, so it saturates the processor's arithmetic and goes fast per token.\n- **Decode**: one position at a time. There is no large multiplication to be had, so the time is dominated by *reading every weight out of memory*, once per token.\n\nThat is why decode speed on a CPU tracks memory bandwidth almost exactly, and why a 4-bit model is roughly four times faster to decode than a 16-bit one of the same shape even though it does the same number of multiplications."
+  },
+  {
+   "callout": "note",
+   "md": "The two phases are reported separately for every reply — first-token latency against sustained tokens per second. Nafs-Aql's engine, Smiley Core, keeps finished conversations' caches in a prefix store, which is why returning to a long prompt after a different one costs 0.1 s instead of 5.8 s on the quick model (decision 011); [[lesson:n6|lesson N6]] goes further."
+  },
+  {
+   "h": "Making the cache smaller"
+  },
+  {
+   "md": "Three techniques, all visible in the figure's numbers:\n- **Grouped-query attention** gives several query heads one shared key/value head. Qwen3-4B has 32 query heads and 8 key/value heads — a factor of four off the cache for a small cost in quality, and it is why the \"kv heads\" row matters more than the head count.\n- **Quantising the cache** to 8 bits halves it again.\n- **Paging** stores the cache in fixed-size blocks so several conversations can share the blocks of a common prefix instead of each keeping its own copy — which is what lesson E5 is about."
+  }
+ ],
+ "anims": [
+  {
+   "id": "e2-kv",
+   "kind": "frames",
+   "title": "The cache, and what a long chat costs",
+   "caption": "Keys and values for every earlier token are kept so they need not be recomputed. That turns generation from quadratic into linear — and turns memory into the thing that runs out. **The numbers are the standard arithmetic**, computed from the configuration you pick.",
+   "size": [
+    720,
+    364
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "e2-kv/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "Qwen3 4B",
+    "label": "model",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "e2-kv/v1-0.webp"
+       }
+      ],
+      "key": "model=micro",
+      "label": "this course's"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "e2-kv/v2-0.webp"
+       }
+      ],
+      "key": "model=360m",
+      "label": "SmolLM2 360M"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "e2-kv/v3-0.webp"
+       }
+      ],
+      "key": "model=1_5b",
+      "label": "Qwen2.5 1.5B"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "The KV cache keeps every earlier token's keys and values, so each new token costs one pass, not a recomputation.",
+  "Its size is 2 · layers · KV heads · head dimension · bytes · tokens — linear in context.",
+  "Prefill is compute-bound; decode is memory-bound, reading every weight once per token.",
+  "Grouped-query attention divides the cache by query heads per KV head; 8-bit cache halves it again; paging lets conversations share a prefix."
+ ],
+ "exercises": [
+  {
+   "q": "Qwen3-4B has 36 layers, 8 KV heads and head dimension 128, with the cache in 16-bit. How many KiB (1,024 bytes) of cache does each token take?",
+   "answer": {
+    "num": 144,
+    "tol": 0.01
+   },
+   "unit": "KiB",
+   "hint": "2 (K and V) × 36 × 8 × 128 × 2 bytes.",
+   "solution": "$2 \\times 36 \\times 8 \\times 128 \\times 2 = 147{,}456$ bytes $= 144$ KiB per token."
+  },
+  {
+   "q": "How many GB (10⁹ bytes) does that cache take for a 32,768-token context?",
+   "answer": {
+    "num": 4.832,
+    "tol": 0.01
+   },
+   "unit": "GB",
+   "hint": "147,456 bytes × 32,768.",
+   "solution": "$147{,}456 \\times 32{,}768 = 4.83\\times10^9$ bytes, about 4.83 GB — larger than the 4-bit model's own weights."
+  },
+  {
+   "q": "Had the model used full multi-head attention — 32 KV heads, one per query head — how many GB would the same 32,768-token cache take?",
+   "answer": {
+    "num": 19.33,
+    "tol": 0.01
+   },
+   "unit": "GB",
+   "hint": "Replace 8 KV heads with 32.",
+   "solution": "$2 \\times 36 \\times 32 \\times 128 \\times 2 \\times 32{,}768 = 1.93\\times10^{10}$ bytes, about 19.3 GB: four times as much. That factor is grouped-query attention's saving."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why is decoding roughly four times faster at 4 bits than at 16, when the number of multiplications is identical?",
+   "options": [
+    {
+     "label": "Decode is limited by reading the weights from memory, and there are a quarter as many bytes to read",
+     "right": true,
+     "why": "One position at a time offers no large matrix multiplication, so arithmetic units sit idle waiting for memory. Quantisation is a bandwidth optimisation first and a size optimisation second."
+    },
+    {
+     "label": "4-bit multiplications are faster than 16-bit ones",
+     "why": "They are usually widened back out before multiplying. The saving is in the bytes moved."
+    },
+    {
+     "label": "The cache is smaller too",
+     "why": "The cache's precision is a separate setting from the weights' — and the cache is read once per layer, not once per weight."
+    }
+   ]
+  },
+  {
+   "q": "Which grows linearly with the length of the conversation so far?",
+   "options": [
+    {
+     "label": "The KV cache, and the attention reads per new token",
+     "right": true,
+     "why": "One key and one value per token per layer per KV head are stored, and each new token reads them all. The weights read per token stay constant."
+    },
+    {
+     "label": "The bytes of weights read per decoded token",
+     "why": "Every token reads the weights once, however long the context."
+    },
+    {
+     "label": "Nothing — the cache has a fixed size set at load time",
+     "why": "Engines often reserve a maximum, but what is used and read grows with every token."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Efficiently Scaling Transformer Inference",
+   "who": "Pope et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2211.05102",
+   "why": "Prefill versus decode, KV-cache memory and the arithmetic of serving, worked out carefully."
+  },
+  {
+   "title": "GQA: Training Generalized Multi-Query Transformer Models from Multi-Head Checkpoints",
+   "who": "Ainslie et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.13245",
+   "why": "Grouped-query attention, and converting a multi-head model to it."
+  },
+  {
+   "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+   "who": "Kwon et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2309.06180",
+   "why": "Paging the cache in fixed blocks, and sharing a prefix between sequences."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons3.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

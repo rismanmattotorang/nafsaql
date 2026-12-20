@@ -1,0 +1,286 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "r3",
+ "track": "r",
+ "title": "Policy gradients: REINFORCE, baselines and the advantage",
+ "mins": 10,
+ "blurb": "Skip the values and push the policy itself uphill. The estimator is one line; making it usable is all about its variance.",
+ "keywords": [
+  "policy",
+  "gradient",
+  "reinforce",
+  "log",
+  "derivative",
+  "trick",
+  "score",
+  "function",
+  "baseline",
+  "variance",
+  "advantage",
+  "actor",
+  "critic",
+  "gae",
+  "ppo",
+  "grpo"
+ ],
+ "terms": [
+  "policy_gradient",
+  "baseline_rl",
+  "advantage"
+ ],
+ "prereq": [
+  "r2",
+  "a4"
+ ],
+ "concordance": [
+  {
+   "course": "CS234",
+   "lec": "L5 Policy gradient I"
+  },
+  {
+   "course": "CS234",
+   "lec": "L6 Policy gradient II: baselines"
+  },
+  {
+   "course": "CS234",
+   "lec": "L7 Advanced policy gradient: PPO"
+  }
+ ],
+ "goals": [
+  "Derive the REINFORCE estimator with the log-derivative trick, and show why the dynamics drop out.",
+  "Compute the score ∇θ log π of a softmax policy and the exact gradient of a bandit-like objective.",
+  "Prove that a baseline leaves the gradient unbiased, and show with the figure how much variance it removes.",
+  "Compute a GAE advantage from TD errors, and connect actor–critic, PPO's ratio and GRPO's group mean to this one estimator."
+ ],
+ "body": [
+  {
+   "md": "Q-learning needs a max over actions. With four actions that is trivial; with a vocabulary of 150,000 tokens, sequences thousands long and the policy already a trained network, it is the wrong tool. A language model *is* a policy, with parameters θ. The natural question is: which direction in θ makes the expected reward larger?"
+  },
+  {
+   "h": "The log-derivative trick"
+  },
+  {
+   "md": "Write the objective as an expectation over trajectories $\\tau=(s_0,a_0,r_1,s_1,\\dots)$: $J(\\theta)=\\mathbb E_{\\tau\\sim p_\\theta}[R(\\tau)]=\\sum_\\tau p_\\theta(\\tau)R(\\tau)$. Differentiate, and use $\\nabla p = p\\,\\nabla\\log p$:\n$$\\nabla_\\theta J=\\sum_\\tau p_\\theta(\\tau)\\,\\nabla_\\theta\\log p_\\theta(\\tau)\\,R(\\tau)=\\mathbb E_{\\tau}\\big[\\nabla_\\theta\\log p_\\theta(\\tau)\\,R(\\tau)\\big].$$\nThe gradient of an expectation has become an expectation of something you can sample. And $\\log p_\\theta(\\tau)=\\log\\rho(s_0)+\\sum_t\\log\\pi_\\theta(a_t\\mid s_t)+\\sum_t\\log P(s_{t+1}\\mid s_t,a_t)$: only the middle sum depends on θ, so **the unknown dynamics drop out**. Because an action cannot affect rewards that came before it, each log-probability need only be weighted by the reward that follows — the reward-to-go $G_t$:\n$$\\nabla_\\theta J=\\mathbb E\\Big[\\sum_t \\nabla_\\theta\\log\\pi_\\theta(a_t\\mid s_t)\\,G_t\\Big].$$\nThat is [[policy_gradient|REINFORCE]] (Williams, 1992): sample, and raise the log-probability of each action in proportion to how well things went afterwards. (Strictly, with discounting the term at step $t$ carries an extra factor $\\gamma^t$; the usual reward-to-go form drops it, which changes the objective slightly for $\\gamma<1$ and not at all for the $\\gamma=1$ of a language model.)"
+  },
+  {
+   "h": "A softmax policy, exactly"
+  },
+  {
+   "md": "For a softmax over logits $\\theta_k$, $\\log\\pi(a)=\\theta_a-\\log\\sum_j e^{\\theta_j}$, so the **score** is $\\partial\\log\\pi(a)/\\partial\\theta_k=\\mathbf 1[a=k]-\\pi_k$ — the same \"one-hot minus probabilities\" as the cross-entropy gradient in A5, with the sign that raises the chosen action. For a one-step problem where action $k$ pays $\\mu_k$ on average, $J=\\sum_k\\pi_k\\mu_k$ and the exact gradient is\n$$\\frac{\\partial J}{\\partial\\theta_k}=\\sum_a \\pi_a\\mu_a(\\mathbf 1[a=k]-\\pi_k)=\\pi_k(\\mu_k-J).$$\nActions better than average go up, worse ones go down. The figure samples estimates of this and compares them with the exact value."
+  },
+  {
+   "h": "The baseline"
+  },
+  {
+   "md": "Subtract any number $b$ that does not depend on the action from the reward. The expectation does not move:\n$$\\mathbb E_a\\big[\\nabla\\log\\pi(a)\\,b\\big]=b\\sum_a\\pi(a)\\frac{\\nabla\\pi(a)}{\\pi(a)}=b\\,\\nabla\\sum_a\\pi(a)=b\\,\\nabla 1=0.$$\nThe variance does. If every reward is around +2, every sampled action gets pushed *up*, and the true gradient is the small difference between large, noisy pushes. Subtract a [[baseline_rl|baseline]] near the average and only *better than usual* pushes up."
+  },
+  {
+   "anim": "r3-pg"
+  },
+  {
+   "md": "Slide the **reward offset**. The true gradient does not change — adding a constant to every reward cannot change which action is best — and neither does the blue cloud. The orange one widens in proportion: at an offset of 5 its variance is more than a hundred times the baseline's. Then slide **batch N**: both shrink like $1/N$, which is the expensive way to buy the same thing."
+  },
+  {
+   "callout": "warn",
+   "md": "A baseline equal to the expected reward is not the variance-*minimising* one — exercise 4 finds a case where it is worse than none at offset zero. What it reliably does is make the estimator indifferent to where zero happens to be on the reward scale, which is the variance that dominates in practice."
+  },
+  {
+   "h": "The advantage, and the road to PPO"
+  },
+  {
+   "md": "In a multi-step problem the best simple baseline is the state's value, and $G_t-V(s_t)$ estimates the [[advantage|advantage]] $A(s,a)=Q(s,a)-V(s)$: how much better this action was than the policy's average. **Actor–critic** methods learn $V_w$ with the TD regression of R2 (the critic) and use it in the policy gradient (the actor); generalised advantage estimation (GAE) blends TD and Monte Carlo targets to tune the bias–variance trade. With R2's TD error $\\delta_t=r_{t+1}+\\gamma V(s_{t+1})-V(s_t)$,\n$$\\hat A_t=\\sum_{l\\ge0}(\\gamma\\lambda)^l\\,\\delta_{t+l}.$$\nAt $\\lambda=0$ it is the one-step TD error (low variance, biased by $V$); at $\\lambda=1$ the sum telescopes to $G_t-V(s_t)$, the Monte Carlo advantage (unbiased, high variance). PPO typically uses $\\lambda\\approx0.95$."
+  },
+  {
+   "md": "One more step gets to PPO ([[lesson:d5|D5]]). REINFORCE is **on-policy**: its samples must come from the current θ. To take several gradient steps on one batch you reweight each sample by the importance ratio $\\rho=\\pi_\\theta(a\\mid s)/\\pi_{\\text{old}}(a\\mid s)$, and PPO clips that ratio to $[1-\\epsilon,1+\\epsilon]$ so a single batch cannot move the policy far. GRPO ([[lesson:d6|D6]]) drops the learned critic and uses the mean reward of a group of answers to the same prompt as the baseline. The leave-one-out mean in this figure is the unbiased version of that idea, called RLOO; GRPO's own group mean includes the sample being scored and is divided by the group's standard deviation, which reweights prompts by how consistent their rewards are and adds a bias that Liu et al. (2025, *Dr. GRPO*) analyse and remove."
+  },
+  {
+   "md": "```python\nimport numpy as np\n\nrng = np.random.default_rng(0)\ntheta = np.array([0.4, 0.0, 0.2, -0.2])      # logits of a softmax policy over 4 actions\nmu = np.array([0.2, 0.9, 0.5, 0.4])          # mean reward of each action\noffset, sigma, N, reps = 2.0, 0.3, 8, 4000   # every reward shifted by +2\n\npi = np.exp(theta) / np.exp(theta).sum()\nJ = pi @ mu\ntrue_grad = pi * (mu - J)                    # dJ/dtheta_k = pi_k (mu_k - J)\n\ndef estimate(baseline):\n    a = rng.choice(4, size=N, p=pi)\n    r = mu[a] + offset + sigma * rng.standard_normal(N)\n    score = np.eye(4)[a] - pi                # grad of log pi(a) for a softmax\n    if baseline:                             # leave-one-out mean: unbiased\n        b = (r.sum() - r) / (N - 1)\n    else:\n        b = 0.0\n    return ((r - b)[:, None] * score).mean(axis=0)\n\nfor baseline in (False, True):\n    g = np.array([estimate(baseline) for _ in range(reps)])\n    print(f\"baseline={baseline!s:5}  mean={np.round(g.mean(0), 3)}  \"\n          f\"total variance={g.var(0).sum():.4f}\")\nprint(\"true gradient                \", np.round(true_grad, 3))\n```"
+  },
+  {
+   "md": "It prints the two means, both close to the true gradient $(-0.089, 0.095, 0.008, -0.013)$, and total variances of about 0.58 without the baseline and 0.015 with it — the figure's default settings, measured independently."
+  }
+ ],
+ "anims": [
+  {
+   "id": "r3-pg",
+   "kind": "frames",
+   "title": "Two hundred gradient estimates, with and without a baseline",
+   "caption": "A softmax policy over four actions; action $k$ pays $\\mu_k$ plus the **offset** plus noise. Each dot is one REINFORCE estimate $\\hat g_k=\\frac1N\\sum_i (r_i-b_i)(\\mathbf 1[a_i{=}k]-\\pi_k)$ from a batch of $N$. Both clouds are centred on the true gradient $\\pi_k(\\mu_k-J)$ — the baseline adds no bias — but without it the spread grows with the offset, because every sampled action is pushed up by the whole reward.",
+   "note": "The baseline here is the **leave-one-out batch mean**: sample $i$ is compared with the average reward of the *other* $N-1$ samples. It does not depend on $a_i$, so it is unbiased. It is RLOO; GRPO (lesson D6) is close but not the same — its group mean includes the sample itself and it divides by the group's standard deviation, which reweights prompts and biases the gradient (Liu et al., 2025, *Dr. GRPO*).",
+   "size": [
+    720,
+    373
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "r3-pg/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "8",
+    "label": "batch N",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "r3-pg/v1-0.webp"
+       }
+      ],
+      "key": "N=9",
+      "label": "9"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "r3-pg/v2-0.webp"
+       }
+      ],
+      "key": "N=57",
+      "label": "57"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "∇J = E[∇ log πθ(a | s) · G]: the log-derivative trick turns a gradient of an expectation into something you can sample, and the dynamics drop out.",
+  "For a softmax, the score is one-hot minus the probabilities; for a one-step problem the exact gradient is πₖ(μₖ − J).",
+  "Any action-independent baseline keeps the estimate unbiased; a good one removes the variance that comes from where zero sits on the reward scale.",
+  "The advantage Q − V is the gradient with the state value as baseline; actor–critic learns V, GRPO replaces it with a group mean.",
+  "PPO is this estimator made reusable across steps with an importance ratio and a clip."
+ ],
+ "exercises": [
+  {
+   "q": "Two actions with $\\pi=(0.7,\\,0.3)$ from a softmax, and deterministic rewards $\\mu=(1,\\,0)$. What is the exact gradient $\\partial J/\\partial\\theta_1$, where $\\theta_1$ is the logit of action 1?",
+   "answer": {
+    "num": 0.21,
+    "tol": 0.01
+   },
+   "hint": "$\\partial J/\\partial\\theta_k=\\pi_k(\\mu_k-J)$ with $J=\\sum\\pi_a\\mu_a$.",
+   "solution": "$J=0.7$, so $\\partial J/\\partial\\theta_1 = 0.7\\,(1-0.7) = 0.21$."
+  },
+  {
+   "q": "Same policy, but every reward is shifted by +5, so the rewards are 6 and 5. One sample is drawn: action 2, reward 5. With no baseline, what is the REINFORCE estimate of $\\partial J/\\partial\\theta_1$?",
+   "answer": {
+    "num": -3.5,
+    "tol": 0.01
+   },
+   "hint": "$\\hat g_1 = r\\,(\\mathbf 1[a=1]-\\pi_1)$.",
+   "solution": "$\\hat g_1 = 5\\,(0-0.7) = -3.5$. The true gradient is +0.21 (the offset does not change it); a single sample overshoots it by a factor of seventeen in the wrong direction."
+  },
+  {
+   "q": "Keep the rewards 6 and 5 and no baseline. Over the randomness of the one sampled action, what is the **variance** of the single-sample estimate $\\hat g_1$?",
+   "answer": {
+    "num": 5.8989,
+    "tol": 0.01
+   },
+   "hint": "Action 1 (probability 0.7) gives $6\\cdot0.3=1.8$; action 2 (probability 0.3) gives $5\\cdot(-0.7)=-3.5$. The variance is $\\mathbb E[\\hat g^2]-(\\mathbb E\\hat g)^2$.",
+   "solution": "$\\mathbb E\\hat g = 0.7\\cdot1.8+0.3\\cdot(-3.5)=0.21$ (unbiased). $\\mathbb E\\hat g^2 = 0.7\\cdot3.24+0.3\\cdot12.25 = 5.943$. Variance $= 5.943-0.0441 = 5.8989$."
+  },
+  {
+   "q": "Now subtract the baseline $b=J=5.7$ (the expected reward). What is the variance of $\\hat g_1$ now?",
+   "answer": {
+    "num": 0.0336,
+    "tol": 0.01
+   },
+   "hint": "Action 1 gives $(6-5.7)\\cdot0.3$; action 2 gives $(5-5.7)\\cdot(-0.7)$.",
+   "solution": "Values $0.09$ (prob. 0.7) and $0.49$ (prob. 0.3). Mean $0.063+0.147=0.21$ — still unbiased. $\\mathbb E\\hat g^2 = 0.7\\cdot0.0081+0.3\\cdot0.2401=0.0777$; variance $=0.0777-0.0441=0.0336$, 175 times smaller. (With no offset and no baseline the variance is 0.0189, *smaller* than 0.0336: the expected reward is a good baseline, not the optimal one.)"
+  },
+  {
+   "q": "GAE. An episode's last three TD errors are $\\delta_0=0.5$, $\\delta_1=-0.2$, $\\delta_2=0.3$, and then it ends. With $\\gamma=0.9$ and $\\lambda=0.8$, what is $\\hat A_0$?",
+   "answer": {
+    "num": 0.5115,
+    "tol": 0.005
+   },
+   "hint": "$\\hat A_0=\\delta_0+(\\gamma\\lambda)\\delta_1+(\\gamma\\lambda)^2\\delta_2$ with $\\gamma\\lambda=0.72$.",
+   "solution": "$0.5+0.72\\cdot(-0.2)+0.5184\\cdot0.3=0.5-0.144+0.1555=0.5115$."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does subtracting a baseline b(s) from the return leave the policy gradient unbiased?",
+   "options": [
+    {
+     "label": "Because E[∇ log π(a|s)] = 0, so a term not depending on a averages away",
+     "right": true,
+     "why": "Probabilities sum to one, so their gradients sum to zero: E[∇ log π] = Σ ∇π = ∇1 = 0. Anything that multiplies the score and is constant across actions contributes nothing in expectation."
+    },
+    {
+     "label": "Because the baseline is learned by its own gradient, which cancels the bias it adds",
+     "why": "How the baseline is obtained does not matter. Only that it does not depend on the action being scored."
+    },
+    {
+     "label": "It does add a small bias, which is accepted for the lower variance",
+     "why": "That is true of bootstrapped TD targets, not of an action-independent baseline, which is exactly unbiased."
+    }
+   ]
+  },
+  {
+   "q": "In the figure, adding a constant to every reward widens the no-baseline cloud. What happens to the true gradient?",
+   "options": [
+    {
+     "label": "Nothing: a shared constant cannot change which action is better",
+     "right": true,
+     "why": "πₖ(μₖ + c − (J + c)) = πₖ(μₖ − J). Only the estimator's noise depends on c."
+    },
+    {
+     "label": "It grows in proportion to the offset, as the cloud does",
+     "why": "The estimate's spread grows; its mean, and the true value, do not."
+    },
+    {
+     "label": "It flips sign once the offset exceeds the largest of the mean rewards μₖ",
+     "why": "Only differences between rewards enter the true gradient, so no offset can flip it."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Simple statistical gradient-following algorithms for connectionist reinforcement learning",
+   "who": "Ronald J. Williams",
+   "year": 1992,
+   "url": "https://link.springer.com/article/10.1007/BF00992696",
+   "why": "REINFORCE, with the baseline, in the original."
+  },
+  {
+   "title": "Policy Gradient Methods for Reinforcement Learning with Function Approximation",
+   "who": "Richard S. Sutton, David McAllester, Satinder Singh, Yishay Mansour",
+   "year": 2000,
+   "why": "The policy gradient theorem, and when a learned critic keeps it exact."
+  },
+  {
+   "title": "High-Dimensional Continuous Control Using Generalized Advantage Estimation",
+   "who": "John Schulman, Philipp Moritz, Sergey Levine, Michael Jordan, Pieter Abbeel",
+   "year": 2015,
+   "url": "https://arxiv.org/abs/1506.02438",
+   "why": "GAE: the bias–variance dial for advantages that PPO uses."
+  },
+  {
+   "title": "Understanding R1-Zero-Like Training: A Critical Perspective",
+   "who": "Zichen Liu et al.",
+   "year": 2025,
+   "url": "https://arxiv.org/abs/2503.20783",
+   "why": "Dr. GRPO: the biases that GRPO's group-mean and standard-deviation normalisation introduce, and an unbiased fix."
+  },
+  {
+   "title": "Proximal Policy Optimization Algorithms",
+   "who": "John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, Oleg Klimov",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1707.06347",
+   "why": "The clipped importance ratio, read with this lesson's estimator in mind."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-r.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped"
+ }
+}

@@ -1,0 +1,465 @@
+{
+ "about": "Smiley-product references in the ported lessons, rewritten to be generic or about Nafs-Aql. Each entry is [lesson id or *, exact Smiley text, replacement]; tools/learn/convert_smiley.mjs applies them and reports any that stop matching. Nafs-Aql facts cite their decision record.",
+ "rewrites": [
+  [
+   "a1",
+   "Open any model in Smiley's **Explore** and the Structure tab lists all of them by name and size.",
+   "A model file's tensor list names all of them, with their sizes; [[lesson:f1|lesson F1]] opens one."
+  ],
+  [
+   "a5",
+   " — which is exactly the caveat Smiley's Quality tab carries.",
+   ", and say which tokenizer it was."
+  ],
+  [
+   "b1",
+   "When Smiley reports a speed in tokens per second, that is the unit — and the same sentence in a different model's vocabulary is a different number of tokens. Explore's **Metadata** tab lists any installed model's whole vocabulary, decoded.",
+   "When an assistant reports a speed in tokens per second, that is the unit — and the same sentence in a different model's vocabulary is a different number of tokens. The whole vocabulary is stored in the model file's metadata ([[lesson:f1|lesson F1]])."
+  ],
+  [
+   "b2",
+   "Explore's Structure tab will show you the exact shape for any file you open.",
+   "The file's tensor list gives the exact shape for any model ([[lesson:f1|lesson F1]])."
+  ],
+  [
+   "b3",
+   "Two numbers appear everywhere, including in Smiley's own reports:",
+   "Two numbers appear everywhere, including in every serious evaluation report:"
+  ],
+  [
+   "b3",
+   "Smiley uses llama.cpp's method so its numbers can be checked against llama-perplexity's; it is the yardstick the Explore lab uses to answer \"did this edit hurt?\".",
+   "A careful tool uses one published method (llama.cpp's `llama-perplexity` is the common one) so its numbers can be checked; it is the usual yardstick for \"did this change to the weights hurt?\"."
+  ],
+  [
+   "b4",
+   "Smiley shows the window's occupancy in the chat's context strip, from positions the engine reports rather than an estimate, so the moment something is about to fall out is visible before it does.",
+   "A careful application measures the window's occupancy from the positions the engine reports rather than an estimate, so the moment something is about to fall out is known before it does."
+  ],
+  [
+   "b5",
+   "Several models Smiley runs interleave such layers with attention; lesson G5 opens them.",
+   "Several recent open models interleave such layers with attention."
+  ],
+  [
+   "c11",
+   "Here they are for the models Smiley actually runs.",
+   "Here they are for models you can actually run."
+  ],
+  [
+   "c11",
+   "That is why Smiley's Quantise tab treats the embedding and output head as their own decision:",
+   "That is why a careful quantiser treats the embedding and output head as their own decision:"
+  ],
+  [
+   "c2",
+   "the same shape as the models Smiley runs, at 22,048 parameters",
+   "the same shape as the Qwen3 models Nafs-Aql runs, at 22,048 parameters"
+  ],
+  [
+   "c4",
+   "The same measure, run by `head_classes`, finds induction heads in the real models Smiley runs",
+   "The same measure finds induction heads in real models of a few billion parameters"
+  ],
+  [
+   "c4",
+   " Open **Explore ▸ Weights ▸ Head classes** on an installed model to see the full ranking.",
+   ""
+  ],
+  [
+   "c5",
+   "the base frequency is a number stored in the GGUF, visible in Explore's **Metadata** tab as `rope.freq_base`.",
+   "the base frequency is a number stored in the GGUF's metadata as `rope.freq_base`."
+  ],
+  [
+   "c6",
+   "and why Smiley's weight-space lab can **steer** a model by adding one vector to the stream.",
+   "and why a model can be **steered** by adding one vector to the stream."
+  ],
+  [
+   "c6",
+   "That is why Smiley's **Slim** can cut model size by narrowing them, and why **Explore ▸ Map** draws one point per neuron — on a 4-billion-parameter model that is hundreds of thousands of points, and it still opens on a laptop because it reads them from the file rather than running the model.",
+   "That is why pruning methods cut model size by narrowing them, and why a map of a model's neurons has one point per feed-forward neuron — on a 4-billion-parameter model that is hundreds of thousands of points, readable on a laptop straight from the file without running the model."
+  ],
+  [
+   "c6",
+   "Explore's Map draws one point per feed-forward neuron.",
+   "A neuron map draws one point per feed-forward neuron."
+  ],
+  [
+   "c8",
+   "Smiley's Analytics view separates the two for every reply it has ever produced.",
+   "A good serving dashboard reports the two separately for every reply."
+  ],
+  [
+   "c8",
+   "That is why Smiley reports first-token time and sustained speed separately.",
+   "That is why first-token time and sustained speed are reported separately."
+  ],
+  [
+   "c9",
+   "and the knobs are in Smiley's own settings.",
+   "and the knobs are in every engine's settings."
+  ],
+  [
+   "c9",
+   "Smiley reports the exact settings used for every reply in the Sessions view.",
+   "Record the exact settings used for every reply, or two replies cannot be compared."
+  ],
+  [
+   "c9",
+   "which is why Smiley's defaults differ per task, and why the Benchmarks view fixes the seed when it wants two runs to be comparable.",
+   "which is why sensible defaults differ per task, and why a benchmark fixes the seed when it wants two runs to be comparable."
+  ],
+  [
+   "d2",
+   "Smiley runs models at the small end: half a billion to nine billion parameters.",
+   "Local assistants run models at the small end: half a billion to nine billion parameters (Nafs-Aql's pair is 1.7 and 4 billion)."
+  ],
+  [
+   "d2",
+   "Why are the small models Smiley runs trained on far more tokens per parameter",
+   "Why are small open models trained on far more tokens per parameter"
+  ],
+  [
+   "d3",
+   " Smiley's weight-space lab can apply a LoRA to a GGUF and write the merged file out.",
+   " Nafs-Aql's Learning page uses exactly this for the quick model: checked answers train a small adapter on a separate computer, and the adapter is replaced only after it proves itself."
+  ],
+  [
+   "d4",
+   "Smiley reads the template out of the GGUF and uses the model's own; Explore's **Metadata** tab shows you exactly what it found.",
+   "A careful engine reads the template out of the GGUF and uses the model's own; the file's metadata shows exactly what it holds."
+  ],
+  [
+   "d4",
+   "Smiley reads the template out of the GGUF; Explore's Metadata tab shows it.",
+   "A careful engine reads the template out of the GGUF; the file's metadata shows it."
+  ],
+  [
+   "d4",
+   "This is why Smiley reads the template out of the file rather than letting you pick one.",
+   "This is why a careful engine reads the template out of the file rather than letting you pick one."
+  ],
+  [
+   "d7",
+   "Smiley shows thinking blocks separately for this reason: so you can read them without mistaking them for the answer.",
+   "Show thinking separately from the answer for this reason: so it can be read without being mistaken for the answer."
+  ],
+  [
+   "d7",
+   "Smiley supports this family in practice: the **Benchmarks** view runs probe sets with checkable answers and records pass rates per model, and the harness ports in `docs/HARNESS-PLAN.md` are tool-use loops whose outcomes a machine can verify.",
+   "Nafs-Aql leans on this family in practice: wherever an answer can be checked exactly — a number, a unit test, a schema — a checker decides, not a model ([[lesson:n10|lesson N10]])."
+  ],
+  [
+   "d9",
+   "and the reason Smiley's Benchmarks view reports the number of items and fixes the seed when two runs are meant to be comparable.",
+   "and the reason an honest benchmark reports the number of items and fixes the seed when two runs are meant to be comparable."
+  ],
+  [
+   "d9",
+   "This is why Smiley records every run: the engine, the model file's hash, the sampling settings, the seed, the item count and the per-item outcome, through one function into one database. A number without those fields is not comparable to anything, and the Compare view refuses to put two runs side by side when the fields that decide comparability differ.",
+   "This is why every run should be recorded with the engine, the model file's hash, the sampling settings, the seed, the item count and the per-item outcome. A number without those fields is not comparable to anything, and two runs should not be put side by side when the fields that decide comparability differ ([[lesson:n12|lesson N12]] does this for Nafs-Aql)."
+  ],
+  [
+   "e1",
+   "That is what \"bits per weight\" means in Explore's footer, and why",
+   "That is what \"bits per weight\" means in a model's description, and why"
+  ],
+  [
+   "e1",
+   "Smiley measures this rather than assuming it. **Explore ▸ Quantise** plans a whole file tensor by tensor against a size budget and reports the predicted error for each choice; **Explore ▸ Quality** measures the finished file's perplexity against the original on the same text.",
+   "Measure this rather than assume it: plan a whole file tensor by tensor against a size budget with the predicted error for each choice, then measure the finished file's perplexity against the original on the same text."
+  ],
+  [
+   "e1",
+   "Smiley's Compare view exists to answer that by measurement.",
+   "Only a measurement on that task answers it."
+  ],
+  [
+   "e2",
+   "Smiley reports the two phases separately for every reply — first-token latency against sustained tokens per second — in **Analytics**. Its own engine keeps the cache between turns and checkpoints it to disk, which is why reopening a long chat costs 0.26 s instead of several seconds.",
+   "The two phases are reported separately for every reply — first-token latency against sustained tokens per second. Nafs-Aql's engine, Smiley Core, keeps finished conversations' caches in a prefix store, which is why returning to a long prompt after a different one costs 0.1 s instead of 5.8 s on the quick model (decision 011); [[lesson:n6|lesson N6]] goes further."
+  ],
+  [
+   "e3",
+   "and a memory problem Smiley solves by streaming.",
+   "and a memory problem that can be solved by streaming."
+  ],
+  [
+   "e3",
+   "Smiley's answer is to keep a **budget** of experts resident",
+   "One answer is to keep a **budget** of experts resident"
+  ],
+  [
+   "e3",
+   "On a laptop memory binds: Smiley keeps a budget of experts resident and streams the rest, with the hit rate measured.",
+   "On a laptop memory binds: keep a budget of experts resident and stream the rest, with the hit rate measured."
+  ],
+  [
+   "e3",
+   "Smiley keeps 32 of the 128 experts per layer resident.",
+   "An engine keeps 32 of the 128 experts per layer resident."
+  ],
+  [
+   "e4",
+   "Smiley does this with a real second model — **DSpark** pairs a small drafter with a larger target on Smiley Core — and checks it the way this kind of claim must be checked: by confirming the output is **identical** in every pair, token for token, before reporting any speed-up at all. Measured gains of 1.3–2.1× are in `docs/SPEEDUP-PLAN.md`.",
+   "On a four-core processor the arithmetic changes. Nafs-Aql measured a **DSpark** drafter for its thorough model: verifying a block of eight tokens cost 3.82 decode steps, and the drafter's accepted tokens bounded the gain at 0.80× overall, so it was not adopted (decision 004). [[lesson:n5|Lesson N5]] works through why, and checks every claim the way this kind must be checked: by confirming the output is **identical**, token for token, before reporting any speed-up at all."
+  ],
+  [
+   "e5",
+   "and what Smiley's own engine does about it.",
+   "and what Nafs-Aql's engine does about it."
+  ],
+  [
+   "e5",
+   "Smiley Core implements both: a scheduler with a paged, prefix-shared cache and a ragged batched forward pass. Measured against llama.cpp's server on this hardware it does 1.8–7.5× the work depending on the number of users, with 44 % less processor time per token at eight — the figures and the method are in the README and in `docs/SERVING-PLAN.md`.",
+   "Smiley Core, the engine Nafs-Aql runs, implements both: rows of different users share one read of the weights, and a prefix store shared by all slots serves the next user who begins the same way. On a four-core desktop it gives 14.2 / 20.2 / 24.9 tokens per second in total at 1 / 2 / 4 users, so two users cost 1.42× one user's time rather than 2×, and every user's text is identical to what they would have been told alone (decision 012)."
+  ],
+  [
+   "e6",
+   "and why Smiley targets the CPU at all.",
+   "and why a local assistant can target the CPU at all."
+  ],
+  [
+   "e6",
+   "This figure is the argument Smiley's technical report makes in full, with measurements from this machine. The controls here start at this project's own target: a four-core desktop processor with ordinary dual-channel memory.",
+   "This figure is the argument behind running Nafs-Aql on a processor rather than a graphics card. The controls here start at that target: a four-core desktop processor with ordinary dual-channel memory."
+  ],
+  [
+   "e7",
+   "The same reasoning is why Smiley Core computes prefill in blocks",
+   "The same reasoning is why Smiley Core, Nafs-Aql's engine, computes prefill in blocks"
+  ],
+  [
+   "f1",
+   "Here is what each one holds and why Smiley can read a 20 GB file instantly.",
+   "Here is what each one holds and why a 20 GB file can be read instantly."
+  ],
+  [
+   "f1",
+   "That is the design decision behind Smiley's Explore view: it opens a 20 GB file in under a second, draws every neuron in the model, and never loads the model.",
+   "That is the design decision that lets a model browser open a 20 GB file in under a second, draw every neuron in the model, and never load the model."
+  ],
+  [
+   "f1",
+   "Same idea: a JSON header describing every tensor, then the raw bytes. Explore reads both.",
+   "Same idea: a JSON header describing every tensor, then the raw bytes."
+  ],
+  [
+   "f1",
+   "Open a model in Explore and the four things worth checking immediately are:",
+   "Open a model file and the four things worth checking immediately are:"
+  ],
+  [
+   "f1",
+   "How can Smiley describe every tensor in a 20 GB model without loading it?",
+   "How can a tool describe every tensor in a 20 GB model without loading it?"
+  ],
+  [
+   "f1",
+   "A file is named \"Q4_K_M\" but Explore reports 5.1 bits per weight.",
+   "A file is named \"Q4_K_M\" but its tensors work out at 5.1 bits per weight."
+  ],
+  [
+   "f1",
+   "The other format Explore reads: a JSON header and raw bytes, with the design rationale.",
+   "The other common format: a JSON header and raw bytes, with the design rationale."
+  ],
+  [
+   "f4",
+   "Smiley records per-token log-probabilities and shows the mean for every reply.",
+   "An engine can return per-token log-probabilities; look at the mean for a reply."
+  ],
+  [
+   "f4",
+   "Smiley shows exactly which retrieved text the model was given.",
+   "Nafs-Aql shows exactly which passages the model was given, numbered as it cites them."
+  ],
+  [
+   "f4",
+   "Open **Explore** on a model you have installed. Read its metadata and check its chat template. Look at its head classes and find its induction head. Take the logit lens down a prompt and watch the answer assemble. Then, if you want, change something and make the gate tell you whether you made it worse.",
+   "Take a model file you have. Read its metadata and check its chat template. Ask it questions whose answers can be checked, and compare its stated confidence with how often it is right. [[lesson:n2|Lesson N2]] does exactly that for Nafs-Aql's quick model."
+  ],
+  [
+   "g8",
+   "Smiley's thinking switch drives all of them, because the only thing being switched is which control tokens the template emits",
+   "One thinking switch can drive all of them, because the only thing being switched is which control tokens the template emits"
+  ],
+  [
+   "g8",
+   "Smiley records the thinking block separately from the answer for every reply, so a long chain of reasoning is readable without being mistaken for the answer, and so its cost is visible in Analytics. The agent loop's design — a small fixed toolset per mode, a byte-stable prompt prefix, windowed tool output, a loop guard — is in `docs/HARNESS-PLAN.md`.",
+   "Keep the thinking block separate from the answer for every reply, so a long chain of reasoning is readable without being mistaken for the answer, and so its cost is visible. Nafs-Aql's thorough model is a thinking model; how long it is allowed to think, and when it stops early, is [[lesson:n10|lesson N10]]."
+  ],
+  [
+   "g8",
+   "Smiley shows the thinking; the template decides",
+   "The application shows the thinking; the template decides"
+  ],
+  [
+   "g9",
+   "Smiley measures both the way this kind of claim has to be measured:",
+   "Measure both the way this kind of claim has to be measured:"
+  ],
+  [
+   "g9",
+   "The DSpark figures — 90 % of verified drafts accepted, 3.64 tokens committed per pass over the target's weights on Qwen3 4B — are in `docs/SPEEDUP-PLAN.md` with the method.",
+   "Published DSpark figures for base Qwen3 4B report 90 % of verified drafts accepted and 3.64 tokens committed per pass over the target's weights; on Nafs-Aql's thinking model and four cores the same drafter gave 1.4 to 3.2 accepted tokens per block, too few to pay for verification (decision 004)."
+  ],
+  [
+   "g9",
+   "Smiley measures 3.64 on Qwen3 4B:",
+   "The reported figure is 3.64 on Qwen3 4B:"
+  ],
+  [
+   "p1",
+   "(Smiley appends recalled memories to the user message rather than the system prompt for this reason)",
+   "(a well-built assistant appends recalled memories to the user message rather than the system prompt for this reason)"
+  ],
+  [
+   "p1",
+   "Why does Smiley add recalled memories to the user's message rather than to the system prompt?",
+   "Why would an assistant add recalled memories to the user's message rather than to the system prompt?"
+  ],
+  [
+   "p2",
+   "and Smiley's Math harness, whose `lean_check` tool is exactly such a verifier.",
+   "and Nafs-Aql's exact checks ([[lesson:n10|lesson N10]]), which decide an answer whenever one can be checked."
+  ],
+  [
+   "p3",
+   "Smiley does exactly this when you attach a document to a chat: chunks of about 1 000 characters, embedded by a small local model (MiniLM or nomic-embed), ranked by cosine similarity, the top four handed over as `[1]`…`[4]` with the instruction to cite and to say so if the sources do not contain the answer.",
+   "Nafs-Aql's Knowledge page does exactly this: passages of 1,200 characters, ranked by words and by meaning together, the top four handed over as `[1]`…`[4]` with the instruction to cite and to say so if the sources do not contain the answer (decision 016). [[lesson:n7|Lesson N7]] opens its retrieval."
+  ],
+  [
+   "p3",
+   "Smiley stores which chunks went into each turn and renders the `[n]` markers against them, so a reader can do the check by hand.",
+   "A good application stores which chunks went into each turn and shows the `[n]` markers against them, so a reader can do the check by hand."
+  ],
+  [
+   "p3",
+   "Smiley's retrieval hands the model its top 4 chunks of at most 1 000 characters each.",
+   "A retriever hands the model its top 4 chunks of at most 1 000 characters each."
+  ],
+  [
+   "p4",
+   "and describe Smiley's own loop.",
+   "and describe the guards a real loop needs."
+  ],
+  [
+   "p4",
+   "(Smiley sends `cache_prompt`, so only the new tokens are processed)",
+   "(llama.cpp's server takes `cache_prompt`, so only the new tokens are processed)"
+  ],
+  [
+   "p4",
+   "**The window fills**: Smiley measures the context before each request and, past a budget of",
+   "**The window fills**: a careful loop measures the context before each request and, past a budget of"
+  ],
+  [
+   "p4",
+   "llama.cpp supports both forms, and Smiley's llama.cpp engine exposes them per chat as sampler settings, **grammar** (GBNF) and **JSON schema**; if both are set the grammar wins, as on the server.",
+   "llama.cpp supports both forms as sampler settings, **grammar** (GBNF) and **JSON schema**; if both are set the grammar wins."
+  ],
+  [
+   "p4",
+   "Smiley's guard appends a note to the second identical failure and stops the loop at the third.",
+   "A loop guard appends a note to the second identical failure and stops the loop at the third."
+  ],
+  [
+   "p4",
+   "Every loop needs a round limit; Smiley's chat stops at eight tool rounds.",
+   "Every loop needs a round limit; eight tool rounds is a common choice."
+  ],
+  [
+   "p4",
+   "Smiley's weight-space agents are told when their next call is their last, and asked to hand in or abstain.",
+   "A well-built agent is told when its next call is its last, and asked to hand in or abstain."
+  ],
+  [
+   "p4",
+   "Smiley's `delegate` tool is the last kind, one level deep: an *explore* helper that may only read, a *verify* helper that ends with PASS / FAIL, and a general one — each with its own tool list enforced on every call, and its cost in rounds and tokens shown on the card.",
+   "A typical helper design is one level deep: a helper that may only read, a *verify* helper that ends with PASS / FAIL, and a general one — each with its own tool list enforced on every call, and its cost in rounds and tokens recorded."
+  ],
+  [
+   "p4",
+   "**Where this lives in Smiley.** The tool loop is in the llama.cpp engine (`llamacpp.rs`); tools and consent in `agent.rs` and `tools.rs`; compaction in `context.rs`; permission modes (*ask*, *plan*, *auto*) and deny rules in `governance.rs`; helpers in `subagent.rs`. Every round's prompt and decode time and every tool's wall time are stored with the turn — open a tool-using reply and its rounds are listed.",
+   "**Where this lives in Nafs-Aql.** Its harness runs code in a sandbox, applies patches, retries under a guard and lets an exact check end the work early; every round's prompt and decode time and every tool's wall time are stored with the turn. [[lesson:n10|Lesson N10]] takes it apart."
+  ],
+  [
+   "p4",
+   "Smiley's budget is min(⌊0.7 W⌋, W − reply − 256).",
+   "The budget is min(⌊0.7 W⌋, W − reply − 256)."
+  ],
+  [
+   "p4",
+   "That is Smiley's loop guard: a note on the second identical failure, a stop at the third.",
+   "That is what a loop guard does: a note on the second identical failure, a stop at the third."
+  ],
+  [
+   "p5",
+   "Smiley's accuracy lab is built this way: forty probes, each with a programmatic scorer, run at temperature zero.",
+   "Nafs-Aql's experiments are built this way: every answer is scored by an exact check, never by opinion ([[lesson:n12|lesson N12]])."
+  ],
+  [
+   "p5",
+   "Smiley's own leaderboard ranks models from its measured probes rather than votes.",
+   "A local evaluation can rank models from measured, checkable probes rather than votes."
+  ],
+  [
+   "p6",
+   "Smiley's tool runtime is built on these. Tools that write (`apply_patch`, `python`) ask first — *Deny*, *Allow once*, *Allow for this chat* — and an unanswered question is a denial after ten minutes; file tools are confined to the workspace folder, refuse symlinks and `..` out of it, and can never name credential paths such as `~/.ssh` or `~/.aws`; a chat's permission mode (*ask*, *plan*, *auto*) and its deny rules are checked in the host, deny first, and an untrusted MCP server's tools always ask. None of that relies on the model noticing it is being attacked.",
+   "A sound tool runtime is built on these. Tools that write ask first, and an unanswered question is a denial; file tools are confined to a workspace folder, refuse symlinks and `..` out of it, and can never name credential paths such as `~/.ssh` or `~/.aws`; permission modes and deny rules are checked in the host, deny first. Nafs-Aql runs generated code in a sandbox for the same reason ([[lesson:n10|lesson N10]]). None of that relies on the model noticing it is being attacked."
+  ],
+  [
+   "s6",
+   "Every model Smiley runs is \"over-trained\" in this sense.",
+   "Every small model a local assistant runs is \"over-trained\" in this sense."
+  ],
+  [
+   "c4",
+   "Measured the way Smiley's own `head_classes` measures it on a real model,",
+   "Measured the way head classes are measured on a real model,"
+  ],
+  [
+   "d2",
+   "Smiley runs models at the small end of this curve,",
+   "Local assistants run models at the small end of this curve,"
+  ],
+  [
+   "e3",
+   "The bottom strip is Smiley's own answer: keep a budget's worth resident",
+   "The bottom strip is one answer: keep a budget's worth resident"
+  ],
+  [
+   "e5",
+   "*The timeline is drawn to stated per-token costs; Smiley's own measured figures are in the README.*",
+   "*The timeline is drawn to stated per-token costs; measured figures for Nafs-Aql's engine are in the text.*"
+  ],
+  [
+   "f1",
+   "which is why Smiley can open a 20 GB file and describe it without loading any of it.",
+   "which is why a tool can open a 20 GB file and describe it without loading any of it."
+  ],
+  [
+   "p3",
+   "Smiley's own retrieval uses a real one (MiniLM or nomic-embed) and cosine only.",
+   "A real system uses a trained encoder and cosine similarity."
+  ],
+  [
+   "p4",
+   "A scripted episode run through **Smiley's own loop rules**:",
+   "A scripted episode run through **one assistant's loop rules**:"
+  ],
+  [
+   "p4",
+   "the rules and thresholds are the ones in `context.rs` and the llama.cpp tool loop. The last-call notice is what Smiley's weight-space agents are told; the chat loop simply stops at its round limit.",
+   "the rules and thresholds are those of a real tool loop. The last-call notice tells an agent its next call is its last; a simpler loop just stops at its round limit."
+  ],
+  [
+   "a8",
+   "Computed in this window: about 30 million",
+   "Computed live in the original figure: about 30 million"
+  ]
+ ]
+}

@@ -1,0 +1,200 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "d8",
+ "track": "d",
+ "title": "Distillation",
+ "mins": 8,
+ "blurb": "Most small models are not small models that were trained; they are large models that were copied. Here is the copying, running.",
+ "keywords": [
+  "distillation",
+  "teacher",
+  "student",
+  "soft",
+  "targets",
+  "temperature",
+  "knowledge",
+  "transfer"
+ ],
+ "terms": [],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L15 Mid/post-training"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L9 Efficient adaptation"
+  }
+ ],
+ "goals": [
+  "Compute a temperature-softened teacher distribution.",
+  "Derive the distillation gradient at the scores as p − q.",
+  "Explain what a student can and cannot learn from a teacher."
+ ],
+ "body": [
+  {
+   "md": "A small model trained from scratch on raw text and a small model trained to imitate a large one are not the same thing, and the second is usually much better. The reason is what a label carries."
+  },
+  {
+   "anim": "d8-distil"
+  },
+  {
+   "md": "A hard label says \"the next word was *book*\" and nothing else. The teacher's distribution says \"*book*, most likely; *note* and *letter* were nearly as good; *river* was absurd\" — and that ranking over the wrong answers is most of what the teacher knows. It is sometimes called the dark knowledge, and it is free: the teacher computed it anyway."
+  },
+  {
+   "h": "What the temperature does"
+  },
+  {
+   "md": "A confident teacher's distribution is nearly one-hot, and then it carries little more than the hard label. Dividing the teacher's scores by a temperature before the softmax flattens it and brings the ranking of the rejected answers up out of the noise. Move the control and watch the teacher's bars level out."
+  },
+  {
+   "callout": "note",
+   "md": "**Why the loss is the same code.** Lesson A5 derived the gradient at the scores as $p - y$. With a soft target the expression is unchanged — $p$ minus the teacher's distribution instead of minus a one-hot vector — which is why `tutorlab.js` implements both with one line of difference. That is not a coincidence; cross-entropy against any target has that form."
+  },
+  {
+   "h": "Where this sits in the real world"
+  },
+  {
+   "md": "Nearly every small open model you can download was distilled from something larger, or trained on text that something larger generated, or both. It is the main reason a 1.5-billion-parameter model in 2026 is so much better than a 1.5-billion-parameter model in 2022 at the same size and the same architecture: the data improved, and it improved because a bigger model made it."
+  },
+  {
+   "callout": "warn",
+   "md": "Distillation copies the teacher's mistakes as faithfully as its knowledge, including its biases and its confident errors. A student cannot be better than its teacher on anything it only learned from the teacher — which is why verifiable rewards (D7) matter: they are a source of signal that does not come from a larger model."
+  }
+ ],
+ "anims": [
+  {
+   "id": "d8-distil",
+   "kind": "frames",
+   "title": "Learning from a teacher's whole answer",
+   "caption": "Two identical small students, trained here from scratch on the same text. One is shown only **the right answer**; the other is shown **the teacher's whole distribution**, softened by a temperature. The second learns faster from the same data, because a ranking over the wrong answers is information that a one-hot label throws away.",
+   "note": "The teacher is the course's trained model; the students are half its width. Both runs are live, seeded identically, and interleaved step for step so the comparison is not an artefact of which ran first.",
+   "size": [
+    720,
+    348
+   ],
+   "mode": "time",
+   "loop": false,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "before training",
+     "src": "d8-distil/0.webp"
+    },
+    {
+     "label": "after 3 s of training",
+     "src": "d8-distil/1.webp"
+    },
+    {
+     "label": "after 9 s of training",
+     "src": "d8-distil/2.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "A teacher's distribution ranks the wrong answers too; that ranking is most of what distillation transfers.",
+  "Dividing the teacher's scores by a temperature above 1 flattens it and exposes that ranking.",
+  "The gradient of cross-entropy at the scores is p minus the target, whether the target is one-hot or soft.",
+  "A student inherits the teacher's errors; it cannot exceed the teacher on what it only learned from it."
+ ],
+ "exercises": [
+  {
+   "q": "A teacher's scores for three tokens are [4, 2, 1]. At temperature $T = 1$ the top token has probability 0.844. What is its probability at $T = 4$?",
+   "answer": {
+    "num": 0.481,
+    "tol": 0.01
+   },
+   "hint": "Divide each score by 4, then softmax: e¹, e^0.5, e^0.25.",
+   "solution": "Scaled scores $[1, 0.5, 0.25]$. $e^1 = 2.718$, $e^{0.5} = 1.649$, $e^{0.25} = 1.284$; sum $5.651$. Top probability $2.718/5.651 \\approx 0.481$ — the rejected tokens now hold over half the mass."
+  },
+  {
+   "q": "The student's distribution is [0.5, 0.3, 0.2] and the teacher's is [0.7, 0.2, 0.1]. What is the gradient of the cross-entropy loss with respect to the student's **first** score?",
+   "answer": {
+    "num": -0.2,
+    "tol": 0.01
+   },
+   "hint": "∂L/∂z = p − q.",
+   "solution": "$p_1 - q_1 = 0.5 - 0.7 = -0.2$. Negative: gradient descent raises the first score, towards the teacher."
+  },
+  {
+   "q": "For the same two distributions, what is the cross-entropy $H(q, p) = -\\sum_i q_i \\ln p_i$ in nats?",
+   "answer": {
+    "num": 0.8869,
+    "tol": 0.01
+   },
+   "unit": "nats",
+   "hint": "ln 0.5 = −0.693, ln 0.3 = −1.204, ln 0.2 = −1.609.",
+   "solution": "$0.7 \\times 0.693 + 0.2 \\times 1.204 + 0.1 \\times 1.609 = 0.485 + 0.241 + 0.161 = 0.887$ nats."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why is a high temperature used on the teacher's scores during distillation?",
+   "options": [
+    {
+     "label": "To bring the teacher's ranking of the *wrong* answers up where the student can learn it",
+     "right": true,
+     "why": "A near-one-hot teacher carries little more than the hard label. Softening exposes the relative ordering of everything the teacher rejected, which is the information distillation exists to transfer."
+    },
+    {
+     "label": "To make the student less confident",
+     "why": "The student's own temperature at inference is a separate setting; the temperature here shapes the training target."
+    },
+    {
+     "label": "To speed up training",
+     "why": "It changes what is learned per step, not how fast a step is."
+    }
+   ]
+  },
+  {
+   "q": "Hinton's distillation loss multiplies the soft-target term by T². Why?",
+   "options": [
+    {
+     "label": "Softening by T shrinks the soft-target gradients by about 1/T², so the factor keeps their size comparable as T changes",
+     "right": true,
+     "why": "Without it, raising the temperature would quietly turn down the weight of the teacher's signal relative to the hard-label term."
+    },
+    {
+     "label": "To make the student more confident than the teacher",
+     "why": "It is a scale on the gradient, not a change in what the target is."
+    },
+    {
+     "label": "Because the KL divergence is quadratic in T",
+     "why": "The KL is not quadratic in T; the gradient's magnitude happens to scale as 1/T² for large T."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Distilling the Knowledge in a Neural Network",
+   "who": "Hinton, Vinyals and Dean",
+   "year": 2015,
+   "url": "https://arxiv.org/abs/1503.02531",
+   "why": "Soft targets, the temperature and the T² factor."
+  },
+  {
+   "title": "DistilBERT, a distilled version of BERT",
+   "who": "Sanh et al.",
+   "year": 2019,
+   "url": "https://arxiv.org/abs/1910.01108",
+   "why": "Distillation applied to a transformer during pretraining, with the size and quality numbers."
+  },
+  {
+   "title": "On-Policy Distillation of Language Models: Learning from Self-Generated Mistakes",
+   "who": "Agarwal et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2306.13649",
+   "why": "Distilling on the student's own samples, which fixes the mismatch between training and generation."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons4.js"
+  ]
+ }
+}

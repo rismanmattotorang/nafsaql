@@ -1,0 +1,259 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "p1",
+ "track": "p",
+ "title": "Prompting and in-context learning",
+ "mins": 9,
+ "blurb": "A prompt is a program the model was never compiled for: a few examples can teach a task, and their order, labels and format can quietly change the answer.",
+ "keywords": [
+  "prompt",
+  "few-shot",
+  "zero-shot",
+  "in-context",
+  "learning",
+  "demonstrations",
+  "calibration",
+  "order",
+  "system",
+  "prompt",
+  "context",
+  "engineering"
+ ],
+ "terms": [
+  "icl",
+  "template",
+  "induction"
+ ],
+ "prereq": [
+  "d4",
+  "c4"
+ ],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L9 Prompting and in-context learning"
+  },
+  {
+   "course": "CS224G",
+   "lec": "L5–6 Context engineering"
+  }
+ ],
+ "goals": [
+  "Explain in-context learning as inference about **which task** the examples describe, and why the weights do not change.",
+  "Predict how the **order**, the **label words** and the **correctness** of demonstrations move a model's output, and compute a contextual calibration.",
+  "Describe a request to a chat model as a **compiled context** — system prompt, template, tools, retrieved text, history — and say who wrote each part."
+ ],
+ "body": [
+  {
+   "md": "A trained model does one thing: it continues text. Everything called *prompting* is the art of writing the beginning of a text whose most likely continuation is the answer you want. In 2020, GPT-3 showed that if the beginning contains a few worked examples — input, output, input, output — and then a new input, a large model continues with the right output for tasks it was never fine-tuned on. That is [[icl|in-context learning]], and nothing in the model changes while it happens: the weights are fixed, and whatever is \"learned\" lives in the activations for that one prompt."
+  },
+  {
+   "md": "**Zero-shot** gives only an instruction. **Few-shot** adds demonstrations. Both work through the same mechanism you met in [[lesson:c4|lesson C4]]: an [[induction|induction head]] that finds an earlier position that looks like the current one and copies what came after it. Demonstrations give it something to copy."
+  },
+  {
+   "h": "What the examples actually teach"
+  },
+  {
+   "md": "Min et al. (2022) ran the obvious experiment: replace the labels in the demonstrations with random ones. Accuracy barely fell. What the examples were teaching was mostly the **format**, the **label space** (which words are allowed as answers) and the **distribution of inputs** — not the input–label mapping. Xie et al. (2022) gave the reading this lesson uses: pretraining text is a mixture of latent tasks, and the demonstrations are evidence about which one is meant. The model is doing inference over the task, then applying the task."
+  },
+  {
+   "anim": "p1-icl"
+  },
+  {
+   "md": "The figure makes that literal. The model has its own belief $p(x)$ that a review is positive. It entertains three hypotheses about the label words — they mean what they say ($M_1$), they are reversed ($M_2$), they are noise ($M_0$) — and updates them exactly:\n\n$$P(M \\mid \\text{examples}) \\propto P(M)\\prod_i P(y_i \\mid x_i, M), \\qquad P(\\text{\"positive\"} \\mid x, M_1) = \\tfrac{\\varepsilon}{2} + (1-\\varepsilon)\\,p(x).$$\n\nWith semantic label words the prior strongly favours $M_1$; with **foo / bar** it cannot, so zero-shot is a coin toss and the examples must carry the whole mapping. Switch the labels to **flipped** and add examples: the posterior moves to $M_2$ and the model follows the flipped labels. Wei et al. (2023) found exactly this split by scale — small models hold on to their prior, the largest follow the labels in context."
+  },
+  {
+   "h": "Order, majority and recency"
+  },
+  {
+   "md": "Zhao et al. (2021) measured three biases in GPT-3's few-shot predictions: a **majority-label** bias (towards whichever label appears most in the prompt), a **recency** bias (towards the label of the last example), and a **common-token** bias. The figure adds the first two as fixed log-odds. Shuffle the order and the accuracy on the same twelve reviews ranges widely; Lu et al. (2022) found orderings of the same examples that ran from near state of the art to near chance."
+  },
+  {
+   "md": "Their fix is **contextual calibration**: ask the same prompt with a content-free input such as \"N/A\", read off the probability it gives each label, and divide it out. If the raw probability is $p$ on the query and $p_0$ on \"N/A\", the calibrated log-odds are $\\operatorname{logit} p - \\operatorname{logit} p_0$. In the figure the content-free input has $p(x) = \\tfrac12$, so what is divided out is exactly the bias — tick the box and the spread across orderings collapses."
+  },
+  {
+   "callout": "warn",
+   "md": "The figure is a **model** of these effects with stated parameters, not a measurement of a language model. The effects it reproduces were measured on real models in the papers cited; the sizes here are illustrative."
+  },
+  {
+   "h": "The prompt is a compiled program"
+  },
+  {
+   "md": "A chat request is never just what the user typed. What the model reads is assembled, in order: the **system prompt**; the **tool schemas**; the conversation so far; any **retrieved text**; the user's new message — all rendered through the model's [[template|chat template]] ([[lesson:d4|lesson D4]]) into one string of tokens. CS224G calls designing that string **context engineering**, and the useful habit is to treat it like a build: every part has an author, a purpose and a cost in tokens, and only the last part was written by the user."
+  },
+  {
+   "md": "Four rules follow. **Put stable things first**: a server's prompt cache reuses the prefix, so a system prompt that changes every turn throws the cache away (a well-built assistant appends recalled memories to the user message rather than the system prompt for this reason). **Say the format**: a model asked for JSON with an example of the JSON is far more reliable than one asked politely. **Keep examples balanced and varied**, for the biases above. **Know who wrote each part**: text a user pasted, a page that was retrieved and a tool's output are all just tokens to the model — [[lesson:p6|lesson P6]] is about what follows from that."
+  },
+  {
+   "md": "```python\nimport numpy as np\n\n# In-context learning as inference over the task: three hypotheses about\n# what the label words mean, updated by the examples in the prompt.\ndef p_pos(score):                      # the model's own belief about a review\n    return 1 / (1 + np.exp(-1.6 * score))\n\ndef predict(examples, query_score, prior=(0.90, 0.02, 0.08), eps=0.1):\n    # hypotheses: words mean what they say, words reversed, words are noise\n    def p_first(p, h):                 # P(first label word | review, hypothesis)\n        return [eps / 2 + (1 - eps) * p, eps / 2 + (1 - eps) * (1 - p), 0.5][h]\n    logpost = np.log(prior)\n    for score, word in examples:       # word 1 = \"positive\", 0 = \"negative\"\n        for h in range(3):\n            q = p_first(p_pos(score), h)\n            logpost[h] += np.log(q if word == 1 else 1 - q)\n    post = np.exp(logpost - logpost.max()); post /= post.sum()\n    pq = p_pos(query_score)\n    return post, sum(post[h] * p_first(pq, h) for h in range(3))\n\ntrue_ex = [(2, 1), (-2, 0), (2, 1)]\nflipped = [(2, 0), (-2, 1), (2, 0)]\nfor name, ex in [(\"true\", true_ex), (\"flipped\", flipped)]:\n    post, p = predict(ex, query_score=1)\n    print(name, \"posterior\", post.round(3), \"P(positive)\", round(p, 3))\n```"
+  },
+  {
+   "md": "It prints a posterior of 0.986 on \"words mean what they say\" for the true examples and 0.592 on \"words are reversed\" for the flipped ones — three examples are enough to overturn a prior of 0.02."
+  }
+ ],
+ "anims": [
+  {
+   "id": "p1-icl",
+   "kind": "frames",
+   "title": "Examples in the prompt, and what they move",
+   "caption": "A **model of in-context learning**, not a language model: it already holds a belief about each review (a twelve-word lexicon stands in for pretraining), the demonstrations are evidence about *which task* is meant — exact Bayes over three hypotheses — and the majority-label and recency biases measured in GPT-3 are added on top. Shuffle the order and watch the accuracy move; switch on calibration and watch it stop moving.",
+   "note": "Everything here is computed in the page from the formulas in the lesson. The strip at the bottom re-runs the 12 test reviews under 24 orderings of the same examples.",
+   "size": [
+    720,
+    366
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "p1-icl/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "true",
+    "label": "labels",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "p1-icl/v1-0.webp"
+       }
+      ],
+      "key": "mode=flip",
+      "label": "flipped"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "p1-icl/v2-0.webp"
+       }
+      ],
+      "key": "mode=random",
+      "label": "random"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "In-context learning changes no weights: the examples are evidence about which task is meant, and the model applies it.",
+  "Demonstrations teach format and label space more than the mapping; with arbitrary label words they must teach the mapping too.",
+  "Order and label balance move few-shot predictions; contextual calibration divides out what a content-free input would get.",
+  "A chat request is a compiled context — system prompt, template, tools, history, retrieved text, message — and only part of it was written by the user."
+ ],
+ "exercises": [
+  {
+   "q": "Contextual calibration. With a fixed few-shot prompt, a model gives **positive** a probability of 0.80 on a query, and 0.70 on the content-free input \"N/A\". What is the calibrated probability of **positive**? (Two labels; calibrate the log-odds.)",
+   "answer": {
+    "num": 0.6316,
+    "tol": 0.01
+   },
+   "hint": "logit(p) = ln(p / (1 − p)). Subtract the content-free logit from the query's logit, then map back with the sigmoid.",
+   "solution": "logit(0.80) = ln 4 = 1.386; logit(0.70) = ln(7/3) = 0.847. The difference is 0.539, and σ(0.539) = 1/(1 + e^(−0.539)) = **0.632**. The prompt was pushing every answer towards positive by 0.85 in log-odds; once that is removed, this query is only mildly positive."
+  },
+  {
+   "q": "You have a pool of 8 labelled examples and want a 4-shot prompt. How many **different prompts** (distinct ordered sequences of 4 examples) can you build?",
+   "answer": {
+    "num": 1680,
+    "tol": 0
+   },
+   "hint": "Order matters and no example is used twice: 8 choices, then 7, then …",
+   "solution": "8 × 7 × 6 × 5 = **1 680**. Lu et al. (2022) found accuracy varying from near chance to near the best across such orderings, which is why a few-shot result reported on one ordering is a sample of one."
+  },
+  {
+   "q": "In the lesson's model (prior 0.90 / 0.02 / 0.08 on *words mean what they say* / *reversed* / *noise*, ε = 0.1), each of three examples is a clearly positive review (p(x) = 0.961) labelled **negative**. What is the posterior on *reversed*?",
+   "answer": {
+    "num": 0.592,
+    "tol": 0.01
+   },
+   "hint": "Under M1 a 'negative' label on this review has probability 1 − (0.05 + 0.9 × 0.961); under M2 it has 0.05 + 0.9 × 0.961; under M0 it is 0.5. Cube each, multiply by the prior, normalise.",
+   "solution": "P(label | M1) = 1 − 0.915 = 0.085; P(label | M2) = 0.915; P(label | M0) = 0.5. Unnormalised: 0.90 × 0.085³ = 0.000553, 0.02 × 0.915³ = 0.01532, 0.08 × 0.5³ = 0.0100. Total 0.02588; the posterior on *reversed* is 0.01532 / 0.02588 = **0.592**. Three consistent examples overturn a prior forty-five times smaller."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Min et al. (2022) replaced the labels in few-shot demonstrations with random labels and accuracy barely fell. What does that say the demonstrations were mostly providing?",
+   "options": [
+    {
+     "label": "The format, the label words and the input style: evidence of the task",
+     "right": true,
+     "why": "Random labels keep all of those. The model's own pretraining knowledge supplies the mapping when the label words are meaningful, which is why the same experiment with arbitrary label words (foo / bar) does hurt."
+    },
+    {
+     "label": "Nothing useful: zero-shot prompts score just as well on these tasks",
+     "why": "Few-shot beats zero-shot by a wide margin in the same paper; the point is about which part of the demonstrations matters."
+    },
+    {
+     "label": "A small update to the weights, made implicitly during the forward pass",
+     "why": "No weights change during in-context learning. Whatever is learned lives in the activations for that one prompt."
+    }
+   ]
+  },
+  {
+   "q": "Why would an assistant add recalled memories to the user's message rather than to the system prompt?",
+   "options": [
+    {
+     "label": "A changing system prompt breaks reuse of the server's cached prefix",
+     "right": true,
+     "why": "The cache keys on the tokens from the start. Anything that varies per turn belongs as late in the context as possible, so the long stable part is processed once."
+    },
+    {
+     "label": "Models give the system prompt little weight, so memories would be ignored there",
+     "why": "They do not; instruction-tuned models are trained to weight it heavily — which is also why it is the natural place for stable instructions."
+    },
+    {
+     "label": "The system prompt has a short fixed limit that memories would soon exceed",
+     "why": "It is limited only by the context window like everything else."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Language Models are Few-Shot Learners",
+   "who": "Brown et al.",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2005.14165",
+   "why": "The GPT-3 paper: zero-, one- and few-shot evaluation as a method, and the scale at which it starts to work."
+  },
+  {
+   "title": "Rethinking the Role of Demonstrations: What Makes In-Context Learning Work?",
+   "who": "Min et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2202.12837",
+   "why": "The random-labels experiment, and what the examples really carry."
+  },
+  {
+   "title": "An Explanation of In-context Learning as Implicit Bayesian Inference",
+   "who": "Xie, Raghunathan, Liang, Ma",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2111.02080",
+   "why": "The latent-task reading this lesson's figure implements."
+  },
+  {
+   "title": "Calibrate Before Use: Improving Few-Shot Performance of Language Models",
+   "who": "Zhao, Wallace, Feng, Klein, Singh",
+   "year": 2021,
+   "url": "https://arxiv.org/abs/2102.09690",
+   "why": "Majority, recency and common-token biases, measured, and contextual calibration."
+  },
+  {
+   "title": "Larger language models do in-context learning differently",
+   "who": "Wei et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2303.03846",
+   "why": "Flipped and semantically unrelated labels: where scale changes whether the prior or the context wins."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-p.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

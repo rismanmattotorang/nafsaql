@@ -17,6 +17,7 @@ const r4 = (v) => typeof v === 'number' ? +v.toPrecision(4) : v;
 const num = (x, d = 2) => x == null || Number.isNaN(x) ? '–' : Number(x).toFixed(d);
 const ago = (iso) => { const s = (Date.now() - new Date(iso).getTime()) / 1000; return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : new Date(iso).toLocaleDateString(); };
 const icon = {
+  pin: '<svg viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/></svg>',
   bolt: '<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
   brain: '<svg viewBox="0 0 24 24"><path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3h1V4z"/><path d="M15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3h-1V4z"/></svg>',
   check: '<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
@@ -472,7 +473,7 @@ const advanced = () => document.documentElement.dataset.advanced === '1';
 function setAdvanced(on) { document.documentElement.dataset.advanced = on ? '1' : '0'; store.set('advanced', !!on); }
 setAdvanced(store.get('advanced', false));
 // Chat preferences live in one object shared by the composer and the Settings dialog.
-const PREF_DEFAULTS = { lambda: 0.2, lambdaSet: false, budget: 0, reason: true, memory: false, shadow: 'server', stablePrefix: undefined };
+const PREF_DEFAULTS = { lambda: 0.2, lambdaSet: false, budget: 0, reason: true, memory: false, shadow: 'server', stablePrefix: undefined, paced: true, notify: false };
 const PREFS = Object.assign({ mode: 'auto' }, PREF_DEFAULTS, store.get('chatSettings', {}));
 // Before there was an "as this service is set up" choice the balance was always sent: one that was moved stays chosen.
 if (store.get('chatSettings', {}).lambda !== undefined && store.get('chatSettings', {}).lambdaSet === undefined) PREFS.lambdaSet = PREFS.lambda !== PREF_DEFAULTS.lambda;
@@ -484,6 +485,10 @@ const THINK_TIMES = [[0, 'Automatic'], [256, 'Short'], [512, 'Medium'], [1024, '
 // and sent with each message; nothing here changes the service for other people.
 const BALANCE_WORDS = (v) => v <= 0.1 ? 'Careful: most questions get the thorough treatment when in doubt' : v <= 0.3 ? 'Balanced' : v <= 0.55 ? 'Quick: thinks longer only when it clearly helps' : 'Quickest: almost never thinks longer';
 const ANSWER_PRESETS = { quick: { lambdaSet: true, lambda: 0.5, budget: 256 }, balanced: { lambdaSet: false, lambda: PREF_DEFAULTS.lambda, budget: 0 }, careful: { lambdaSet: true, lambda: 0.05, budget: 1024 } };
+// Keyboard shortcuts, listed in the ? dialog and in Settings (the desktop app has the same ones).
+const SHORTCUTS = [['Enter', 'Send'], ['Shift+Enter', 'New line'], ['Esc', 'Stop the answer'], ['/', 'Focus the message box, or start a command'], ['↑ in an empty box', 'Edit your last message'],
+  ['Ctrl/Cmd+K', 'Find a page, a chat or a knowledge base'], ['Ctrl/Cmd+Shift+O', 'New chat'], ['Ctrl/Cmd+Shift+F', 'Search chats'], ['?', 'Show these shortcuts']];
+const shortcutRows = () => SHORTCUTS.map(([k, d]) => `<tr><td>${k.split('+').map(x => `<kbd>${esc(x)}</kbd>`).join('+')}</td><td>${esc(d)}</td></tr>`).join('');
 function openSettings() {
   const theme = document.documentElement.dataset.theme || 'system';
   // One setting: its label, its control, what it does, and "Put back" when it differs from the default.
@@ -508,10 +513,21 @@ function openSettings() {
         ${row('shadow', 'Get the careful model ready while you read', `<select id="stShadow" aria-labelledby="stL_shadow" aria-describedby="stH_shadow">${[['server', 'As this service is set up'], ['off', 'Off'], ['between', 'Between messages'], ['both', 'Between messages and while drafting']].map(([v, l]) => `<option value="${v}" ${(PREFS.shadow || 'server') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`, 'While you read an answer, the models read the conversation, so your next question starts sooner. It stops as soon as you send something. “While drafting” slows quick answers on a small computer.', (PREFS.shadow || 'server') !== 'server')}
         ${row('stable', 'Start of a conversation', `<label class="toggle"><input type="checkbox" id="stStable" ${PREFS.stablePrefix === false ? '' : 'checked'} aria-describedby="stH_stable"> Keep the start of a conversation the same</label>`, 'Sources and notes for a question go next to the question, so both models can reuse what they already read. On unless you turn it off.', PREFS.stablePrefix === false)}
       </section>
+      <section data-sec><h4>While you wait</h4>
+        ${row('paced', 'Smooth writing', `<label class="toggle"><input type="checkbox" id="stPaced" ${PREFS.paced !== false ? 'checked' : ''} aria-describedby="stH_paced"> Show an answer at a steady pace as it is written</label>`, 'Words appear evenly instead of in bursts. Off shows each piece the moment it arrives. The answer is the same either way.', PREFS.paced === false)}
+        ${row('notify', 'Tell me when an answer is ready', `<label class="toggle"><input type="checkbox" id="stNotify" ${PREFS.notify ? 'checked' : ''} aria-describedby="stH_notify"> Show a notification when an answer finishes while this tab is in the background</label>`, 'Your browser asks once whether this page may show notifications. Questions typed while an answer is written wait their turn and are sent one after another.', !!PREFS.notify)}
+      </section>
       <section data-sec><h4>Appearance</h4>
         <div class="set-row" data-key="theme" data-find="appearance theme light dark colour color"><div class="set-h"><span class="set-l" id="stL_theme">Light or dark</span></div>
           <div class="seg" id="stTheme" role="group" aria-labelledby="stL_theme">${[['system', 'As the computer'], ['light', 'Light'], ['dark', 'Dark']].map(([k, l]) => `<button type="button" data-t="${k}" class="${theme === k ? 'on' : ''}">${l}</button>`).join('')}</div>
           <p class="hint">"As the computer" follows the light or dark setting of your computer.</p></div>
+      </section>
+      <section data-sec><h4>Models</h4>
+        <div class="set-row" data-key="models" data-find="models download hugging face quick reasoning system smiley peregrine gguf engine">
+          <p class="small muted" id="stModelSay">Which models answer, and where to get others.</p>
+          <button class="btn" type="button" id="stModels">Choose or download models…</button>
+          <span class="hint">Models come from Hugging Face and run on this computer's processor, with Smiley Core or Peregrine.</span>
+        </div>
       </section>
       <section data-sec><h4>Memory</h4>
         <div class="set-row" data-key="mem" data-find="memory remembered notes forget">
@@ -525,7 +541,9 @@ function openSettings() {
       <section data-sec><h4>Advanced</h4>
         ${row('adv', 'Technical details', `<label class="toggle"><input type="checkbox" id="stAdv" ${advanced() ? 'checked' : ''} aria-describedby="stH_adv"> Show Insights pages and technical details</label>`, 'Adds the Quality, Learning, Experiments, Speed and Status pages, and how each answer was produced.', advanced())}
         ${row('token', 'Access key', `<input id="stTok" type="password" autocomplete="off" placeholder="Paste your access key" value="${esc(api.token())}" aria-labelledby="stL_token" aria-describedby="stH_token">`, 'Only if your administrator gave you one. It is kept in this browser.', !!api.token())}
-        <p class="tiny faint" style="margin:6px 0 0">Press <kbd>?</kbd> in Chat for keyboard shortcuts.</p>
+      </section>
+      <section data-sec><h4>Keyboard</h4>
+        <div class="set-row" data-key="keys" data-find="keyboard shortcuts keys hotkeys"><p class="small muted">The same shortcuts work in the desktop app (Cmd on a Mac, Ctrl elsewhere).</p><table class="t small">${shortcutRows()}</table></div>
       </section>
       <p class="row set-foot"><span class="tiny faint">Kept in this browser. They apply from your next message.</span><button class="btn ghost sm" type="button" id="stResetAll">Put everything back</button></p>
     </div>`);
@@ -540,24 +558,109 @@ function openSettings() {
   $('#stMemory').onchange = (e) => { PREFS.memory = e.target.checked; savePrefs(); again('stMemory'); };
   $('#stShadow').onchange = (e) => { PREFS.shadow = e.target.value; savePrefs(); again('stShadow'); };
   $('#stStable').onchange = (e) => { PREFS.stablePrefix = e.target.checked; savePrefs(); again('stStable'); };
+  $('#stPaced').onchange = (e) => { PREFS.paced = e.target.checked; savePrefs(); again('stPaced'); };
+  $('#stNotify').onchange = async (e) => { let on = e.target.checked;
+    if (on && 'Notification' in window && Notification.permission !== 'granted') { try { on = (await Notification.requestPermission()) === 'granted'; } catch { on = false; } if (!on) toast('Notifications are blocked for this page in your browser settings.', { kind: 'info', ms: 6000 }); }
+    if (on && !('Notification' in window)) { on = false; toast('This browser cannot show notifications.', { kind: 'info' }); }
+    PREFS.notify = on; savePrefs(); again('stNotify'); };
   $$('#stPreset button').forEach(b => b.onclick = () => { Object.assign(PREFS, ANSWER_PRESETS[b.dataset.p]); savePrefs(); again('stPreset'); toast(`Set to ${b.textContent.toLowerCase()}`); });
   $$('#stTheme button').forEach(b => b.onclick = () => { setTheme(b.dataset.t === 'system' ? null : b.dataset.t); $$('#stTheme button').forEach(x => x.classList.toggle('on', x === b)); });
   $('#stAdv').onchange = (e) => { setAdvanced(e.target.checked); route(); again('stAdv'); };
   $('#stTok').onchange = (e) => { store.set('token', e.target.value.trim()); toast(e.target.value.trim() ? 'Access key saved' : 'Access key removed'); refreshStatus(); };
   // "Put back" for one setting, and for all of them.
   const putBack = { lambda: () => { PREFS.lambdaSet = false; PREFS.lambda = PREF_DEFAULTS.lambda; }, budget: () => { PREFS.budget = PREF_DEFAULTS.budget; }, reason: () => { PREFS.reason = true; }, memory: () => { PREFS.memory = false; },
-    shadow: () => { PREFS.shadow = 'server'; }, stable: () => { delete PREFS.stablePrefix; }, adv: () => { setAdvanced(false); route(); }, token: () => { store.set('token', ''); refreshStatus(); } };
+    shadow: () => { PREFS.shadow = 'server'; }, stable: () => { delete PREFS.stablePrefix; }, paced: () => { PREFS.paced = true; }, notify: () => { PREFS.notify = false; }, adv: () => { setAdvanced(false); route(); }, token: () => { store.set('token', ''); refreshStatus(); } };
   $$('#modalContent [data-reset]').forEach(b => b.onclick = () => { putBack[b.dataset.reset]?.(); savePrefs(); again(); toast('Put back'); });
   $('#stResetAll').onclick = async () => {
     if (!await confirmDialog({ title: 'Put every setting back?', body: '<p>The answer, speed and appearance settings go back to how they were at first. Your chats, documents, memory and access key are not touched.</p>', ok: 'Put everything back', danger: false })) return;
-    ['lambda', 'budget', 'reason', 'memory', 'shadow', 'stable'].forEach(k => putBack[k]()); savePrefs(); setTheme(null); again('stResetAll'); toast('Every setting was put back');
+    ['lambda', 'budget', 'reason', 'memory', 'shadow', 'stable', 'paced', 'notify'].forEach(k => putBack[k]()); savePrefs(); setTheme(null); again('stResetAll'); toast('Every setting was put back');
   };
   // Find a setting: rows that do not mention the words are hidden, and a section with no row left goes with them.
   $('#stFind').oninput = (e) => { const words = e.target.value.toLowerCase().split(/\s+/).filter(Boolean); let shown = 0;
     $$('#modalContent .set-row').forEach(r => { const hit = words.every(w => (r.dataset.find || '').includes(w)); r.hidden = !hit; if (hit) shown++; });
     $$('#modalContent [data-sec]').forEach(sec => { sec.hidden = !sec.querySelector('.set-row:not([hidden])'); }); $('#stNone').hidden = shown > 0; };
   $('#stMemOpen').onclick = guard(openMemory, 'The memory could not be opened.');
+  $('#stModels').onclick = guard(() => openModels(), 'The models could not be listed.');
+  api.get('/v1/models/installed').then(m => { const el = $('#stModelSay'); if (el) el.textContent = `Quick model: ${modelLabel(m.selection.system1)}. Reasoning model: ${modelLabel(m.selection.system2)}.`; }).catch(() => {});
   api.get('/v1/memory?limit=1').then(m => { const el = $('#stMemSay'); if (el) el.textContent = memorySummary(m); }).catch(() => { const el = $('#stMemSay'); if (el) el.textContent = 'What is remembered could not be read just now.'; });
+}
+// Models (Phase 46): the models Nafs-Aql suggests for the quick model (System 1) and the reasoning model (System 2),
+// a search of Hugging Face, downloads that are checked against Hugging Face's checksum, and the file each role uses.
+// The desktop app has the same dialog. Which engine can run a file is the gateway's answer (it reads the file).
+const modelLabel = (f) => String(f || 'none').replace(/\.gguf$/i, '');
+const gbText = (b) => `${(b / 1e9).toFixed(b < 1e10 ? 2 : 1)} GB`;
+const ROLE_WORDS = { system1: { short: 'Quick model', long: 'The quick model answers at once and handles most questions. Small and fast is best.' }, system2: { short: 'Reasoning model', long: 'The reasoning model thinks before it answers and is used for questions that are worth the wait. It can be larger, and slower.' } };
+function engineBadges(engines) {
+  return ['smiley', 'peregrine'].map(k => { const v = (engines || {})[k] || {}; const name = k === 'smiley' ? 'Smiley Core' : 'Peregrine';
+    const [cls, mark, tip] = v.status === 'yes' ? ['ok', '✓', v.step === 'verified' ? 'Read from the file: this engine can run it.' : 'Expected to run on this engine.'] : v.status === 'no' ? ['no', '✗', v.reason || 'This engine cannot run it.'] : ['maybe', '?', v.reason || 'Checked after the download.'];
+    return `<span class="eng ${cls}" title="${esc(tip)}">${mark} ${name}</span>${v.status === 'no' && v.reason ? `<span class="tiny faint">${esc(v.reason)}.</span>` : ''}`; }).join('');
+}
+const FIT_WORDS = { tight: 'Uses most of this computer’s memory', no: 'Too large for this computer’s memory' };
+async function openModels(role = 'system1') {
+  const S = { role, cat: null, have: null, dl: [], found: null, q: '', repo: null, say: '' };
+  const load = async () => { [S.cat, S.have, S.dl] = await Promise.all([api.get('/v1/models/catalog'), api.get('/v1/models/installed'), api.get('/v1/models/downloads').then(r => r.downloads || [])]); };
+  const fileRow = (o) => { // one downloadable file, wherever it came from
+    const act = o.installed ? `<span class="tag add">On this computer</span>` : o.fit === 'no' || o.too_big ? `<span class="tiny faint">Too large</span>` : `<button class="btn sm" type="button" data-dl="${esc(o.repo)}" data-file="${esc(o.file)}">Download</button>`;
+    return `<li class="mdl"><div class="mdl-main"><div><b>${esc(o.name || modelLabel(o.file))}</b> ${o.default ? '<span class="tag">Default</span>' : ''} ${o.in_use ? '<span class="tag add">In use</span>' : ''}</div>
+      <div class="tiny faint">${gbText(o.bytes)} · ${esc(o.quant || '')}${o.arch ? ` · ${esc(o.arch)}` : ''}${o.license ? ` · ${esc(o.license)}` : ''}${o.gated ? ' · needs a Hugging Face sign-in' : ''}</div>
+      ${o.note ? `<div class="small">${esc(o.note)}</div>` : ''}${FIT_WORDS[o.fit] ? `<div class="tiny warn">${FIT_WORDS[o.fit]}.</div>` : ''}
+      <div class="mdl-eng">${engineBadges(o.engines)}</div></div><div class="mdl-act">${act}</div></li>`; };
+  const render = () => {
+    const r = S.role, sel = S.have.selection[r], chosen = S.have.chosen[r];
+    const active = S.dl.filter(d => d.status === 'downloading' || d.status === 'verifying');
+    const dlHtml = S.dl.slice(0, 3).map(d => `<div class="mdl-dl" data-job="${esc(d.id)}"><div class="row" style="justify-content:space-between;gap:8px"><span class="small"><b>${esc(modelLabel(d.file))}</b> ${d.status === 'downloading' ? `${gbText(d.bytes)} of ${gbText(d.total)}` : d.status === 'verifying' ? 'checking the file…' : d.status === 'done' ? 'downloaded and checked' : d.status === 'cancelled' ? 'cancelled (the part is kept, so it can resume)' : `<span class="kb-err">${esc(d.error || 'failed')}</span>`}</span>
+      ${d.status === 'downloading' ? `<button class="btn ghost sm" type="button" data-cancel="${esc(d.id)}">Cancel</button>` : ''}</div>${d.status === 'downloading' || d.status === 'verifying' ? `<div class="progress"><i style="width:${d.status === 'verifying' ? 100 : d.percent}%"></i></div>` : ''}</div>`).join('');
+    const sug = (S.cat.entries || []).filter(e => e.role === r).map(fileRow).join('');
+    const have = (S.have.files || []).map(f => { const i = f.inspect; const used = f[r];
+      return `<li class="mdl"><div class="mdl-main"><div><b>${esc(modelLabel(f.file))}</b> ${f.system1 ? '<span class="tag add">Quick model</span>' : ''} ${f.system2 ? '<span class="tag add">Reasoning model</span>' : ''}</div>
+        <div class="tiny faint">${gbText(f.bytes)}${i ? ` · ${esc(i.arch)} · ${i.params_b} billion numbers · ${esc((i.formats || []).slice(0, 3).map(x => x.type).join(', '))}` : ' · not readable as a model'}</div>
+        ${i ? `<div class="mdl-eng">${engineBadges(i.engines)}</div>` : ''}</div>
+        <div class="mdl-act">${used || (i && i.embedding) ? '' : `<button class="btn sm" type="button" data-use="${esc(f.file)}" ${i && Object.values(i.engines).some(v => v.status === 'yes') ? '' : 'disabled'}>Use for ${ROLE_WORDS[r].short.toLowerCase()}</button>`}
+        ${i && i.embedding ? '<span class="tag">Search vectors</span>' : ''}${f.system1 || f.system2 || (i && i.embedding) ? '' : `<button class="btn ghost sm" type="button" data-rm="${esc(f.file)}">Remove</button>`}</div></li>`; }).join('');
+    let found = '';
+    if (S.found) found = S.found.results.length ? `<ul class="mdl-list">${S.found.results.map(x => `<li class="mdl"><div class="mdl-main"><div><b>${esc(x.repo)}</b> ${x.fits_role ? '' : '<span class="tag">Large for this role</span>'}</div>
+        <div class="tiny faint">${x.params_b ? `${x.params_b} billion numbers · ` : ''}${esc(x.arch)} · ${Number(x.downloads || 0).toLocaleString()} downloads${x.license ? ` · ${esc(x.license)}` : ''}${x.gated ? ' · needs a Hugging Face sign-in' : ''}</div><div class="mdl-eng">${engineBadges(x.engines)}</div></div>
+        <div class="mdl-act"><button class="btn sm" type="button" data-repo="${esc(x.repo)}">Show files</button></div></li>`).join('')}</ul>${S.found.hidden ? `<p class="tiny faint">${plural(S.found.hidden, 'other result')} hidden: not a text model, too large for a processor, or an architecture neither engine runs.</p>` : ''}`
+      : `<p class="small muted">Nothing a processor can run was found for “${esc(S.found.query)}”.</p>`;
+    let files = '';
+    if (S.repo) files = `<div class="mdl-repo"><div class="row" style="justify-content:space-between"><b>${esc(S.repo.repo)}</b><button class="btn ghost sm" type="button" data-closerepo>Close</button></div>
+      <p class="tiny faint">${esc(S.repo.arch)} · ${S.repo.params_b} billion numbers${S.repo.license ? ` · ${esc(S.repo.license)}` : ''}. A smaller number in the file name (Q4) is smaller and faster; a larger one (Q8) is more exact.</p>
+      <ul class="mdl-list">${S.repo.files.map(f => fileRow({ ...f, repo: S.repo.repo, arch: S.repo.arch, license: '', gated: false })).join('') || '<li class="small muted">No single-file GGUF models here.</li>'}</ul></div>`;
+    $('#mdlRoot').innerHTML = `
+      <p class="small muted">Models come from Hugging Face and run on this computer’s processor. ${esc(ROLE_WORDS[r].long)}</p>
+      <div class="row" style="gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" id="mdlRole" role="group" aria-label="Which model"><button type="button" data-r="system1" class="${r === 'system1' ? 'on' : ''}">Quick model</button><button type="button" data-r="system2" class="${r === 'system2' ? 'on' : ''}">Reasoning model</button></div>
+        <span class="small">Now: <b>${esc(modelLabel(sel))}</b>${chosen ? '' : ' (default)'}</span></div>
+      ${S.say ? `<div class="notice good" role="status">${esc(S.say)}</div>` : ''}
+      ${dlHtml ? `<div class="mdl-dls">${dlHtml}</div>` : ''}
+      <h4>Suggested</h4><ul class="mdl-list">${sug}</ul>
+      <h4>Search Hugging Face</h4>
+      <div class="row" style="gap:8px"><input id="mdlQ" type="search" placeholder="For example: qwen3, llama 3.2, phi" aria-label="Search Hugging Face for models" value="${esc(S.q)}" style="flex:1" autocomplete="off"><button class="btn" type="button" id="mdlGo">Search</button></div>
+      ${found}${files}
+      <h4>On this computer</h4><ul class="mdl-list">${have || '<li class="small muted">No model files yet.</li>'}</ul>
+      <p class="tiny faint">${S.cat.ram_gb ? `This computer has about ${S.cat.ram_gb} GB of memory` : ''}${S.cat.free_disk_gb ? ` and ${S.cat.free_disk_gb} GB of free disk` : ''}. Files are saved in <code>${esc(S.cat.dir)}</code> and checked against the checksum Hugging Face publishes. A model is read when the app starts: after choosing one, restart the app. ✓ means the engine can read the file; “?” means it is checked once the file is here.${S.cat.token ? '' : ' Gated models need a Hugging Face access token (HF_TOKEN).'}</p>`;
+    bind(); return active.length;
+  };
+  let timer = 0;
+  const refresh = async () => { if (!$('#mdlRoot')) { clearInterval(timer); return; } const was = S.dl.some(d => d.status === 'downloading' || d.status === 'verifying');
+    try { S.dl = (await api.get('/v1/models/downloads')).downloads || []; } catch { return; }
+    const now = S.dl.some(d => d.status === 'downloading' || d.status === 'verifying');
+    if (was && !now) { await load(); }
+    if (was || now) render(); else clearInterval(timer); };
+  const watch = () => { clearInterval(timer); timer = setInterval(refresh, 1500); };
+  const bind = () => {
+    $$('#mdlRole [data-r]').forEach(b => b.onclick = () => { S.role = b.dataset.r; S.found = null; S.repo = null; render(); });
+    $$('#mdlRoot [data-dl]').forEach(b => b.onclick = guard(async () => { b.disabled = true; await api.post('/v1/models/download', { repo: b.dataset.dl, file: b.dataset.file, role: S.role }); S.say = ''; await load(); render(); watch(); }, 'The download did not start.'));
+    $$('#mdlRoot [data-cancel]').forEach(b => b.onclick = guard(async () => { await api.del(`/v1/models/downloads/${b.dataset.cancel}`); await refresh(); }, 'The download could not be cancelled.'));
+    $$('#mdlRoot [data-use]').forEach(b => b.onclick = guard(async () => { const r = await api.put('/v1/models/selection', { role: S.role, file: b.dataset.use }); S.say = `${ROLE_WORDS[S.role].short} will use ${modelLabel(b.dataset.use)}. ${r.note}`; await load(); render(); toast('Chosen. Restart the app to load it.'); }, 'That file could not be chosen.'));
+    $$('#mdlRoot [data-rm]').forEach(b => b.onclick = guard(async () => { if (!await confirmDialog({ title: `Remove ${modelLabel(b.dataset.rm)}?`, body: '<p>The file is deleted from this computer. You can download it again later.</p>', ok: 'Remove' })) return; await api.del(`/v1/models/files/${encodeURIComponent(b.dataset.rm)}`); await load(); render(); toast('Removed'); }, 'The file could not be removed.'));
+    const go = guard(async () => { const q = $('#mdlQ').value.trim(); S.q = q; if (q.length < 2) { toast('Type at least two letters.', { kind: 'info' }); return; } S.repo = null; $('#mdlGo').disabled = true; $('#mdlGo').textContent = 'Searching…';
+      try { S.found = await api.get(`/v1/models/search?q=${encodeURIComponent(q)}&role=${S.role}`); } finally { render(); } }, 'Hugging Face could not be searched.');
+    $('#mdlGo').onclick = go; $('#mdlQ').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+    $$('#mdlRoot [data-repo]').forEach(b => b.onclick = guard(async () => { b.disabled = true; b.textContent = 'Reading…'; S.repo = await api.get(`/v1/models/repo?repo=${encodeURIComponent(b.dataset.repo)}`); render(); $('#mdlRoot .mdl-repo')?.scrollIntoView({ block: 'nearest' }); }, 'The files could not be listed.'));
+    $$('#mdlRoot [data-closerepo]').forEach(b => b.onclick = () => { S.repo = null; render(); });
+  };
+  modal('<h3 style="margin-top:0">Models</h3><div id="mdlRoot" class="mdl-root"><p class="small muted"><span class="spin"></span> Reading the models folder…</p></div>');
+  await load(); if (render()) watch();
 }
 // The memory of earlier conversations: a note per finished turn, read back when a question says "my", "last time" or
 // "you said". A person can read every note, delete one, delete all, or add one.
@@ -643,7 +746,7 @@ let routeGen = 0, routeSeen = false;
 function palette() {
   if ($('#palette')) return;
   const go = (hash) => () => { location.hash = hash; };
-  const pages = [['Chat', '#/chat'], ['Rooms', '#/rooms'], ['Knowledge', '#/knowledge'], ['Code', '#/code'], ['Files', '#/files'], ['Quality', '#/gate', 1], ['Learning', '#/tazkiya', 1], ['Reasoning cache', '#/cache', 1], ['Experiments', '#/eval', 1], ['Speed', '#/bench', 1], ['Status', '#/system', 1]]
+  const pages = [['Chat', '#/chat'], ['Rooms', '#/rooms'], ['Knowledge', '#/knowledge'], ['Code', '#/code'], ['Files', '#/files'], ['Learn', '#/learn'], ['Quality', '#/gate', 1], ['Learning', '#/tazkiya', 1], ['Reasoning cache', '#/cache', 1], ['Experiments', '#/eval', 1], ['Speed', '#/bench', 1], ['Status', '#/system', 1]]
     .filter(x => !x[2] || advanced()).map(([t, hash]) => ({ t, k: 'Go to', fn: go(hash) }));
   const acts = [
     { t: 'New chat', k: 'Do', fn: () => { location.hash = '#/chat'; setTimeout(() => $('#newConv')?.click(), 60); } },
@@ -652,11 +755,17 @@ function palette() {
     { t: advanced() ? 'Turn off Advanced mode' : 'Turn on Advanced mode', k: 'Do', fn: () => { setAdvanced(!advanced()); route(); } },
     { t: 'Keyboard shortcuts', k: 'Help', fn: () => { location.hash = '#/chat'; setTimeout(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: '?' })), 80); } }];
   const all = [...acts, ...pages];
+  // Chats, knowledge bases and lessons join the list as they arrive (each source is optional).
+  const more = (items) => { if (!document.body.contains(root)) return; all.push(...items); draw(); };
+  api.get('/v1/conversations?limit=200').then(cs => more(cs.map(c => ({ t: c.title || 'Chat', k: c.pinned ? 'Pinned chat' : 'Chat', fn: () => { store.set('conv', c.conversation_id); if (location.hash.startsWith('#/chat')) route(); else location.hash = '#/chat'; } })))).catch(() => {});
+  api.get('/v1/kb').then(r => more((r.bases || []).map(b => ({ t: `Ask about ${b.name}`, k: 'Knowledge base', fn: () => { PREFS.kb = b.id; savePrefs(); if (location.hash.startsWith('#/chat')) route(); else location.hash = '#/chat'; } })))).catch(() => {});
+  api.get('/v1/learn/course').then(c => more(Object.entries(c.index || {}).map(([id, l]) => ({ t: l.title || id, k: 'Lesson', fn: go('#/learn/' + id) })))).catch(() => {});
   const root = h(`<div id="palette" class="palette-back"><div class="palette" role="dialog" aria-modal="true" aria-label="Go to a page or do something"><input id="palQ" type="text" placeholder="Go to a page or do something…" autocomplete="off" spellcheck="false" aria-controls="palList" role="combobox" aria-expanded="true"><div id="palList" class="pal-list" role="listbox"></div><div class="pal-foot tiny faint"><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to choose · <kbd>Esc</kbd> to close</div></div></div>`);
   document.body.appendChild(root);
   const q = $('#palQ', root), list = $('#palList', root); let sel = 0, shown = all; const prev = document.activeElement;
+  q.placeholder = 'Find a page, a chat, a knowledge base or a lesson…';
   const close = () => { root.remove(); document.removeEventListener('keydown', onKey, true); try { prev?.focus?.(); } catch {} };
-  const draw = () => { const t = q.value.trim().toLowerCase(); shown = t ? all.filter(x => x.t.toLowerCase().includes(t)) : all; sel = Math.min(sel, Math.max(0, shown.length - 1));
+  const draw = () => { const t = q.value.trim().toLowerCase(); shown = t ? all.filter(x => t.split(/\s+/).every(w => (x.t + ' ' + x.k).toLowerCase().includes(w))).slice(0, 60) : all.filter(x => x.k === 'Do' || x.k === 'Go to' || x.k === 'Help'); sel = Math.min(sel, Math.max(0, shown.length - 1));
     list.innerHTML = shown.length ? shown.map((x, i) => `<div class="pal-row${i === sel ? ' on' : ''}" role="option" id="pal${i}" aria-selected="${i === sel}" data-i="${i}"><span>${esc(x.t)}</span><span class="tiny faint">${x.k}</span></div>`).join('') : '<div class="empty small">Nothing matches.</div>';
     q.setAttribute('aria-activedescendant', shown.length ? 'pal' + sel : ''); $('.pal-row.on', list)?.scrollIntoView({ block: 'nearest' }); };
   const pick = (i) => { const x = shown[i]; if (!x) return; close(); x.fn(); };
@@ -692,6 +801,14 @@ async function route() {
   if (alive()) cleanup = c; else if (c) { try { c(); } catch {} }
 }
 window.addEventListener('hashchange', route);
+
+// ============================== Learn (Phase 43): the course shared with the desktop app ==============================
+// Lessons are data from the service (/v1/learn/*); learn.js draws the course map, the reader and the figures.
+routes.learn = { title: 'Learn', sub: 'how a language model works, and how the two models work together', async render(view, alive) {
+  const mod = await import('/learn.js'); if (!alive()) return;
+  const learnApi = (path, opts = {}) => api.req((opts.method || 'GET').toUpperCase(), path, opts.body);
+  return mod.mountLearn(view, { api: learnApi, toast, md: (src) => md(src), esc, icon, route: (hash) => { location.hash = hash; } }) || null;
+} };
 
 // ============================== Files (Phase 29): one place for documents, memories, skills and sessions ==============================
 // Everything the assistant knows has an address (nafs://...). A folder shows each item's one-line summary; an item
@@ -1045,7 +1162,16 @@ class Turn {
       html += `<details class="fold reason" ${wasOpen ?? (live) ? 'open' : ''}><summary>${icon.brain} ${r?.decision?.rule === 'reasoning_cache' ? 'Show the working' : adv ? `Reasoning · ${r ? ntok + ' tokens' : '~' + ntok + ' tokens so far'}${r?.usage?.thinking_budget ? ` (budget ${r.usage.thinking_budget})` : ''}` : live ? 'Thinking…' : 'Show thinking'}</summary><div class="fb">${esc(adv ? reasoning : plainReasoning(reasoning))}</div></details>`; }
     if (folds.innerHTML !== html) { const fb = folds.querySelector('.reason .fb'); const atBottom = fb && fb.scrollTop + fb.clientHeight >= fb.scrollHeight - 20; folds.innerHTML = html; const nfb = folds.querySelector('.reason .fb'); if (nfb && (atBottom || live)) nfb.scrollTop = nfb.scrollHeight; }
     { const tools = el.querySelector('.tools'); const open = new Set($$('.toolcard[open]', tools).map((x, i) => i)); const html = adv ? toolcardsHTML(this, live) : ''; if (tools.dataset.h !== html) { tools.dataset.h = html; tools.innerHTML = html; $$('.toolcard', tools).forEach((x, i) => { if (open.has(i)) x.open = true; }); } }
-    const text = r ? r.message.content : this.answerText();
+    const full = r ? r.message.content : this.answerText();
+    // Paced reveal (as in the desktop app): while an answer streams, what is shown catches up with what arrived at a
+    // steady pace (60 characters a second, faster the further behind), so words do not land in bursts.
+    let text = full;
+    if (live && PREFS.paced !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const now = performance.now(), dt = Math.min(0.5, Math.max(0.016, (now - (this._paceAt || now - 150)) / 1000)); this._paceAt = now;
+      const shown = Math.min(this._shown || 0, full.length), behind = full.length - shown;
+      this._shown = behind > 0 ? Math.min(full.length, shown + Math.max(1, Math.ceil(Math.max(60, behind * 4) * dt))) : full.length;
+      text = full.slice(0, this._shown); if (this._shown < full.length) setTimeout(() => this.schedule(), 0);
+    }
     const ans = el.querySelector('.answer');
     const cites = r ? new Set((r.sources || []).filter(x => x.chunk_id).map(x => +x.n)) : null;
     const ahtml = !text && live ? (this.escalated ? `<span class="muted small"><span class="spin"></span> Thinking it through. Careful answers can take a minute or two.</span>` : '<span class="caret"></span>')
@@ -1201,6 +1327,8 @@ function startLive({ text, body, turn }) {
       if (turn.isLive()) turn.on('error', { data: { message: 'The answer stopped early. It may still have been saved: reopen the chat to check.' } }); }
     catch (e) { if (e.name === 'AbortError' || ctrl.signal.aborted) { L.stopped = true; turn.stop(); } else turn.on('error', { data: { message: streamError(e) } }); }
     finally { L.done = true; liveMark();
+      if (PREFS.notify && document.hidden && turn.reply && 'Notification' in window && Notification.permission === 'granted') {
+        try { const n = new Notification('Your answer is ready', { body: (turn.reply.message?.content || '').replace(/\s+/g, ' ').slice(0, 120), tag: 'nafs-answer' }); n.onclick = () => { window.focus(); if (L.convId) store.set('conv', L.convId); if (location.hash.startsWith('#/chat')) route(); else location.hash = '#/chat'; n.close(); }; } catch {} }
       if (LIVE.view) LIVE.view.onDone(L);
       else if (turn.reply) toast('Your answer is ready', { ms: 8000, action: { label: 'Open chat', fn: () => { if (L.convId) store.set('conv', L.convId); location.hash = '#/chat'; } } });
       else if (!L.stopped) toast('The answer you were waiting for stopped early.', { kind: 'error', action: { label: 'Open chat', fn: () => { if (L.convId) store.set('conv', L.convId); location.hash = '#/chat'; } } }); }
@@ -1238,18 +1366,25 @@ routes.chat = { title: 'Chat', async render(view, alive) {
           <div class="rerr" id="vErr" role="alert"></div>
         </div>
         <div class="attach-row" id="attachRow" hidden></div>
+        <div class="slashpop" id="slashPop" role="listbox" aria-label="Commands" hidden></div>
         <div class="box"><button class="btn ghost icon-only attach-b" id="attachBtn" type="button" aria-label="Attach a file to this question" title="Attach a file (PDF, Word, PowerPoint, Excel, CSV, LaTeX, text)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5 12.2 19.3a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg></button><input type="file" id="attachFile" accept="${DOC_ACCEPT}" multiple hidden>
-          <textarea id="input" rows="1" placeholder="Ask anything" aria-label="Message"></textarea>
+          <textarea id="input" rows="1" placeholder="Ask anything — / for commands, @ for a knowledge base" aria-label="Message"></textarea>
           <button class="btn send" id="sendBtn" title="Send (Enter)">${icon.send}</button></div>
         <div class="controls">
           <div class="seg" id="modeSeg" role="group" aria-label="Answer mode"><button data-m="auto" title="Auto: answers quickly, and thinks it through when the question needs it">${icon.shield}Auto</button><button data-m="fast" title="Quick: always answer at once">${icon.bolt}Quick</button><button data-m="slow" title="Thorough: always think it through first (slower)">${icon.brain}Thorough</button><button data-m="both" class="adv-only" title="Compare: see a quick and a thorough answer side by side and pick the better one">${icon.compare}Compare</button></div>
           <span class="chip" id="verifyChip" role="button" tabindex="0" title="Give the expected answer, tests or a format, so the reply can be checked">${icon.shield}<span>Add a check</span></span>
           <label class="chip kb-pick" id="kbChip" hidden title="Answer from the passages of one of your knowledge bases">${icon.book}<select id="kbSel" aria-label="Answer from a knowledge base"><option value="">No knowledge base</option></select><select id="kbMode" aria-label="How to use the knowledge base" hidden><option value="auto">Choose for me</option><option value="rag">Passages</option><option value="graph">Passages and graph</option><option value="memory" hidden>Memory (experimental)</option><option value="hybrid" hidden>Memory and passages (experimental)</option></select></label>
+          <button type="button" class="chip queued" id="queueChip" hidden title="Questions typed while an answer is written are sent one after another. Click to drop them."></button>
           <span class="sp"></span><button class="btn ghost sm adv-only" id="inspBtn" title="Show how each answer was produced (Ctrl/Cmd+I)">${icon.search}Details</button>
         </div><div class="privacy">Answers can be wrong; look for <b>Checked</b> on answers that were verified. <button type="button" class="linkbtn" id="privBtn">Privacy</button></div></div></div></div>
     <aside class="inspector" id="insp"></aside></div>`;
   const inner = $('#inner'), msgs = $('#msgs'), input = $('#input'), grid = $('#chatGrid');
   let convId = store.get('conv', null); let busy = null; let selected = null; let turns = [];
+  let kbBases = []; const queue = [];
+  // Per-chat drafts: what was typed and not sent stays with its chat (kept in this browser).
+  const draftKey = () => convId || 'new';
+  const saveDraft = () => { const d = store.get('drafts', {}); const v = input.value; if (v.trim()) d[draftKey()] = v; else delete d[draftKey()]; const keys = Object.keys(d); if (keys.length > 50) delete d[keys[0]]; store.set('drafts', d); };
+  const loadDraft = () => { input.value = store.get('drafts', {})[draftKey()] || ''; autosize(); };
   const insp = $('#insp'); const narrow = () => window.innerWidth < 1250;
   const showInspector = (on, persist = true) => { grid.classList.toggle('noinspect', !on); grid.classList.toggle('showinspect', on && narrow()); if (persist && !narrow()) store.set('inspector', on); };
   showInspector(advanced() && !narrow() && store.get('inspector', true), false);
@@ -1270,6 +1405,7 @@ routes.chat = { title: 'Chat', async render(view, alive) {
     const forget = () => { if (PREFS.kb) { PREFS.kb = null; savePrefs(); } };
     if (!st.enabled || !st.reachable) { forget(); return; }
     const r = await api.get('/v1/kb'); if (!alive()) return;   // the view may have been left while this loaded
+    kbBases = r.bases || [];
     if (!r.bases.some(b => b.id === PREFS.kb)) forget();
     const sel = $('#kbSel'); if (!sel || !r.bases.length) return;
     sel.innerHTML = `<option value="">No knowledge base</option>` + r.bases.map(b => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('');
@@ -1304,8 +1440,50 @@ routes.chat = { title: 'Chat', async render(view, alive) {
     if (v) { vp.hidden = false; setTab(v.reference_answer ? 'ref' : v.tests ? 'tests' : 'schema'); } updateChip(); };
   // input
   const autosize = () => { input.style.height = 'auto'; input.style.height = Math.min(220, input.scrollHeight) + 'px'; };
-  input.addEventListener('input', autosize);
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  let draftT = null; input.addEventListener('input', () => { autosize(); clearTimeout(draftT); draftT = setTimeout(saveDraft, 300); suggest(); });
+  // `/` commands and `@` knowledge bases (the same as the desktop app).
+  const COMMANDS = [['/quick', 'Answer at once', '/quick '], ['/thorough', 'Think it through first', '/thorough '], ['/auto', 'Let Nafs-Aql choose', '/auto '], ['/compare', 'A quick and a thorough answer side by side', '/compare '],
+    ['/kb', 'Answer from a knowledge base (/kb off to stop)', '/kb '], ['/remember', 'Keep a fact in your memory files', '/remember '], ['/new', 'Start a new chat', '/new'], ['/help', 'Show these commands', '/help']];
+  let sugg = [], suggAt = 0; const pop = $('#slashPop');
+  function suggest() { const v = input.value; let items = [];
+    if (/^\/\S*$/.test(v)) items = COMMANDS.filter(c => c[0].startsWith(v.toLowerCase())).map(c => ({ label: c[0], hint: c[1], fill: c[2] }));
+    else if (/^@\S*$/.test(v)) items = kbBases.filter(b => b.name.toLowerCase().replace(/\s+/g, '-').startsWith(v.slice(1).toLowerCase())).map(b => ({ label: '@' + b.name, hint: 'Ask this one question about it', fill: '@' + b.name.replace(/\s+/g, '-') + ' ' }));
+    sugg = items; suggAt = Math.min(suggAt, Math.max(0, items.length - 1)); pop.hidden = !items.length;
+    pop.innerHTML = items.map((x, i) => `<div class="sl-row${i === suggAt ? ' on' : ''}" role="option" aria-selected="${i === suggAt}" data-i="${i}"><b>${esc(x.label)}</b><span>${esc(x.hint)}</span></div>`).join(''); }
+  const takeSugg = (i) => { const x = sugg[i]; if (!x) return; input.value = x.fill; pop.hidden = true; sugg = []; autosize(); input.focus(); if (x.fill === '/new' || x.fill === '/help') send(); else suggest(); };
+  pop.onmousedown = (e) => { const r = e.target.closest('.sl-row'); if (r) { e.preventDefault(); takeSugg(+r.dataset.i); } };
+  input.addEventListener('keydown', (e) => {
+    if (!pop.hidden && sugg.length) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); suggAt = (suggAt + (e.key === 'ArrowDown' ? 1 : sugg.length - 1)) % sugg.length; suggest(); return; }
+      if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey && !/\s/.test(input.value))) { e.preventDefault(); takeSugg(suggAt); return; }
+      if (e.key === 'Escape') { e.stopPropagation(); pop.hidden = true; return; } }
+    if (e.key === 'ArrowUp' && !input.value && !e.shiftKey) { const last = [...inner.querySelectorAll('.msg.user')].pop(); if (last) { e.preventDefault(); editUser(last); } return; }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  input.addEventListener('blur', () => setTimeout(() => { pop.hidden = true; }, 120));
+  const drawQueue = () => { const c = $s('#queueChip'); if (!c) return; c.hidden = !queue.length; c.textContent = queue.length === 1 ? '1 question waiting' : `${queue.length} questions waiting`; };
+  $('#queueChip').onclick = () => { queue.length = 0; drawQueue(); toast('The waiting questions were dropped', { kind: 'info' }); };
+  const helpCommands = () => modal(`<h3 style="margin-top:0">Commands</h3><table class="t small">${COMMANDS.map(([c, d]) => `<tr><td><code>${esc(c)}</code></td><td>${esc(d)}</td></tr>`).join('')}<tr><td><code>@base</code></td><td>Ask one question about a knowledge base</td></tr></table>`);
+  // A `/` command or an `@base` question; true when the text was handled here.
+  function command(text) {
+    const m = /^\/(\w+)\s*([\s\S]*)$/.exec(text);
+    if (m) { const [, cmd, arg] = m; const a = arg.trim(); const clear = () => { input.value = ''; autosize(); saveDraft(); };
+      if (['quick', 'thorough', 'auto'].includes(cmd)) { const mode = { quick: 'fast', thorough: 'slow', auto: 'auto' }[cmd]; setMode(mode); clear(); if (a) send(a, mode); else toast(`Answers will be ${{ fast: 'quick', slow: 'thorough', auto: 'chosen for each question' }[mode]}`); return true; }
+      if (cmd === 'compare') { clear(); if (a) send(a, 'both'); else toast('Type /compare followed by a question.', { kind: 'info' }); return true; }
+      if (cmd === 'kb') { const sel = $('#kbSel'); clear();
+        if (!a || /^(off|none)$/i.test(a)) { if (sel) { sel.value = ''; sel.dispatchEvent(new Event('change')); } toast('Answers no longer use a knowledge base'); return true; }
+        const b = kbBases.find(x => x.name.toLowerCase() === a.toLowerCase()) || kbBases.find(x => x.name.toLowerCase().startsWith(a.toLowerCase()));
+        if (!b || !sel) { toast(`There is no knowledge base called “${a}”.`, { kind: 'error' }); return true; }
+        sel.value = b.id; sel.dispatchEvent(new Event('change')); toast(`Answers use ${b.name}`); return true; }
+      if (cmd === 'remember') { if (!a) { toast('Type /remember followed by the fact to keep.', { kind: 'info' }); return true; } clear();
+        const slug = a.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').slice(0, 6).join('-').slice(0, 64).replace(/-+$/, '') || 'note';
+        api.put(`/v1/fs/write?uri=${encodeURIComponent('nafs://memory/preferences/' + slug)}`, { content: a }).then(() => toast('Remembered'), (e) => toastErr(e, 'That was not remembered.')); return true; }
+      if (cmd === 'new' || cmd === 'clear') { clear(); newConv(); return true; }
+      if (cmd === 'help') { clear(); helpCommands(); return true; }
+      toast(`“/${cmd}” is not a command. Type / to see them.`, { kind: 'error' }); return true; }
+    const at = /^@(\S+)\s+([\s\S]+)$/.exec(text);
+    if (at) { const name = at[1].replace(/-/g, ' ').toLowerCase(); const b = kbBases.find(x => x.name.toLowerCase() === name) || kbBases.find(x => x.name.toLowerCase().startsWith(name));
+      if (b) { let v = null; try { v = verification(); } catch {} input.value = ''; autosize(); saveDraft(); send(at[2].trim(), null, { verification: v, knowledge: { kb: b.id, mode: 'auto' } }); return true; } }
+    return false; }
   $('#sendBtn').onclick = () => busy ? busy.abort() : send();
   // A screen reader is told that an answer is being written and that it is ready; the words themselves are not
   // announced as they arrive (they would be read over and over), the person reads the finished answer.
@@ -1411,22 +1589,28 @@ routes.chat = { title: 'Chat', async render(view, alive) {
   inner.addEventListener('nafs-regen', (e) => { const t = e.detail; let n = t.el.closest('#inner > *'); while (n && !n.classList.contains('user')) n = n.previousElementSibling;
     if (!n || !t.prompt || t.el.closest('.trial')) return; e.preventDefault(); resendFrom(n, t.prompt, t.request?.force_mode || 'auto', t.request); });
   let convCache = [];
-  $('#convSearch').addEventListener('input', () => renderConvs());
+  // Searching reads the messages too (on the service), so a chat is found by something said in it; a snippet shows where.
+  let found = null, searchT = null, searchGen = 0;
+  $('#convSearch').addEventListener('input', () => { clearTimeout(searchT); const q = $('#convSearch').value.trim(); if (!q) { found = null; renderConvs(); return; }
+    searchT = setTimeout(async () => { const my = ++searchGen; try { const r = await api.get('/v1/conversations?limit=50&q=' + encodeURIComponent(q)); if (my === searchGen) { found = r; renderConvs(); } } catch {} }, 250); });
   async function loadConvs() { try { convCache = await api.get('/v1/conversations'); renderConvs(); } catch {} }
+  const togglePin = guard(async (id) => { const c = convCache.find(x => x.conversation_id === id) || found?.find(x => x.conversation_id === id); const on = !c?.pinned;
+    await api.patch('/v1/conversations/' + id, { pinned: on }); toast(on ? 'Pinned to the top' : 'Unpinned'); await loadConvs(); if (found) $('#convSearch').dispatchEvent(new Event('input')); }, 'The chat was not pinned.');
   const exportConv = guard(async (id) => { const c = await api.get('/v1/conversations/' + id); downloadText(`nafs-aql-${c.conversation_id.slice(0, 8)}.json`, JSON.stringify(c, null, 2), 'application/json'); }, 'The chat was not downloaded.');
   // Each row is a real button (open) with two more beside it (download, delete), all reachable by keyboard.
   function renderConvs() {
-    const L = $('#convList'); if (!L) return; const q = ($('#convSearch')?.value || '').toLowerCase(); const list = convCache.filter(c => !convTrash.has(c.conversation_id) && (!q || String(c.title).toLowerCase().includes(q)));
+    const L = $('#convList'); if (!L) return; const q = ($('#convSearch')?.value || '').toLowerCase(); const list = (q && found ? found : convCache).filter(c => !convTrash.has(c.conversation_id) && (!q || found || String(c.title).toLowerCase().includes(q)));
     const liveId = liveNow()?.convId; const had = document.activeElement?.closest?.('#convList .conv')?.dataset.id, hadKind = document.activeElement?.dataset?.exp ? 'exp' : document.activeElement?.dataset?.del ? 'del' : 'open';
     const row = (c) => { const id = esc(c.conversation_id), on = c.conversation_id === convId;
-      return `<div class="conv ${on ? 'on' : ''} ${c.conversation_id === liveId ? 'answering' : ''}" data-id="${id}"><button type="button" class="conv-open t1" ${on ? 'aria-current="true"' : ''} title="${esc(c.title)} · ${esc(new Date(c.updated_at).toLocaleString())}">${esc(c.title)}</button><span class="live-dot" title="An answer is being written"></span><button type="button" class="x" title="Download this chat" aria-label="Download the chat “${esc(c.title)}”" data-exp="${id}">${icon.download}</button><button type="button" class="x" title="Delete this chat" aria-label="Delete the chat “${esc(c.title)}”" data-del="${id}">${icon.x}</button></div>`; };
-    const groups = []; for (const c of list) { const g = dayLabel(c.updated_at) || 'Earlier'; if (!groups.length || groups[groups.length - 1].g !== g) groups.push({ g, items: [] }); groups[groups.length - 1].items.push(c); }
+      return `<div class="conv ${on ? 'on' : ''} ${c.conversation_id === liveId ? 'answering' : ''}" data-id="${id}"><button type="button" class="conv-open t1" ${on ? 'aria-current="true"' : ''} title="${esc(c.title)} · ${esc(new Date(c.updated_at).toLocaleString())}">${c.pinned ? `<span class="pinmark" aria-label="Pinned">${icon.pin}</span>` : ''}${esc(c.title)}${c.snippet ? `<span class="snip">${esc(c.snippet)}</span>` : ''}</button><span class="live-dot" title="An answer is being written"></span><button type="button" class="x${c.pinned ? ' pinned' : ''}" title="${c.pinned ? 'Unpin' : 'Pin to the top'}" aria-label="${c.pinned ? 'Unpin' : 'Pin'} the chat “${esc(c.title)}”" data-pin="${id}">${icon.pin}</button><button type="button" class="x" title="Download this chat" aria-label="Download the chat “${esc(c.title)}”" data-exp="${id}">${icon.download}</button><button type="button" class="x" title="Delete this chat" aria-label="Delete the chat “${esc(c.title)}”" data-del="${id}">${icon.x}</button></div>`; };
+    const groups = []; for (const c of list) { const g = q ? 'Found' : c.pinned ? 'Pinned' : (dayLabel(c.updated_at) || 'Earlier'); if (!groups.length || groups[groups.length - 1].g !== g) groups.push({ g, items: [] }); groups[groups.length - 1].items.push(c); }
     L.innerHTML = list.length ? groups.map(gr => `<div class="convgroup">${esc(gr.g)}</div>${gr.items.map(row).join('')}`).join('') : `<div class="empty small">${q ? '<b>No chat matches.</b><br>Try another word, or start a new chat.' : '<b>No chats yet.</b><br>Ask something; your chats are saved here.'}</div>`;
     if (had) { const el = $$('.conv', L).find(x => x.dataset.id === had); (el?.querySelector(hadKind === 'exp' ? '[data-exp]' : hadKind === 'del' ? '[data-del]' : '.conv-open'))?.focus({ preventScroll: true }); }
   }
   $('#convList').addEventListener('click', (e) => {
     const el = e.target.closest('.conv'); if (!el) return; const id = el.dataset.id;
     if (e.target.closest('[data-exp]')) return exportConv(id);
+    if (e.target.closest('[data-pin]')) return togglePin(id);
     if (e.target.closest('[data-del]')) { const title = el.querySelector('.t1')?.textContent || 'this chat'; const next = el.nextElementSibling?.querySelector?.('.conv-open') || el.previousElementSibling?.querySelector?.('.conv-open');
       if (liveNow()?.convId === id) liveNow().ctrl.abort();
       deleteConvSoon(id, title); if (convId === id) newConv(); renderConvs(); if (convId !== id) (next?.isConnected ? next : $('#convList .conv-open') || $('#newConv'))?.focus?.(); return; }
@@ -1440,11 +1624,11 @@ routes.chat = { title: 'Chat', async render(view, alive) {
     $('#cvRn').focus(); $('#cvRn').select();
     $('#cvRen').onsubmit = async (e) => { e.preventDefault(); const t = $('#cvRn').value.trim(); if (!t) { $('#cvRe').textContent = 'Give it a name.'; return; }
       try { await api.patch('/v1/conversations/' + id, { title: t }); $('#modal').close(); if (convId === id) $s('#tbTitle').textContent = t; loadConvs(); toast('Renamed'); } catch (err) { $('#cvRe').textContent = humanError(err); } }; };
-  function newConv() { convId = null; pendingRewind = null; store.set('conv', null); turns.forEach(t => t.dispose()); turns = []; select(null); welcome(); showBar(null); $$('.conv').forEach(c => { c.classList.remove('on'); c.querySelector('.conv-open')?.removeAttribute('aria-current'); }); attachLive(); input.focus(); }
+  function newConv() { saveDraft(); queue.length = 0; drawQueue(); convId = null; pendingRewind = null; store.set('conv', null); turns.forEach(t => t.dispose()); turns = []; select(null); welcome(); showBar(null); loadDraft(); $$('.conv').forEach(c => { c.classList.remove('on'); c.querySelector('.conv-open')?.removeAttribute('aria-current'); }); attachLive(); input.focus(); }
   // `restored` marks the chat reopened at load from what this browser remembered: when that chat is gone (deleted
   // elsewhere), the page starts a new one without an error.
   async function openConv(id, restored = false) {
-    try { const c = await api.get('/v1/conversations/' + id); if (!alive()) return; convId = id; pendingRewind = null; store.set('conv', id); inner.innerHTML = ''; turns.forEach(t => t.dispose()); turns = [];
+    try { const c = await api.get('/v1/conversations/' + id); if (!alive()) return; if (convId !== id) { saveDraft(); queue.length = 0; drawQueue(); } convId = id; pendingRewind = null; loadDraft(); store.set('conv', id); inner.innerHTML = ''; turns.forEach(t => t.dispose()); turns = [];
       let lastUser = null;
       for (const m of c.messages) { if (m.role === 'user') { addUser(m.content); lastUser = m.content; } else if (m.reply) { const t = Turn.fromStored(inner, m.reply, { onSelect: select, onRetry: retry, prompt: lastUser, request: storedRequest(m.reply), onVerify }, m.feedback); turns.push(t); } }
       if (!c.messages.length) welcome(); select(turns[turns.length - 1] || null); showBar(c); const tail = c.messages[c.messages.length - 1]; attachLive(tail && tail.role === 'user' ? tail.content : null); scrollDown(); loadConvs();
@@ -1452,6 +1636,11 @@ routes.chat = { title: 'Chat', async render(view, alive) {
   }
   $('#newConv').onclick = newConv;
   function send(textOverride, modeOverride, reqOverride) {
+    if (textOverride == null && !attached.length && command(input.value.trim())) return;
+    // A question typed while an answer is being written in this chat waits its turn (sent when the answer ends).
+    if (busy && textOverride == null && !attached.length && input.value.trim() && liveNow() && inner.contains(liveNow().turn.el)) {
+      queue.push({ text: input.value.trim(), mode: S.mode }); input.value = ''; autosize(); saveDraft(); drawQueue(); pop.hidden = true;
+      toast(queue.length === 1 ? 'Waiting: it is sent when this answer is finished' : `${queue.length} questions are waiting`, { kind: 'info', ms: 3000 }); return; }
     if (busy) { const L = liveNow(), here = L && inner.contains(L.turn.el);
       toast(here || !L ? 'An answer is still being written. Stop it, or wait for it to finish.' : 'An answer is still being written in another chat. Stop it, or wait for it to finish.', { kind: 'info', ms: 5000, action: L && !here && L.convId ? { label: 'Show it', fn: () => openConv(L.convId) } : undefined }); return; }
     let text = (textOverride ?? input.value).trim();
@@ -1461,7 +1650,7 @@ routes.chat = { title: 'Chat', async render(view, alive) {
     if (!text) return;
     let v; try { v = reqOverride ? reqOverride.verification : verification(); } catch (e) { vp.hidden = false; setTab('schema'); checkSchema(); $('#vSchema').focus(); return; }
     if (inner.querySelector('.welcome')) inner.innerHTML = '';
-    addUser(text); if (!textOverride) { input.value = ''; autosize(); if (v) { $('#vRef').value = ''; $('#vTests').value = ''; $('#vSchema').value = ''; vp.hidden = true; updateChip(); } }
+    addUser(text); if (!textOverride) { input.value = ''; autosize(); saveDraft(); pop.hidden = true; if (v) { $('#vRef').value = ''; $('#vTests').value = ''; $('#vSchema').value = ''; vp.hidden = true; updateChip(); } }
     const mode = modeOverride || S.mode;
     if (mode === 'both') return trial(text, v);
     // Asking again keeps the knowledge base the answer was first asked with; a new question uses the one chosen below the box.
@@ -1479,6 +1668,7 @@ routes.chat = { title: 'Chat', async render(view, alive) {
   const hooks = {
     onStart(L) { if (inner.contains(L.turn.el) && !convId) { convId = L.convId; store.set('conv', convId); showBar({ title: L.text.slice(0, 60), training_opt_out: false }); } loadConvs(); },
     onDone(L) { if (busy === L.ctrl) setBusy(null); loadConvs(); if (L.turn.reply && L.convId === convId) pendingRewind = null;
+      if (queue.length && inner.contains(L.turn.el) && !L.stopped) { const q = queue.shift(); drawQueue(); setTimeout(() => { if (!busy) send(q.text, q.mode); else queue.unshift(q); drawQueue(); }, 60); }
       if (inner.contains(L.turn.el)) { LIVE.cur = null; if (!document.activeElement || document.activeElement === document.body || document.activeElement.id === 'sendBtn') input.focus(); }
       else if (!L.stopped && L.convId) toast(L.turn.reply ? 'The answer in your other chat is ready' : 'The answer in your other chat stopped early.', { kind: L.turn.reply ? 'ok' : 'error', ms: 8000, action: { label: 'Show it', fn: () => openConv(L.convId) } }); },
     convsChanged() { loadConvs(); },
@@ -1517,16 +1707,17 @@ routes.chat = { title: 'Chat', async render(view, alive) {
     const mod = e.metaKey || e.ctrlKey; const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
     if (mod && e.key.toLowerCase() === 'i' && advanced()) { e.preventDefault(); showInspector(grid.classList.contains('noinspect')); }
     else if (mod && e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); newConv(); }
+    else if (mod && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); grid.classList.add('convs-open'); $('#convSearch')?.focus(); }
     else if (e.key === 'Escape' && busy) { busy.abort(); }
     else if (!typing && e.key === '/') { e.preventDefault(); input.focus(); }
-    else if (!typing && e.key === '?') { modal(`<h3 style="margin-top:0">Keyboard shortcuts</h3><table class="t small"><tr><td><kbd>Enter</kbd></td><td>Send</td></tr><tr><td><kbd>Shift</kbd>+<kbd>Enter</kbd></td><td>New line</td></tr><tr><td><kbd>Esc</kbd></td><td>Stop the answer</td></tr><tr><td><kbd>/</kbd></td><td>Focus the message box</td></tr><tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>K</kbd></td><td>Go to a page or do something</td></tr><tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd></td><td>New chat</td></tr>${advanced() ? '<tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>I</kbd></td><td>Show or hide answer details</td></tr>' : ''}</table>`); }
+    else if (!typing && e.key === '?') { modal(`<h3 style="margin-top:0">Keyboard shortcuts</h3><table class="t small">${shortcutRows()}${advanced() ? '<tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>I</kbd></td><td>Show or hide answer details</td></tr>' : ''}</table>`); }
   };
   document.addEventListener('keydown', keys);
   liveMark();
   if (convId) await openConv(convId, true); else { welcome(); select(null); attachLive(); }
   if (!alive()) { if (LIVE.view === hooks) { LIVE.view = null; liveMark(); } document.removeEventListener('keydown', keys); document.removeEventListener('click', closePop); turns.forEach(t => t.dispose()); return; }
   if (liveNow() && !busy) setBusy(liveNow().ctrl);   // an answer is being written in another chat: the button still stops it
-  loadConvs(); if (chatDraft) { input.value = chatDraft; chatDraft = null; autosize(); } input.focus();
+  loadConvs(); if (chatDraft) { input.value = chatDraft; chatDraft = null; autosize(); } else if (!input.value) loadDraft(); input.focus();
   // Leaving the page leaves the answer in flight alone (it is put back on return); only a Compare run is stopped.
   return () => { document.removeEventListener('keydown', keys); document.removeEventListener('click', closePop); turns.forEach(t => t.dispose()); if (busy && busy !== liveNow()?.ctrl) busy.abort(); if (LIVE.view === hooks) LIVE.view = null; liveMark(); };
 } };

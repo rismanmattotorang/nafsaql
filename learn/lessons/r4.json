@@ -1,0 +1,271 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "r4",
+ "track": "r",
+ "title": "Exploration: bandits, regret, UCB and Thompson sampling",
+ "mins": 9,
+ "blurb": "Every try teaches you something and costs you something. Bandits strip a decision problem down to exactly that trade, and three strategies answer it very differently.",
+ "keywords": [
+  "multi-armed",
+  "bandit",
+  "exploration",
+  "exploitation",
+  "regret",
+  "epsilon",
+  "greedy",
+  "ucb1",
+  "upper",
+  "confidence",
+  "bound",
+  "thompson",
+  "sampling",
+  "beta",
+  "posterior",
+  "hoeffding",
+  "lai",
+  "robbins"
+ ],
+ "terms": [
+  "bandit",
+  "regret",
+  "ucb",
+  "thompson"
+ ],
+ "prereq": [
+  "r2"
+ ],
+ "concordance": [
+  {
+   "course": "CS234",
+   "lec": "L11 Bandits and exploration"
+  },
+  {
+   "course": "CS234",
+   "lec": "L12 Bayesian exploration, Thompson sampling"
+  }
+ ],
+ "goals": [
+  "Define regret and compute it for a sequence of pulls.",
+  "Explain why fixed-rate ε-greedy has linear regret, and compute its slope.",
+  "Derive the UCB1 bonus from Hoeffding's inequality and compute an index.",
+  "Describe Thompson sampling with a Beta posterior and say why it explores less as it learns."
+ ],
+ "body": [
+  {
+   "md": "In R2 the exploration rule was a single number, ε, set by hand. That is a poor answer to a hard question: *when is it worth trying something that currently looks worse?* A [[bandit|multi-armed bandit]] is the problem with everything else removed — one state, $K$ actions (\"arms\"), each paying a random reward with an unknown mean $\\mu_i$ — so the question can be studied on its own."
+  },
+  {
+   "h": "Regret"
+  },
+  {
+   "md": "A strategy is judged by its [[regret|regret]]: the reward it lost, in expectation, by not always pulling the best arm,\n$$\\text{Regret}(T)=\\sum_{t=1}^{T}\\big(\\mu^*-\\mu_{a_t}\\big)=\\sum_i \\Delta_i\\,n_i(T),$$\nwhere $\\Delta_i=\\mu^*-\\mu_i$ is arm $i$'s gap and $n_i(T)$ how often it was pulled. Two failure modes are easy. Pure exploitation can lock onto a bad arm after an unlucky start and pay its gap for ever. Pure exploration pays the average gap for ever. Both are **linear** in $T$. The question is how slowly regret *can* grow, and Lai and Robbins (1985) answered it: for any *consistent* strategy (one whose regret is $o(T^a)$ for every $a>0$ on every problem), regret on a given problem grows at least like $\\log T$ asymptotically, with a constant $\\sum_i\\Delta_i/\\mathrm{KL}(\\mu_i\\|\\mu^*)$ set by how hard the arms are to tell apart. That bound is instance-dependent. The worst case over problems is different: for any strategy and horizon there is a $K$-armed problem with regret $\\Omega(\\sqrt{KT})$ (Auer, Cesa-Bianchi, Freund and Schapire, 2002) — the gaps an adversary chooses shrink as $T$ grows."
+  },
+  {
+   "h": "Three strategies"
+  },
+  {
+   "md": "**ε-greedy** pulls the empirically best arm, and a uniformly random one with probability ε. Even once it knows the answer it keeps exploring at rate ε, paying $\\varepsilon\\cdot\\bar\\Delta$ per round where $\\bar\\Delta$ is the average gap over all arms: linear regret, however well it has learned."
+  },
+  {
+   "md": "**[[ucb|UCB1]]** is *optimism in the face of uncertainty*: pull the arm whose plausible best case is highest. Hoeffding's inequality bounds how far an average of $n$ rewards in $[0,1]$ can sit below the true mean: $P(\\hat\\mu_i\\le\\mu_i-\\epsilon)\\le e^{-2n\\epsilon^2}$. Ask for that to be at most $t^{-4}$ — shrinking fast enough that the total chance of ever being badly wrong is finite — and solve for ε:\n$$\\epsilon=\\sqrt{\\frac{2\\ln t}{n_i}},\\qquad a_t=\\arg\\max_i\\ \\hat\\mu_i+\\sqrt{\\frac{2\\ln t}{n_i}}.$$\nA rarely pulled arm has a large bonus and gets tried; a well-known bad arm's bonus shrinks until its optimistic case falls below the best arm's mean. Auer, Cesa-Bianchi and Fischer (2002) proved its regret is $O\\big(\\sum_i \\ln T/\\Delta_i\\big)$ at every horizon; taking the worst gap, that is $O(\\sqrt{KT\\log T})$ in the worst case, within a $\\sqrt{\\log T}$ of the minimax limit."
+  },
+  {
+   "md": "**[[thompson|Thompson sampling]]** is Bayesian. Keep a posterior for each arm — for win/lose rewards, $\\text{Beta}(1+\\text{wins},\\,1+\\text{losses})$ — draw one plausible mean from each, and pull the arm whose draw is largest. An arm is pulled exactly as often as it is *probably* the best. As the posteriors narrow, the draws stop disagreeing and exploration fades by itself. It was used for eighty years before anyone proved it works: Agrawal and Goyal (2012) gave the first logarithmic regret bound."
+  },
+  {
+   "anim": "r4-race"
+  },
+  {
+   "md": "Things to read off the figure. The ε-greedy curve is close to a straight line, with slope about $\\varepsilon\\bar\\Delta$ — lower ε and it flattens, until ε is so small that an unlucky early estimate is never corrected and some runs' regret shoots up (watch the band widen). UCB1's curve bends; on the log time axis it is roughly straight, which is what $O(\\log T)$ looks like. Thompson sampling is lowest in almost every setting, and its band is narrow."
+  },
+  {
+   "callout": "note",
+   "md": "**UCB comes back.** In R6 the same index, applied at every node of a game tree, is the selection rule of Monte Carlo tree search — the \"UCT\" in its name is \"UCB applied to trees\". And the gap between pass@1 and pass@k in lesson D7 is an exploration statistic: a model that is right once in eight samples has something for RL to amplify, and one that is never right has nothing."
+  },
+  {
+   "md": "```python\nimport numpy as np\n\nmeans = np.array([0.6, 0.4, 0.35, 0.3, 0.25])   # Bernoulli arms; arm 0 is best\nT, runs = 10_000, 20\n\ndef play(policy, seed):\n    rng = np.random.default_rng(seed)\n    K = len(means)\n    n, wins, regret = np.zeros(K), np.zeros(K), 0.0\n    for t in range(1, T + 1):\n        a = policy(t, n, wins, rng)\n        wins[a] += rng.random() < means[a]\n        n[a] += 1\n        regret += means.max() - means[a]          # pseudo-regret: the gap paid\n    return regret\n\ndef eps_greedy(t, n, w, rng, eps=0.1):\n    if t <= len(n): return t - 1\n    if rng.random() < eps: return rng.integers(len(n))\n    return int(np.argmax(w / n))\n\ndef ucb1(t, n, w, rng):\n    if t <= len(n): return t - 1                  # try every arm once\n    return int(np.argmax(w / n + np.sqrt(2 * np.log(t) / n)))\n\ndef thompson(t, n, w, rng):                       # sample a belief, act on it\n    return int(np.argmax(rng.beta(1 + w, 1 + n - w)))\n\nfor name, pol in [(\"eps-greedy\", eps_greedy), (\"UCB1\", ucb1), (\"Thompson\", thompson)]:\n    print(f\"{name:10}  mean regret after {T} rounds: \"\n          f\"{np.mean([play(pol, s) for s in range(runs)]):.1f}\")\n```"
+  },
+  {
+   "md": "With the same arms as the figure's default, it prints mean regrets of about 232 for ε-greedy, 199 for UCB1 and 38 for Thompson sampling after 10,000 rounds. (It is slow — about ten seconds — because it is a plain Python loop; the figure runs the same arithmetic in your browser.)"
+  },
+  {
+   "callout": "aside",
+   "md": "Bandits are not only a teaching device. They choose which version of a web page to show, which ad to serve, which treatment arm of an adaptive trial to enrol the next patient in — and, in serving systems, which model or which drafter to route a request to when the best one is not known in advance."
+  }
+ ],
+ "anims": [
+  {
+   "id": "r4-race",
+   "kind": "frames",
+   "title": "Three ways to explore, racing on the same five arms",
+   "caption": "Five win/lose arms; the best pays with probability 0.6 and the next is worse by the **gap**. Each curve is the mean cumulative regret $\\sum_t(\\mu^*-\\mu_{a_t})$ over the runs, with the band from the 10th to the 90th percentile. ε-greedy keeps exploring at rate ε for ever, so its regret grows in a straight line; UCB1 and Thompson sampling explore less as they grow sure, so theirs bend over like $\\log T$. Switch on the log time axis and the difference is a straight line against a curve.",
+   "note": "UCB1's constant is conservative: with the textbook $\\sqrt{2\\ln t/n}$ bonus it can trail a well-tuned ε-greedy for thousands of rounds before its logarithm wins, and it loses that race outright if the gap is small. Its guarantee is about the *shape* for every horizon and every problem; ε-greedy's tuning only holds for the one you tuned it on.",
+   "size": [
+    720,
+    348
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "r4-race/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "10000",
+    "label": "rounds",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "r4-race/v1-0.webp"
+       }
+      ],
+      "key": "T=3000",
+      "label": "3000"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "r4-race/v2-0.webp"
+       }
+      ],
+      "key": "T=18000",
+      "label": "18000"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Regret is the reward lost to not always pulling the best arm: the sum over arms of gap × pulls.",
+  "Exploring at a fixed rate costs ε × the average gap every round, for ever: linear regret.",
+  "UCB1 adds a Hoeffding bonus √(2 ln t / nᵢ) and gets O(log T) regret at every horizon; its constant is conservative.",
+  "Thompson sampling pulls each arm with the posterior probability that it is best; it explores less as it becomes sure, and is usually the strongest in practice.",
+  "No strategy beats log T growth (Lai and Robbins): the best you can do is learn which arms are bad, cheaply."
+ ],
+ "exercises": [
+  {
+   "q": "Three arms with means 0.6, 0.5 and 0.3. Over 100 rounds a strategy pulled them 70, 20 and 10 times. What is its (pseudo-)regret?",
+   "answer": {
+    "num": 5,
+    "tol": 0.01
+   },
+   "hint": "Gaps are 0, 0.1 and 0.3; multiply each by its pull count.",
+   "solution": "$20\\cdot0.1+10\\cdot0.3 = 2+3 = 5$."
+  },
+  {
+   "q": "At round $t=100$ an arm has been pulled $n=10$ times with an average reward of 0.5. What is its UCB1 index?",
+   "answer": {
+    "num": 1.4597,
+    "tol": 0.005
+   },
+   "hint": "$\\hat\\mu+\\sqrt{2\\ln t/n}$, natural log.",
+   "solution": "$\\sqrt{2\\ln100/10}=\\sqrt{0.9210}=0.9597$, so the index is $0.5+0.9597=1.4597$. It is above 1 — an optimistic bound need not be a possible mean."
+  },
+  {
+   "q": "ε-greedy with ε = 0.1 on five arms with means 0.6, 0.5, 0.45, 0.4 and 0.35. Suppose it has already identified the best arm, so its greedy choice is always right. How much regret does it still add over the next 10,000 rounds, in expectation?",
+   "answer": {
+    "num": 140,
+    "tol": 0.01
+   },
+   "hint": "In a fraction ε of rounds it picks uniformly among all five arms, including the best. What is the average gap?",
+   "solution": "Gaps 0, 0.1, 0.15, 0.2, 0.25; mean gap 0.14. Regret per round $=0.1\\cdot0.14=0.014$, so $0.014\\cdot10{,}000 = 140$ — and another 140 for every further 10,000 rounds."
+  },
+  {
+   "q": "Thompson sampling starts an arm at Beta(1, 1) (uniform). After 7 wins and 3 losses, what is the mean of its posterior?",
+   "answer": {
+    "num": 0.6667,
+    "tol": 0.005
+   },
+   "hint": "The posterior is Beta(1 + 7, 1 + 3); the mean of Beta(α, β) is α / (α + β).",
+   "solution": "Beta(8, 4) has mean $8/12=0.667$ — slightly pulled from the raw 0.7 towards the prior's 0.5."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does ε-greedy with a fixed ε have regret that grows linearly in the number of rounds?",
+   "options": [
+    {
+     "label": "It keeps pulling random arms at rate ε after it knows the best",
+     "right": true,
+     "why": "Each of those pulls costs the average gap in expectation, every round, for ever. Decaying ε over time fixes this, if you know how fast to decay it."
+    },
+    {
+     "label": "Its estimates of the arm means never converge, so it never learns which arm is best",
+     "why": "They do converge — every arm is pulled infinitely often. The problem is that it keeps acting on exploration after the estimates have settled."
+    },
+    {
+     "label": "It has no prior over the arms, unlike Thompson sampling",
+     "why": "UCB1 has no prior either and achieves logarithmic regret."
+    }
+   ]
+  },
+  {
+   "q": "What makes UCB1 try an arm whose current average is low?",
+   "options": [
+    {
+     "label": "Few pulls, so a big bonus lifts its optimistic estimate to the top",
+     "right": true,
+     "why": "The bonus shrinks like 1/√nᵢ and grows slowly with ln t; an arm ignored for long enough always gets another look."
+    },
+    {
+     "label": "A random draw with a small probability, exactly as in ε-greedy exploration",
+     "why": "UCB1 is deterministic given the history. Its exploration comes from the bonus, not from chance."
+    },
+    {
+     "label": "A high sample drawn from its posterior distribution",
+     "why": "That is Thompson sampling. UCB1 keeps no posterior, only counts and averages."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Finite-time Analysis of the Multiarmed Bandit Problem",
+   "who": "Peter Auer, Nicolò Cesa-Bianchi, Paul Fischer",
+   "year": 2002,
+   "url": "https://doi.org/10.1023/A:1013689704352",
+   "why": "UCB1 and its regret bound at every horizon — the proof is short and worth following."
+  },
+  {
+   "title": "Asymptotically efficient adaptive allocation rules",
+   "who": "T. L. Lai, Herbert Robbins",
+   "year": 1985,
+   "url": "https://doi.org/10.1016/0196-8858(85)90002-8",
+   "why": "The log T lower bound: what no strategy can beat."
+  },
+  {
+   "title": "On the likelihood that one unknown probability exceeds another in view of the evidence of two samples",
+   "who": "William R. Thompson",
+   "year": 1933,
+   "url": "https://doi.org/10.2307/2332286",
+   "why": "Thompson sampling, proposed for clinical trials ninety years ago."
+  },
+  {
+   "title": "Analysis of Thompson Sampling for the Multi-armed Bandit Problem",
+   "who": "Shipra Agrawal, Navin Goyal",
+   "year": 2012,
+   "url": "https://arxiv.org/abs/1111.1797",
+   "why": "The first proof that Thompson sampling has logarithmic regret."
+  },
+  {
+   "title": "A Tutorial on Thompson Sampling",
+   "who": "Daniel Russo, Benjamin Van Roy, Abbas Kazerouni, Ian Osband, Zheng Wen",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1707.02038",
+   "why": "The modern treatment, with examples well beyond Bernoulli arms."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-r.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped"
+ }
+}

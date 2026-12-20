@@ -1,0 +1,242 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "d6",
+ "track": "d",
+ "title": "Alignment II: DPO, GRPO, TRPO and the family",
+ "mins": 10,
+ "blurb": "Five rules for moving a policy, side by side on the same problem, with the knobs live.",
+ "keywords": [
+  "dpo",
+  "grpo",
+  "trpo",
+  "ppo",
+  "policy",
+  "gradient",
+  "preference",
+  "optimisation",
+  "trust",
+  "region"
+ ],
+ "terms": [],
+ "prereq": [
+  "d5",
+  "r3",
+  "r5"
+ ],
+ "concordance": [
+  {
+   "course": "CS234",
+   "lec": "L5–7 Policy gradient"
+  },
+  {
+   "course": "CS234",
+   "lec": "L9–10 Data-efficient RL"
+  },
+  {
+   "course": "CS336",
+   "lec": "L16 Post-training, RLVR"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L8 Post-training"
+  }
+ ],
+ "goals": [
+  "Compute the DPO loss from the policy's and reference's log-ratios.",
+  "Compute GRPO's group-standardised advantages.",
+  "Derive TRPO's natural-gradient step size from a KL budget.",
+  "Name what each method removes from the PPO pipeline and what it gives up."
+ ],
+ "body": [
+  {
+   "md": "PPO is one answer to a general question: *given that this update is based on a noisy estimate, how far should I let it move the policy?* Here are five answers at once, on a policy small enough to draw."
+  },
+  {
+   "anim": "d6-bench"
+  },
+  {
+   "h": "Reading the differences"
+  },
+  {
+   "md": "**Policy gradient** is the honest baseline: push up what scored above average, scaled by the step size. Raise the step size and it will happily leap across the triangle on a single noisy sample."
+  },
+  {
+   "md": "**TRPO** (2015) asks the question properly. It computes the direction that most improves the objective *per unit of KL movement* — the natural gradient — and scales it so the step's KL is exactly δ. The bound is on the thing you actually care about rather than on a raw step size. The cost is a second-order computation at every update, which for a model with billions of parameters is a great deal of arithmetic."
+  },
+  {
+   "md": "**PPO** (2017) is TRPO's bound, approximated by something you can compute with a ratio and a clamp ([[lesson:d5|D5]] writes out $L^{\\text{CLIP}}$). It is strictly less principled and overwhelmingly more practical. In the figure the policy that collected the data is refreshed every four steps; the PPO row counts how often the clip switched a term off — move the **clip ε** slider and the count and the path both change."
+  },
+  {
+   "md": "**DPO** (2023) removes the reward model entirely. The insight is algebraic: for the KL-penalised objective, the optimal policy can be written in closed form in terms of the reward, so the reward can be substituted *out* and the preference data used directly. One loss, two models in memory, no sampling loop. Substituting the optimum of [[lesson:r5|R5]] into the Bradley–Terry likelihood gives, for a preferred answer $y_w$ and a rejected $y_l$,\n$$\\mathcal{L}_{\\text{DPO}}=-\\log\\sigma\\Big(\\beta\\log\\frac{\\pi_\\theta(y_w\\mid x)}{\\pi_{\\text{ref}}(y_w\\mid x)}-\\beta\\log\\frac{\\pi_\\theta(y_l\\mid x)}{\\pi_{\\text{ref}}(y_l\\mid x)}\\Big).$$\nIt cannot reward anything you have not expressed as a pair, which is its limit."
+  },
+  {
+   "md": "**GRPO** (2024) removes the value head instead, and keeps everything else of PPO, the clipped ratio included. Rather than learning what a partial answer is worth, it draws a *group* of $G$ answers to the same prompt and standardises their rewards inside the group:\n$$\\hat A_i=\\frac{r_i-\\operatorname{mean}(r_1,\\dots,r_G)}{\\operatorname{std}(r_1,\\dots,r_G)}.$$\nThe mean includes the answer being scored, and dividing by the standard deviation weights prompts by how consistent their rewards are; both add a bias, which Liu et al. (2025, *Dr. GRPO*) analyse and remove. The leave-one-out mean of [[lesson:r3|R3]] is the unbiased version of the same baseline. Raise the **group size** control and watch the path steady as the baseline's noise falls. (Here each group is used for a single step, so its ratio is 1 and the clip never binds.) It is what made large-scale reasoning training affordable, and it pairs naturally with the verifiable rewards of the next lesson."
+  },
+  {
+   "callout": "aside",
+   "md": "**TPO** is used for two different things in the literature — trajectory preference optimisation and token-level preference optimisation — and both are variations on the same theme: take DPO's closed-form trick and apply it at a finer granularity than a whole answer. If you meet the acronym, check which one is meant before assuming."
+  },
+  {
+   "callout": "note",
+   "md": "Every one of these paths is computed when you move a slider. The reward, the reference policy and the update rules are in `tutorlab.js` under `ALIGN`, and the gradients are written out rather than approximated."
+  }
+ ],
+ "anims": [
+  {
+   "id": "d6-bench",
+   "kind": "frames",
+   "title": "Five objectives, one policy",
+   "caption": "The same starting policy over three answers, moved by five different rules. The triangle is every possible policy; the path is where each rule takes it. They agree about the destination and disagree about **how to get there safely** — which is the entire argument of the last five years of alignment research.",
+   "size": [
+    720,
+    319
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "d6-bench/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "0.6",
+    "label": "step size",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "d6-bench/v1-0.webp"
+       }
+      ],
+      "key": "lr=0.25",
+      "label": "0.25"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "d6-bench/v2-0.webp"
+       }
+      ],
+      "key": "lr=1.35",
+      "label": "1.35"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Every method answers one question: how far to let a noisy estimate move the policy.",
+  "TRPO bounds the step in KL with a second-order computation; PPO approximates the bound with a clip.",
+  "DPO substitutes the reward out of the KL-penalised objective and trains on preference pairs directly.",
+  "GRPO keeps PPO's clipped ratio and replaces the value head with (r − mean)/std over a sampled group — a baseline with a known bias (Dr. GRPO)."
+ ],
+ "exercises": [
+  {
+   "q": "The DPO loss for one pair is $-\\log\\sigma\\big(\\beta[(\\log\\tfrac{\\pi}{\\pi_{\\text{ref}}})(y_w) - (\\log\\tfrac{\\pi}{\\pi_{\\text{ref}}})(y_l)]\\big)$. With $\\beta = 0.1$, a chosen log-ratio of $+2.0$ and a rejected log-ratio of $-1.0$, what is the loss?",
+   "answer": {
+    "num": 0.5544,
+    "tol": 0.01
+   },
+   "unit": "nats",
+   "hint": "The margin inside σ is 0.1 × (2 − (−1)). And −log σ(x) = log(1 + e^(−x)).",
+   "solution": "Margin $= 0.1 \\times 3 = 0.3$. Loss $= \\log(1 + e^{-0.3}) = \\log(1.7408) \\approx 0.554$ nats. At margin zero it would be $\\log 2 \\approx 0.693$."
+  },
+  {
+   "q": "GRPO samples 8 answers to one prompt; their rewards are 1, 0, 0, 1, 1, 0, 0, 0. Using the group mean and the population standard deviation (divide by 8), what is the advantage of a correct answer?",
+   "answer": {
+    "num": 1.291,
+    "tol": 0.01
+   },
+   "hint": "Mean 3/8. For 0/1 rewards the population standard deviation is √(p(1 − p)).",
+   "solution": "Mean $= 0.375$. Std $= \\sqrt{0.375 \\times 0.625} = 0.4841$. Advantage $= (1 - 0.375)/0.4841 \\approx 1.291$. A wrong answer gets $-0.375/0.4841 \\approx -0.775$."
+  },
+  {
+   "q": "TRPO steps along $\\Delta = \\alpha F^{-1}g$ and approximates the KL as $\\tfrac12 \\Delta^\\top F \\Delta$. With $g^\\top F^{-1} g = 0.5$ and a KL budget $\\delta = 0.01$, what step scale $\\alpha$ makes the KL exactly δ?",
+   "answer": {
+    "num": 0.2,
+    "tol": 0.01
+   },
+   "hint": "Substitute Δ: the KL becomes ½α² gᵀF⁻¹g.",
+   "solution": "$\\tfrac12 \\alpha^2 g^\\top F^{-1} g = \\delta \\Rightarrow \\alpha = \\sqrt{2\\delta / g^\\top F^{-1} g} = \\sqrt{0.02/0.5} = \\sqrt{0.04} = 0.2$."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "What does DPO remove from the RLHF pipeline, and what does GRPO remove?",
+   "options": [
+    {
+     "label": "DPO removes the reward model; GRPO removes the value head",
+     "right": true,
+     "why": "DPO substitutes the reward out algebraically and trains on preference pairs directly. GRPO keeps the reward but replaces the learned baseline with the mean of a sampled group."
+    },
+    {
+     "label": "Both remove the reference policy",
+     "why": "Both keep a reference — DPO's loss is defined against it, and GRPO usually keeps a KL term to it."
+    },
+    {
+     "label": "DPO removes the value head; GRPO removes the reward model",
+     "why": "The other way round."
+    }
+   ]
+  },
+  {
+   "q": "Every answer GRPO samples for a prompt gets the same reward. What does that prompt contribute to the update?",
+   "options": [
+    {
+     "label": "Nothing — every advantage is zero once the group mean is subtracted",
+     "right": true,
+     "why": "The group is its own baseline. With no spread there is nothing to prefer, which is why prompts that are always solved or never solved are wasted samples."
+    },
+    {
+     "label": "A large push towards those answers, because all of them scored",
+     "why": "Only the difference from the group mean matters; a uniform group carries no preference."
+    },
+    {
+     "label": "A push towards the reference policy via the value head",
+     "why": "GRPO has no value head; that is the part it removes."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Direct Preference Optimization: Your Language Model is Secretly a Reward Model",
+   "who": "Rafailov et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.18290",
+   "why": "The closed-form substitution that removes the reward model."
+  },
+  {
+   "title": "DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models",
+   "who": "Shao et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2402.03300",
+   "why": "Where GRPO is introduced, with the group baseline written out."
+  },
+  {
+   "title": "Trust Region Policy Optimization",
+   "who": "Schulman et al.",
+   "year": 2015,
+   "url": "https://arxiv.org/abs/1502.05477",
+   "why": "The KL-bounded step, the natural gradient, and the theory PPO approximates."
+  },
+  {
+   "title": "Understanding R1-Zero-Like Training: A Critical Perspective",
+   "who": "Liu et al.",
+   "year": 2025,
+   "url": "https://arxiv.org/abs/2503.20783",
+   "why": "Dr. GRPO: the biases the group mean and the std division introduce, and the fix."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons3.js"
+  ]
+ }
+}

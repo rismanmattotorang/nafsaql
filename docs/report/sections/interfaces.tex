@@ -1,0 +1,121 @@
+\section{Two Front Ends and a Course}
+\label{sec:ui}
+Release 0.3.0 adds a native desktop client beside the Web interface, both over
+the same gateway API, and a course on the system's own design that runs in both.
+
+\subsection{A desktop client drawn by GPUI}
+The desktop client is written with GPUI, the Rust interface framework of the
+Zed editor, pinned at one commit. GPUI draws every element on the GPU (Metal on
+macOS, Direct3D~11 on Windows) from a retained tree of Rust views; there is no
+webview. Tauri, which OpenBot uses for its desktop shell, embeds the system's
+browser engine and would have kept the Web interface's JavaScript; GPUI was
+preferred for one implementation language across the gateway, the engines and
+the client, and for a client that holds no web runtime. The cost is that every
+widget of the Web interface had to be written again: a multi-line editor with
+input-method support, a Markdown renderer, the command palette, the scene
+player. The client holds no state of its own beyond its window and preferences:
+chats, pins, knowledge bases, the context filesystem, rooms and course progress
+live in the gateway, so either front end continues where the other stopped.
+
+From OpenBot's chat we took what fits a local pair of models with no remote
+tools: a queue that sends one question at a time while an answer streams, slash
+commands and an \texttt{@} prefix for a knowledge base, attachments read on the
+machine for one question, a check the person sets (a reference value, tests or a
+JSON Schema, which becomes the verifier of Section~\ref{sec:harness}), pinned
+and searchable conversations, and a palette over every page and action. Its
+cloud bots, provider keys and approval flows for remote tools were not taken.
+
+\emph{Parity, tested end to end.} A feature matrix lists every capability
+against both front ends. Two tours check it against a live gateway: the desktop
+client is built with a test feature that drives its views through narrow hooks
+and renders the window offscreen to an image, and the Web interface is driven
+through the Chrome DevTools protocol in a headless browser; both run the same
+named steps (a quick answer, the queue, a checked answer, an attachment, search
+and pins, the palette, every Learn figure type, the exercises and quiz,
+knowledge, files, a code-harness run, a room, the status page). A script sets
+the two reports side by side. The tours found defects on both sides, among them
+a desktop command that dropped the question typed after it and a file search
+that could not stay inside a folder.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.32\textwidth]{../shared/screenshots/desktop_chat.png}\hfill
+  \includegraphics[width=0.32\textwidth]{../shared/screenshots/desktop_learn.png}\hfill
+  \includegraphics[width=0.32\textwidth]{../shared/screenshots/desktop_learn_layout.png}
+  \caption{The desktop app, from the tour's own screenshots: a checked answer in chat; a lesson
+  whose figure steps through the reasoning-cache prefix; and the takeaways box and problem set,
+  wrapped inside their boxes.}
+  \label{fig:desktop}
+\end{figure*}
+
+\subsection{Learn}
+The course has 75 lessons in eleven tracks, from a dot product to the gate of
+Section~\ref{sec:gate}, ported in structure from Smiley Learn and rewritten
+around this system. Content is data in one schema: prose with glossary links,
+exercises checked by a value and a tolerance, a quiz whose option order is a
+seeded permutation computed identically in Rust and JavaScript, and figures of
+two kinds. A \emph{frame} figure is a sequence of captured images (78 figures,
+311 frames, 9.4\,MB, none above 69\,KB) shown with a cross-fade. A \emph{scene}
+is declarative (23 figures): six primitives (box, token, arrow, bars, label,
+highlight) with a base state and an ordered list of steps, each setting some
+properties of some elements, with a tween time and a hold. The state at time
+$t$ inside step $k$ is
+\begin{align*}
+  S_t &= \mathrm{mix}\bigl(S_{k-1}, S_k, e(u)\bigr),\qquad
+  u = \min\bigl(1, (t-\tau_k)/m_k\bigr),\\
+  e(u) &= \begin{cases} 2u^2 & u<\tfrac12\\ 1-\tfrac{(2-2u)^2}{2} & u\ge\tfrac12 \end{cases}
+\end{align*}
+where $\tau_k$ and $m_k$ are the step's start and tween time and $S_k$ is the base
+with steps $0..k$ applied; numeric properties are interpolated and every other
+property switches at $u=\tfrac12$. A step chip moves the time itself over
+$340+220\,\lvert\Delta t\rvert/T$\,ms with the same easing.
+
+\emph{Checking the animations.} Because the two players are separate code in
+two languages, they are compared numerically rather than by eye: a script
+evaluates every scene in both at the same instants (each step's start and end,
+inside each tween on both sides of $u=\tfrac12$, inside each hold, past the end,
+and a 40-point grid, 2,013 instants in all) and under every setting, and
+requires each property to agree to $10^{-6}$ and the caption step exactly.
+Section~\ref{sec:eval:ui} reports the result.
+
+\subsection{Models from Hugging Face}
+\label{sec:ui:models}
+Settings has a Models section in both front ends (Figure~\ref{fig:models}). It lists
+suggested files for the quick model (System~1) and the reasoning model
+(System~2), searches Hugging Face for others, downloads one, and records which
+file each role should load at the next start. The suggestions are a generated
+catalogue of 14 files (30.9\,GB in all, one default per role) whose sizes and
+SHA-256 digests come from the Hugging Face API; a script regenerates it and a
+unit test requires one default per role and well-formed names and digests.
+
+\emph{Which engine can run a file.} Smiley Core reads the architectures
+\texttt{llama}, \texttt{qwen2} and \texttt{qwen3} with F32, F16, Q5\_0, Q8\_0,
+Q4\_K and Q6\_K weights; Peregrine reads more architectures (adding Gemma~3,
+Phi-3, Qwen3-MoE and gpt-oss) and the other K-quant, legacy and IQ4 formats. The
+answer is given in two steps and says which one it is. \emph{Before} a download
+it follows from the repository's declared architecture and the quantisation in
+the file name (``yes'', ``no'' with the reason, or ``?'' for mixed formats such
+as \texttt{UD-Q4\_K\_XL}). \emph{After} a download the gateway reads the GGUF
+header (the architecture, and the weight format of every tensor) without
+executing or loading anything, and the verdict is exact: a header that fails to
+parse is refused, as is an architecture neither engine runs.
+
+\emph{Safe downloads.} Only the single-file GGUF models at the top of a
+repository are offered (no shards, no vision projectors, nothing above 20\,GB).
+The gateway reaches Hugging Face through the system \texttt{curl}; a token for
+gated repositories is read from the environment, handed to \texttt{curl} through
+a private header file, and never returned or logged. A download resumes from a
+partial file, runs one at a time, is checked against the published SHA-256 and
+the header, and only then renamed into place; the file offered is never chosen
+without a click. Choosing a file writes \texttt{models/selection.json}, which the
+start scripts and the desktop launcher read; an embedding model cannot be chosen
+for a role that answers questions.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{../shared/screenshots/web_models.png}
+  \caption{Settings $\rightarrow$ Models in the Web app (reasoning model chosen): the
+  suggested files, each with the engines that can read it. The desktop app has the same
+  panel and the same routes.}
+  \label{fig:models}
+\end{figure}

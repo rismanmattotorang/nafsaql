@@ -1,0 +1,239 @@
+{
+ "schema": "nafs-learn/1",
+ "terms": {
+  "rrf": {
+   "term": "Reciprocal rank fusion (RRF)",
+   "short": "Merge ranked lists by adding w/(k + rank) for each list a passage appears in; k is usually 60.",
+   "body": "Ranks need no common scale, so a BM25 list and a vector list can be fused without normalising their scores. The constant $k = 60$ flattens the top: first place is worth $1/61$, third $1/63$. Nafs-Aql weights its meaning arm 0.1 against the words' 1.0 (decisions 016, 018).",
+   "see": [
+    "bm25",
+    "dense_retrieval",
+    "mrr"
+   ],
+   "tab": "course",
+   "lesson": "n7"
+  },
+  "mrr": {
+   "term": "Mean reciprocal rank (MRR)",
+   "short": "The average over questions of 1/(rank of the first right passage): 1 if it is always first, 0.5 if always second.",
+   "body": "Rewards putting the answer near the top, which is what a prompt that reads four passages needs. Nafs-Aql's retrieval sweeps report MRR beside recall@k.",
+   "see": [
+    "recall_at_k",
+    "rrf"
+   ],
+   "tab": "course",
+   "lesson": "n7"
+  },
+  "chunking": {
+   "term": "Chunking",
+   "short": "Cutting documents into passages small enough to embed, rank and read.",
+   "body": "Nafs-Aql cuts 1,200-character passages with 150 characters of overlap and a heading path; at a fixed prompt budget, 600 bought nothing and 2,400 lost recall (decision 016).",
+   "see": [
+    "rag"
+   ],
+   "tab": "course",
+   "lesson": "n7"
+  },
+  "graph_arm": {
+   "term": "Graph expansion (graph arm)",
+   "short": "Reaching further passages by walking from the found ones through shared terms or relations.",
+   "body": "In Nafs-Aql a rank-fused arm over a graph built by rule. It raised recall at 20 on reworded questions but left the first 8 unchanged, so it is off by default (decision 018).",
+   "see": [
+    "rrf",
+    "rag"
+   ],
+   "tab": "course",
+   "lesson": "n7"
+  },
+  "ontology": {
+   "term": "Ontology",
+   "short": "A schema of the kinds of thing that exist and the typed relations allowed between them.",
+   "body": "In Nafs-Aql, data attached to a knowledge base: types with synonyms, and relation types with a source type, a target type, synonyms and a cardinality. Extracted facts are checked against it in code (decision 031).",
+   "see": [
+    "domain_range",
+    "held_fact"
+   ],
+   "tab": "course",
+   "lesson": "n8"
+  },
+  "domain_range": {
+   "term": "Domain and range",
+   "short": "The type allowed at a relation's source (domain) and at its target (range).",
+   "body": "`works_at (person → organisation)`: a fact that fits is kept, one that fits reversed is swapped and kept, one that fits neither way is held as a type conflict.",
+   "see": [
+    "ontology"
+   ],
+   "tab": "course",
+   "lesson": "n8"
+  },
+  "f1_score": {
+   "term": "F1 score",
+   "short": "The harmonic mean of precision and recall, 2PR/(P + R): high only when both are.",
+   "body": "Precision is the share of what was extracted that is right; recall the share of what is right that was extracted. Phase 41 raised entity F1 from 0.183 to 0.676 (decision 031).",
+   "see": [
+    "recall_at_k"
+   ],
+   "tab": "course",
+   "lesson": "n8"
+  },
+  "held_fact": {
+   "term": "Held-back fact",
+   "short": "An extracted fact that failed a check, kept with its reason and quote instead of being stored or dropped.",
+   "body": "Reasons include a type conflict, weak evidence and evidence not found. Held facts are listed on the Knowledge page as *Held back* and deleted with their document.",
+   "see": [
+    "ontology"
+   ],
+   "tab": "course",
+   "lesson": "n8"
+  },
+  "reasoning_cache": {
+   "term": "Reasoning cache",
+   "short": "A store of checked programs, built from solved problems, that recompute the answer for new values with no model call.",
+   "body": "After CPU-ARC. The thorough model writes a template, parameters and code once, while idle; a re-numbered question is then answered in about 0.1 s. Entries start as candidates and are trusted after agreeing with the models twice (decision 028).",
+   "see": [
+    "semantic_function",
+    "similarity_floor"
+   ],
+   "tab": "course",
+   "lesson": "n9"
+  },
+  "semantic_function": {
+   "term": "Semantic function",
+   "short": "A plain Python function in a reasoning-cache entry: it reads named inputs, computes, narrates each step and returns the answer.",
+   "body": "Runs in the sandbox with the standard library only; the narration becomes the reply's working.",
+   "see": [
+    "reasoning_cache",
+    "sandbox"
+   ],
+   "tab": "course",
+   "lesson": "n9"
+  },
+  "similarity_floor": {
+   "term": "Similarity floor",
+   "short": "The cosine a new question must reach for a cache entry to count as a meaning-tier match.",
+   "body": "Per entry: $\\max(0.80, \\min(0.85, s_{\\text{agreed}}), s_{\\text{disagreed}} + 0.005)$, so it falls to where the entry has agreed and stays above where it was wrong (after vCache).",
+   "see": [
+    "reasoning_cache"
+   ],
+   "tab": "course",
+   "lesson": "n9"
+  },
+  "sandbox": {
+   "term": "Sandbox",
+   "short": "An operating-system jail in which generated code runs without network access or reach outside its workspace.",
+   "body": "On macOS, Seatbelt. Tests, reasoning-cache code and verifier runs all execute in it; the code agent cannot run a shell, only Python files of its own workspace.",
+   "see": [
+    "exact_verifier"
+   ],
+   "tab": "course",
+   "lesson": "n10"
+  },
+  "exact_verifier": {
+   "term": "Exact verifier",
+   "short": "A checker whose verdict does not depend on a model: unit tests, an exact maths comparison, Lean, a JSON Schema.",
+   "body": "Nafs-Aql's rule: where one exists, it decides, not the model's confidence. Only its acceptance ends a code-agent run as verified.",
+   "see": [
+    "sandbox",
+    "verifier_exit"
+   ],
+   "tab": "course",
+   "lesson": "n10"
+  },
+  "verifier_exit": {
+   "term": "Verifier exit",
+   "short": "Stopping a reasoning model early when a full answer probed from its partial reasoning passes the verifier.",
+   "body": "P7-T11: every 512 reasoning tokens a full answer is requested and tested; a pass is the final answer. Mean wall time 428 s to 164 s on 10 MBPP+ items with identical verdicts (decision 003).",
+   "see": [
+    "exact_verifier",
+    "retry_guard"
+   ],
+   "tab": "course",
+   "lesson": "n10"
+  },
+  "retry_guard": {
+   "term": "Retry and time guard",
+   "short": "Rules that bound retries: no attempt starts that cannot finish before the cap, and budgets may shrink per retry.",
+   "body": "The next attempt's budget is fitted to the time left at the previous attempt's measured token rate; optional decay gives retry $r$ $\\max(96, \\text{budget}\\cdot\\text{decay}^r)$ tokens (decision 003).",
+   "see": [
+    "verifier_exit",
+    "agent_loop"
+   ],
+   "tab": "course",
+   "lesson": "n10"
+  },
+  "recall_memory": {
+   "term": "Recall memory",
+   "short": "Notes of earlier conversations, read back only when a question speaks in the first person or points back.",
+   "body": "Searched by words and meaning with a polarity guard, an elbow cut, a 30-day half-life and number-aware duplicates; at most three notes. Private chats, rooms and the Lab neither write nor read it (decision 019).",
+   "see": [
+    "memory_file",
+    "rrf"
+   ],
+   "tab": "course",
+   "lesson": "n11"
+  },
+  "memory_file": {
+   "term": "Memory file",
+   "short": "A typed Markdown file under `nafs://memory` (profile, preferences, entities, events, notes), merged by kind.",
+   "body": "Every write is logged as a diff with the body before and after and the reason, and can be undone (decision 022).",
+   "see": [
+    "recall_memory"
+   ],
+   "tab": "course",
+   "lesson": "n11"
+  },
+  "support_check": {
+   "term": "Support check",
+   "short": "A per-sentence test that an answer's content words and numbers are in its source passages.",
+   "body": "No model, microseconds. It flagged 38 of 44 made-up answers, but passes a wrong number that is present in the passages: it finds unsupported sentences, not false ones (decision 019).",
+   "see": [
+    "rag"
+   ],
+   "tab": "course",
+   "lesson": "n11"
+  },
+  "interleaved_ab": {
+   "term": "Interleaved A/B",
+   "short": "A comparison that alternates the arms (A, B, A, B, or per item) so that drift in the machine hits both equally.",
+   "body": "The project's rule for every measurement on its shared machine; it removed a false 30 % speed-up that a sequential run had shown (A-044).",
+   "see": [
+    "ordering_effect",
+    "paired_test"
+   ],
+   "tab": "course",
+   "lesson": "n12"
+  },
+  "ordering_effect": {
+   "term": "Ordering effect",
+   "short": "A difference between arms caused by when each ran, not by what each was.",
+   "body": "On a shared machine the load drifts, so running all of A and then all of B hands the drift to one arm. Interleaving removes it.",
+   "see": [
+    "interleaved_ab"
+   ],
+   "tab": "course",
+   "lesson": "n12"
+  },
+  "mcnemar": {
+   "term": "McNemar's exact test",
+   "short": "A paired test for right/wrong outcomes that looks only at the items the two arms disagree on.",
+   "body": "With $b$ and $c$ discordant items, $p = 2\\sum_{k \\le \\min(b,c)} \\binom{b+c}{k} 2^{-(b+c)}$. 12 gained against 3 lost gives 0.035; 2 against 0 gives 0.5.",
+   "see": [
+    "paired_test",
+    "sign_test"
+   ],
+   "tab": "course",
+   "lesson": "n12"
+  },
+  "sign_test": {
+   "term": "Sign test",
+   "short": "Count how many paired differences go each way and ask how likely that split is from fair coins.",
+   "body": "Six wins in six pairs gives a two-sided $p = 2 \\times 2^{-6} = 0.031$. It ignores the sizes of the differences, so it needs few assumptions.",
+   "see": [
+    "mcnemar",
+    "paired_test"
+   ],
+   "tab": "course",
+   "lesson": "n12"
+  }
+ }
+}

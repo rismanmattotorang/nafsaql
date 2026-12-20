@@ -1,0 +1,312 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "p4",
+ "track": "p",
+ "title": "Agents and tool loops",
+ "mins": 10,
+ "blurb": "An agent is a model in a loop with tools. The loop is ten lines; making it stop, fit in its window and not do damage is the rest of the work.",
+ "keywords": [
+  "agent",
+  "react",
+  "tool",
+  "calling",
+  "structured",
+  "output",
+  "json",
+  "schema",
+  "grammar",
+  "gbnf",
+  "constrained",
+  "decoding",
+  "function",
+  "calling",
+  "json",
+  "schema",
+  "loop",
+  "guard",
+  "compaction",
+  "context",
+  "window",
+  "multi-agent",
+  "router",
+  "subagent",
+  "delegate"
+ ],
+ "terms": [
+  "agent_loop",
+  "tool_call",
+  "template"
+ ],
+ "prereq": [
+  "p1",
+  "b4"
+ ],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L10 Agents and tool use"
+  },
+  {
+   "course": "CS224G",
+   "lec": "L7 Agentic workflows"
+  },
+  {
+   "course": "CS224G",
+   "lec": "L14 Agent patterns"
+  }
+ ],
+ "goals": [
+  "Write the **think → act → observe** loop and say what enters the context at each step.",
+  "Explain how a **tool call** works — schemas in the prompt, structured output, the host executes — and how **constrained decoding** guarantees the format.",
+  "Compute **context growth** over an episode and where compaction must start; name the failure modes and the guard for each.",
+  "Compare single-agent, router, sequential and helper-agent patterns, and describe the guards a real loop needs."
+ ],
+ "body": [
+  {
+   "md": "Lessons P1–P3 put better text in front of the model. An [[agent_loop|agent]] lets the model fetch its own: it is given **tools**, and its reply may be a request to call one. The host program runs the tool, appends the result to the conversation, and calls the model again. When the model replies with text instead of a call, the loop ends. ReAct (Yao et al. 2023) named the pattern — interleave **reasoning** (\"I need the Q3 figures; they are probably in the notes\") with **actions** (`grep_files`) and **observations** (the matches) — and showed it beat both reasoning alone, which hallucinates facts, and acting alone, which flails."
+  },
+  {
+   "h": "What a tool call is"
+  },
+  {
+   "md": "Each tool is described to the model as a JSON schema: a name, a description, and typed arguments. The chat [[template|template]] renders the schemas into the prompt in the format the model was fine-tuned on, and a model trained for [[tool_call|tool calling]] answers with a structured block — `{\"name\": \"read_file\", \"arguments\": {\"path\": \"notes/ops.md\"}}` — instead of prose. Toolformer (Schick et al. 2023) showed a model can teach itself when a call helps; current models are simply fine-tuned on transcripts of calls. Either way, **the model only asks**. The host decides what runs, and that is where every safety property of an agent lives."
+  },
+  {
+   "anim": "p4-agent"
+  },
+  {
+   "h": "The context grows every round"
+  },
+  {
+   "md": "Every round appends at least two messages — the call and its result — and nothing leaves on its own. With a system prompt of $S$ tokens, a question of $Q$, and rounds that each add a call of $c$ and a result of $r$, the context before request $k+1$ is\n\n$$T_k = S + Q + k\\,(c + r),$$\n\nand a tool that reads a file can make $r$ a thousand tokens. Three things follow. **Prefill cost** grows with every request unless the server caches the unchanged prefix (llama.cpp's server takes `cache_prompt`, so only the new tokens are processed). **The window fills**: a careful loop measures the context before each request and, past a budget of $\\min(0.7W,\\; W - \\text{reply} - 256)$ for a window $W$, compacts it — clears old tool results but the newest three, then cuts long older messages to head and tail, then digests the oldest rounds into a line each. And **attention thins**: [[lesson:p3|lesson P3]]'s lost-in-the-middle applies to tool results too."
+  },
+  {
+   "h": "Structured output and constrained decoding"
+  },
+  {
+   "md": "A tool call is only useful if it parses. Asking nicely for JSON works most of the time; **constrained decoding** makes it work every time. At each step the sampler is given a grammar — a JSON schema compiled to one, or a hand-written GBNF grammar — and every token that could not continue a valid string is masked out before sampling. The surviving probabilities are renormalised:\n\n$$p'(t) = \\frac{p(t)\\,\\mathbb{1}[t \\text{ allowed}]}{\\sum_{u\\ \\text{allowed}} p(u)}.$$\n\nThe output is then valid by construction (Willard & Louf 2023 made the masking cheap by compiling the grammar to an automaton over the vocabulary). Two cautions: validity is not correctness — a schema-valid object can still hold the wrong values — and a tight mask can force the model down a path it gave little probability, which is visible as low log-probabilities on the forced tokens. llama.cpp supports both forms as sampler settings, **grammar** (GBNF) and **JSON schema**; if both are set the grammar wins. Tool calls themselves go through the chat template's tool format rather than a grammar."
+  },
+  {
+   "h": "How loops fail"
+  },
+  {
+   "md": "- **Repetition.** A small model asks for the same failing call again and again. In the figure's *a failing call* episode, switch the loop guard off and watch eight rounds go on one wrong path. A loop guard appends a note to the second identical failure and stops the loop at the third.\n- **No end.** Every loop needs a round limit; eight tool rounds is a common choice. A model that does not know the limit is coming spends its last round on another call and ends with nothing. A well-built agent is told when its next call is its last, and asked to hand in or abstain.\n- **Hallucinated tools and arguments.** A call to a tool that does not exist, or with a path that does not, must come back as an error the model can read — not crash the loop.\n- **Error cascades.** One wrong observation early (\"the file is empty\") is built on for ten rounds. Short loops, checks on intermediate results, and a human at consequential steps are the defences."
+  },
+  {
+   "h": "More than one agent"
+  },
+  {
+   "md": "Patterns with several model calls are mostly ways of keeping each context small and focused. A **router** classifies the request and sends it to one specialised prompt. A **sequential** pipeline passes each stage's output to the next (draft → critique → revise). A **helper** (orchestrator–worker) agent hands a sub-task to a fresh context and gets back only the result. A typical helper design is one level deep: a helper that may only read, a *verify* helper that ends with PASS / FAIL, and a general one — each with its own tool list enforced on every call, and its cost in rounds and tokens recorded. Collaborative designs where agents talk freely to each other are the hardest to debug and the easiest to over-build."
+  },
+  {
+   "callout": "note",
+   "md": "**Where this lives in Nafs-Aql.** Its harness runs code in a sandbox, applies patches, retries under a guard and lets an exact check end the work early; every round's prompt and decode time and every tool's wall time are stored with the turn. [[lesson:n10|Lesson N10]] takes it apart."
+  },
+  {
+   "md": "```python\nimport json\n\n# The loop, with a scripted stand-in for the model so it runs as written.\nTOOLS = {\"calculator\": lambda a: str(sum(int(x) for x in a[\"expr\"].split(\"+\"))),  # never eval()\n         \"read_file\": lambda a: {\"notes.md\": \"travel 18400, tooling 7250\"}.get(a[\"path\"], \"error: no such file\")}\nSCRIPT = iter([{\"tool\": \"read_file\", \"args\": {\"path\": \"Notes.md\"}},\n               {\"tool\": \"read_file\", \"args\": {\"path\": \"Notes.md\"}},\n               {\"tool\": \"read_file\", \"args\": {\"path\": \"notes.md\"}},\n               {\"tool\": \"calculator\", \"args\": {\"expr\": \"18400+7250\"}},\n               {\"answer\": \"The two lines add up to 25650.\"}])\ndef model(messages):                     # a real loop sends `messages` to the model here\n    return next(SCRIPT)\n\ndef run(question, max_rounds=8):\n    messages = [{\"role\": \"user\", \"content\": question}]\n    failures = {}\n    for rnd in range(1, max_rounds + 1):\n        reply = model(messages)\n        if \"answer\" in reply:\n            return reply[\"answer\"], rnd\n        call = json.dumps([reply[\"tool\"], reply[\"args\"]], sort_keys=True)\n        out = TOOLS[reply[\"tool\"]](reply[\"args\"]) if reply[\"tool\"] in TOOLS else \"error: unknown tool\"\n        messages.append({\"role\": \"assistant\", \"tool_call\": reply})\n        if out.startswith(\"error\"):\n            failures[call] = failures.get(call, 0) + 1\n            if failures[call] == 2: out += \" [This exact call already failed. Do not repeat it.]\"\n            if failures[call] == 3: return \"(stopped: the same failing call three times)\", rnd\n        messages.append({\"role\": \"tool\", \"content\": out})\n        print(f\"round {rnd}: {reply['tool']} -> {out}\")\n    return f\"(stopped after {max_rounds} rounds)\", max_rounds\n\nprint(run(\"What do my travel and tooling budgets add up to?\"))\n```"
+  },
+  {
+   "md": "The scripted model asks for `Notes.md` twice; the second failure carries the guard's note, the third request reads the right file, and the loop ends in round five with the sum. The calculator splits on \"+\" rather than calling `eval` — a tool that executes text a model wrote is a shell, and [[lesson:p6|lesson P6]] is why that matters."
+  }
+ ],
+ "anims": [
+  {
+   "id": "p4-agent",
+   "kind": "frames",
+   "title": "An agent loop, one message at a time",
+   "caption": "A scripted episode run through **one assistant's loop rules**: the request budget is min(0.7 × window, window − reply − 256); before each request the context is compacted cheapest tier first (clear old tool results but the newest three, cut long older messages, digest the rest); an identical failing call gets a warning note the second time and stops the loop the third; the loop ends after a set number of tool rounds. Scrub to step through it.",
+   "note": "The script and its token counts are made up for the figure; the rules and thresholds are those of a real tool loop. The last-call notice tells an agent its next call is its last; a simpler loop just stops at its round limit.",
+   "size": [
+    720,
+    360
+   ],
+   "mode": "time",
+   "loop": false,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "1.7 s",
+     "src": "p4-agent/0.webp"
+    },
+    {
+     "label": "5.0 s",
+     "src": "p4-agent/1.webp"
+    },
+    {
+     "label": "8.4 s",
+     "src": "p4-agent/2.webp"
+    },
+    {
+     "label": "11.8 s",
+     "src": "p4-agent/3.webp"
+    },
+    {
+     "label": "14.0 s",
+     "src": "p4-agent/4.webp"
+    }
+   ],
+   "variants": {
+    "default": "five tool calls",
+    "label": "episode",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "1.7 s",
+        "src": "p4-agent/v1-0.webp"
+       },
+       {
+        "label": "5.0 s",
+        "src": "p4-agent/v1-1.webp"
+       },
+       {
+        "label": "8.4 s",
+        "src": "p4-agent/v1-2.webp"
+       },
+       {
+        "label": "11.8 s",
+        "src": "p4-agent/v1-3.webp"
+       },
+       {
+        "label": "14.0 s",
+        "src": "p4-agent/v1-4.webp"
+       }
+      ],
+      "key": "sc=loop",
+      "label": "a failing call"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "An agent is a loop: the model asks for a tool, the host runs it, the result is appended, the model is called again.",
+  "The model only emits a request; the host decides what executes — that is where safety lives.",
+  "Context grows linearly with rounds; budget it, cache the prefix, and compact before the window is full.",
+  "Every loop needs a round limit, a guard against repeated failures, and errors the model can read.",
+  "Multi-agent patterns are mostly ways of keeping each context small; one level of helpers goes a long way."
+ ],
+ "exercises": [
+  {
+   "q": "An agent's system prompt with tool schemas is 600 tokens and the question 50. Each round adds a 40-token call and a 300-token result. How many tokens are in the context after **5 rounds**?",
+   "answer": {
+    "num": 2350,
+    "tol": 0
+   },
+   "unit": "tokens",
+   "hint": "T = S + Q + k(c + r).",
+   "solution": "600 + 50 + 5 × (40 + 300) = 650 + 1 700 = **2 350 tokens**."
+  },
+  {
+   "q": "Same agent, a 4 096-token window and a 512-token reply reserve. The budget is min(⌊0.7 W⌋, W − reply − 256). After how many rounds does the context first exceed the budget, so that compaction starts?",
+   "answer": {
+    "num": 7,
+    "tol": 0
+   },
+   "unit": "rounds",
+   "hint": "Compute the budget, then the smallest k with 650 + 340k above it.",
+   "solution": "min(2 867, 4 096 − 768 = 3 328) = 2 867. 650 + 340k > 2 867 ⇒ k > 6.52, so after **round 7** (650 + 2 380 = 3 030 tokens)."
+  },
+  {
+   "q": "Without a prompt cache, every request re-processes the whole context. For that agent, a 5-round episode makes 6 requests (5 calls and the final answer). How many prompt tokens are processed **in total**?",
+   "answer": {
+    "num": 9000,
+    "tol": 0
+   },
+   "unit": "tokens",
+   "hint": "The requests see 650, 990, 1 330, 1 670, 2 010 and 2 350 tokens.",
+   "solution": "650 + 990 + 1 330 + 1 670 + 2 010 + 2 350 = **9 000** tokens, against 2 350 with a cache that reuses the unchanged prefix — 3.8× the prefill work, which on a CPU is most of the waiting."
+  },
+  {
+   "q": "At one decoding step the grammar allows only the tokens that hold, together, 0.30 of the model's probability. One allowed token had probability 0.06. What is its probability after masking and renormalising?",
+   "answer": {
+    "num": 0.2,
+    "tol": 0.01
+   },
+   "hint": "Divide by the total probability of the allowed set.",
+   "solution": "0.06 / 0.30 = **0.20**. The other 70 % of the model's belief was on tokens the grammar forbids — a sign that the format is fighting the model at this position."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A small model calls `read_file` with the same wrong path for every one of its eight tool rounds. Which mechanism addresses this most directly?",
+   "options": [
+    {
+     "label": "Detect the identical failing call, warn the model, stop on a repeat",
+     "right": true,
+     "why": "That is what a loop guard does: a note on the second identical failure, a stop at the third. A round limit alone also ends it, but only after all eight rounds are spent."
+    },
+    {
+     "label": "A larger context window, so it can see more of its earlier attempts",
+     "why": "The window is not the problem; the model is not using the error it is reading."
+    },
+    {
+     "label": "Compact old tool results so the failed attempts stop crowding the context",
+     "why": "Compaction would remove the evidence of the earlier failures — the opposite of what helps."
+    }
+   ]
+  },
+  {
+   "q": "In a tool-calling agent, who decides whether `send_email` actually runs?",
+   "options": [
+    {
+     "label": "The host program, by its own rules; the model only emits a request",
+     "right": true,
+     "why": "A tool call is structured text. Consent prompts, allow-lists, sandboxes and permission modes all sit in the host, which is why they can be relied on in a way the model's judgement cannot."
+    },
+    {
+     "label": "The model itself, which was trained to refuse calls that could cause harm",
+     "why": "Training shapes what the model asks for; it cannot execute anything."
+    },
+    {
+     "label": "The tool's JSON schema, which lists the arguments it is allowed to take",
+     "why": "A schema describes the arguments; it grants nothing."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "ReAct: Synergizing Reasoning and Acting in Language Models",
+   "who": "Yao et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2210.03629",
+   "why": "Thought, action, observation — the loop every agent framework still runs."
+  },
+  {
+   "title": "Toolformer: Language Models Can Teach Themselves to Use Tools",
+   "who": "Schick et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2302.04761",
+   "why": "A model learning when an API call helps its next-token prediction."
+  },
+  {
+   "title": "A Survey on Large Language Model based Autonomous Agents",
+   "who": "Wang et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2308.11432",
+   "why": "Planning, memory, tools and multi-agent patterns, organised."
+  },
+  {
+   "title": "Efficient Guided Generation for Large Language Models",
+   "who": "Willard, Louf",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2307.09702",
+   "why": "Constrained decoding by compiling a regex or grammar into an automaton over the vocabulary."
+  },
+  {
+   "title": "Lost in the Middle: How Language Models Use Long Contexts",
+   "who": "Liu et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2307.03172",
+   "why": "Why a long episode's middle rounds are the ones the model reads least."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-p.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

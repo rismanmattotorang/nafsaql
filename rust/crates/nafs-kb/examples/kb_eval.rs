@@ -7,7 +7,8 @@
 //!
 //!     cargo run --release -p nafs-kb --example kb_eval -- --kb <id> \
 //!         --set quoted=scripts/kb_p25_quoted.json --set para=scripts/kb_p25_para.json \
-//!         --set multihop=scripts/kb_p25_multihop.json [--store] [--latency 30] [--out benchmarks/kb_phase25/eval.json]
+//!         --set multihop=scripts/kb_p25_multihop.json [--store] [--latency 30] [--out benchmarks/kb_phase25/eval.json] \
+//!         [--fit quoted,para,multihop]
 //!
 //! A question file is a list of `[question, [accepted phrases]]`, or for two-passage questions
 //! `[question, [phrases A], [phrases B]]`. `--store` also ranks through the store path (seconds a question under load).
@@ -376,6 +377,38 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         report["variants"].as_array_mut().expect("array").push(row);
     }
 
+    // Phase 44: a vector weight chosen per question (`Fusion::Adaptive`). Each question is searched once per fixed RRF
+    // weight; a rule that picks one of those weights from a signal is then scored exactly by lookup. Fitted on the
+    // sets named by `--fit` (leave one set out among them), every other set is reported as never seen.
+    report["adaptive"] = adaptive_sweep(&base, &an, &loaded, &arg(&args, "--fit"));
+    for (low, high, cover) in [(0.0, 0.3, 0.8), (0.0, 0.3, 0.5), (0.0, 0.3, 0.6)] {
+        let params = Params {
+            fusion: Fusion::Adaptive { low, high, cover },
+            ..p0
+        };
+        let name = format!("hybrid adaptive low={low} high={high} cover={cover}");
+        let mut row = json!({ "variant": name });
+        let mut line = format!("{name:<58}");
+        for (set, qs) in &loaded {
+            let mut s = Score::default();
+            for q in qs {
+                let hits = base.search(
+                    &an,
+                    &q.text,
+                    Some(&q.vector),
+                    SearchMode::Hybrid,
+                    20,
+                    &params,
+                );
+                s.add(&score(&hits, q));
+            }
+            row[set] = s.json();
+            line += &format!(" | {set}: {}", s.line());
+        }
+        println!("{line}");
+        report["variants"].as_array_mut().expect("array").push(row);
+    }
+
     // What the words score for the right passage and for the best wrong one: the scale `rag_lexical_rescue` sits on.
     for (set, qs) in &loaded {
         let (mut right, mut first): (Vec<f32>, Vec<f32>) = (Vec::new(), Vec::new());
@@ -503,4 +536,215 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("wrote {out}");
     }
     Ok(())
+}
+
+/// The fixed RRF weights a per-question rule may choose between.
+const WEIGHTS: [f64; 8] = [0.0, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 2.0];
+/// The default weight (`Params::default()`), the baseline of every comparison.
+const DEFAULT_W: usize = 2;
+
+/// One question's results under every fixed weight, and its signals.
+struct Probe {
+    /// Per weight: (MRR share, R@1 share, R@8 share), as `Score::add` counts them.
+    per_w: Vec<(f64, f64, f64)>,
+    /// Signals: term cover of the best passage by words; overlap of the first 5 by words and by meaning (0..1);
+    /// first over second score by words.
+    signals: [f64; 3],
+}
+
+const SIGNALS: [&str; 3] = ["cover", "overlap5", "ratio"];
+
+fn adaptive_sweep(
+    base: &Base,
+    an: &Analyzer,
+    loaded: &[(String, Vec<Question>)],
+    fit: &Option<String>,
+) -> Value {
+    let p0 = Params::default();
+    let probes: Vec<(String, Vec<Probe>)> = loaded
+        .iter()
+        .map(|(set, qs)| {
+            let probes = qs
+                .iter()
+                .map(|q| {
+                    let per_w = WEIGHTS
+                        .iter()
+                        .map(|&w| {
+                            let p = Params {
+                                fusion: Fusion::Rrf { vector_weight: w },
+                                ..p0
+                            };
+                            let hits = base.search(
+                                an,
+                                &q.text,
+                                Some(&q.vector),
+                                SearchMode::Hybrid,
+                                20,
+                                &p,
+                            );
+                            let mut s = Score::default();
+                            s.add(&score(&hits, q));
+                            (s.mrr, s.r1, s.r8)
+                        })
+                        .collect();
+                    let lex = base.search(an, &q.text, None, SearchMode::Lexical, 5, &p0);
+                    let vec = base.search(an, &q.text, Some(&q.vector), SearchMode::Vector, 5, &p0);
+                    let overlap = lex
+                        .iter()
+                        .filter(|h| vec.iter().any(|v| v.chunk_id == h.chunk_id))
+                        .count() as f64
+                        / 5.0;
+                    let ratio = match (lex.first(), lex.get(1)) {
+                        (Some(a), Some(b)) if b.score > 0.0 => a.score / b.score,
+                        (Some(_), _) => 10.0,
+                        _ => 0.0,
+                    };
+                    let cover = base.lexical_cover(an, &q.text, &p0).unwrap_or(0.0) as f64;
+                    Probe {
+                        per_w,
+                        signals: [cover, overlap, ratio],
+                    }
+                })
+                .collect();
+            (set.clone(), probes)
+        })
+        .collect();
+    let thresholds = |sig: usize| -> Vec<f64> {
+        match sig {
+            0 => vec![
+                0.3, 0.4, 0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0,
+            ],
+            1 => vec![0.2, 0.4, 0.6, 0.8, 1.0],
+            _ => vec![1.02, 1.05, 1.1, 1.2, 1.3, 1.5, 2.0],
+        }
+    };
+    // A rule: signal >= threshold -> weight index `a`, else `b`.
+    type Rule = (usize, f64, usize, usize);
+    let pick = |r: &Rule, pr: &Probe| if pr.signals[r.0] >= r.1 { r.2 } else { r.3 };
+    let mrr_sum = |r: &Rule, sets: &[&Vec<Probe>]| -> f64 {
+        sets.iter()
+            .flat_map(|s| s.iter())
+            .map(|pr| pr.per_w[pick(r, pr)].0)
+            .sum()
+    };
+    let mut rules: Vec<Rule> = Vec::new();
+    for sig in 0..SIGNALS.len() {
+        for t in thresholds(sig) {
+            for a in 0..WEIGHTS.len() {
+                for b in 0..WEIGHTS.len() {
+                    if a != b {
+                        rules.push((sig, t, a, b));
+                    }
+                }
+            }
+        }
+    }
+    let best_on = |sets: &[&Vec<Probe>], sig: Option<usize>| -> Rule {
+        let mut best: Rule = (0, 0.0, DEFAULT_W, DEFAULT_W);
+        let mut best_v = mrr_sum(&best, sets);
+        for r in rules.iter().filter(|r| sig.is_none_or(|s| s == r.0)) {
+            let v = mrr_sum(r, sets);
+            // Strictly better only, so ties keep the default (and then the simpler, earlier rule).
+            if v > best_v + 1e-9 {
+                best_v = v;
+                best = *r;
+            }
+        }
+        best
+    };
+    let describe = |r: &Rule| {
+        json!({ "signal": SIGNALS[r.0], "threshold": r.1, "weight_at_or_above": WEIGHTS[r.2],
+            "weight_below": WEIGHTS[r.3] })
+    };
+    // Per set: MRR, R@1 and R@8 (as counts) of a rule, with questions gained and lost at R@1 and R@8 against the default.
+    let eval = |r: &Rule, probes: &[Probe]| -> Value {
+        let n = probes.len().max(1) as f64;
+        let (mut mrr, mut r1, mut r8, mut d_mrr) = (0.0, 0.0, 0.0, 0.0);
+        let (mut g1, mut l1, mut g8, mut l8) = (0.0, 0.0, 0.0, 0.0);
+        for pr in probes {
+            let (m, a, b) = pr.per_w[pick(r, pr)];
+            let (m0, a0, b0) = pr.per_w[DEFAULT_W];
+            mrr += m;
+            d_mrr += m0;
+            r1 += a;
+            r8 += b;
+            if a > a0 {
+                g1 += a - a0
+            } else {
+                l1 += a0 - a
+            }
+            if b > b0 {
+                g8 += b - b0
+            } else {
+                l8 += b0 - b
+            }
+        }
+        let r3 = |x: f64| (x * 1000.0).round() / 1000.0;
+        json!({ "n": probes.len(), "MRR": r3(mrr / n), "default_MRR": r3(d_mrr / n), "R@1_count": r3(r1),
+            "R@8_count": r3(r8), "R@1_gained": r3(g1), "R@1_lost": r3(l1), "R@8_gained": r3(g8), "R@8_lost": r3(l8) })
+    };
+    let fit_sets: Vec<String> = fit
+        .as_deref()
+        .map(|f| f.split(',').map(str::to_string).collect())
+        .unwrap_or_else(|| probes.iter().map(|p| p.0.clone()).collect());
+    let get = |name: &str| probes.iter().find(|p| p.0 == name).map(|p| &p.1);
+    let mut out = json!({ "weights": WEIGHTS, "default_weight": WEIGHTS[DEFAULT_W], "fit_sets": fit_sets,
+        "fixed": {}, "leave_one_out": [], "final": {} });
+    // Each fixed weight, for reference.
+    for (wi, w) in WEIGHTS.iter().enumerate() {
+        let r: Rule = (0, 0.0, wi, wi);
+        for (set, pr) in &probes {
+            out["fixed"][format!("{w}")][set] = eval(&r, pr);
+        }
+    }
+    // The ceiling: every question at its own best weight.
+    for (set, pr) in &probes {
+        let n = pr.len().max(1) as f64;
+        let best: f64 = pr
+            .iter()
+            .map(|p| p.per_w.iter().map(|x| x.0).fold(0.0, f64::max))
+            .sum();
+        out["oracle_MRR"][set] = json!((best / n * 1000.0).round() / 1000.0);
+    }
+    for sig in [None, Some(0), Some(1), Some(2)] {
+        let label = sig.map_or("any", |s| SIGNALS[s]);
+        for held in &fit_sets {
+            let train: Vec<&Vec<Probe>> = fit_sets
+                .iter()
+                .filter(|s| *s != held)
+                .filter_map(|s| get(s))
+                .collect();
+            let r = best_on(&train, sig);
+            let mut row = json!({ "signals": label, "held_out": held, "rule": describe(&r) });
+            for (set, pr) in &probes {
+                row["sets"][set] = eval(&r, pr);
+            }
+            println!(
+                "adaptive [{label}] fit without {held}: {} -> {}: {}",
+                describe(&r),
+                held,
+                row["sets"][held]
+            );
+            out["leave_one_out"]
+                .as_array_mut()
+                .expect("array")
+                .push(row);
+        }
+        let all: Vec<&Vec<Probe>> = fit_sets.iter().filter_map(|s| get(s)).collect();
+        let r = best_on(&all, sig);
+        let mut row = json!({ "rule": describe(&r) });
+        let (mut pooled, mut pooled0, mut n) = (0.0, 0.0, 0usize);
+        for (set, pr) in &probes {
+            let e = eval(&r, pr);
+            pooled += e["MRR"].as_f64().unwrap_or(0.0) * pr.len() as f64;
+            pooled0 += e["default_MRR"].as_f64().unwrap_or(0.0) * pr.len() as f64;
+            n += pr.len();
+            row["sets"][set] = e;
+        }
+        row["pooled_MRR"] = json!((pooled / n.max(1) as f64 * 1000.0).round() / 1000.0);
+        row["pooled_default_MRR"] = json!((pooled0 / n.max(1) as f64 * 1000.0).round() / 1000.0);
+        println!("adaptive [{label}] fit on all: {} -> {}", describe(&r), row);
+        out["final"][label] = row;
+    }
+    out
 }

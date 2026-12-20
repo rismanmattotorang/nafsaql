@@ -1,0 +1,203 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "e4",
+ "track": "e",
+ "title": "Speculative decoding",
+ "mins": 7,
+ "blurb": "A small model guesses ahead; the big one checks the guesses in a single pass. Faster, with output that is identical.",
+ "keywords": [
+  "speculative",
+  "decoding",
+  "draft",
+  "model",
+  "acceptance",
+  "rate",
+  "lossless"
+ ],
+ "terms": [],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L13 Reasoning 2"
+  },
+  {
+   "course": "CS336",
+   "lec": "L10 Inference"
+  }
+ ],
+ "goals": [
+  "Compute the expected tokens per target pass as (1 − α^(k+1))/(1 − α).",
+  "Work out the net speed-up once the drafter's cost is counted, and find when it loses.",
+  "Explain why verification makes the method lossless, and how to check that claim."
+ ],
+ "body": [
+  {
+   "md": "Decoding is slow because each token needs its own full pass over the weights. But a pass can score *several* positions for barely more than one — that is what prefill does. Speculative decoding exploits the asymmetry: let something cheap propose the next few tokens, then have the real model check them all at once."
+  },
+  {
+   "anim": "e4-spec"
+  },
+  {
+   "md": "The drafter here is a trigram table built from the corpus — cheap enough to be free. It gets the easy continuations right (after \"the\" comes an object; after an object comes a full stop) and is wrong exactly where the real model has something to say. The target keeps the matching prefix and corrects the first mistake, so **the output is exactly what plain decoding would have produced**."
+  },
+  {
+   "h": "The arithmetic of the win"
+  },
+  {
+   "md": "If the drafter proposes $k$ tokens and the first $a$ match, the target commits $a+1$ tokens for one pass. The speed-up is the average of $a+1$, less whatever the drafter cost. Two things follow:\n- A drafter that is right 80 % of the time at $k=4$ roughly doubles throughput.\n- A drafter that costs a tenth of the target has to be right most of the time to be worth running at all."
+  },
+  {
+   "callout": "note",
+   "md": "On a four-core processor the arithmetic changes. Nafs-Aql measured a **DSpark** drafter for its thorough model: verifying a block of eight tokens cost 3.82 decode steps, and the drafter's accepted tokens bounded the gain at 0.80× overall, so it was not adopted (decision 004). [[lesson:n5|Lesson N5]] works through why, and checks every claim the way this kind must be checked: by confirming the output is **identical**, token for token, before reporting any speed-up at all."
+  },
+  {
+   "callout": "warn",
+   "md": "Beware a benchmark that reports a speculative speed-up without showing that the outputs match. If the acceptance test is loosened even slightly, the technique stops being lossless and starts being a different, worse model that happens to be quick."
+  }
+ ],
+ "anims": [
+  {
+   "id": "e4-spec",
+   "kind": "frames",
+   "title": "A cheap model guesses; the real one checks",
+   "caption": "The drafter here is a real trigram table built from the course's corpus; the target is the course's transformer. The drafter proposes several tokens, the target scores all of them **in one pass**, and the matching prefix is kept. The output is identical to plain decoding — this is a speed technique, not an approximation.",
+   "size": [
+    720,
+    252
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "e4-spec/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "greedy match",
+    "label": "acceptance",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "e4-spec/v1-0.webp"
+       }
+      ],
+      "key": "mode=sampled",
+      "label": "ratio test"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "A target pass can check several positions for little more than the cost of one, because decode is memory-bound.",
+  "With acceptance rate α and k drafted tokens, a pass commits (1 − α^(k+1))/(1 − α) tokens on average.",
+  "The drafter's cost comes off the top; a cheap drafter that is often wrong can make decoding slower.",
+  "The output is identical to plain decoding — and a speed-up claim is only valid once that is shown."
+ ],
+ "exercises": [
+  {
+   "q": "Each drafted token is accepted independently with probability $\\alpha = 0.8$, and the drafter proposes $k = 4$. How many tokens does one target pass commit, on average? Use $(1-\\alpha^{k+1})/(1-\\alpha)$.",
+   "answer": {
+    "num": 3.3616,
+    "tol": 0.01
+   },
+   "unit": "tokens",
+   "hint": "0.8⁵ = 0.32768.",
+   "solution": "$(1 - 0.32768)/0.2 = 0.67232/0.2 = 3.36$ tokens per pass."
+  },
+  {
+   "q": "Each drafted token costs 0.1 of a target pass. What is the net speed-up over plain decoding?",
+   "answer": {
+    "num": 2.401,
+    "tol": 0.01
+   },
+   "unit": "×",
+   "hint": "Time per step = 1 target pass + 4 drafts × 0.1.",
+   "solution": "Cost per step $= 1 + 4 \\times 0.1 = 1.4$ target-pass units. Speed-up $= 3.3616/1.4 \\approx 2.40\\times$."
+  },
+  {
+   "q": "Now a worse drafter: $\\alpha = 0.5$, $k = 4$, and each draft costs 0.25 of a target pass. What is the net speed-up?",
+   "answer": {
+    "num": 0.96875,
+    "tol": 0.01
+   },
+   "unit": "×",
+   "hint": "Expected tokens (1 − 0.5⁵)/0.5; cost 1 + 4 × 0.25.",
+   "solution": "Tokens per pass $= (1 - 0.03125)/0.5 = 1.9375$. Cost $= 2$. Speed-up $= 0.969$ — slower than not speculating at all."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why is speculative decoding described as lossless?",
+   "options": [
+    {
+     "label": "The target model verifies every drafted token and corrects the first mismatch, so the result is what it would have produced anyway",
+     "right": true,
+     "why": "The drafter only ever saves work; it never decides anything. That is what must be demonstrated by comparing outputs token for token before any speed claim is made."
+    },
+    {
+     "label": "Because the drafter is trained on the target's outputs",
+     "why": "It may be, and that would raise the acceptance rate — but it is not what makes the method lossless."
+    },
+    {
+     "label": "Because both models have the same vocabulary",
+     "why": "A shared vocabulary is a practical requirement, not the reason the output is unchanged."
+    }
+   ]
+  },
+  {
+   "q": "With sampling at temperature above zero, how can speculative decoding still produce exactly the target's distribution?",
+   "options": [
+    {
+     "label": "Accept each draft with probability min(1, p/q) and, on rejection, resample from the normalised leftover max(0, p − q)",
+     "right": true,
+     "why": "This rejection scheme makes every committed token distributed exactly as the target would sample it, whatever the drafter proposes."
+    },
+    {
+     "label": "Run the drafter at temperature zero",
+     "why": "The drafter's temperature affects acceptance, not correctness; correctness comes from the accept/resample rule."
+    },
+    {
+     "label": "It cannot; speculative decoding is only lossless for greedy decoding",
+     "why": "Leviathan et al. and Chen et al. both give the exact sampling version."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Fast Inference from Transformers via Speculative Decoding",
+   "who": "Leviathan, Kalman and Matias",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2211.17192",
+   "why": "The method, the (1 − α^(k+1))/(1 − α) analysis and the exact sampling rule."
+  },
+  {
+   "title": "Accelerating Large Language Model Decoding with Speculative Sampling",
+   "who": "Chen et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2302.01318",
+   "why": "The same idea found independently, measured on a 70B model."
+  },
+  {
+   "title": "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty",
+   "who": "Li et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2401.15077",
+   "why": "Drafting from the target's own features: higher acceptance at lower cost."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons3.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

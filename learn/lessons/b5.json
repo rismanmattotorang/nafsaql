@@ -1,0 +1,249 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "b5",
+ "track": "b",
+ "title": "Before transformers: recurrence and the vanishing gradient",
+ "mins": 9,
+ "blurb": "For twenty years language was modelled one step at a time by a network that carried a state. The gradient through that state is a product of Jacobians — and that one fact explains the LSTM, gradient clipping, and why attention won.",
+ "keywords": [
+  "rnn",
+  "recurrent",
+  "neural",
+  "network",
+  "lstm",
+  "gru",
+  "bptt",
+  "vanishing",
+  "exploding",
+  "gradient",
+  "forget",
+  "gate",
+  "sequence",
+  "model",
+  "language",
+  "model"
+ ],
+ "terms": [
+  "rnn",
+  "bptt",
+  "vanishing_gradient",
+  "lstm",
+  "grad_clip"
+ ],
+ "prereq": [
+  "a4",
+  "b3"
+ ],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L4 Recurrent networks and language models"
+  },
+  {
+   "course": "CS231n",
+   "lec": "L7 Recurrent networks"
+  }
+ ],
+ "goals": [
+  "Write down a recurrent language model and the back-propagation-through-time gradient as a product of step Jacobians.",
+  "Explain why that product vanishes or explodes, and compute its size from the spectral radius or the forget gate.",
+  "Explain how the LSTM's additive cell path keeps gradient alive, and what gradient clipping does for the other failure.",
+  "Say why sequential recurrence limited both parallel training and long-range memory, motivating attention."
+ ],
+ "body": [
+  {
+   "md": "Lesson B3 predicted the next token from a fixed window of previous ones. A **recurrent network** removes the window: it reads one token at a time and carries a hidden state forward,\n$$h_t = \\tanh(W h_{t-1} + U x_t + b), \\qquad p(x_{t+1}\\mid x_{\\le t}) = \\mathrm{softmax}(V h_t).$$\nThe same $W$, $U$, $V$ are used at every step, so the model has a fixed number of parameters whatever the length, and in principle $h_t$ can remember anything from the beginning of the text. From roughly 1990 to 2017 this was how neural language models, translation systems and speech recognisers were built."
+  },
+  {
+   "h": "The gradient through time"
+  },
+  {
+   "md": "Training unrolls the recurrence into a deep network with one layer per token and back-propagates through it — **back-propagation through time**. The loss at step $T$ depends on $h_{T-k}$ only through the chain $h_{T-k} \\to h_{T-k+1} \\to \\dots \\to h_T$, so\n$$\\frac{\\partial L_T}{\\partial h_{T-k}} = \\frac{\\partial L_T}{\\partial h_T}\\prod_{t=T-k+1}^{T} \\frac{\\partial h_t}{\\partial h_{t-1}}, \\qquad \\frac{\\partial h_t}{\\partial h_{t-1}} = \\mathrm{diag}\\big(1 - h_t^2\\big)\\,W.$$\nThat is $k$ multiplications by roughly the same matrix, and two numbers of that matrix matter. The **guarantee** comes from the largest singular value: if $\\lVert \\mathrm{diag}(\\tanh')\\,W \\rVert_2 < 1$ at every step — and since tanh's slope is at most one, $\\lVert W\\rVert_2 < 1$ is enough — every step shrinks every vector, and the gradient vanishes geometrically. That is the sufficient condition of Pascanu, Mikolov and Bengio (2013); its mirror, a largest singular value above one, is necessary (not sufficient) for explosion. The **long-run rate** comes from the spectral radius $\\rho$, the largest eigenvalue in magnitude: over many steps the product grows or shrinks like $\\rho^k$. The two differ for a non-symmetric matrix. A random Gaussian $W$ rescaled to $\\rho = 0.9$ has $\\lVert W\\rVert_2$ well above one — 1.50 for the figure's matrix, 1.74 for the one in the code panel below — so a gradient can grow for a few steps before the $0.9^k$ decay takes over. The argument goes back to Bengio, Simard and Frasconi (1994)."
+  },
+  {
+   "anim": "b5-bptt"
+  },
+  {
+   "md": "With $\\rho = 0.9$ the vanilla RNN's gradient is down by many orders of magnitude within fifty steps: whatever happened fifty tokens ago gets essentially no say in the update. Switch the RNN to **linear** and push $\\rho$ above one, and the gradient explodes instead, tracking the dotted $\\rho^k$ guide. With tanh, a large $\\rho$ drives the state into saturation and the gradient still vanishes — the two failures are the same product, landing on different sides of one."
+  },
+  {
+   "h": "Two fixes, one for each side"
+  },
+  {
+   "md": "**Exploding** gradients have a blunt and effective cure: **gradient clipping** — if $\\lVert g\\rVert > c$, rescale $g$ to length $c$. The direction is kept, the size is capped, and the one batch that would have thrown the weights across the loss surface does no harm. Every transformer run still clips, at a norm of about 1."
+  },
+  {
+   "md": "**Vanishing** gradients need a change of architecture. The **LSTM** (Hochreiter and Schmidhuber, 1997; the forget gate is from Gers et al., 2000) keeps a second state, the cell $c_t$, updated by **addition**:\n$$f_t, i_t, o_t = \\sigma(\\cdot),\\quad g_t = \\tanh(\\cdot),\\quad c_t = f_t \\odot c_{t-1} + i_t \\odot g_t,\\quad h_t = o_t \\odot \\tanh(c_t).$$\nAlong the cell, $\\partial c_t/\\partial c_{t-1} = \\mathrm{diag}(f_t)$ — no weight matrix, no squashing. If the network learns to hold $f \\approx 1$ for something it needs to remember, the gradient flows back along that path nearly undiminished. Move the **forget-gate bias** in the figure: at 0 the gates sit near 0.5 and the LSTM forgets about as fast as the RNN; at 3 they sit near 0.95, the dashed cell-path product follows $0.95^k$, and the full gradient eighty steps back is still about $10^{-1}$ — ten orders of magnitude above the RNN's. Initialising this bias to 1 or more is standard practice for exactly this reason."
+  },
+  {
+   "callout": "aside",
+   "md": "**The GRU** (Cho et al., 2014) merges the cell and the hidden state and uses two gates instead of three: $h_t = (1 - z_t) \\odot h_{t-1} + z_t \\odot \\tilde h_t$. Same idea — an interpolation, which is additive — with a quarter fewer parameters. The residual connection of lesson C6 is the same trick again, applied across layers instead of time."
+  },
+  {
+   "md": "```python\nimport numpy as np\nrng = np.random.default_rng(1)\nn, T = 24, 80\nW = rng.normal(size=(n, n))\nW *= 0.9 / max(abs(np.linalg.eigvals(W)))           # spectral radius 0.9\nh, hs = np.zeros(n), []\nfor t in range(T):                                    # forward, small random inputs\n    h = np.tanh(W @ h + 0.3 * rng.normal(size=n)); hs.append(h)\ng = rng.normal(size=n); g /= np.linalg.norm(g)        # dL/dh_T\nfor k, h in enumerate(reversed(hs), 1):               # back through time\n    g = W.T @ (g * (1 - h * h))\n    if k in (1, 10, 25, 50, 80): print(f\"k={k:3d}  |grad| = {np.linalg.norm(g):.2e}\")\n\nf = 1 / (1 + np.exp(-3.0))                            # forget gate with bias 3\nprint(f\"LSTM cell path after 80 steps: f**80 = {f ** 80:.2e}\")\n```\nThe RNN's norm falls by orders of magnitude within a few dozen steps; a cell path whose gate sits exactly at $\\sigma(3) = 0.953$ keeps about 2 % of its gradient after 80. The figure's readout shows 0.012 instead: it uses the gate's *measured* mean, 0.946, because the gate's input adds to the bias and moves it around $\\sigma(3)$."
+  },
+  {
+   "h": "Why recurrence lost"
+  },
+  {
+   "md": "LSTMs worked: they powered the first neural machine translation systems and the language models of the mid-2010s. Two limits remained, and neither is about gradients.\n\n- **No parallelism over time.** $h_t$ cannot be computed until $h_{t-1}$ exists, so a sequence of 2,048 tokens is 2,048 dependent steps, in training as well as in inference. A GPU wants thousands of independent multiplications at once; an RNN hands it one small one at a time.\n- **A fixed-size bottleneck.** Everything the model knows about the past must fit in one vector $h_t$ of a few thousand numbers, however long the past is. Attention was first added to translation RNNs precisely to let the decoder look back at every input position instead of a single summary (lesson C1)."
+  },
+  {
+   "md": "The transformer dropped the recurrence altogether: every position attends to every earlier one directly, through a path of length one rather than $k$, and all positions of a training sequence are computed at once. The cost moved from time steps to the $T^2$ attention matrix — which is the trade lessons B4 and E7 are about."
+  },
+  {
+   "callout": "note",
+   "md": "**Recurrence is back.** Linear recurrent models and state-space models (S4, Mamba, RWKV, gated DeltaNet) keep a fixed-size state but make the recurrence **linear** in the state, which can be computed for a whole sequence at once by a parallel scan, and keep the gradient healthy by construction — their transition is a learned decay, a forget gate by another name. Several recent open models interleave such layers with attention."
+  }
+ ],
+ "anims": [
+  {
+   "id": "b5-bptt",
+   "kind": "frames",
+   "title": "How much gradient reaches k steps back",
+   "caption": "A unit gradient arrives at the last hidden state and is back-propagated exactly, step by step, through a vanilla RNN and through an LSTM of the same width. For the RNN each step multiplies by $W^\\top \\mathrm{diag}(1 - h_t^2)$, the slope of tanh. Its long-run rate is set by the spectral radius ρ, so the norm moves roughly like $\\rho^k$ over many steps; over a few steps it can grow even with ρ < 1, because the largest singular value (shown in the readout) is larger. The LSTM's cell is updated by **addition**, $c_t = f_t \\odot c_{t-1} + i_t \\odot g_t$, so along that path each step multiplies by the forget gate alone.",
+   "note": "Width 24, 8 inputs, seeded weights and inputs, 40 steps of burn-in before the measured window. ρ is the spectral radius the recurrent matrix is rescaled to; the forget-gate bias is added inside σ(·), so f̄ ≈ σ(b) only roughly — the readout's f̄ is the gate's measured mean over units and steps, and f̄^k uses it.",
+   "size": [
+    720,
+    320
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "b5-bptt/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "tanh",
+    "label": "RNN",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "b5-bptt/v1-0.webp"
+       }
+      ],
+      "key": "lin=linear",
+      "label": "linear"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "An RNN reuses one transition at every step; back-propagation through time multiplies the gradient by that step's Jacobian $k$ times.",
+  "The product behaves like $\\rho^k$: below one it vanishes, above one it can explode; tanh's slope only adds to the shrinking.",
+  "Clipping cures explosion; an additive path — the LSTM cell, the GRU interpolation, a residual connection — cures vanishing, with the forget gate setting the decay.",
+  "Recurrence was limited less by gradients in the end than by its sequential steps and its fixed-size state; attention removes both, at a $T^2$ cost."
+ ],
+ "exercises": [
+  {
+   "q": "An LSTM's forget gate is held at $\\sigma(2)$ for every unit and step. What fraction of the gradient along the cell path survives 20 steps back?",
+   "answer": {
+    "num": 0.07898003,
+    "tol": 0.02
+   },
+   "hint": "Along the cell, each step multiplies by $f$. $\\sigma(2) = 1/(1+e^{-2})$.",
+   "solution": "$\\sigma(2) = 0.8808$, and $0.8808^{20} = 0.0790$. With a bias of 3, $\\sigma(3) = 0.9526$ and the same 20 steps keep $0.379$ — which is why forget biases are initialised high."
+  },
+  {
+   "q": "A linearised RNN has recurrent spectral radius $\\rho = 0.9$. By roughly what factor is the gradient reaching 50 steps back multiplied, compared with the gradient at the last step?",
+   "answer": {
+    "num": 0.005153775,
+    "tol": 0.02
+   },
+   "unit": "×",
+   "hint": "$\\rho^k$.",
+   "solution": "$0.9^{50} = 5.2 \\times 10^{-3}$. With tanh's slope below one at every step the real network does worse: the figure's RNN at $\\rho = 0.9$ is several orders of magnitude lower still at $k = 50$."
+  },
+  {
+   "q": "How many parameters does one LSTM layer have with hidden size 512 and input size 256? (Four gates, each with a weight on $[h_{t-1}; x_t]$ and a bias.)",
+   "answer": {
+    "num": 1574912,
+    "tol": 0.005
+   },
+   "unit": "parameters",
+   "hint": "Each gate: $n(n + m) + n$. Four of them.",
+   "solution": "One gate: $512 \\times (512 + 256) + 512 = 393{,}216 + 512 = 393{,}728$. Four gates: $1{,}574{,}912$. A GRU has three gates: $1{,}181{,}184$. Library counts can differ by convention: PyTorch's `nn.LSTM` keeps two bias vectors per gate (`b_ih` and `b_hh`), which adds $4 \\times 512$ and gives $1{,}576{,}960$ — the same model, one redundant bias."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does the LSTM's cell state carry gradient across many steps when a vanilla RNN's hidden state does not?",
+   "options": [
+    {
+     "label": "Its additive update makes each step multiply by f alone",
+     "right": true,
+     "why": "∂c_t/∂c_{t−1} = diag(f_t): no weight matrix, no squashing. With f near one the product over many steps stays near one; the RNN's product is of W·diag(tanh′), which shrinks unless tuned exactly."
+    },
+    {
+     "label": "Its gates clip the gradient, so it can neither vanish nor explode",
+     "why": "Gates multiply by numbers in (0, 1); they cannot lift a vanishing gradient. Clipping is the optimiser's job and only acts on explosion."
+    },
+    {
+     "label": "Its hidden state is wider, so the gradient spreads less thin",
+     "why": "Width does not change the product structure: a wide vanilla RNN vanishes just the same. The figure uses the same width, 24, for both."
+    }
+   ]
+  },
+  {
+   "q": "Gradient clipping fixes which failure of back-propagation through time?",
+   "options": [
+    {
+     "label": "Explosion: it caps the norm and keeps the direction",
+     "right": true,
+     "why": "When the step Jacobians amplify, a few steps can multiply the gradient enormously; clipping makes that step harmless. It cannot create gradient that has vanished."
+    },
+    {
+     "label": "Vanishing: it rescales small gradients up to the threshold",
+     "why": "Clipping only ever shrinks: g·min(1, c/‖g‖) leaves a small gradient untouched. A gradient of 1e-20 stays 1e-20."
+    },
+    {
+     "label": "Both, by normalising every gradient to length c",
+     "why": "That would be gradient normalisation, which also inflates tiny, noisy gradients. Clipping is one-sided on purpose."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Learning long-term dependencies with gradient descent is difficult",
+   "who": "Y. Bengio, P. Simard, P. Frasconi",
+   "year": 1994,
+   "url": "https://ieeexplore.ieee.org/document/279181",
+   "why": "The original analysis: storing information robustly and learning it by gradient descent pull in opposite directions."
+  },
+  {
+   "title": "Long Short-Term Memory",
+   "who": "S. Hochreiter, J. Schmidhuber",
+   "year": 1997,
+   "url": "https://www.bioinf.jku.at/publications/older/2604.pdf",
+   "why": "The constant error carousel — the additive path — and the gates around it."
+  },
+  {
+   "title": "On the difficulty of training recurrent neural networks",
+   "who": "R. Pascanu, T. Mikolov, Y. Bengio",
+   "year": 2013,
+   "url": "https://arxiv.org/abs/1211.5063",
+   "why": "The spectral-radius conditions for vanishing and exploding, and the case for gradient-norm clipping."
+  },
+  {
+   "title": "Learning Phrase Representations using RNN Encoder–Decoder for Statistical Machine Translation",
+   "who": "K. Cho et al.",
+   "year": 2014,
+   "url": "https://arxiv.org/abs/1406.1078",
+   "why": "Introduces the GRU, and the encoder–decoder bottleneck that attention was invented to remove."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-x.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

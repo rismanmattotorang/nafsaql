@@ -25,6 +25,47 @@ fn clip(note: Option<&str>) -> Option<String> {
 }
 
 /// The serde name of a unit enum variant (`"fast"`, `"verified"`), or "" for a value that is not a string.
+fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<ConversationSummary> {
+    let id: String = r.get(0)?;
+    let room: Option<String> = r.get(2)?;
+    let pinned: i64 = r.get(5)?;
+    Ok(ConversationSummary {
+        conversation_id: Uuid::parse_str(&id).unwrap_or_default(),
+        title: r.get(1)?,
+        room_id: room.and_then(|x| Uuid::parse_str(&x).ok()),
+        updated_at: r.get(3)?,
+        messages: r.get(4)?,
+        pinned: pinned != 0,
+        snippet: None,
+    })
+}
+
+/// About `width` characters of `text` on each side of the first case-insensitive hit of `q`, on one line.
+fn snippet_around(text: &str, q: &str, width: usize) -> String {
+    let flat: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let chars: Vec<char> = flat.chars().collect();
+    let lower: Vec<char> = flat.to_lowercase().chars().collect();
+    let ql: Vec<char> = q.to_lowercase().chars().collect();
+    let at = if ql.is_empty() || lower.len() != chars.len() {
+        None
+    } else {
+        (0..lower.len().saturating_sub(ql.len() - 1)).find(|&i| lower[i..].starts_with(&ql))
+    };
+    let Some(at) = at else {
+        return chars.iter().take(width * 2).collect();
+    };
+    let start = at.saturating_sub(width);
+    let end = (at + ql.len() + width).min(chars.len());
+    let mut out: String = chars[start..end].iter().collect();
+    if start > 0 {
+        out.insert(0, '…');
+    }
+    if end < chars.len() {
+        out.push('…');
+    }
+    out
+}
+
 fn enum_name<T: Serialize>(v: &T) -> String {
     serde_json::to_value(v)
         .ok()
@@ -39,6 +80,12 @@ pub struct ConversationSummary {
     pub room_id: Option<Uuid>,
     pub updated_at: String,
     pub messages: i64,
+    /// Pinned chats are listed first (Phase 42).
+    #[serde(default)]
+    pub pinned: bool,
+    /// For a search: the matching words in context, when the match is inside a message.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub snippet: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -253,6 +300,22 @@ impl Store {
             )
             .map_err(st)?;
         }
+        // Learn progress (Phase 43): one row per lesson, shared by the Web and Desktop apps.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS learn_progress (lesson TEXT PRIMARY KEY, json TEXT NOT NULL, updated_at TEXT NOT NULL);",
+        )
+        .map_err(st)?;
+        // Migration: pinned chats (Phase 42).
+        let has_pin: bool = conn
+            .prepare("SELECT 1 FROM pragma_table_info('conversations') WHERE name='pinned'")
+            .and_then(|mut q| q.exists([]))
+            .map_err(st)?;
+        if !has_pin {
+            conn.execute_batch(
+                "ALTER TABLE conversations ADD COLUMN pinned INTEGER NOT NULL DEFAULT 0;",
+            )
+            .map_err(st)?;
+        }
         let trace = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
@@ -343,21 +406,104 @@ impl Store {
 
     pub fn list_conversations(&self, limit: i64) -> Result<Vec<ConversationSummary>> {
         let c = self.db();
-        let mut s = c.prepare("SELECT c.id, c.title, c.room_id, c.updated_at, (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id) FROM conversations c WHERE c.room_id IS NULL ORDER BY c.updated_at DESC LIMIT ?1").map_err(st)?;
+        let mut s = c.prepare("SELECT c.id, c.title, c.room_id, c.updated_at, (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id), c.pinned FROM conversations c WHERE c.room_id IS NULL ORDER BY c.pinned DESC, c.updated_at DESC LIMIT ?1").map_err(st)?;
+        let rows = s.query_map(params![limit], summary_row).map_err(st)?;
+        rows.collect::<std::result::Result<Vec<_>, _>>().map_err(st)
+    }
+
+    /// Chats whose title or messages contain `q` (case-insensitive), newest first, pinned first.
+    /// A match inside a message carries a short snippet around the first hit.
+    pub fn search_conversations(&self, q: &str, limit: i64) -> Result<Vec<ConversationSummary>> {
+        let q = q.trim();
+        if q.is_empty() {
+            return self.list_conversations(limit);
+        }
+        let like = format!(
+            "%{}%",
+            q.replace('\\', "\\\\")
+                .replace('%', "\\%")
+                .replace('_', "\\_")
+        );
+        let c = self.db();
+        let mut s = c.prepare("SELECT c.id, c.title, c.room_id, c.updated_at, (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id), c.pinned,
+                (SELECT m.content FROM messages m WHERE m.conversation_id=c.id AND m.content LIKE ?1 ESCAPE '\\' ORDER BY m.id LIMIT 1)
+            FROM conversations c WHERE c.room_id IS NULL AND (c.title LIKE ?1 ESCAPE '\\'
+                OR EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id=c.id AND m.content LIKE ?1 ESCAPE '\\'))
+            ORDER BY c.pinned DESC, c.updated_at DESC LIMIT ?2").map_err(st)?;
         let rows = s
-            .query_map(params![limit], |r| {
-                let id: String = r.get(0)?;
-                let room: Option<String> = r.get(2)?;
-                Ok(ConversationSummary {
-                    conversation_id: Uuid::parse_str(&id).unwrap_or_default(),
-                    title: r.get(1)?,
-                    room_id: room.and_then(|x| Uuid::parse_str(&x).ok()),
-                    updated_at: r.get(3)?,
-                    messages: r.get(4)?,
-                })
+            .query_map(params![like, limit], |r| {
+                let mut sum = summary_row(r)?;
+                let hit: Option<String> = r.get(6)?;
+                sum.snippet = hit.map(|t| snippet_around(&t, q, 60));
+                Ok(sum)
             })
             .map_err(st)?;
         rows.collect::<std::result::Result<Vec<_>, _>>().map_err(st)
+    }
+
+    /// Learn progress for every lesson: `{lesson: {..., "updated_at": ...}}`.
+    pub fn learn_progress(&self) -> Result<serde_json::Map<String, Value>> {
+        let c = self.db();
+        let mut s = c
+            .prepare("SELECT lesson, json, updated_at FROM learn_progress")
+            .map_err(st)?;
+        let rows = s
+            .query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    r.get::<_, String>(2)?,
+                ))
+            })
+            .map_err(st)?;
+        let mut out = serde_json::Map::new();
+        for row in rows {
+            let (id, j, at) = row.map_err(st)?;
+            let mut v: Value = serde_json::from_str(&j).unwrap_or_else(|_| json!({}));
+            if let Some(o) = v.as_object_mut() {
+                o.insert("updated_at".into(), Value::String(at));
+            }
+            out.insert(id, v);
+        }
+        Ok(out)
+    }
+
+    /// Store one lesson's progress (an object, at most 64 KB once serialised).
+    pub fn set_learn_progress(&self, lesson: &str, progress: &Value) -> Result<()> {
+        if !progress.is_object() {
+            return Err(NafsError::BadRequest("progress must be an object".into()));
+        }
+        let mut p = progress.clone();
+        if let Some(o) = p.as_object_mut() {
+            o.remove("updated_at");
+        }
+        let j = p.to_string();
+        if j.len() > 64 * 1024 {
+            return Err(NafsError::BadRequest("progress is too large".into()));
+        }
+        self.db()
+            .execute(
+                "INSERT INTO learn_progress (lesson, json, updated_at) VALUES (?1, ?2, ?3) ON CONFLICT(lesson) DO UPDATE SET json=?2, updated_at=?3",
+                params![lesson, j, now_utc().to_rfc3339()],
+            )
+            .map_err(st)?;
+        Ok(())
+    }
+
+    pub fn set_pinned(&self, conv: Uuid, pinned: bool) -> Result<()> {
+        let n = self
+            .conn
+            .lock()
+            .unwrap()
+            .execute(
+                "UPDATE conversations SET pinned=?2 WHERE id=?1",
+                params![conv.to_string(), pinned as i64],
+            )
+            .map_err(st)?;
+        if n == 0 {
+            return Err(NafsError::NotFound(format!("conversation {conv}")));
+        }
+        Ok(())
     }
 
     pub fn get_conversation(&self, id: Uuid) -> Result<Conversation> {
@@ -1715,6 +1861,68 @@ mod tests {
             content: c.into(),
         }
     }
+    #[test]
+    fn pinned_chats_come_first_and_search_reads_messages() {
+        let (st, _d) = tmp_store();
+        let a = st.ensure_conversation(None, "Groceries", None).unwrap();
+        st.append_message(a, "user", "Buy apples and pears", None)
+            .unwrap();
+        let b = st.ensure_conversation(None, "Physics", None).unwrap();
+        st.append_message(
+            b,
+            "user",
+            "Why is the sky blue? Rayleigh scattering_100%",
+            None,
+        )
+        .unwrap();
+        // b is newer, so it is first until a is pinned.
+        assert_eq!(st.list_conversations(10).unwrap()[0].conversation_id, b);
+        st.set_pinned(a, true).unwrap();
+        let l = st.list_conversations(10).unwrap();
+        assert_eq!((l[0].conversation_id, l[0].pinned), (a, true));
+        assert!(st.set_pinned(Uuid::new_v4(), true).is_err());
+        // A hit inside a message carries a snippet; a title hit needs none.
+        let r = st.search_conversations("rayleigh", 10).unwrap();
+        assert_eq!(r.len(), 1);
+        assert!(r[0].snippet.as_deref().unwrap().contains("Rayleigh"));
+        assert_eq!(
+            st.search_conversations("groceries", 10).unwrap()[0].conversation_id,
+            a
+        );
+        // LIKE wildcards are matched literally.
+        assert_eq!(st.search_conversations("_100%", 10).unwrap().len(), 1);
+        // A lone "%" is the character itself (only Physics has one), and a "%" between letters is not "anything".
+        assert_eq!(st.search_conversations("%", 10).unwrap().len(), 1);
+        assert_eq!(st.search_conversations("ray%scat", 10).unwrap().len(), 0);
+        assert_eq!(st.search_conversations("  ", 10).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn learn_progress_round_trips() {
+        let (st, _d) = tmp_store();
+        assert!(st.learn_progress().unwrap().is_empty());
+        st.set_learn_progress("n1", &json!({"seen": true, "quiz": {"0": 1}}))
+            .unwrap();
+        st.set_learn_progress(
+            "n1",
+            &json!({"seen": true, "done": true, "updated_at": "x"}),
+        )
+        .unwrap();
+        let p = st.learn_progress().unwrap();
+        assert_eq!(p["n1"]["done"], json!(true));
+        assert_ne!(p["n1"]["updated_at"], json!("x"));
+        assert!(st.set_learn_progress("n2", &json!([1])).is_err());
+    }
+
+    #[test]
+    fn snippets_are_short_and_marked() {
+        let long = format!("{} needle {}", "a ".repeat(100), "b ".repeat(100));
+        let s = snippet_around(&long, "NEEDLE", 10);
+        assert!(s.starts_with('…') && s.ends_with('…') && s.contains("needle"));
+        assert!(s.chars().count() < 40);
+        assert_eq!(snippet_around("short text", "zzz", 60), "short text");
+    }
+
     fn tmp_store() -> (Store, std::path::PathBuf) {
         let d = std::env::temp_dir().join(format!("nafs-mem-{}", Uuid::new_v4()));
         std::fs::create_dir_all(&d).unwrap();

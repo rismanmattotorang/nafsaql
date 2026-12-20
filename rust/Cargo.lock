@@ -2277,7 +2277,7 @@ checksum = "743fb55ba31b18fb1ecef6bdc9aa2743314978ac084044301a7eee33fb99a20d"
 
 [[package]]
 name = "nafs-bench"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "nafs-core",
  "nafs-harness",
@@ -2291,7 +2291,7 @@ dependencies = [
 
 [[package]]
 name = "nafs-context"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "nafs-types",
  "regex",
@@ -2302,7 +2302,7 @@ dependencies = [
 
 [[package]]
 name = "nafs-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "axum",
  "eventsource-stream",
@@ -2330,7 +2330,7 @@ dependencies = [
 
 [[package]]
 name = "nafs-eval"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -2349,7 +2349,7 @@ dependencies = [
 
 [[package]]
 name = "nafs-gateway"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -2373,6 +2373,7 @@ dependencies = [
  "regex",
  "serde",
  "serde_json",
+ "sha2 0.10.9",
  "time",
  "tokio",
  "tokio-stream",
@@ -2384,7 +2385,7 @@ dependencies = [
 
 [[package]]
 name = "nafs-harness"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "futures",
  "serde",
@@ -2393,7 +2394,7 @@ dependencies = [
 
 [[package]]
 name = "nafs-kb"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "ciborium",
  "futures",
@@ -2424,7 +2425,7 @@ dependencies = [
 
 [[package]]
 name = "nafs-memorilla"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "candle-core",
  "candle-nn",
@@ -2436,7 +2437,7 @@ dependencies = [
 
 [[package]]
 name = "nafs-memory"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "nafs-context",
  "nafs-persona",
@@ -2450,7 +2451,7 @@ dependencies = [
 
 [[package]]
 name = "nafs-persona"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "regex",
  "serde",
@@ -2460,7 +2461,7 @@ dependencies = [
 
 [[package]]
 name = "nafs-smiley-server"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "axum",
  "clap",
@@ -2476,7 +2477,7 @@ dependencies = [
 
 [[package]]
 name = "nafs-types"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2487,7 +2488,7 @@ dependencies = [
 
 [[package]]
 name = "nafs-verify"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "futures",
  "jsonschema",
@@ -2503,7 +2504,7 @@ dependencies = [
 
 [[package]]
 name = "nafs-web"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "new_debug_unreachable"

@@ -255,6 +255,8 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/system/backend", post(set_backend))
         .route("/v1/system/activity", get(activity))
         .merge(crate::fs::routes())
+        .merge(crate::learn::routes())
+        .merge(crate::models::routes())
         .layer(middleware::from_fn_with_state(state.clone(), auth));
     Router::new()
         .route("/", get(|s: State<AppState>| serve_asset(s, "index.html")))
@@ -278,6 +280,15 @@ pub fn router(state: AppState) -> Router {
             "/favicon.svg",
             get(|s: State<AppState>| serve_asset(s, "favicon.svg")),
         )
+        .route(
+            "/learn.js",
+            get(|s: State<AppState>| serve_asset(s, "learn.js")),
+        )
+        .route(
+            "/learn.css",
+            get(|s: State<AppState>| serve_asset(s, "learn.css")),
+        )
+        .route("/learn/figures/{anim}/{file}", get(crate::learn::figure))
         .route("/healthz", get(healthz))
         .route(
             "/metrics",
@@ -583,8 +594,26 @@ async fn chat_stream(
     Ok(Sse::new(stream).keep_alive(KeepAlive::new().interval(Duration::from_secs(10))))
 }
 
-async fn list_conversations(State(s): State<AppState>) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(s.store.list_conversations(200)?)))
+#[derive(Deserialize)]
+struct ConvQuery {
+    /// Words to find in chat titles and messages (Phase 42); empty lists every chat.
+    #[serde(default)]
+    q: Option<String>,
+    #[serde(default)]
+    limit: Option<i64>,
+}
+async fn list_conversations(
+    State(s): State<AppState>,
+    Query(p): Query<ConvQuery>,
+) -> ApiResult<Json<Value>> {
+    let limit = p.limit.unwrap_or(200).clamp(1, 1000);
+    match p.q.as_deref().map(str::trim).filter(|q| !q.is_empty()) {
+        Some(q) => {
+            let q: String = q.chars().take(200).collect();
+            Ok(Json(json!(s.store.search_conversations(&q, limit)?)))
+        }
+        None => Ok(Json(json!(s.store.list_conversations(limit)?))),
+    }
 }
 async fn get_conversation(
     State(s): State<AppState>,
@@ -599,14 +628,19 @@ struct Rename {
     /// SR-004: exclude this conversation from evaluation exports and training.
     #[serde(default)]
     training_opt_out: Option<bool>,
+    /// Pinned chats are listed first (Phase 42).
+    #[serde(default)]
+    pinned: Option<bool>,
 }
 async fn rename_conversation(
     State(s): State<AppState>,
     Path(id): Path<Uuid>,
     Json(b): Json<Rename>,
 ) -> ApiResult<StatusCode> {
-    if b.title.is_none() && b.training_opt_out.is_none() {
-        return Err(NafsError::BadRequest("set title and/or training_opt_out".into()).into());
+    if b.title.is_none() && b.training_opt_out.is_none() && b.pinned.is_none() {
+        return Err(
+            NafsError::BadRequest("set title, training_opt_out and/or pinned".into()).into(),
+        );
     }
     if let Some(title) = b.title {
         let t: String = title.trim().chars().take(120).collect();
@@ -617,6 +651,9 @@ async fn rename_conversation(
     }
     if let Some(o) = b.training_opt_out {
         s.store.set_training_opt_out(id, o)?;
+    }
+    if let Some(p) = b.pinned {
+        s.store.set_pinned(id, p)?;
     }
     Ok(StatusCode::NO_CONTENT)
 }

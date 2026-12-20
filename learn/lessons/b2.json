@@ -1,0 +1,223 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "b2",
+ "track": "b",
+ "title": "Embeddings: a direction with a meaning",
+ "mins": 8,
+ "blurb": "Each token id becomes a list of numbers — and those numbers are arranged, by training, so that nearness means relatedness.",
+ "keywords": [
+  "embedding",
+  "word2vec",
+  "skipgram",
+  "cosine",
+  "similarity",
+  "vector",
+  "arithmetic"
+ ],
+ "terms": [
+  "embedding",
+  "residual"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L2 Word vectors"
+  }
+ ],
+ "goals": [
+  "Compute an embedding table's parameter count from vocabulary size and width.",
+  "Compute the cosine similarity of two vectors and read it as relatedness.",
+  "Explain what a tied output head is and what it saves.",
+  "State honestly when vector arithmetic such as king − man + woman works and when it does not."
+ ],
+ "body": [
+  {
+   "md": "A token id is an arbitrary integer: token 4,812 is no more similar to 4,813 than to 50,000. The first thing a model does is replace the id with a row from a big lookup table — the **embedding** — and that row is a learned vector in which *geometry means something*."
+  },
+  {
+   "anim": "b2-train"
+  },
+  {
+   "md": "The only pressure applied here is \"words that keep company should point alike\". Out of that alone, the names cluster, the verbs cluster, and the objects cluster. No label said \"ana is a name\"."
+  },
+  {
+   "h": "Directions, not just positions"
+  },
+  {
+   "md": "If position carries meaning then so does difference, and differences can be added. The famous demonstration is *king − man + woman ≈ queen*; here is the same operation on a corpus small enough that you can check every claim it makes."
+  },
+  {
+   "anim": "b2-arith"
+  },
+  {
+   "callout": "aside",
+   "md": "**Be careful with this one.** Vector arithmetic became famous because it sometimes works beautifully and makes a wonderful demonstration. On a small corpus with six names and six verbs it works for exactly the relations the corpus actually contains, and returns nonsense for the rest. The honest statement is narrower than the famous one: *some* relations happen to be consistent directions, and those can be added and subtracted."
+  },
+  {
+   "h": "In a real model"
+  },
+  {
+   "md": "A model's embedding table has one row per vocabulary entry: 151,936 rows of 2,560 numbers in Qwen3-4B, which is 389 million parameters before a single layer has run. In many small models the same table, read in the other direction, is also the output head that scores the next token — a \"tied\" head. The file's tensor list gives the exact shape for any model ([[lesson:f1|lesson F1]])."
+  },
+  {
+   "md": "That first vector is not the end of the story; it is the opening entry on what Track C will call the **residual stream** — the running state each layer reads and adds to."
+  }
+ ],
+ "anims": [
+  {
+   "id": "b2-train",
+   "kind": "frames",
+   "title": "Meaning, learned from company alone",
+   "caption": "Each word starts at a random point. The only rule applied is: **words that appear near each other should have vectors that point the same way**. Press Train and watch the six names drift into one group and the six verbs into another — nobody told it what a name is.",
+   "note": "This is skip-gram with negative sampling, trained in your browser on the course's corpus. The picture is the two directions of greatest spread.",
+   "size": [
+    720,
+    348
+   ],
+   "mode": "time",
+   "loop": false,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "before training",
+     "src": "b2-train/0.webp"
+    },
+    {
+     "label": "after 4 s of training",
+     "src": "b2-train/1.webp"
+    },
+    {
+     "label": "after 12 s of training",
+     "src": "b2-train/2.webp"
+    }
+   ]
+  },
+  {
+   "id": "b2-arith",
+   "kind": "frames",
+   "title": "Arithmetic on meaning",
+   "caption": "If direction carries meaning, then differences between vectors should too. Subtract one word, add another, and look at what is nearest to where you land. It works when the relation really is a consistent direction in the data — and fails honestly when it is not.",
+   "size": [
+    720,
+    170
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "b2-arith/0.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "An embedding replaces an arbitrary integer with a learned vector in which nearness means relatedness.",
+  "\"Words that keep company should point alike\" is the only pressure, and clusters fall out of it.",
+  "Some relations are consistent directions and can be added; many are not.",
+  "Qwen3-4B's table is 151,936 × 2,560 = 389 million parameters; a tied head reuses it for output.",
+  "The embedding is only the first entry on the residual stream; later layers make it contextual."
+ ],
+ "exercises": [
+  {
+   "q": "Qwen3-4B's embedding table has one row of 2,560 numbers for each of 151,936 vocabulary entries. How many parameters is it?",
+   "answer": {
+    "num": 388956160,
+    "tol": 0.001
+   },
+   "unit": "parameters",
+   "hint": "Rows times columns.",
+   "solution": "$151{,}936 × 2{,}560 = 388{,}956{,}160$ — the lesson's 389 million, before a single layer has run."
+  },
+  {
+   "q": "If the same model had an untied output head — a separate 2,560 × 151,936 matrix — how many parameters would the embedding and head hold together?",
+   "answer": {
+    "num": 777912320,
+    "tol": 0.001
+   },
+   "unit": "parameters",
+   "hint": "The head has exactly the table's shape, transposed.",
+   "solution": "$2 × 388{,}956{,}160 = 777{,}912{,}320$. Tying saves 389 million parameters — about a tenth of a 4B model, and much more of a small one."
+  },
+  {
+   "q": "Two embeddings are $u = (1, 2, 2)$ and $v = (2, 0, 1)$. What is their cosine similarity $u \\cdot v / (\\lVert u \\rVert \\lVert v \\rVert)$?",
+   "answer": {
+    "num": 0.59628,
+    "tol": 0.01
+   },
+   "hint": "$\\lVert u \\rVert = 3$; $\\lVert v \\rVert = \\sqrt 5$.",
+   "solution": "$u \\cdot v = 2 + 0 + 2 = 4$. $\\lVert u \\rVert = \\sqrt{9} = 3$, $\\lVert v \\rVert = \\sqrt{5} ≈ 2.236$. $4 / 6.708 ≈ 0.596$: moderately related. Cosine ignores length, which is why it is the usual similarity for embeddings."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "The embedding for a token is the same vector every time that token appears. How can the model distinguish “bank” by a river from “bank” holding money?",
+   "options": [
+    {
+     "label": "Later layers mix context into the vector at that position",
+     "right": true,
+     "why": "The embedding is only the starting point. By the middle layers the vector at a position reflects its context, which is exactly what attention is for and what Track C is about."
+    },
+    {
+     "label": "The tokenizer gives them different ids",
+     "why": "It does not: identical strings get identical ids. Any disambiguation has to happen inside the model."
+    },
+    {
+     "label": "The embedding table stores several vectors per token, one per sense",
+     "why": "One row per vocabulary entry, always. That is what makes the table's size predictable."
+    }
+   ]
+  },
+  {
+   "q": "Token ids 4,812 and 4,813 are next to each other in the vocabulary. What does that say about their embeddings?",
+   "options": [
+    {
+     "label": "Nothing: ids are arbitrary, and training alone places each row",
+     "right": true,
+     "why": "The id is a row index. Neighbouring rows start random and end wherever the training pressure puts them; that is why the lesson replaces ids by vectors at all."
+    },
+    {
+     "label": "They are close, because the table is stored and initialised in order",
+     "why": "Storage order is not geometry. The vectors' directions are learned, not inherited from the index."
+    },
+    {
+     "label": "They are close, because BPE adds similar tokens one after another",
+     "why": "Consecutive merges can be entirely unrelated strings, and in any case the embedding does not see the id's value."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Efficient estimation of word representations in vector space",
+   "who": "Mikolov, Chen, Corrado, Dean",
+   "year": 2013,
+   "url": "https://arxiv.org/abs/1301.3781",
+   "why": "word2vec: skip-gram and CBOW, and the vector-offset analogies the lesson tests on a small corpus."
+  },
+  {
+   "title": "GloVe: global vectors for word representation",
+   "who": "Pennington, Socher, Manning",
+   "year": 2014,
+   "url": "https://aclanthology.org/D14-1162/",
+   "why": "The same geometry from co-occurrence counts — and why some relations come out as consistent directions."
+  },
+  {
+   "title": "Using the output embedding to improve language models",
+   "who": "Press, Wolf",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1608.05859",
+   "why": "The tied head: reading the embedding table backwards as the output layer."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

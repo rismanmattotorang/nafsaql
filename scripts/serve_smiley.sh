@@ -27,9 +27,11 @@ start_one() { # name port model ctx extra...
   nohup "$BIN" -m "$model" --alias "$name" -t "$THREADS" --prefill-threads "$PREFILL_THREADS" -c "$ctx" --port "$port" --kv "${KV:-f16}" --slots "${SLOTS:-4}" ${LITTLEBIT:+--littlebit} "$@" > "logs/smiley-$name.log" 2>&1 &
   echo $! > "$RUN/smiley-$name.pid"; echo "started smiley $name on :$port (pid $!)"
 }
+# Phase 46: the file Settings chose for a role (models/selection.json, written by the gateway), else the default.
+chosen() { _d="${NAFS_MODELS_DIR:-models}"; _f=$(sed -n "s/.*\"$1\": *\"\([A-Za-z0-9._-]*\.gguf\)\".*/\1/p" "$_d/selection.json" 2>/dev/null | head -1); if [ -n "$_f" ] && [ -f "$_d/$_f" ]; then echo "$_d/$_f"; else echo "$2"; fi; }
 case "${1:-status}" in
   start)
-    S1=${S1_MODEL:-models/Qwen3-1.7B-Q4_K_M.gguf}; S2=${S2_MODEL:-models/Qwen3-4B-Thinking-2507-Q4_K_M.gguf}
+    S1=${S1_MODEL:-$(chosen system1 models/Qwen3-1.7B-Q4_K_M.gguf)}; S2=${S2_MODEL:-$(chosen system2 models/Qwen3-4B-Thinking-2507-Q4_K_M.gguf)}
     start_one system1 8201 "$S1" 8192
     if [ -n "${DSPARK:-}" ]; then start_one system2 8202 "$S2" 8192 --dspark "$DSPARK"; else start_one system2 8202 "$S2" 8192; fi
     for p in 8201 8202; do for i in $(seq 1 120); do curl -sf "localhost:$p/health" >/dev/null && { echo ":$p healthy"; break; }; sleep 1; done; done ;;

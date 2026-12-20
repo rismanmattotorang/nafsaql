@@ -1,4 +1,4 @@
-# Nafs-Aql API reference (v1.9.0)
+# Nafs-Aql API reference (v1.11.0)
 
 Generated from `api/openapi.yaml` by `scripts/gen_api_reference.py`; do not edit by hand.
 
@@ -149,7 +149,9 @@ Responses: `200`, `400`, `401`, `429`, `403`.
 
 ### `GET /v1/conversations`
 
-List persisted conversations (most recent first)
+List persisted conversations (pinned first, then most recent first)
+
+Parameters: `q` (query).
 
 Responses: `200`, `403`.
 
@@ -171,11 +173,11 @@ Responses: `200`, `404`, `403`.
 
 ### `PATCH /v1/conversations/{conversation_id}`
 
-Rename a conversation and/or set its training opt-out (SR-004)
+Rename a conversation, set its training opt-out (SR-004) and/or pin it
 
 Parameters: `conversation_id` (path, required).
 
-Request body: `title`, `training_opt_out` (* = required).
+Request body: `title`, `training_opt_out`, `pinned` (* = required).
 
 Responses: `204`, `404`, `403`.
 
@@ -783,6 +785,44 @@ Request body: `prompt`*, `domain`, `fast_reply_id`*, `slow_reply_id`*, `preferre
 
 Responses: `201`, `400`, `404`, `403`.
 
+## learn
+
+### `GET /v1/learn/course`
+
+The Learn course (schema nafs-learn/1) with an index of every lesson's title, minutes, blurb and track
+
+Responses: `200`, `404`.
+
+### `GET /v1/learn/glossary`
+
+The Learn glossary (terms and their short definitions)
+
+Responses: `200`, `404`.
+
+### `GET /v1/learn/lessons/{id}`
+
+One lesson (text, figures, exercises, quiz, readings); docs/spec/learn_schema.md
+
+Parameters: `id` (path, required).
+
+Responses: `200`, `400`, `404`.
+
+### `GET /v1/learn/progress`
+
+Progress on every lesson started (seen, exercise and quiz answers, done)
+
+Responses: `200`.
+
+### `PUT /v1/learn/progress/{id}`
+
+Store the progress on one lesson (replaces it)
+
+Parameters: `id` (path, required).
+
+Request body: `object` (* = required).
+
+Responses: `204`, `400`.
+
 ## ledger
 
 ### `GET /v1/audits`
@@ -798,6 +838,74 @@ Responses: `200`, `403`.
 Run the oldest pending audit now (normally done by the idle worker)
 
 Responses: `200`, `503`, `403`.
+
+## models
+
+### `GET /v1/models/catalog`
+
+The models Nafs-Aql suggests for System 1 and System 2, with what is installed and what each engine can run
+
+Responses: `200`, `400`.
+
+### `POST /v1/models/download`
+
+Download one model file from Hugging Face (resumable, one at a time, verified against the published SHA-256)
+
+Request body: `object` (* = required).
+
+Responses: `200`, `400`.
+
+### `GET /v1/models/downloads`
+
+Downloads in progress and recently finished
+
+Responses: `200`, `400`.
+
+### `DELETE /v1/models/downloads/{id}`
+
+Cancel a running download (the part is kept for resuming)
+
+Parameters: `id` (path, required).
+
+Responses: `200`, `400`.
+
+### `DELETE /v1/models/files/{file}`
+
+Remove a downloaded model file that no role uses
+
+Parameters: `file` (path, required).
+
+Responses: `200`, `400`.
+
+### `GET /v1/models/installed`
+
+Model files in the models folder, each read from its GGUF header, and the file each role uses
+
+Responses: `200`, `400`.
+
+### `GET /v1/models/repo`
+
+The single-file GGUF models in one Hugging Face repository, with sizes, quantisations and engine verdicts
+
+Parameters: `repo` (query, required).
+
+Responses: `200`, `400`.
+
+### `GET /v1/models/search`
+
+Search Hugging Face for GGUF text models a CPU can run (Smiley Core or Peregrine)
+
+Parameters: `q` (query, required), `role` (query).
+
+Responses: `200`, `400`.
+
+### `PUT /v1/models/selection`
+
+Choose the file System 1 or System 2 loads at the next start (the file is inspected first)
+
+Request body: `object` (* = required).
+
+Responses: `200`, `400`.
 
 ## persona
 

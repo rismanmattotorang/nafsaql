@@ -187,13 +187,13 @@ const ROW_COST: f64 = 0.42;
 /// out to width 12 — what this did before — priced a 12-token draft at 85 ms
 /// against a true 77 ms-or-less and refused every long draft.
 #[derive(Default)]
-struct VerifyCost {
-    ema: [Option<f64>; 17],
+pub(crate) struct VerifyCost {
+    pub(crate) ema: [Option<f64>; 17],
     seen: [u8; 17],
 }
 
 impl VerifyCost {
-    fn observe(&mut self, w: usize, secs: f64) {
+    pub(crate) fn observe(&mut self, w: usize, secs: f64) {
         if w == 0 || w >= self.ema.len() {
             return;
         }
@@ -232,7 +232,7 @@ impl VerifyCost {
         Some(t1 * (1.0 + self.slope() * (w as f64 - 1.0)))
     }
     /// `estimate`, or the prior curve while not even a plain step has been timed.
-    fn cost(&self, w: usize) -> f64 {
+    pub(crate) fn cost(&self, w: usize) -> f64 {
         self.estimate(w)
             .unwrap_or(1.0 + ROW_COST * (w as f64 - 1.0))
     }
@@ -244,7 +244,7 @@ impl VerifyCost {
 /// The prefix survives with the running product, so expected committed tokens are
 /// `1 + Σ_{j<k} Π_{i≤j} conf[i]` (the `1` is the target's own token). DeepInfer's
 /// batch version of the same rule is `mtp_varlen.hpp`; at batch 1 it is this.
-fn choose_k(conf: &[f32], cost: impl Fn(usize) -> f64) -> usize {
+pub(crate) fn choose_k(conf: &[f32], cost: impl Fn(usize) -> f64) -> usize {
     let (mut best_k, mut best) = (0usize, 1.0 / cost(1));
     let (mut surv, mut expect) = (1.0f64, 1.0f64);
     for (j, &c) in conf.iter().enumerate() {

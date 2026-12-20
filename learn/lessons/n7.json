@@ -1,0 +1,1004 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "n7",
+ "track": "n",
+ "title": "Graph + vector retrieval",
+ "mins": 10,
+ "blurb": "Words and meaning rank the passages; reciprocal rank fusion merges them; a graph reaches further. What Nafs-Aql measured about each, and what no retriever can fix.",
+ "keywords": [
+  "retrieval",
+  "chunking",
+  "BM25",
+  "dense retrieval",
+  "hybrid search",
+  "reciprocal rank fusion",
+  "RRF",
+  "graph expansion",
+  "MRR",
+  "recall@k",
+  "reworded questions",
+  "knowledge base"
+ ],
+ "terms": [
+  "rag",
+  "bm25",
+  "dense_retrieval",
+  "rrf",
+  "mrr",
+  "recall_at_k",
+  "chunking",
+  "graph_arm"
+ ],
+ "prereq": [
+  "p3",
+  "n1"
+ ],
+ "goals": [
+  "Compute a **reciprocal-rank-fusion** score and explain why ranks, not scores, are fused.",
+  "Explain from the measurements why Nafs-Aql weights the meaning arm **0.1** and keeps the graph arm **off** by default.",
+  "Name what retrieval cannot fix, and which check catches part of it."
+ ],
+ "body": [
+  {
+   "md": "[[lesson:p3|Lesson P3]] built retrieval from its parts: chunk, index, rank, generate. This lesson is what Nafs-Aql found when it put those parts together over real documents on four CPU cores. Three textbook defaults lost on its question sets: equal weights for the two rankers, the graph as a default, and bigger passages. Each loss is a measurement, and each is in a decision record."
+  },
+  {
+   "h": "Chunks: the unit of everything"
+  },
+  {
+   "md": "A document is cut into [[chunking|passages]] of 1,200 characters (about 300 tokens) with 150 characters of overlap, each carrying its heading path, so a passage from section 4.2 knows it is from section 4.2 (decision 014). The size was tested, not assumed. With the same 4,800-character budget in the prompt, passages of 600, 1,200 and 2,400 characters put the answer in the prompt for 94, 94 and 88 % of questions that quote the document, and for 70, 70 and 50 % of paraphrased ones (decision 016). Smaller passages bought nothing; larger ones crowded out the second-best passage.\n\nSince Phase 28 each passage also has vectors for its sentence windows of about 240 characters, and its meaning score is the mean of its own similarity and the larger of that and its best window's. [[mrr|Mean reciprocal rank]] on quoted questions went from 0.870 to 0.922, and no question set got worse (decision 021)."
+  },
+  {
+   "h": "Two rankers, and a fusion that respects ranks"
+  },
+  {
+   "md": "Words are ranked by [[bm25|BM25]], with length normalisation $b = 0.5$ rather than the usual 0.75: it put the answer first for 53 of 60 quoted questions against 50 (decision 018). Meaning is ranked by cosine over Qwen3-Embedding-0.6B vectors ([[dense_retrieval|dense retrieval]]). The first measurement on 20 questions already showed why both are kept: [[recall_at_k|recall@5]] 0.90 for the two together, 0.85 for words alone, 0.55 for meaning alone (decision 014).\n\nTheir scores share no scale. A BM25 score of 14 and a cosine of 0.62 cannot be added. So the two lists are merged by position. [[rrf|Reciprocal rank fusion]] (Cormack et al. 2009) gives each passage\n\n$$\\text{RRF}(d) = \\sum_{a} \\frac{w_a}{k + \\text{rank}_a(d)}, \\qquad k = 60,$$\n\nsummed over the arms $a$ that rank it. The constant $k$ flattens the top. First place is worth $1/61$ and third place $1/63$, only 3 % less. That flatness is why the weights matter more than they look."
+  },
+  {
+   "anim": "n7-fuse"
+  },
+  {
+   "md": "The obvious setting is equal weights. On two bases built from this project's paper it was *worse than the words alone*: mean reciprocal rank 0.885 and 0.854 against 0.913 and 0.895 (decision 016). The words put the answering passage first for 86 to 88 % of questions that quote the text; the meaning arm managed 50 to 62 %. So Nafs-Aql weights meaning at 0.1 against the words' 1.0. At that weight the meaning arm rarely overrules a clear lexical order; it breaks near-ties and lifts passages the words rank far apart.\n\nA 256-question sweep confirmed the choice. Weights 0, 0.1 and 0.3 gave quoted MRR 0.926, 0.882 and 0.806, and reworded MRR 0.112, 0.160 and 0.173 (decision 018). Each step towards meaning trades quoted questions for reworded ones. The first step buys most of the reworded gain (+0.048) for a small quoted cost (−0.044); the second buys +0.013 for −0.076."
+  },
+  {
+   "h": "The graph: an arm, not a sort"
+  },
+  {
+   "md": "Every base also gets a graph built from its text with no model call: terms found by rule (acronyms such as `HNSW`, identifiers such as `vector_weight`, runs of capitalised names), linked to the passages that contain them. It takes under a millisecond for 847 passages (decision 018). [[graph_arm|Graph expansion]] starts from the passages the search found and walks to passages that share their terms. That reaches answers the vectors miss: on 146 reworded questions, recall at 20 rose from 0.329 to as much as 0.377."
+  },
+  {
+   "anim": "n7-graph"
+  },
+  {
+   "md": "But the first eight passages were unchanged on every set, and the chat prompt reads four whole passages (decision 020). A gain at rank 20 is a gain only a reranker could use, and Nafs-Aql has none, so the arm is off by default and serves the `graph` mode.\n\nThe model-built graph, where the quick model reads each passage and writes typed relations (17 to 28 s a passage), has the same history. Used to *sort* the passages, it lost: `graph` 15 of 20 against `rag` 18 of 20 (decision 014). Rebuilt as a rank-fused arm, it drew level at 17 of 20 against 18, took 15 % more time, and still added nothing (Phase 21, `docs/roadmap/STATUS.md`). [[lesson:n8|The next lesson]] is about making that graph correct rather than larger."
+  },
+  {
+   "h": "What retrieval cannot fix"
+  },
+  {
+   "md": "- **Words that are not there.** A question reworded away from the document finds its passage first only 12 % of the time (hybrid recall@1 0.116 on 146 reworded questions, decision 018). The known remedies, a reranker or a stronger embedder, are downloads the owner has not approved.\n- **Misreading.** In the Phase 21 run every miss was given a cause: two passages not retrieved, one retrieved and misread. Retrieval put the right text in front of the model; the model still took the wrong thing from it.\n- **Checking.** The support check of [[lesson:n11|lesson N11]] flags 38 of 44 answers made up without passages, but a wrong number taken from the right passage passes: 3 of 5 such answers did (decision 019).\n- **Reasoning.** A passage supplies facts, not the arithmetic on them. That is the thorough model's job."
+  },
+  {
+   "callout": "warn",
+   "md": "Every retrieval number here comes from this project's own documents and question sets; no public benchmark was run (decisions 018 and 021). They say which setting beat which on these bases. They do not say how Nafs-Aql ranks against other systems."
+  }
+ ],
+ "anims": [
+  {
+   "id": "n7-fuse",
+   "kind": "scene",
+   "title": "Reciprocal rank fusion, computed",
+   "caption": "Two illustrative rankings of seven passages, fused by $w_a/(60 + \\text{rank})$. The bars are computed from the formula. Nafs-Aql weights the meaning arm 0.1 against the words' 1.0 (decisions 016 and 018); switch to 1.0 to see what equal weights do.",
+   "view": [
+    760,
+    280
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "elements": [
+    {
+     "id": "lw",
+     "label": {
+      "x": 20,
+      "y": 22,
+      "text": "words (BM25)",
+      "weight": 700,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "lm",
+     "label": {
+      "x": 150,
+      "y": 22,
+      "text": "meaning (vectors)",
+      "weight": 700,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "w0",
+     "token": {
+      "x": 20,
+      "y": 40,
+      "text": "#1 P3",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "w1",
+     "token": {
+      "x": 20,
+      "y": 74,
+      "text": "#2 P1",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "w2",
+     "token": {
+      "x": 20,
+      "y": 108,
+      "text": "#3 P7",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "w3",
+     "token": {
+      "x": 20,
+      "y": 142,
+      "text": "#4 P2",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "w4",
+     "token": {
+      "x": 20,
+      "y": 176,
+      "text": "#5 P5",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "m0",
+     "token": {
+      "x": 150,
+      "y": 40,
+      "text": "#1 P4",
+      "tone": "purple",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "m1",
+     "token": {
+      "x": 150,
+      "y": 74,
+      "text": "#2 P7",
+      "tone": "purple",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "m2",
+     "token": {
+      "x": 150,
+      "y": 108,
+      "text": "#3 P9",
+      "tone": "purple",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "m3",
+     "token": {
+      "x": 150,
+      "y": 142,
+      "text": "#4 P3",
+      "tone": "purple",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "m4",
+     "token": {
+      "x": 150,
+      "y": 176,
+      "text": "#5 P1",
+      "tone": "purple",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "lf",
+     "label": {
+      "x": 300,
+      "y": 18,
+      "text": "fused score × 1000",
+      "size": 11,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "fz",
+     "bars": {
+      "x": 300,
+      "y": 44,
+      "w": 440,
+      "h": 156,
+      "values": [
+       17.67,
+       15.62,
+       17.96,
+       1.64,
+       15.38,
+       17.49,
+       1.59
+      ],
+      "labels": [
+       "P1",
+       "P2",
+       "P3",
+       "P4",
+       "P5",
+       "P7",
+       "P9"
+      ],
+      "max": 34,
+      "format": 2,
+      "tone": "accent",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "af",
+     "arrow": {
+      "from": [
+       232,
+       122
+      ],
+      "to": [
+       292,
+       122
+      ],
+      "progress": 0
+     }
+    },
+    {
+     "id": "eq",
+     "label": {
+      "x": 20,
+      "y": 232,
+      "text": "score = 1/(60 + words rank) + w/(60 + meaning rank)",
+      "mono": true,
+      "size": 12,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "hw",
+     "highlight": {
+      "target": "w0",
+      "tone": "accent",
+      "opacity": 0,
+      "pad": 4
+     }
+    },
+    {
+     "id": "hm",
+     "highlight": {
+      "target": "m3",
+      "tone": "accent",
+      "opacity": 0,
+      "pad": 4
+     }
+    },
+    {
+     "id": "hb",
+     "highlight": {
+      "rect": [
+       0,
+       0,
+       1,
+       1
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "note",
+     "label": {
+      "x": 20,
+      "y": 264,
+      "text": "",
+      "size": 12,
+      "tone": "text",
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "rank by words",
+     "ms": 700,
+     "caption": "BM25 ranks the passages by the question's words. P3 is first.",
+     "set": {
+      "w0": {
+       "opacity": 1
+      },
+      "w1": {
+       "opacity": 1
+      },
+      "w2": {
+       "opacity": 1
+      },
+      "w3": {
+       "opacity": 1
+      },
+      "w4": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "rank by meaning",
+     "ms": 700,
+     "caption": "Cosine over the embeddings gives another order. P4, which shares no rare word with the question, is first; P3 is fourth.",
+     "set": {
+      "m0": {
+       "opacity": 1
+      },
+      "m1": {
+       "opacity": 1
+      },
+      "m2": {
+       "opacity": 1
+      },
+      "m3": {
+       "opacity": 1
+      },
+      "m4": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "1/(60 + rank)",
+     "ms": 600,
+     "caption": "Each arm gives a passage $w/(60 + \\text{rank})$. Scores are never added, only ranks, so BM25's 14 and a cosine of 0.62 need no common scale.",
+     "set": {
+      "eq": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "fuse",
+     "ms": 900,
+     "caption": "Sum over the arms. A passage that only one arm found gets only that arm's share.",
+     "set": {
+      "fz": {
+       "opacity": 1
+      },
+      "af": {
+       "progress": 1
+      }
+     }
+    },
+    {
+     "label": "read the top",
+     "ms": 700,
+     "caption": "P3, first by words and fourth by meaning, leads. The difference the weight makes is further down.",
+     "set": {
+      "hw": {
+       "opacity": 1
+      },
+      "hm": {
+       "opacity": 1
+      },
+      "hb": {
+       "opacity": 1
+      },
+      "note": {
+       "opacity": 1
+      }
+     }
+    }
+   ],
+   "controls": [
+    {
+     "key": "w",
+     "type": "seg",
+     "label": "meaning weight w",
+     "options": [
+      "0.1",
+      "1.0"
+     ],
+     "value": "0.1"
+    }
+   ],
+   "variants": {
+    "w=0.1": {
+     "set": {
+      "fz": {
+       "values": [
+        17.67,
+        15.62,
+        17.96,
+        1.64,
+        15.38,
+        17.49,
+        1.59
+       ]
+      },
+      "hb": {
+       "rect": [
+        430.62857142857143,
+        101.59529411764704,
+        53.028571428571425,
+        116.40470588235296
+       ]
+      },
+      "note": {
+       "text": "w = 0.1: the words' order stands (P3, P1, P7, P2, P5); meaning only breaks near-ties"
+      }
+     }
+    },
+    "w=1.0": {
+     "set": {
+      "fz": {
+       "values": [
+        31.51,
+        15.62,
+        32.02,
+        16.39,
+        15.38,
+        32.0,
+        15.87
+       ]
+      },
+      "hb": {
+       "rect": [
+        430.62857142857143,
+        37.08470588235292,
+        53.028571428571425,
+        180.91529411764708
+       ]
+      },
+      "note": {
+       "text": "w = 1.0: P7 passes P1, and P4 and P9 climb on meaning alone"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "n7-graph",
+   "kind": "scene",
+   "title": "Graph expansion: what it reaches, and where",
+   "caption": "Passage names and terms are illustrative; the recall figures are measured on 146 reworded questions (decision 018, knowledge spec §6.3; the graph arm at its best weight).",
+   "view": [
+    760,
+    280
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "elements": [
+    {
+     "id": "q",
+     "token": {
+      "x": 16,
+      "y": 117,
+      "text": "question",
+      "tone": "accent"
+     }
+    },
+    {
+     "id": "s1",
+     "box": {
+      "x": 128,
+      "y": 52,
+      "w": 100,
+      "h": 40,
+      "text": "passage 12",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "s2",
+     "box": {
+      "x": 128,
+      "y": 152,
+      "w": 100,
+      "h": 40,
+      "text": "passage 31",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "t1",
+     "token": {
+      "x": 262,
+      "y": 40,
+      "text": "HNSW",
+      "tone": "c6",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "t2",
+     "token": {
+      "x": 262,
+      "y": 117,
+      "text": "vector_weight",
+      "tone": "c6",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "t3",
+     "token": {
+      "x": 262,
+      "y": 194,
+      "text": "SurrealDB",
+      "tone": "c6",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "n1",
+     "box": {
+      "x": 392,
+      "y": 52,
+      "w": 100,
+      "h": 40,
+      "text": "passage 7",
+      "tone": "purple",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "n2",
+     "box": {
+      "x": 392,
+      "y": 152,
+      "w": 100,
+      "h": 40,
+      "text": "passage 44",
+      "tone": "purple",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "aq1",
+     "arrow": {
+      "from": "q",
+      "to": "s1",
+      "tone": "blue",
+      "progress": 0
+     }
+    },
+    {
+     "id": "aq2",
+     "arrow": {
+      "from": "q",
+      "to": "s2",
+      "tone": "blue",
+      "progress": 0
+     }
+    },
+    {
+     "id": "a11",
+     "arrow": {
+      "from": "s1",
+      "to": "t1",
+      "progress": 0
+     }
+    },
+    {
+     "id": "a12",
+     "arrow": {
+      "from": "s1",
+      "to": "t2",
+      "progress": 0
+     }
+    },
+    {
+     "id": "a22",
+     "arrow": {
+      "from": "s2",
+      "to": "t2",
+      "progress": 0
+     }
+    },
+    {
+     "id": "a23",
+     "arrow": {
+      "from": "s2",
+      "to": "t3",
+      "progress": 0
+     }
+    },
+    {
+     "id": "an1",
+     "arrow": {
+      "from": "t1",
+      "to": "n1",
+      "tone": "purple",
+      "progress": 0
+     }
+    },
+    {
+     "id": "an2",
+     "arrow": {
+      "from": "t3",
+      "to": "n2",
+      "tone": "purple",
+      "progress": 0
+     }
+    },
+    {
+     "id": "lb",
+     "label": {
+      "x": 530,
+      "y": 18,
+      "text": "146 reworded questions",
+      "size": 11,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "b8",
+     "bars": {
+      "x": 524,
+      "y": 44,
+      "w": 100,
+      "h": 150,
+      "values": [
+       0.24,
+       0.24
+      ],
+      "labels": [
+       "hybrid",
+       "+graph"
+      ],
+      "max": 0.45,
+      "format": 3,
+      "tones": [
+       "blue",
+       "purple"
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "b20",
+     "bars": {
+      "x": 640,
+      "y": 44,
+      "w": 100,
+      "h": 150,
+      "values": [
+       0.329,
+       0.377
+      ],
+      "labels": [
+       "hybrid",
+       "+graph"
+      ],
+      "max": 0.45,
+      "format": 3,
+      "tones": [
+       "blue",
+       "purple"
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "l8",
+     "label": {
+      "x": 574,
+      "y": 226,
+      "text": "recall@8",
+      "size": 12,
+      "align": "center",
+      "weight": 700,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "l20",
+     "label": {
+      "x": 690,
+      "y": 226,
+      "text": "recall@20",
+      "size": 12,
+      "align": "center",
+      "weight": 700,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "h8",
+     "highlight": {
+      "rect": [
+       522,
+       36,
+       104,
+       198
+      ],
+      "tone": "red",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "lg",
+     "label": {
+      "x": 16,
+      "y": 264,
+      "text": "The prompt reads 4 passages, so a gain past rank 8 is not read: the arm is off by default.",
+      "size": 12,
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "seeds",
+     "ms": 700,
+     "caption": "The hybrid search finds its passages for the question.",
+     "set": {
+      "s1": {
+       "opacity": 1
+      },
+      "s2": {
+       "opacity": 1
+      },
+      "aq1": {
+       "progress": 1
+      },
+      "aq2": {
+       "progress": 1
+      }
+     }
+    },
+    {
+     "label": "terms",
+     "ms": 800,
+     "caption": "Each passage links to the terms found in it by rule: acronyms, identifiers, capitalised names. No model call; under a millisecond for 847 passages.",
+     "set": {
+      "t1": {
+       "opacity": 1
+      },
+      "t2": {
+       "opacity": 1
+      },
+      "t3": {
+       "opacity": 1
+      },
+      "a11": {
+       "progress": 1
+      },
+      "a12": {
+       "progress": 1
+      },
+      "a22": {
+       "progress": 1
+      },
+      "a23": {
+       "progress": 1
+      }
+     }
+    },
+    {
+     "label": "neighbours",
+     "ms": 800,
+     "caption": "Passages that share those terms are reached, even when they share no word with the question.",
+     "set": {
+      "n1": {
+       "opacity": 1
+      },
+      "n2": {
+       "opacity": 1
+      },
+      "an1": {
+       "progress": 1
+      },
+      "an2": {
+       "progress": 1
+      }
+     }
+    },
+    {
+     "label": "the first 8",
+     "ms": 700,
+     "caption": "Recall at 8 is 0.240 with or without the graph arm: the first eight passages do not change.",
+     "set": {
+      "b8": {
+       "opacity": 1
+      },
+      "l8": {
+       "opacity": 1
+      },
+      "lb": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the first 20",
+     "ms": 700,
+     "caption": "At 20 the arm helps: 0.329 to 0.377. The neighbours land between ranks 9 and 20.",
+     "set": {
+      "b20": {
+       "opacity": 1
+      },
+      "l20": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "what the prompt reads",
+     "ms": 700,
+     "caption": "Chat reads four whole passages. Without a reranker to lift them, the extra hits are never read.",
+     "set": {
+      "lg": {
+       "opacity": 1
+      },
+      "h8": {
+       "opacity": 1
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "Passages of 1,200 characters with 150 of overlap and a heading path; at a fixed prompt budget, smaller ones bought nothing and larger ones lost recall.",
+  "Reciprocal rank fusion adds $w_a/(60 + \\text{rank})$ over the arms. It needs no common score scale, and its flat top makes the weights decisive.",
+  "The meaning arm is weighted 0.1 against the words: equal weights were worse than the words alone on these bases.",
+  "Graph expansion raised recall at 20, not in the first 8, so it is off by default. A gain where the prompt does not read is not a gain.",
+  "Retrieval cannot make a reworded question match, and cannot stop the model misreading the passage it found."
+ ],
+ "exercises": [
+  {
+   "q": "Passage P3 is first by words and fourth by meaning. With $k = 60$ and the meaning arm weighted $w = 0.1$, what is its fused score?",
+   "answer": {
+    "num": 0.017956,
+    "tol": 0.005
+   },
+   "hint": "$1/(60 + 1) + 0.1/(60 + 4)$.",
+   "solution": "$1/61 + 0.1/64 = 0.016393 + 0.001563 = $ **0.017956**. The meaning arm adds less than a tenth of what the words give."
+  },
+  {
+   "q": "Passage A is first by words and absent from the meaning list. Passage B is second by words and first by meaning. With $k = 60$, above what meaning weight $w$ does B overtake A?",
+   "answer": {
+    "num": 0.01613,
+    "tol": 0.02
+   },
+   "hint": "B overtakes A when $1/62 + w/61 > 1/61$.",
+   "solution": "$w/61 > 1/61 - 1/62$, so $w > 1 - 61/62 = $ **0.0161**. Even a weight of 0.1 is six times what it takes to settle a near-tie between neighbours, while a passage the words rank tenth would need $w$ above 0.13 to pass the words' first."
+  },
+  {
+   "q": "Chat puts four whole passages of 1,200 characters into the quick model's prompt. At four characters per token, and the quick model reading prompts at 61.0 tokens/s (decision 020), how many seconds does it spend reading them?",
+   "answer": {
+    "num": 19.67,
+    "tol": 0.02
+   },
+   "unit": "s",
+   "hint": "4 × 1,200 characters, divided by 4, divided by 61.0.",
+   "solution": "4,800 characters ≈ 1,200 tokens; 1,200 / 61.0 = **19.7 s**. That is why Phase 27 found four fifths of an answer from documents to be the model reading the passages, and why a fifth passage is not free."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does Nafs-Aql weight the meaning arm 0.1 instead of giving both rankers equal weight?",
+   "options": [
+    {
+     "label": "On its own question sets, equal weights ranked worse than the words alone; 0.1 kept the words' order and broke near-ties",
+     "right": true,
+     "why": "Decision 016: MRR 0.885 and 0.854 at equal weight against 0.913 and 0.895 for the words alone. The 256-question sweep (decision 018) confirmed 0.1."
+    },
+    {
+     "label": "Vector search is too slow on four cores to count fully",
+     "why": "Speed does not enter the weight: the search is 0.2 ms either way once the index is in memory. The weight was chosen on accuracy."
+    },
+    {
+     "label": "BM25 scores are about ten times larger than cosines, so 0.1 puts them on one scale",
+     "why": "Reciprocal rank fusion never adds scores, only ranks, precisely so that no common scale is needed."
+    }
+   ]
+  },
+  {
+   "q": "The graph arm raised recall at 20 on reworded questions from 0.329 to 0.377. Why is it still off by default?",
+   "options": [
+    {
+     "label": "The first 8 passages were unchanged and the prompt reads 4; without a reranker the new hits are never read",
+     "right": true,
+     "why": "A gain below the cut the prompt reads is invisible to the answer. The arm waits for a reranker (decision 018)."
+    },
+    {
+     "label": "Building the graph needs a model call per passage",
+     "why": "This graph is built by rule, with no model call, in under a millisecond for 847 passages."
+    },
+    {
+     "label": "It lowered recall at 8",
+     "why": "Recall at 8 was 0.240 with and without it: unchanged, not lower."
+    }
+   ]
+  },
+  {
+   "q": "An answer from documents quotes the right passage but takes the wrong number from it. Which part of the pipeline could have caught it?",
+   "options": [
+    {
+     "label": "None of the retrieval steps: retrieval worked, and the support check passes a number that is in the passage",
+     "right": true,
+     "why": "Decision 019: 3 of 5 wrong answers that quote a number from the passages pass the support check. This is a reading error, not a finding error."
+    },
+    {
+     "label": "A higher meaning weight in the fusion",
+     "why": "The passage was already retrieved; reordering the list changes nothing about how it was read."
+    },
+    {
+     "label": "Graph expansion",
+     "why": "More passages would not correct a misreading of one that was already present."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Reciprocal Rank Fusion outperforms Condorcet and individual Rank Learning Methods",
+   "who": "Cormack, Clarke and Büttcher",
+   "year": 2009,
+   "url": "https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf",
+   "why": "The fusion rule and the constant k = 60, in two pages."
+  },
+  {
+   "title": "The Probabilistic Relevance Framework: BM25 and Beyond",
+   "who": "Robertson and Zaragoza",
+   "year": 2009,
+   "url": "https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf",
+   "why": "Where $k_1$ and $b$ come from, and why $b$ is worth tuning on a new collection."
+  },
+  {
+   "title": "From Local to Global: A Graph RAG Approach to Query-Focused Summarization",
+   "who": "Edge et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2404.16130",
+   "why": "The model-built graph with community summaries; compare its costs with a graph built by rule."
+  },
+  {
+   "title": "Knowledge retrieval measurements (spec §6)",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/spec/knowledge_sota_spec.md` §6: the 256-question sweep behind every setting in this lesson, including the ones not adopted."
+  }
+ ],
+ "source": {
+  "from": "nafs-aql",
+  "grounding": [
+   "docs/decisions/014-knowledge-base-memorilla.md",
+   "docs/decisions/016-knowledge-hardening-phase8.md",
+   "docs/decisions/018-knowledge-index-phase25.md",
+   "docs/decisions/019-routing-knowledge-memory-phase26.md",
+   "docs/decisions/020-speed-phase27.md",
+   "docs/decisions/021-reading-and-windows-phase28.md",
+   "docs/spec/knowledge_sota_spec.md",
+   "docs/spec/knowledge_base_spec.md",
+   "docs/roadmap/STATUS.md"
+  ]
+ }
+}

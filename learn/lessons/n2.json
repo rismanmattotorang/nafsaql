@@ -1,0 +1,577 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "n2",
+ "track": "n",
+ "title": "Confidence you can trust: calibration",
+ "mins": 8,
+ "blurb": "A confidence is only useful if it means what it says. Why token log-probabilities over-state, how a reliability diagram and the ECE measure it, and what Nafs-Aql's fitted gate scores.",
+ "keywords": [
+  "calibration",
+  "reliability diagram",
+  "ECE",
+  "expected calibration error",
+  "over-confidence",
+  "log-probability",
+  "isotonic regression",
+  "Brier score",
+  "AUROC"
+ ],
+ "terms": [
+  "confidence_calibration",
+  "reliability_diagram",
+  "ece"
+ ],
+ "prereq": [
+  "f4",
+  "n1"
+ ],
+ "goals": [
+  "Tell calibration (a score means what it says) from ranking (a score orders right and wrong).",
+  "Explain why the mean token log-probability over-states confidence on maths drafts, with the measured numbers.",
+  "Compute an ECE from a reliability diagram's bins, and say why it must be measured on held-out data."
+ ],
+ "body": [
+  {
+   "md": "The gate in the next lesson needs one number per draft: $\\hat e_1$, the probability that the quick model's draft is wrong. A number like that is only useful if it means what it says. Among drafts the gate scores at 0.10, about one in ten should turn out wrong; among drafts it scores at 0.60, about six in ten. That property is [[confidence_calibration|calibration]]. It is separate from *ranking*: a score can put the wrong drafts first and still be off by a factor of two, and a calibrated score can rank poorly. A gate that compares $\\hat e_1$ with a price needs the first property, and a gate that is to catch errors needs both."
+  },
+  {
+   "h": "The cheapest confidence over-states"
+  },
+  {
+   "md": "The cheapest confidence is free: the model's own token probabilities, a by-product of writing the draft (lesson [[lesson:f4|What a model does not know]]). Nafs-Aql measured it on 150 GSM8K drafts by the quick model, each checked by the exact verifier, 31 of them wrong. Mathematics drafts have a mean token log-probability of about $-0.03$ whether they are right or wrong. Read as a confidence that is $e^{-0.03} = 0.97$; the drafts were right $119/150 = 0.79$ of the time. The signal is eighteen points over-confident, and worse, it is the same for right and wrong drafts. Its ability to rank them (AUROC) was 0.564, barely above a coin, and at its production threshold the mean-log-probability rule escalated **none** of the 31 wrong drafts (`docs/report/sections/evaluation.tex`)."
+  },
+  {
+   "anim": "n2-raw"
+  },
+  {
+   "md": "There are three reasons, and they are general. First, a token's probability answers *what comes next*, not *is the answer right*. Most tokens of a worked answer are forced (copied numbers, units, the format), so the average is dominated by easy tokens, while an error lives in one carried digit. The single lowest token did better (AUROC 0.646) for exactly that reason. Second, Guo et al. found that modern networks are systematically over-confident, and that a simple rescaling learned on held-out data repairs much of it. Third, a model that is confidently wrong is consistently wrong: agreement between two extra samples was the stronger signal here (AUROC 0.759), but it cannot catch an answer every sample repeats."
+  },
+  {
+   "h": "Measuring calibration"
+  },
+  {
+   "md": "A [[reliability_diagram|reliability diagram]] sorts held-out predictions into bins and compares, in each bin, the mean predicted error with the error actually seen. Nafs-Aql uses five bins of equal size, and summarises the diagram with the [[ece|expected calibration error]]:\n\n$$\\mathrm{ECE} = \\sum_{j=1}^{5} \\frac{|B_j|}{n}\\,\\big|\\,\\bar w_{B_j} - \\bar{\\hat p}_{B_j}\\big|,$$\n\nwhere $\\bar w$ is the observed error rate in bin $B_j$ and $\\bar{\\hat p}$ the mean estimate. A calibrated gate's excess loss is bounded by the ECE times the cost of a wrong answer, so the promotion rule is ECE $\\le 0.05$ on at least 2,900 held-out drafts (NFR-020)."
+  },
+  {
+   "anim": "n2-reliability"
+  },
+  {
+   "md": "The fitted gate does not use raw log-probabilities. It maps several features of the draft (mean, minimum and lowest-window log-probability, agreement with cheap samples, domain, whether the user is re-asking) through a logistic regression with an isotonic correction. The refit on 1,294 labelled drafts, 280 of them wrong, has a held-out ECE of 0.023 and a Brier score of 0.115 (decision 019). It was **not** promoted: the rule asks for 2,900 held-out drafts, and the system applies its own rule."
+  },
+  {
+   "callout": "warn",
+   "md": "Measure calibration only on drafts the fit has not seen. The same refit has an ECE of 0.007 on its own training drafts and 0.023 held out: three times larger. An isotonic map is flexible enough to memorise its sample. The first raw estimate, on 19 drafts, had an ECE of 0.164 (`docs/release/RELEASE-CANDIDATE.md`)."
+  },
+  {
+   "callout": "aside",
+   "md": "A low ECE is a statement about averages over bins. A draft lands in *one* bin, and a bin with a large gap can hide behind four good ones. The next lesson replaces the average with a bound per bin."
+  }
+ ],
+ "anims": [
+  {
+   "id": "n2-raw",
+   "kind": "scene",
+   "title": "What the tokens say, and what was true",
+   "caption": "150 GSM8K drafts by the quick model, each checked by the exact verifier (`benchmarks/confidence_signal_study.json`). Read as a confidence, the mean token log-probability says 97 %; 79 % were right.",
+   "view": [
+    760,
+    240
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "elements": [
+    {
+     "id": "b",
+     "bars": {
+      "x": 60,
+      "y": 30,
+      "w": 300,
+      "h": 150,
+      "values": [
+       0,
+       0
+      ],
+      "labels": [
+       "exp(mean log p)",
+       "checked right"
+      ],
+      "max": 1,
+      "format": 2,
+      "tones": [
+       "purple",
+       "green"
+      ]
+     }
+    },
+    {
+     "id": "hl",
+     "highlight": {
+      "rect": [
+       226,
+       34.5,
+       117,
+       26.5
+      ],
+      "tone": "accent",
+      "pad": 4,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "lt",
+     "label": {
+      "x": 420,
+      "y": 40,
+      "text": "150 maths drafts by the quick model",
+      "size": 13,
+      "weight": 600
+     }
+    },
+    {
+     "id": "lr",
+     "label": {
+      "x": 420,
+      "y": 78,
+      "text": "119 right · mean log p ≈ −0.03",
+      "tone": "green",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "lw",
+     "label": {
+      "x": 420,
+      "y": 106,
+      "text": "31 wrong · mean log p ≈ −0.03",
+      "tone": "red",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "lg",
+     "label": {
+      "x": 420,
+      "y": 146,
+      "text": "gap 0.97 − 0.79 = 0.18",
+      "tone": "accent",
+      "weight": 700,
+      "size": 13,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "le",
+     "label": {
+      "x": 420,
+      "y": 182,
+      "text": "the fixed rule escalated 0 of the 31 wrong",
+      "tone": "red",
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "token confidence",
+     "ms": 900,
+     "caption": "A maths draft's tokens average a log-probability of about −0.03: read as a confidence, exp(−0.03) = 0.97.",
+     "set": {
+      "b": {
+       "values": [
+        0.97,
+        0
+       ]
+      }
+     }
+    },
+    {
+     "label": "the verifier's count",
+     "ms": 900,
+     "caption": "The exact verifier found 119 of the 150 right: 0.79. The wrong drafts had the same mean log-probability as the right ones.",
+     "set": {
+      "b": {
+       "values": [
+        0.97,
+        0.793
+       ]
+      },
+      "lr": {
+       "opacity": 1
+      },
+      "lw": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the gap",
+     "ms": 700,
+     "caption": "Eighteen points of over-confidence, and no separation: the signal cannot tell which drafts are the wrong ones.",
+     "set": {
+      "hl": {
+       "opacity": 1
+      },
+      "lg": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the cost",
+     "ms": 700,
+     "caption": "At its production threshold the mean-log-probability rule escalated none of the 31 wrong drafts.",
+     "set": {
+      "le": {
+       "opacity": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "n2-reliability",
+   "kind": "scene",
+   "title": "A reliability diagram, as bars",
+   "caption": "The gate's refit on 1,294 labelled drafts (`benchmarks/router_phase26/gate_refit.json`, decision 019): five equal-mass bins of the estimated error $\\hat e_1$, each with the mean estimate (est) and the error rate the verifier saw (seen), held out over five folds.",
+   "view": [
+    760,
+    290
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "elements": [
+    {
+     "id": "b",
+     "bars": {
+      "x": 40,
+      "y": 24,
+      "w": 680,
+      "h": 170,
+      "values": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "est",
+       "seen",
+       "est",
+       "seen",
+       "est",
+       "seen",
+       "est",
+       "seen",
+       "est",
+       "seen"
+      ],
+      "tones": [
+       "muted",
+       "blue",
+       "muted",
+       "blue",
+       "muted",
+       "blue",
+       "muted",
+       "blue",
+       "muted",
+       "blue"
+      ],
+      "max": 0.75,
+      "format": 3
+     }
+    },
+    {
+     "id": "hl",
+     "highlight": {
+      "rect": [
+       312,
+       20,
+       272,
+       178
+      ],
+      "tone": "c7",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "bin1",
+     "label": {
+      "x": 108,
+      "y": 236,
+      "text": "bin 1 · n 258",
+      "size": 11,
+      "tone": "muted",
+      "align": "center"
+     }
+    },
+    {
+     "id": "bin2",
+     "label": {
+      "x": 244,
+      "y": 236,
+      "text": "bin 2 · n 259",
+      "size": 11,
+      "tone": "muted",
+      "align": "center"
+     }
+    },
+    {
+     "id": "bin3",
+     "label": {
+      "x": 380,
+      "y": 236,
+      "text": "bin 3 · n 259",
+      "size": 11,
+      "tone": "muted",
+      "align": "center"
+     }
+    },
+    {
+     "id": "bin4",
+     "label": {
+      "x": 516,
+      "y": 236,
+      "text": "bin 4 · n 259",
+      "size": 11,
+      "tone": "muted",
+      "align": "center"
+     }
+    },
+    {
+     "id": "bin5",
+     "label": {
+      "x": 652,
+      "y": 236,
+      "text": "bin 5 · n 259",
+      "size": 11,
+      "tone": "muted",
+      "align": "center"
+     }
+    },
+    {
+     "id": "ece",
+     "label": {
+      "x": 40,
+      "y": 268,
+      "text": "ECE = Σ (n_b / n) · |seen − est| = 0.023 held out (0.007 on the fitted drafts)",
+      "size": 12,
+      "tone": "accent",
+      "weight": 600,
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "estimates",
+     "ms": 900,
+     "caption": "Sort the held-out drafts by the gate's estimated error and cut them into five bins of equal size.",
+     "set": {
+      "b": {
+       "values": [
+        0.085,
+        0,
+        0.089,
+        0,
+        0.094,
+        0,
+        0.18,
+        0,
+        0.652,
+        0
+       ]
+      }
+     }
+    },
+    {
+     "label": "what was seen",
+     "ms": 900,
+     "caption": "Beside each estimate, the share of the bin's drafts the verifier found wrong.",
+     "set": {
+      "b": {
+       "values": [
+        0.085,
+        0.105,
+        0.089,
+        0.108,
+        0.094,
+        0.062,
+        0.18,
+        0.147,
+        0.652,
+        0.66
+       ]
+      }
+     }
+    },
+    {
+     "label": "the gaps",
+     "ms": 700,
+     "caption": "The gaps are 0.020, 0.019, 0.032, 0.033 and 0.008. The largest are in bins 3 and 4, and they point opposite ways.",
+     "set": {
+      "hl": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "ECE",
+     "ms": 700,
+     "caption": "Weight each gap by its bin's share and add: the expected calibration error.",
+     "set": {
+      "ece": {
+       "opacity": 1
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "A calibrated score is right on average within each score range: of the drafts scored 0.1, about a tenth are wrong.",
+  "Token log-probabilities over-state confidence: maths drafts averaged −0.03 (0.97) whether right or wrong, and 79 % were right.",
+  "A reliability diagram compares estimate and outcome per bin; the ECE is the size-weighted mean gap.",
+  "Nafs-Aql's refit gate has a held-out ECE of 0.023 on 1,294 drafts, but is not promoted until 2,900.",
+  "In-sample calibration flatters: 0.007 on the fitted drafts against 0.023 held out."
+ ],
+ "exercises": [
+  {
+   "q": "150 maths drafts, 31 wrong. Their mean token log-probability is −0.03, which read as a confidence is $e^{-0.03}$. By how much does that confidence exceed the share that was right?",
+   "answer": {
+    "num": 0.1771,
+    "tol": 0.03
+   },
+   "hint": "e^(−0.03) ≈ 0.970; right = 119/150.",
+   "solution": "$0.970 - 119/150 = 0.970 - 0.793 = 0.177$: eighteen points of over-confidence."
+  },
+  {
+   "q": "The refit's five held-out bins have mean estimates 0.085, 0.089, 0.094, 0.180, 0.652, observed error rates 0.105, 0.108, 0.062, 0.147, 0.660, and sizes 258, 259, 259, 259, 259. What is the ECE?",
+   "answer": {
+    "num": 0.0224,
+    "tol": 0.05
+   },
+   "hint": "Gaps 0.020, 0.019, 0.032, 0.033, 0.008; weights n_b / 1294.",
+   "solution": "$(258 \\cdot 0.020 + 259 \\cdot (0.019 + 0.032 + 0.033 + 0.008)) / 1294 \\approx 0.022$. The refit reports 0.023 from unrounded values (`gate_refit.json`)."
+  },
+  {
+   "q": "Promotion needs 2,900 held-out labelled drafts. The ledger holds 1,294, and the label stream adds about 90 an hour while the machine is idle. How many idle hours remain?",
+   "answer": {
+    "num": 17.84,
+    "tol": 0.02
+   },
+   "unit": "h",
+   "hint": "(2900 − 1294) / 90.",
+   "solution": "$(2900 - 1294)/90 = 1606/90 = 17.8$ hours, the \"about 18 more idle hours\" of decision 019."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A gate's error estimate is calibrated when…",
+   "options": [
+    {
+     "label": "among drafts it scores at about 0.1, about a tenth turn out wrong, and likewise at every other score",
+     "right": true,
+     "why": "Calibration is agreement between the stated probability and the observed frequency, bin by bin."
+    },
+    {
+     "label": "it ranks every wrong draft above every right one",
+     "why": "That is perfect ranking (AUROC 1). A perfectly ranking score can still state the wrong probabilities."
+    },
+    {
+     "label": "its ECE on the drafts it was fitted to is near zero",
+     "why": "The refit scores 0.007 on its own drafts and 0.023 held out; in-sample numbers flatter."
+    },
+    {
+     "label": "it is computed from the model's own log-probabilities",
+     "why": "Those were the over-confident signal: 0.97 stated against 0.79 observed."
+    }
+   ]
+  },
+  {
+   "q": "Why did the mean token log-probability fail to flag wrong maths drafts?",
+   "options": [
+    {
+     "label": "Most tokens of a worked answer are near-certain, so the mean was about −0.03 for right and wrong drafts alike",
+     "right": true,
+     "why": "The average is dominated by forced tokens; one wrong digit barely moves it. The lowest single token did better (AUROC 0.646)."
+    },
+    {
+     "label": "The quick model does not return log-probabilities",
+     "why": "It does; the gate reads them for every draft, and a backend without them triggers the declared `on_unknown` policy."
+    },
+    {
+     "label": "Maths drafts are too short to average",
+     "why": "Drafts run from about 47 to 291 tokens; length was not the problem."
+    }
+   ]
+  },
+  {
+   "q": "The refit has held-out ECE 0.023, well under the 0.05 target. Why does the fixed rule still decide?",
+   "options": [
+    {
+     "label": "Promotion also needs 2,900 held-out drafts, and the ledger had 1,294",
+     "right": true,
+     "why": "Below that size the ECE itself is too noisy to trust; the system applies its own promotion rule (decision 019)."
+    },
+    {
+     "label": "Its Brier score is too high",
+     "why": "Brier 0.115 is not a promotion criterion."
+    },
+    {
+     "label": "The fixed rule is always more accurate",
+     "why": "At 203 drafts it was the better rule; whether it still is at 2,900 is what the promotion test will measure."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "On Calibration of Modern Neural Networks",
+   "who": "Guo, Pleiss, Sun and Weinberger",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1706.04599",
+   "why": "Reliability diagrams and ECE, the finding that modern networks are over-confident, and temperature scaling."
+  },
+  {
+   "title": "Language Models (Mostly) Know What They Know",
+   "who": "Kadavath et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2207.05221",
+   "why": "When a language model's own probabilities are calibrated, and when asking it about its answer works better."
+  },
+  {
+   "title": "Just Ask for Calibration",
+   "who": "Tian et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.14975",
+   "why": "Instruction-tuned models' token probabilities are poorly calibrated; verbalised confidence can do better."
+  },
+  {
+   "title": "The gate (report section)",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/report/sections/gate.tex` and `evaluation.tex`: the three rules, the confidence-signal study and the refit."
+  }
+ ],
+ "source": {
+  "from": "nafs-aql",
+  "grounding": [
+   "docs/decisions/019-routing-knowledge-memory-phase26.md",
+   "docs/decisions/015-router-harness-phase22.md",
+   "benchmarks/router_phase26/gate_refit.json",
+   "benchmarks/confidence_signal_study.json",
+   "docs/report/sections/evaluation.tex",
+   "docs/report/sections/gate.tex",
+   "docs/spec/nafs_aql_spec.tex",
+   "docs/features_and_results.md",
+   "docs/release/RELEASE-CANDIDATE.md"
+  ]
+ }
+}

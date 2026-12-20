@@ -1,0 +1,224 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "e6",
+ "track": "e",
+ "title": "The roofline: why this is a memory problem",
+ "mins": 8,
+ "blurb": "One picture that explains why a quantised model is faster, why batching works, and why a local assistant can target the CPU at all.",
+ "keywords": [
+  "roofline",
+  "arithmetic",
+  "intensity",
+  "memory",
+  "bandwidth",
+  "compute",
+  "bound",
+  "decode"
+ ],
+ "terms": [
+  "bpw",
+  "quantisation"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L5 GPUs, TPUs"
+  },
+  {
+   "course": "CS336",
+   "lec": "L2 Resource accounting"
+  },
+  {
+   "course": "CS336",
+   "lec": "L10 Inference"
+  }
+ ],
+ "goals": [
+  "Compute arithmetic intensity and a machine's ridge point.",
+  "Bound decode speed as bandwidth divided by bytes per token.",
+  "Work out the batch at which decode stops being memory-bound."
+ ],
+ "body": [
+  {
+   "md": "Here is the model that makes the rest of Track E obvious. Every operation has an **arithmetic intensity**: the number of floating-point operations it performs per byte it has to read from memory, counting a multiply-add as two. A machine has two numbers: how fast it can compute and how fast it can read. Plot attainable speed against intensity and you get a roof — a slope, then a ceiling."
+  },
+  {
+   "anim": "e6-roof"
+  },
+  {
+   "h": "Where decoding sits"
+  },
+  {
+   "md": "Decoding one token reads every weight once and does one multiply-add with it — two FLOPs. The intensity is therefore about $2/\\text{bytes per weight}$ FLOPs per byte — one at 16-bit, four at 4-bit — and that is *far* to the left of any modern machine's ridge point, which is its peak FLOP/s divided by its bandwidth in bytes per second. The processor is idle, waiting for memory."
+  },
+  {
+   "md": "Three consequences, all of which you have already met:\n\n- **Quantisation makes decoding faster** even though the arithmetic is unchanged (E1, E2). Fewer bytes to read, same multiplications.\n- **Batching makes it faster still**, because the intensity is proportional to the batch: the same bytes serve several users' multiplications (E5). The marker walks right as you raise the batch.\n- **Prefill is a different regime.** A thousand positions at once gives an intensity a thousand times higher, which is why it lands near or above the ridge and why first-token latency and sustained speed are two separate measurements."
+  },
+  {
+   "h": "And why a CPU is a reasonable target"
+  },
+  {
+   "md": "A graphics processor's advantage is mostly in the ceiling — the arithmetic it can do — and decode is not on the ceiling. Its memory bandwidth advantage is real but far smaller than its arithmetic advantage. For a small model, decoding one stream, a modern CPU's gap to an accelerator is much narrower than the raw specifications suggest, and the model is already in the machine's own memory rather than across a bus."
+  },
+  {
+   "callout": "note",
+   "md": "This figure is the argument behind running Nafs-Aql on a processor rather than a graphics card. The controls here start at that target: a four-core desktop processor with ordinary dual-channel memory."
+  }
+ ],
+ "anims": [
+  {
+   "id": "e6-roof",
+   "kind": "frames",
+   "title": "The roofline, and where decoding sits on it",
+   "caption": "Every operation has an **arithmetic intensity**: how many floating-point operations it does (a multiply-add counts as two) per byte it reads. Below the machine's ridge point the memory system is the limit and the processor idles; above it, the processor is the limit. Decoding one token — one multiply-add, two FLOPs, per weight read — sits far to the left, which is why a quantised model is faster even though it does the same arithmetic.",
+   "note": "The machine's two numbers — peak arithmetic and memory bandwidth — are the controls. Everything else is derived: the ridge point is peak ÷ bandwidth; below it attainable speed = bandwidth × intensity, above it the peak. Each marker's intensity is computed from its own shape, in FLOPs (a multiply-add is two) per byte read.",
+   "size": [
+    720,
+    370
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "e6-roof/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "4-bit",
+    "label": "weights",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "e6-roof/v1-0.webp"
+       }
+      ],
+      "key": "bits=8",
+      "label": "8-bit"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "e6-roof/v2-0.webp"
+       }
+      ],
+      "key": "bits=16",
+      "label": "16-bit"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Attainable speed is min(peak compute, bandwidth × intensity): a slope, then a ceiling.",
+  "Single-stream decode does about 2 FLOPs per weight read, far left of any machine's ridge.",
+  "So decode speed is bounded by bandwidth / bytes per token, and quantisation raises the bound.",
+  "Batching multiplies the intensity; prefill sits near or above the ridge."
+ ],
+ "exercises": [
+  {
+   "q": "A 4-billion-parameter model at 4.5 bits per weight is decoded on dual-channel DDR4-2400 (38.4 GB/s). Ignoring the cache, what is the roofline bound on tokens per second?",
+   "answer": {
+    "num": 17.07,
+    "tol": 0.02
+   },
+   "unit": "tokens/s",
+   "hint": "Bytes per token = 4×10⁹ × 4.5 / 8.",
+   "solution": "Bytes per token $= 2.25\\times10^9$. $38.4\\times10^9 / 2.25\\times10^9 = 17.1$ tokens/s. Measured speed sits below this; nothing can sit above it."
+  },
+  {
+   "q": "The i3-8100 has 4 cores at 3.6 GHz, each with 2 FMA units of 8 single-precision lanes (an FMA is 2 FLOPs). With 38.4 GB/s of bandwidth, where is the ridge point, in FLOPs per byte?",
+   "answer": {
+    "num": 12,
+    "tol": 0.01
+   },
+   "unit": "FLOP/byte",
+   "hint": "Peak = 4 × 3.6×10⁹ × 2 × 8 × 2. Ridge = peak / bandwidth.",
+   "solution": "Peak $= 4 \\times 3.6\\times10^9 \\times 32 = 460.8$ GFLOP/s. Ridge $= 460.8/38.4 = 12$ FLOP/byte."
+  },
+  {
+   "q": "Decode does 2 FLOPs per weight per sequence, and a batch of B shares one read of the weights. At 4.5 bits per weight, at what batch size does the intensity reach that ridge of 12 FLOP/byte?",
+   "answer": {
+    "num": 3.375,
+    "tol": 0.01
+   },
+   "unit": "sequences",
+   "hint": "Intensity at batch 1 = 2 / (4.5/8).",
+   "solution": "Batch-1 intensity $= 2/0.5625 = 3.56$ FLOP/byte. $B = 12/3.56 = 3.375$ — from about four sequences, this machine becomes compute-bound on the weight matrices."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A 4-bit model decodes about four times faster than the same model at 16-bit, with identical arithmetic. Which number explains it?",
+   "options": [
+    {
+     "label": "Arithmetic intensity — the operation is memory-bound, and there are a quarter as many bytes",
+     "right": true,
+     "why": "The multiply-adds are unchanged and were never the limit. Quantisation moves the marker right along the roofline's slope, where attainable speed is bandwidth × intensity."
+    },
+    {
+     "label": "The peak arithmetic rate",
+     "why": "The ceiling is irrelevant to an operation far below the ridge point — the processor was idle either way."
+    },
+    {
+     "label": "Cache size",
+     "why": "It helps, but the weights are far larger than any cache; they are streamed from memory every token regardless."
+    }
+   ]
+  },
+  {
+   "q": "On the roofline, what does raising the memory bandwidth do for a kernel sitting far left of the ridge?",
+   "options": [
+    {
+     "label": "Speeds it up in proportion, because it is on the slope where speed = bandwidth × intensity",
+     "right": true,
+     "why": "Memory-bound kernels track bandwidth. It also moves the ridge left, but the kernel only feels the slope."
+    },
+    {
+     "label": "Nothing, because the ceiling is unchanged",
+     "why": "The ceiling only binds to the right of the ridge."
+    },
+    {
+     "label": "Raises its arithmetic intensity",
+     "why": "Intensity is a property of the algorithm and data format, not of the machine."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Roofline: An Insightful Visual Performance Model for Multicore Architectures",
+   "who": "Williams, Waterman and Patterson",
+   "year": 2009,
+   "url": "https://doi.org/10.1145/1498765.1498785",
+   "why": "The original roofline paper: intensity, ridge points and ceilings."
+  },
+  {
+   "title": "Efficiently Scaling Transformer Inference",
+   "who": "Pope et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2211.05102",
+   "why": "The roofline applied to transformer inference, with the batch at which decode turns compute-bound."
+  },
+  {
+   "title": "Making Deep Learning Go Brrrr From First Principles",
+   "who": "He",
+   "year": 2022,
+   "url": "https://horace.io/brrr_intro.html",
+   "why": "Compute, memory and overhead as the three regimes, in plain language."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons4.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

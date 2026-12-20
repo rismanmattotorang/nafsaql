@@ -15,7 +15,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use nafs_core::knowledge::{
-    pack_units, pack_units_for_prompt, prompt_block_for, prompt_block_sized, Passage, Retrieved,
+    pack_units_for_prompt, pack_units_opts, prompt_block_opts, prompt_block_sized, split_sentences,
+    Packed, Passage, Retrieved,
 };
 use nafs_kb::index::{Analyzer, Base, Params};
 use nafs_kb::{
@@ -46,6 +47,56 @@ fn phrases(v: &Value) -> Vec<String> {
         .filter_map(Value::as_str)
         .map(norm)
         .collect()
+}
+
+/// Phase 44: the words of a sentence that count for a near-duplicate (lower case, three letters or more).
+fn word_set(s: &str) -> Vec<String> {
+    let mut w: Vec<String> = norm(s)
+        .split(' ')
+        .filter(|w| w.chars().count() >= 3)
+        .map(str::to_string)
+        .collect();
+    w.sort();
+    w.dedup();
+    w
+}
+
+fn jaccard(a: &[String], b: &[String]) -> f64 {
+    let inter = a.iter().filter(|w| b.binary_search(w).is_ok()).count();
+    let union = a.len() + b.len() - inter;
+    if union == 0 {
+        0.0
+    } else {
+        inter as f64 / union as f64
+    }
+}
+
+/// Phase 44: sentences of the packed units that repeat an earlier packed sentence, exactly (after normalising) or
+/// nearly (word Jaccard at least 0.8), and the characters they take. Fragments of fewer than three words are left
+/// out (the gap marks and stray headings the packer keeps).
+fn duplicates(units: &[Packed]) -> (usize, usize, usize, usize) {
+    let mut seen: Vec<(String, Vec<String>)> = Vec::new();
+    let (mut exact, mut near, mut chars, mut sentences) = (0, 0, 0, 0);
+    for u in units {
+        for s in split_sentences(&u.text) {
+            let s = s.trim_matches(|c: char| c == '…' || c.is_whitespace());
+            let w = word_set(s);
+            if w.len() < 3 {
+                continue;
+            }
+            sentences += 1;
+            let n = norm(s);
+            if seen.iter().any(|(t, _)| *t == n) {
+                exact += 1;
+                chars += s.chars().count();
+            } else if seen.iter().any(|(_, sw)| jaccard(&w, sw) >= 0.8) {
+                near += 1;
+                chars += s.chars().count();
+            }
+            seen.push((n, w));
+        }
+    }
+    (exact, near, chars, sentences)
 }
 
 fn arg(args: &[String], name: &str) -> Option<String> {
@@ -160,6 +211,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         &[4800, 3600, 2400, 1800, 1200, 800]
     };
     let mut report = json!({"kb": kb_id, "passages": base.passages()});
+    // Phase 44: `--dump <file>` writes each question's prompt block at the production setting (k 4, 4,800
+    // characters), for engine benchmarks that need real knowledge prompts without the gateway.
+    let dump_to = arg(&args, "--dump");
+    // Phase 44: `--dedup on|off` packs with or without the repeat filter (default: the library's default).
+    let dedup = match arg(&args, "--dedup").as_deref() {
+        Some("on") => true,
+        Some("off") => false,
+        _ => nafs_core::knowledge::DEDUP_SENTENCES,
+    };
+    report["dedup"] = json!(dedup);
+    let mut dumped: Vec<Value> = Vec::new();
     for (name, path) in &sets {
         let items = read(path)?;
         let mut rows = serde_json::Map::new();
@@ -167,6 +229,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             for &budget in budgets {
                 let (mut hit, mut chars, mut n, mut answerable) = (0usize, 0usize, 0usize, 0usize);
                 let (mut block, mut n_units) = (0usize, 0usize);
+                // Phase 44: repeated sentences in what was packed.
+                let (mut d_exact, mut d_near, mut d_chars, mut d_prompts, mut d_sent) =
+                    (0usize, 0usize, 0usize, 0usize, 0usize);
                 for item in items.iter() {
                     let q = item[0].as_str().unwrap_or("");
                     let want = phrases(&item[1]);
@@ -192,11 +257,19 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                         mode: "hybrid".into(),
                         ..Default::default()
                     };
+                    if dump_to.is_some() && k == 4 && budget == 4800 && !sized {
+                        let named = Retrieved {
+                            kb_name: "Nafs-Aql papers".into(),
+                            ..found.clone()
+                        };
+                        dumped.push(json!({"set": name, "question": q, "answer": item[1],
+                            "block": prompt_block_opts(&named, q, budget, dedup)}));
+                    }
                     // `--sized`: the budget is the whole block (headers counted, titles written once).
                     let units = if sized {
                         pack_units_for_prompt(&found, q, budget)
                     } else {
-                        pack_units(&found, q, budget)
+                        pack_units_opts(&found, q, budget, &[], dedup)
                     };
                     let packed: String = units
                         .iter()
@@ -210,9 +283,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     block += if sized {
                         prompt_block_sized(&found, q, budget).chars().count()
                     } else {
-                        prompt_block_for(&found, q, budget).chars().count()
+                        prompt_block_opts(&found, q, budget, dedup).chars().count()
                     };
                     n_units += units.len();
+                    let (e, nr, c, total) = duplicates(&units);
+                    d_exact += e;
+                    d_near += nr;
+                    d_chars += c;
+                    d_sent += total;
+                    d_prompts += (e + nr > 0) as usize;
                     if !want.is_empty() {
                         answerable += 1;
                         let t = norm(&packed);
@@ -222,7 +301,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let row = json!({"answer_in_prompt": (hit as f64 / answerable.max(1) as f64 * 1000.0).round() / 1000.0,
                     "answers": hit, "questions": answerable,
                     "chars_per_prompt": chars / n.max(1), "block_chars_per_prompt": block / n.max(1),
-                    "sources_per_prompt": (n_units as f64 / n.max(1) as f64 * 10.0).round() / 10.0});
+                    "sources_per_prompt": (n_units as f64 / n.max(1) as f64 * 10.0).round() / 10.0,
+                    "duplicates": {"prompts_with_a_repeat": d_prompts, "exact": d_exact, "near": d_near,
+                        "sentences": d_sent, "repeated_chars": d_chars, "packed_chars": chars}});
                 println!("{name:<9} k {k} budget {budget:<5} {row}");
                 rows.insert(format!("k{k}_b{budget}"), row);
             }
@@ -230,6 +311,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         report[name.as_str()] = Value::Object(rows);
     }
     std::fs::write(&path, serde_json::to_vec(&vectors.cache)?)?;
+    if let Some(d) = dump_to {
+        std::fs::write(
+            format!("{root}/{d}"),
+            serde_json::to_string_pretty(&dumped)?,
+        )?;
+        println!("wrote {} prompt blocks to {d}", dumped.len());
+    }
     if let Some(out) = arg(&args, "--out") {
         let p = format!("{root}/{out}");
         if let Some(dir) = std::path::Path::new(&p).parent() {

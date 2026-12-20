@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Nafs-Aql Gateway API
-  version: 1.9.0
+  version: 1.11.0
   summary: Dual-process (System 1 / System 2) chat gateway with verifier-gated deliberation
   description: 'External API of the Nafs-Aql Rust gateway (crate `nafs-gateway`). Every reply exposes the
 
@@ -47,6 +47,8 @@ security:
 - bearerAuth: []
 tags:
 - name: chat
+- name: learn
+  description: "The Learn course: lessons on how the Semantic Duo works, with figures, exercises and progress"
 - name: files
   description: "The context filesystem: documents, memories, skills and saved chats under nafs:// addresses"
 - name: knowledge
@@ -160,7 +162,7 @@ paths:
       tags:
       - chat
       operationId: renameConversation
-      summary: Rename a conversation and/or set its training opt-out (SR-004)
+      summary: Rename a conversation, set its training opt-out (SR-004) and/or pin it
       parameters:
       - name: conversation_id
         in: path
@@ -180,6 +182,9 @@ paths:
                   maxLength: 120
                 training_opt_out:
                   type: boolean
+                pinned:
+                  type: boolean
+                  description: Pinned conversations are listed first
       responses:
         '204':
           description: Renamed
@@ -1179,7 +1184,15 @@ paths:
       tags:
       - chat
       operationId: listConversations
-      summary: List persisted conversations (most recent first)
+      summary: List persisted conversations (pinned first, then most recent first)
+      parameters:
+      - name: q
+        in: query
+        required: false
+        description: Only conversations whose title or messages contain these words (at most 200 characters)
+        schema:
+          type: string
+          maxLength: 200
       responses:
         '200':
           description: Conversations
@@ -1191,6 +1204,284 @@ paths:
                   $ref: '#/components/schemas/ConversationSummary'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/learn/course:
+    get:
+      tags:
+      - learn
+      operationId: getLearnCourse
+      summary: The Learn course (schema nafs-learn/1) with an index of every lesson's title, minutes, blurb and track
+      responses:
+        '200':
+          description: The course
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tracks:
+                    type: array
+                    items:
+                      type: object
+                  index:
+                    type: object
+                    additionalProperties:
+                      type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/learn/glossary:
+    get:
+      tags:
+      - learn
+      operationId: getLearnGlossary
+      summary: The Learn glossary (terms and their short definitions)
+      responses:
+        '200':
+          description: The glossary
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/learn/lessons/{id}:
+    get:
+      tags:
+      - learn
+      operationId: getLearnLesson
+      summary: One lesson (text, figures, exercises, quiz, readings); docs/spec/learn_schema.md
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+      responses:
+        '200':
+          description: The lesson
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/learn/progress:
+    get:
+      tags:
+      - learn
+      operationId: getLearnProgress
+      summary: Progress on every lesson started (seen, exercise and quiz answers, done)
+      responses:
+        '200':
+          description: Lesson id to progress
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /v1/learn/progress/{id}:
+    put:
+      tags:
+      - learn
+      operationId: setLearnProgress
+      summary: Store the progress on one lesson (replaces it)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '204':
+          description: Stored
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/catalog:
+    get:
+      tags:
+      - models
+      operationId: getModelCatalog
+      summary: The models Nafs-Aql suggests for System 1 and System 2, with what is installed and what each engine can run
+      responses:
+        '200':
+          description: Catalog, machine memory and disk
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/search:
+    get:
+      tags:
+      - models
+      operationId: searchModels
+      summary: Search Hugging Face for GGUF text models a CPU can run (Smiley Core or Peregrine)
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: role
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Results
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/repo:
+    get:
+      tags:
+      - models
+      operationId: getModelRepo
+      summary: The single-file GGUF models in one Hugging Face repository, with sizes, quantisations and engine verdicts
+      parameters:
+      - name: repo
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Files
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/installed:
+    get:
+      tags:
+      - models
+      operationId: getInstalledModels
+      summary: Model files in the models folder, each read from its GGUF header, and the file each role uses
+      responses:
+        '200':
+          description: Files and selection
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/download:
+    post:
+      tags:
+      - models
+      operationId: startModelDownload
+      summary: Download one model file from Hugging Face (resumable, one at a time, verified against the published SHA-256)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: The download job
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/downloads:
+    get:
+      tags:
+      - models
+      operationId: listModelDownloads
+      summary: Downloads in progress and recently finished
+      responses:
+        '200':
+          description: Downloads
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/downloads/{id}:
+    delete:
+      tags:
+      - models
+      operationId: cancelModelDownload
+      summary: Cancel a running download (the part is kept for resuming)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/selection:
+    put:
+      tags:
+      - models
+      operationId: setModelSelection
+      summary: Choose the file System 1 or System 2 loads at the next start (the file is inspected first)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Selection
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/files/{file}:
+    delete:
+      tags:
+      - models
+      operationId: deleteModelFile
+      summary: Remove a downloaded model file that no role uses
+      parameters:
+      - name: file
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /v1/bench/prompt-sets:
     get:
       tags:
@@ -5274,6 +5565,8 @@ components:
           type: string
         messages:
           type: integer
+        pinned:
+          type: boolean
     Dataset:
       type: object
       properties:

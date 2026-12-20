@@ -1,0 +1,249 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "g9",
+ "track": "g",
+ "title": "Drafting, and predicting more than one token",
+ "mins": 7,
+ "blurb": "Two ways the catalogue speeds up decoding without changing the answer: a separate drafter, and a head that predicts further ahead.",
+ "keywords": [
+  "speculative",
+  "decoding",
+  "drafter",
+  "dspark",
+  "multi",
+  "token",
+  "prediction",
+  "mtp",
+  "eagle"
+ ],
+ "terms": [],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L13 Reasoning 2"
+  },
+  {
+   "course": "CS336",
+   "lec": "L10 Inference"
+  }
+ ],
+ "goals": [
+  "Compute expected tokens per verification pass from per-token acceptance α and draft length γ",
+  "Convert tokens per pass into target passes saved",
+  "Contrast a separate drafter reading hidden states with a built-in multi-token-prediction head"
+ ],
+ "body": [
+  {
+   "md": "Lesson E4 explained speculation: something cheap guesses, the real model checks in one pass. The catalogue ships both ways of providing the guess."
+  },
+  {
+   "h": "A drafter, as a separate artefact"
+  },
+  {
+   "md": "DeepSeek's **DSpark drafter for Qwen3 4B** is in the catalogue as a model you install beside the target — 1.39 B parameters that are not a chat model and will not answer anything on their own. Five Qwen3 layers read *the target's own hidden states*, taken after its layers 1, 9, 17, 25 and 33, and draft a block of up to seven tokens in a single parallel pass. A rank-256 Markov head chains the block together, and a confidence head predicts which of the drafted tokens will survive verification."
+  },
+  {
+   "anim": "g9-draft"
+  },
+  {
+   "md": "That is a long way from \"run a small model and hope\". It is a drafter trained against one specific target, reading that target's internal state, which is why its acceptance rate is far higher than an independent small model's would be."
+  },
+  {
+   "h": "A head, built into the model"
+  },
+  {
+   "md": "Nemotron 3 Ultra carries a **multi-token-prediction head**: during training it learned to predict not just the next token but the one after, and at inference that head drafts for the model itself. No second file, no separate download — the speculation is part of the model."
+  },
+  {
+   "callout": "note",
+   "md": "Measure both the way this kind of claim has to be measured: by checking that the output is **identical**, token for token, to plain decoding before reporting any speed-up at all. Published DSpark figures for base Qwen3 4B report 90 % of verified drafts accepted and 3.64 tokens committed per pass over the target's weights; on Nafs-Aql's thinking model and four cores the same drafter gave 1.4 to 3.2 accepted tokens per block, too few to pay for verification (decision 004)."
+  },
+  {
+   "callout": "aside",
+   "md": "**Why DeepSeek-V4.1 contains three draft layers of its own.** The frontier model in this catalogue does not ship a drafter beside it; it has the draft layers inside, alongside a compressed latent cache and n-gram embedding tables. The trend is clear enough: speculation is becoming part of the architecture rather than a trick played on top of it."
+  }
+ ],
+ "anims": [
+  {
+   "id": "g9-draft",
+   "kind": "frames",
+   "title": "A drafter that reads the target's mind",
+   "caption": "DSpark's five layers tap the target's hidden states after its layers 1, 9, 17, 25 and 33, and draft a block of up to seven tokens in **one parallel pass**. The target then verifies the whole block in one pass of its own and keeps the matching prefix. Everything after the first mismatch is thrown away — and the answer is byte for byte what plain decoding would have produced.",
+   "note": "A rank-256 Markov head chains the drafted block together, and a confidence head predicts which of its tokens will survive verification. Measured on Smiley Core with Qwen3 4B and DeepSeek's published drafter: 90 % of verified drafts accepted, 3.64 tokens committed per pass over the target's weights.",
+   "size": [
+    720,
+    286
+   ],
+   "mode": "time",
+   "loop": true,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "0.7 s",
+     "src": "g9-draft/0.webp"
+    },
+    {
+     "label": "3.4 s",
+     "src": "g9-draft/1.webp"
+    },
+    {
+     "label": "6.0 s",
+     "src": "g9-draft/2.webp"
+    },
+    {
+     "label": "8.6 s",
+     "src": "g9-draft/3.webp"
+    },
+    {
+     "label": "11.3 s",
+     "src": "g9-draft/4.webp"
+    }
+   ],
+   "variants": {
+    "default": "0.9",
+    "label": "acceptance rate",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "0.7 s",
+        "src": "g9-draft/v1-0.webp"
+       },
+       {
+        "label": "3.4 s",
+        "src": "g9-draft/v1-1.webp"
+       },
+       {
+        "label": "6.0 s",
+        "src": "g9-draft/v1-2.webp"
+       },
+       {
+        "label": "8.6 s",
+        "src": "g9-draft/v1-3.webp"
+       },
+       {
+        "label": "11.3 s",
+        "src": "g9-draft/v1-4.webp"
+       }
+      ],
+      "key": "acc=0.5",
+      "label": "0.5"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "With independent acceptance α and γ drafted tokens, a pass commits $(1-α^{γ+1})/(1-α)$ tokens on average.",
+  "Exact verification makes the output identical to plain decoding; only the speed changes.",
+  "A drafter that reads the target's hidden states is accepted far more often than an independent small model.",
+  "Multi-token-prediction heads move the drafter inside the model.",
+  "Measured tokens per pass fall below the independent-acceptance ideal because acceptance is correlated and blocks are cut short."
+ ],
+ "exercises": [
+  {
+   "q": "The DSpark drafter drafts up to γ = 7 tokens. If each drafted token were accepted independently with α = 0.9, how many tokens would one target pass commit on average (counting the target's own token)?",
+   "answer": {
+    "num": 5.695,
+    "tol": 0.01
+   },
+   "unit": "tokens",
+   "hint": "Leviathan et al.: $(1-α^{γ+1})/(1-α)$.",
+   "solution": "$(1 - 0.9^8) / (1 - 0.9) = (1 - 0.4305) / 0.1 = 5.70$. The reported figure is 3.64 on Qwen3 4B: acceptances are not independent, and the confidence head stops some blocks early."
+  },
+  {
+   "q": "At the measured 3.64 tokens committed per pass, how many passes over Qwen3 4B's weights does a 1,000-token reply take?",
+   "answer": {
+    "num": 274.7,
+    "tol": 0.01
+   },
+   "unit": "passes",
+   "hint": "Tokens ÷ tokens per pass.",
+   "solution": "$1000 / 3.64 = 274.7$ passes, against 1,000 without speculation — 72.5 % fewer reads of the target's weights."
+  },
+  {
+   "q": "Nemotron 3 Ultra's built-in MTP head drafts one extra token per pass. If it is accepted with α = 0.8, how many tokens does a pass commit on average?",
+   "answer": {
+    "num": 1.8,
+    "tol": 0.01
+   },
+   "unit": "tokens",
+   "hint": "γ = 1 in the same formula.",
+   "solution": "$(1 - 0.8^2) / (1 - 0.8) = 0.36 / 0.2 = 1.8$ tokens per pass."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does a drafter that reads the target's hidden states beat an independent small model of the same size?",
+   "options": [
+    {
+     "label": "Its guesses start from the target's own state",
+     "right": true,
+     "why": "An independent model has to re-derive everything from the tokens. A drafter reading hidden states starts from the target's own representation, which is why acceptance rates are so much higher."
+    },
+    {
+     "label": "It runs faster than a small model of that size",
+     "why": "It is cheap either way; the win is in how often its guesses are accepted, not in its own cost."
+    },
+    {
+     "label": "Its drafted tokens are exempt from verification",
+     "why": "Every drafted token is verified. That is what makes the output identical."
+    },
+    {
+     "label": "It was trained on far more text than the other",
+     "why": "Training volume is not the reason. Two drafters on the same data still differ, because one sees the target's state and the other does not."
+    }
+   ]
+  },
+  {
+   "q": "When does speculative decoding stop paying off?",
+   "options": [
+    {
+     "label": "When the target is compute-bound, e.g. big batches",
+     "right": true,
+     "why": "Speculation spends spare arithmetic while the model waits on memory. At large batch sizes there is no spare arithmetic, and rejected drafts cost real time."
+    },
+    {
+     "label": "Whenever the sampling temperature is above zero",
+     "why": "Speculative sampling keeps the target's distribution exactly at any temperature; acceptance may fall, but it still works."
+    },
+    {
+     "label": "When the reply runs longer than a single draft block",
+     "why": "Drafting repeats block after block; reply length does not matter."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Fast Inference from Transformers via Speculative Decoding",
+   "who": "Leviathan, Kalman, Matias",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2211.17192",
+   "why": "The algorithm, its exactness proof and the expected-tokens formula."
+  },
+  {
+   "title": "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty",
+   "who": "Li et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2401.15077",
+   "why": "Drafting from the target's own features, the idea DSpark builds on."
+  },
+  {
+   "title": "Better & Faster Large Language Models via Multi-token Prediction",
+   "who": "Gloeckle et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2404.19737",
+   "why": "Training extra heads to predict further ahead, and using them to draft."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta3.js",
+   "ui/js/tutorlessons5.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

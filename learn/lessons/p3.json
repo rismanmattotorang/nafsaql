@@ -1,0 +1,282 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "p3",
+ "track": "p",
+ "title": "Retrieval-augmented generation",
+ "mins": 10,
+ "blurb": "Give the model the passage and it can quote it. Everything hard about retrieval is in choosing the passage — and in what the model still cannot do once it has it.",
+ "keywords": [
+  "retrieval",
+  "rag",
+  "faithfulness",
+  "groundedness",
+  "citation",
+  "precision",
+  "bm25",
+  "tf-idf",
+  "dense",
+  "embeddings",
+  "cosine",
+  "hybrid",
+  "rerank",
+  "reranking",
+  "chunking",
+  "recall",
+  "lost",
+  "in",
+  "the",
+  "middle",
+  "citations"
+ ],
+ "terms": [
+  "rag",
+  "bm25",
+  "dense_retrieval",
+  "recall_at_k",
+  "embedding"
+ ],
+ "prereq": [
+  "p1",
+  "b2"
+ ],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L10 Retrieval and RAG"
+  },
+  {
+   "course": "CS224G",
+   "lec": "L5 Context engineering: retrieval"
+  }
+ ],
+ "goals": [
+  "Compute a **BM25** score by hand and explain each of its three factors.",
+  "Contrast lexical and **dense** retrieval, and say which questions each wins.",
+  "Measure retrieval with **recall@k** and the answer with **faithfulness** and **citation precision**; trade chunk size against recall and tokens.",
+  "State what RAG fixes (fresh and private facts) and what it does not (reasoning, contradictions, the middle of a long context)."
+ ],
+ "body": [
+  {
+   "md": "A model knows what was in its training data, as of the day the data was collected, compressed into its weights. It does not know your documents, this morning's figures, or anything it saw only once. [[rag|Retrieval-augmented generation]] (Lewis et al. 2020) fixes that in the obvious way: before the model answers, fetch the passages most likely to contain the answer and put them in the prompt. The model then reads rather than remembers."
+  },
+  {
+   "md": "The pipeline has four steps. **Chunk** the documents into passages small enough to embed and to read. **Index** them. At question time **rank** them against the question and keep the top $k$. **Generate** with the chunks in the prompt, numbered, and ask for citations. Nafs-Aql's Knowledge page does exactly this: passages of 1,200 characters, ranked by words and by meaning together, the top four handed over as `[1]`…`[4]` with the instruction to cite and to say so if the sources do not contain the answer (decision 016). [[lesson:n7|Lesson N7]] opens its retrieval."
+  },
+  {
+   "h": "Lexical ranking: BM25"
+  },
+  {
+   "md": "The classic ranking function counts the query's words in each passage, with three corrections. A rare word is worth more than a common one (**inverse document frequency**); a word's tenth occurrence is worth less than its first (**saturation**, set by $k_1$); and a long passage is discounted, since it contains more words by chance (**length normalisation**, set by $b$):\n\n$$\\text{BM25}(q, d) = \\sum_{t \\in q} \\underbrace{\\ln\\!\\Big(1 + \\tfrac{N - n_t + 0.5}{n_t + 0.5}\\Big)}_{\\text{idf}} \\cdot \\frac{f_{t,d}\\,(k_1 + 1)}{f_{t,d} + k_1\\big(1 - b + b\\,\\tfrac{|d|}{\\overline{|d|}}\\big)}$$\n\nwith $N$ passages, $n_t$ of them containing $t$, $f_{t,d}$ occurrences in $d$, and the usual $k_1 = 1.2$, $b = 0.75$. [[bm25|BM25]] needs no training, runs in microseconds over an inverted index, and is very hard to beat on names, part numbers, error codes — anything where the exact string matters."
+  },
+  {
+   "h": "Dense ranking: embeddings"
+  },
+  {
+   "md": "Its weakness is vocabulary. \"Kids\" does not match \"children\"; \"money back\" does not match \"reimbursed\". [[dense_retrieval|Dense retrieval]] encodes the query and each passage as vectors with a trained [[embedding|embedding]] model, so that texts with similar meaning land near each other, and ranks by cosine similarity $\\cos(u, v) = u\\cdot v / \\lVert u\\rVert\\lVert v\\rVert$. It wins paraphrases and loses exact identifiers — the encoder spreads \"E-217\" into something like \"an error code\". **Hybrid** retrieval runs both and merges them, by a weighted sum of normalised scores or by reciprocal rank fusion; a **reranker** then reads each (query, passage) pair jointly with a cross-encoder and reorders the top few dozen, which is slower and more accurate than comparing two independent vectors."
+  },
+  {
+   "anim": "p3-rag"
+  },
+  {
+   "md": "Try the queries in turn. **\"minimum age for kids\"** defeats BM25 — none of its words is in the answer. **\"is a helmet compulsory\"** defeats this dense encoder, which is pulled towards the insurance sentence because \"required\" and \"must\" sit in the same concept. Hybrid recovers both. Then change the chunk size: larger chunks put more answers inside the top $k$, and hand the model more words to read. [[recall_at_k|Recall@k]] is the number to measure, on a set of questions whose answers you know — without it, retrieval quality is a feeling."
+  },
+  {
+   "h": "What retrieval fixes, and what it does not"
+  },
+  {
+   "md": "It fixes **missing facts**: private documents, recent events, long-tail detail. It makes answers **checkable**, because a citation points at the text. It does not fix **reasoning** — a model that cannot do the sum cannot do it with the numbers in front of it either. It does not resolve **contradictions**: hand a model two passages that disagree and it will usually pick one without saying so. And it does not guarantee the model **uses** what it was given. Liu et al. (2023) moved the one relevant passage through a long context and found accuracy highest when it was first or last and lowest in the middle — the \"lost in the middle\" curve. Fewer, better chunks beat more chunks."
+  },
+  {
+   "h": "Is the answer grounded?"
+  },
+  {
+   "md": "Recall@k measures the retriever. Two more numbers measure the answer. **Faithfulness** (or groundedness): split the answer into claims and check each against the retrieved text — the share of claims the sources support. An answer can be right and unfaithful (the model knew it anyway) or faithful and wrong (the source was wrong); both are worth knowing. **Citation precision** is the share of citations whose cited passage actually supports the sentence it is attached to, and **citation recall** the share of claims that carry a supporting citation (Gao et al. 2023 built a benchmark on exactly these). The checking is usually done by a natural-language-inference model or an LLM judge, so [[lesson:p5|lesson P5]]'s cautions about judges apply. A good application stores which chunks went into each turn and shows the `[n]` markers against them, so a reader can do the check by hand."
+  },
+  {
+   "callout": "warn",
+   "md": "A retrieved passage is text somebody else wrote, inserted into the prompt with the same standing as everything else. If it contains an instruction, the model may follow it. [[lesson:p6|Lesson P6]] is about that."
+  },
+  {
+   "md": "```python\nimport math, re\nfrom collections import Counter\n\ndocs = [\"A deposit of 20 % secures the booking.\",\n        \"Cancel more than six weeks before departure and the deposit is returned.\",\n        \"Helmets are lent free of charge and must be worn on every ride.\",\n        \"Dogs and other animals cannot travel in the van.\"]\nSTOP = {\"a\", \"an\", \"the\", \"of\", \"and\", \"is\", \"are\", \"be\", \"on\", \"in\", \"must\"}\ndef tok(s):\n    words = [w for w in re.findall(r\"[a-z0-9%]+\", s.lower()) if w not in STOP]\n    return [w[:-1] if len(w) > 3 and w.endswith(\"s\") else w for w in words]\n\ndef bm25(query, docs, k1=1.2, b=0.75):\n    D = [tok(d) for d in docs]\n    N, avgdl = len(D), sum(map(len, D)) / len(D)\n    df = Counter(t for d in D for t in set(d))\n    scores = []\n    for d in D:\n        tf, s = Counter(d), 0.0\n        for t in set(tok(query)):\n            if tf[t] == 0: continue\n            idf = math.log(1 + (N - df[t] + 0.5) / (df[t] + 0.5))\n            s += idf * tf[t] * (k1 + 1) / (tf[t] + k1 * (1 - b + b * len(d) / avgdl))\n        scores.append(s)\n    return scores\n\nfor q in [\"how much is the deposit\", \"can I bring my dog\", \"kids\"]:\n    s = bm25(q, docs)\n    best = max(range(len(docs)), key=lambda i: s[i]) if max(s) > 0 else None\n    print(f\"{q!r:28} best={best}  scores={[round(x, 3) for x in s]}\")\n```"
+  },
+  {
+   "md": "\"how much is the deposit\" puts the deposit sentence first (0.775) above the cancellation one (0.610), both of which contain \"deposit\"; \"dog\" finds \"Dogs\" only because of the one-line stemmer; \"kids\" scores zero everywhere — the vocabulary gap a dense encoder exists to close."
+  }
+ ],
+ "anims": [
+  {
+   "id": "p3-rag",
+   "kind": "frames",
+   "title": "Twenty sentences, three ways to rank them",
+   "caption": "A built-in corpus of five short documents, chunked into groups of sentences. **BM25** scores exact term overlap, weighted by rarity; the **dense** score is the cosine between two vectors; **hybrid** mixes the two after scaling each to [0, 1]. A green tick marks a chunk that holds the answer; **recall@k** is the share of answer sentences inside the top k.",
+   "note": "The dense encoder here is a toy: hashed character trigrams plus a twelve-entry synonym table that stands in for what a trained encoder learns. A real system uses a trained encoder and cosine similarity.",
+   "size": [
+    720,
+    404
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "p3-rag/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "hybrid",
+    "label": "ranking",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "p3-rag/v1-0.webp"
+       }
+      ],
+      "key": "method=bm25",
+      "label": "BM25"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "p3-rag/v2-0.webp"
+       }
+      ],
+      "key": "method=dense",
+      "label": "dense"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "RAG puts fetched passages in the prompt so the model reads facts it was never trained on, and can cite them.",
+  "BM25 = rarity × saturating term count × length normalisation; strong on exact strings, blind to synonyms.",
+  "Dense retrieval matches meaning by cosine similarity and is weak on identifiers; hybrid and reranking take the best of both.",
+  "Measure recall@k on questions with known answers; bigger chunks raise it and cost tokens.",
+  "Retrieval does not add reasoning, does not settle contradictions, and the middle of a long context is read least."
+ ],
+ "exercises": [
+  {
+   "q": "BM25 with $k_1 = 1.2$, $b = 0.75$. A corpus has 20 chunks; the term *deposit* appears in 2 of them. A chunk of length 10 terms (the corpus average is 8) contains *deposit* once. What does this term contribute to the chunk's score?",
+   "answer": {
+    "num": 1.9308,
+    "tol": 0.01
+   },
+   "hint": "idf = ln(1 + (20 − 2 + 0.5)/(2 + 0.5)). The tf part is 1 × 2.2 / (1 + 1.2 × (0.25 + 0.75 × 10/8)).",
+   "solution": "idf = ln(1 + 18.5/2.5) = ln 8.4 = 2.128. Length factor 0.25 + 0.75 × 1.25 = 1.1875, so the denominator is 1 + 1.2 × 1.1875 = 2.425 and the tf part is 2.2 / 2.425 = 0.907. Contribution = 2.128 × 0.907 = **1.931**."
+  },
+  {
+   "q": "Two toy embeddings: query $u = (1, 2, 0)$, passage $v = (2, 1, 1)$. What is their cosine similarity?",
+   "answer": {
+    "num": 0.7303,
+    "tol": 0.01
+   },
+   "hint": "u·v divided by the product of the lengths.",
+   "solution": "u·v = 2 + 2 + 0 = 4; ‖u‖ = √5, ‖v‖ = √6; cos = 4/√30 = **0.730**."
+  },
+  {
+   "q": "A retriever hands the model its top 4 chunks of at most 1 000 characters each. At the usual estimate of four characters per token, at most how many **tokens** of sources does that add to the prompt?",
+   "answer": {
+    "num": 1000,
+    "tol": 0.02
+   },
+   "unit": "tokens",
+   "hint": "4 chunks × 1 000 characters, divided by 4.",
+   "solution": "4 × 1 000 = 4 000 characters ≈ **1 000 tokens** — a quarter of a 4k window before the question, the system prompt or the reply. That is why k is small and why chunk size is a trade-off, not a free choice."
+  },
+  {
+   "q": "An answer makes 5 claims and carries 6 citations. 4 of the claims are supported by the retrieved text, and 4 of the 6 citations point at a passage that supports the sentence they are attached to. What is the **citation precision**?",
+   "answer": {
+    "num": 0.6667,
+    "tol": 0.01
+   },
+   "hint": "Precision is about the citations, not the claims: supporting citations over all citations.",
+   "solution": "4 / 6 = **0.667**. Faithfulness, the claim-level number, is 4 / 5 = 0.8. Two citations point at text that does not say what the sentence says — the kind of error that makes an answer look sourced when it is not."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A user asks for the warranty terms of product **XR-7731B**. Which retriever is most likely to find the right passage first?",
+   "options": [
+    {
+     "label": "BM25: an exact, rare identifier gets a high idf and a direct match",
+     "right": true,
+     "why": "Lexical matching is at its best on strings that must match exactly. A dense encoder represents the code approximately and may prefer a passage about a similar product. Hybrid retrieval keeps this strength."
+    },
+    {
+     "label": "A dense retriever, because embeddings capture what the user actually means",
+     "why": "Meaning is not the problem here; the identifier is. Dense encoders are known to be weak on codes, names and numbers."
+    },
+    {
+     "label": "Neither: product codes split into sub-word tokens that match nothing",
+     "why": "BM25 here works on whole words, not the model's sub-word tokens: the code is one rare term with a high idf, and it matches exactly."
+    }
+   ]
+  },
+  {
+   "q": "The right passage is retrieved and placed tenth of twenty in a long prompt, and the model answers wrongly. What is the most likely explanation, given Liu et al. (2023)?",
+   "options": [
+    {
+     "label": "Models use the middle of a long context less reliably than its ends",
+     "right": true,
+     "why": "Their 'lost in the middle' curve is U-shaped in the position of the relevant passage. Fewer chunks, or the best one placed first, helps."
+    },
+    {
+     "label": "Retrieval failed: the passage cannot really have been in the top twenty",
+     "why": "By assumption it was retrieved and placed tenth: recall@20 was perfect. The failure is in reading, not finding."
+    },
+    {
+     "label": "Its BM25 score was low, so the model gave the passage less weight",
+     "why": "Once the passage is in the prompt, the retrieval score plays no further part."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+   "who": "Lewis et al.",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2005.11401",
+   "why": "The paper that named it: a retriever and a generator trained together over Wikipedia."
+  },
+  {
+   "title": "The Probabilistic Relevance Framework: BM25 and Beyond",
+   "who": "Robertson, Zaragoza",
+   "year": 2009,
+   "url": "https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf",
+   "why": "Where BM25's three factors come from, by the people who made it."
+  },
+  {
+   "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+   "who": "Karpukhin et al.",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2004.04906",
+   "why": "Dual-encoder retrieval beating BM25 on open-domain QA, and where it does not."
+  },
+  {
+   "title": "Enabling Large Language Models to Generate Text with Citations",
+   "who": "Gao, Yen, Yu, Chen",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.14627",
+   "why": "ALCE: citation precision and recall as metrics, and how often models cite text that does not support them."
+  },
+  {
+   "title": "Lost in the Middle: How Language Models Use Long Contexts",
+   "who": "Liu et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2307.03172",
+   "why": "The U-shaped curve: the position of a passage in the prompt changes whether it is used."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-p.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

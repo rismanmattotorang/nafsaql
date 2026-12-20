@@ -1,0 +1,214 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "d4",
+ "track": "d",
+ "title": "Instruction tuning and the chat template",
+ "mins": 6,
+ "blurb": "How a next-token predictor becomes something that answers questions — and the small formatting detail that breaks it.",
+ "keywords": [
+  "instruction",
+  "tuning",
+  "sft",
+  "chat",
+  "template",
+  "control",
+  "tokens",
+  "roles"
+ ],
+ "terms": [
+  "template",
+  "token"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L8 Post-training"
+  },
+  {
+   "course": "CS336",
+   "lec": "L15 Mid/post-training"
+  }
+ ],
+ "goals": [
+  "Explain why a pretrained model continues a question instead of answering it.",
+  "Describe how a chat template flattens a conversation, and diagnose a template mismatch.",
+  "Compute the effect of masking the loss to assistant tokens only."
+ ],
+ "body": [
+  {
+   "md": "A pretrained model continues text. Ask it a question and a perfectly good continuation is *another question* — that is what questions are usually followed by on the internet. Turning it into something that answers takes a second, much smaller training stage on examples of the behaviour you want: **supervised fine-tuning**."
+  },
+  {
+   "md": "The examples are conversations, flattened into a single string by a **template** — and the model learns the template as surely as it learns the language."
+  },
+  {
+   "anim": "d4-template"
+  },
+  {
+   "callout": "warn",
+   "md": "**This is the single most common cause of a local model behaving badly.** The template is stored in the model file; use a different one and the model sees control tokens in the wrong places, or ordinary words where control tokens should be. It does not error. It answers — fluently, confidently and worse. A careful engine reads the template out of the GGUF and uses the model's own; the file's metadata shows exactly what it holds."
+  },
+  {
+   "h": "Where the loss is applied"
+  },
+  {
+   "md": "In supervised fine-tuning the loss is usually computed on the assistant's tokens only. The prompt is shown to the model but not scored — there is nothing to learn from being able to predict the user's own question. That masking is a one-line detail that makes a large difference, and it is the reason \"train on completions only\" is an option in every fine-tuning library."
+  }
+ ],
+ "anims": [
+  {
+   "id": "d4-template",
+   "kind": "frames",
+   "title": "From a conversation to the exact text the model was trained on",
+   "caption": "A chat model never sees “user” and “assistant”. It sees one string, with control tokens the trainer chose, laid out exactly as the training data was. Getting this wrong does not raise an error — it produces fluent nonsense, which is the single most common cause of a local model seeming bad.",
+   "size": [
+    720,
+    214
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "d4-template/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "ChatML",
+    "label": "template",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "d4-template/v1-0.webp"
+       }
+      ],
+      "key": "tpl=llama3",
+      "label": "Llama 3"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "d4-template/v2-0.webp"
+       }
+      ],
+      "key": "tpl=gemma",
+      "label": "Gemma"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "d4-template/v3-0.webp"
+       }
+      ],
+      "key": "tpl=plain",
+      "label": "none"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Supervised fine-tuning trains on example conversations; a small amount of data changes behaviour a great deal.",
+  "The chat template is learned as surely as the language; the wrong one fails silently, with fluent and worse answers.",
+  "The loss is usually applied to the assistant's tokens only — the prompt is shown but not scored.",
+  "A careful engine reads the template out of the GGUF; the file's metadata shows it."
+ ],
+ "exercises": [
+  {
+   "q": "A 600-token training conversation has 450 prompt tokens (system and user) with mean loss 3.0 nats and 150 assistant tokens with mean loss 1.2 nats. What is the mean loss per token if the loss is **not** masked?",
+   "answer": {
+    "num": 2.55,
+    "tol": 0.01
+   },
+   "unit": "nats",
+   "hint": "Weight each mean by its number of tokens.",
+   "solution": "$(450 \\times 3.0 + 150 \\times 1.2)/600 = (1350 + 180)/600 = 2.55$ nats. Masked, it would be 1.2 — and three-quarters of the unmasked gradient would come from predicting the user's own words."
+  },
+  {
+   "q": "In a ChatML-style template each message costs 5 tokens of overhead (`<|im_start|>`, the role, a newline, `<|im_end|>`, a newline), and the prompt ends with a 3-token `<|im_start|>assistant` line for the reply. How many template tokens does a conversation of 10 user and 10 assistant messages add?",
+   "answer": {
+    "num": 103,
+    "tol": 0,
+    "abs": 0.5
+   },
+   "unit": "tokens",
+   "hint": "Twenty messages, plus the generation prompt.",
+   "solution": "$20 \\times 5 + 3 = 103$ tokens — small, but every one in the place the model learned to expect it."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "You run a chat model with the wrong chat template. What happens?",
+   "options": [
+    {
+     "label": "It answers fluently and worse, with no error anywhere",
+     "right": true,
+     "why": "There is no validation step that could catch it — the control tokens are just tokens. This is why a careful engine reads the template out of the file rather than letting you pick one."
+    },
+    {
+     "label": "It refuses to load",
+     "why": "Nothing checks. The template is metadata, not a constraint."
+    },
+    {
+     "label": "It produces no output at all",
+     "why": "It will happily produce output; the output will simply be a continuation of a format it does not recognise."
+    }
+   ]
+  },
+  {
+   "q": "Why is the loss in supervised fine-tuning usually computed on the assistant's tokens only?",
+   "options": [
+    {
+     "label": "The goal is to learn to produce answers; predicting the user's question teaches nothing useful and dilutes the signal",
+     "right": true,
+     "why": "The prompt still conditions the model; it simply is not scored. Unmasked, prompt tokens can dominate the loss."
+    },
+    {
+     "label": "Prompt tokens cannot have a gradient",
+     "why": "They can; masking is a choice about what to train on, not a technical limit."
+    },
+    {
+     "label": "It makes the chat template unnecessary",
+     "why": "The template is still needed to mark where the assistant's turn begins — the mask depends on it."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Training language models to follow instructions with human feedback",
+   "who": "Ouyang et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2203.02155",
+   "why": "InstructGPT: the SFT stage, and how much a small instruction set changes a pretrained model."
+  },
+  {
+   "title": "Finetuned Language Models Are Zero-Shot Learners",
+   "who": "Wei et al.",
+   "year": 2021,
+   "url": "https://arxiv.org/abs/2109.01652",
+   "why": "FLAN: instruction tuning across many tasks, and its effect on unseen ones."
+  },
+  {
+   "title": "LIMA: Less Is More for Alignment",
+   "who": "Zhou et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.11206",
+   "why": "A thousand careful examples: evidence that SFT mostly teaches format, not knowledge."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons3.js"
+  ],
+  "edited": "figure d4-template: the \"Your own model\" button is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

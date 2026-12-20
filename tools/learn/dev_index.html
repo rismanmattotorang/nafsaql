@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn (development page)</title>
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/learn.css">
+</head>
+<body>
+<!-- Served by tools/learn/dev_server.py: the app's shell reduced to what the Learn page needs. -->
+<div id="app" class="shell" style="grid-template-columns:1fr">
+  <div class="main">
+    <header class="topbar"><h1 id="pageTitle">Learn</h1></header>
+    <section id="view" class="view" tabindex="-1"></section>
+  </div>
+</div>
+<div id="toast" class="toasts" role="region" aria-label="Notifications"></div>
+<script src="/dev_learn.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,269 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "r6",
+ "track": "r",
+ "title": "Search: Monte Carlo tree search and test-time compute",
+ "mins": 9,
+ "blurb": "A policy decides in one forward pass. Search spends more computation on the one decision in front of it — and for games, and increasingly for language models, that is where the gains are.",
+ "keywords": [
+  "monte",
+  "carlo",
+  "tree",
+  "search",
+  "mcts",
+  "uct",
+  "selection",
+  "expansion",
+  "rollout",
+  "backup",
+  "alphago",
+  "alphazero",
+  "test",
+  "time",
+  "compute",
+  "best",
+  "of",
+  "n",
+  "verifier",
+  "beam",
+  "search",
+  "tree",
+  "of",
+  "thoughts"
+ ],
+ "terms": [
+  "mcts",
+  "ucb"
+ ],
+ "prereq": [
+  "r4",
+  "r1"
+ ],
+ "concordance": [
+  {
+   "course": "CS234",
+   "lec": "L13 Monte Carlo tree search"
+  },
+  {
+   "course": "CS234",
+   "lec": "L14 AlphaGo and planning"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L13 Reasoning and test-time compute"
+  }
+ ],
+ "goals": [
+  "Run the four steps of MCTS — selection, expansion, rollout, backup — and compute a UCT score.",
+  "Explain why random rollouts can rate a refutable move highly, and how UCT's minimising nodes find the refutation.",
+  "Describe what AlphaGo added to MCTS: a policy prior, a value network and self-play.",
+  "Compute the success rate of best-of-n sampling with a verifier, and say when search at test time helps a language model."
+ ],
+ "body": [
+  {
+   "md": "Every method so far produces a policy that acts in one step: look at the state, emit an action. When there is a model of the world to consult — the rules of a game, a simulator, or a way to check an answer — there is another option: *before* acting, try things out in the model and choose on the strength of what happened. That is planning at decision time, and its most successful form is Monte Carlo tree search."
+  },
+  {
+   "h": "Why not search everything"
+  },
+  {
+   "md": "Exhaustive look-ahead costs $b^d$ positions for branching factor $b$ and depth $d$: about $35^{80}$ for chess and $250^{150}$ for Go. Minimax with good pruning helps chess and does not help Go. [[mcts|MCTS]] gives up on exhaustiveness: it grows an asymmetric tree, deep where the decision is still open and shallow where it is settled, by repeating four steps."
+  },
+  {
+   "md": "1. **Selection.** From the root, step to the child with the highest UCT score until reaching a node with an untried child.\n2. **Expansion.** Add one untried child to the tree.\n3. **Rollout.** From it, play to the end with a cheap default policy — here, uniformly random moves.\n4. **Backup.** Add one visit, and the outcome, to every node on the path."
+  },
+  {
+   "md": "The selection rule is [[ucb|UCB1]] from R4, applied at every node as if its children were a bandit's arms (Kocsis and Szepesvári, 2006):\n$$\\text{UCT}(\\text{child})=\\bar Q+c\\,\\sqrt{\\frac{\\ln N_{\\text{parent}}}{N_{\\text{child}}}},$$\nwhere $\\bar Q$ is the child's average outcome *for the player choosing* — A's win rate at A's nodes, one minus it at B's. That last detail is what makes it minimax rather than averaging: each player's nodes pursue their own player's interest. With enough iterations, the visit counts at the root concentrate on the minimax-optimal move."
+  },
+  {
+   "anim": "r6-mcts"
+  },
+  {
+   "md": "At the default of 12 iterations the most-visited move is c: the random rollouts below c win two times in three, and the search has not yet visited B's refutation often enough to believe it. Raise the iterations to about 20 and b takes over; by 40 it has most of the visits. Set **exploration c** to 0 and selection is purely greedy — the search can fixate on whatever looked good first; at 2.5 it keeps spreading visits over moves it already knows are worse."
+  },
+  {
+   "h": "What AlphaGo added"
+  },
+  {
+   "md": "AlphaGo (Silver et al., 2016) kept the loop and replaced its two weakest parts with networks. A **policy network** trained by behaviour cloning on human games (R5) supplies a prior $P(a\\mid s)$ that biases selection, $\\bar Q+c\\,P(a\\mid s)\\,\\sqrt{N_{\\text{parent}}}/(1+N_{\\text{child}})$, so the search spends its visits on plausible moves. A **value network** estimates the outcome from a position and is averaged with the random rollout (AlphaGo Zero later dropped the rollout). A second copy of the policy network was improved by policy gradient through self-play (R3), but it was not the search's prior — its job was to play the self-play games that the value network was trained on; the more human-like cloned policy made the better prior. AlphaGo Zero (2017) then closed the loop: the visit counts of the search are a *better* policy than the network that guided it, so they become the network's training target. Search improves the policy; the policy makes the next search better."
+  },
+  {
+   "h": "Search for language models"
+  },
+  {
+   "md": "A language model is a policy over tokens, and the same idea — spend more compute at decision time — has several forms for it, roughly in order of how much structure they assume:"
+  },
+  {
+   "md": "- **Best-of-n with a verifier.** Sample $n$ answers and keep one a checker accepts (or a reward model scores highest). If each sample is right with probability $p$ and the verifier is perfect, success is $1-(1-p)^n$.\n- **Self-consistency.** No verifier: sample $n$ reasoning chains and take the majority final answer (Wang et al., 2023). Lesson P2 measures its accuracy curve.\n- **Step-level search.** Score partial solutions with a process reward model and expand the promising ones — beam search, or MCTS whose \"moves\" are reasoning steps."
+  },
+  {
+   "md": "Which pays depends on the verifier. With an exact checker (unit tests, a proof assistant, arithmetic) extra samples convert straight into accuracy, which is why D7's verifiable rewards and test-time search go together. With a learned reward model, harder search finds more of the reward model's mistakes — R5's over-optimisation in a new place. Snell et al. (2024) measured that the best use of a fixed inference budget depends on the problem's difficulty: easy questions gain most from revising one answer, hard ones from broader search."
+  },
+  {
+   "md": "```python\nimport math, random\n\n# A moves (a, b, c), B replies, A moves again; a leaf is 1 if A won.\ngame = {\"a\": [[0, 0], [1, 0]], \"b\": [[1, 0], [0, 1]], \"c\": [[1, 1], [1, 1], [0, 0]]}\n\ndef children(state):                  # a state is the tuple of moves so far\n    if len(state) == 0: return [(m,) for m in game]\n    if len(state) == 1: return [state + (j,) for j in range(len(game[state[0]]))]\n    if len(state) == 2: return [state + (k,) for k in range(len(game[state[0]][state[1]]))]\n    return []\n\nvalue = lambda s: game[s[0]][s[1]][s[2]]\na_to_move = lambda s: len(s) % 2 == 0\nN, W = {(): 0}, {(): 0.0}             # visits, and A's wins, for nodes in the tree\n\ndef uct(parent, child, c=1.4):\n    q = W[child] / N[child]\n    own = q if a_to_move(parent) else 1 - q   # B wants A to lose\n    return own + c * math.sqrt(math.log(N[parent]) / N[child])\n\nrandom.seed(1)\nfor it in range(300):\n    s, path = (), [()]\n    while children(s) and all(k in N for k in children(s)):        # 1. selection\n        s = max(children(s), key=lambda k: uct(s, k)); path.append(s)\n    if children(s):                                                # 2. expansion\n        s = random.choice([k for k in children(s) if k not in N])\n        N[s], W[s] = 0, 0.0; path.append(s)\n    while children(s):                                             # 3. rollout\n        s = random.choice(children(s))\n    result = value(s)\n    for p in path:                                                 # 4. backup\n        N[p] += 1; W[p] += result\n\nfor m in game:\n    print(f\"move {m}: visits {N[(m,)]:3d}   A's win rate {W[(m,)] / N[(m,)]:.2f}\")\n```"
+  },
+  {
+   "md": "After 300 iterations it prints visit counts of about 12, 273 and 15 for moves a, b and c, with b's win rate near 0.95 — the same verdict as the figure: the search has found that c is refuted and b is a forced win."
+  },
+  {
+   "callout": "note",
+   "md": "**Training and search are two ends of one trade.** A stronger policy needs less search; more search makes a weaker policy act well. Reasoning models sit in between: RL with verifiable rewards (D7) trains the policy to search *in its own output* — trying, checking and backtracking in text — so that a single sample already contains some of the search."
+  }
+ ],
+ "anims": [
+  {
+   "id": "r6-mcts",
+   "kind": "frames",
+   "title": "Monte Carlo tree search, one iteration at a time",
+   "caption": "A three-move game: A picks a, b or c, B replies, A moves again, and each leaf says who won. Circles are nodes in the search tree, labelled with their visit count $N$; colour is A's win rate $Q$ (blue good for A, orange good for B). Step through the **latest** iteration: selection by UCT, expansion of one new node, a random rollout to the end, and the backup of the result along the path.",
+   "note": "Move c is the trap. Two of B's three replies lose, so random play rates it best (0.67), and a few iterations of MCTS chase it. The third reply refutes it. UCT's B nodes pick the reply that is best *for B*, so as the visits grow the search finds the refutation and settles on b, the only move A can force a win from. Lower *c* and the search commits early; raise it and it spreads its visits more evenly.",
+   "size": [
+    720,
+    364
+   ],
+   "mode": "steps",
+   "loop": false,
+   "ms": 1800,
+   "frames": [
+    {
+     "caption": "From the root, repeatedly take the child with the highest UCT score — Q (or 1 − Q on B's turn) plus c·√(ln N_parent / N_child) — until reaching a node with a child not yet in the tree.",
+     "label": "selection",
+     "src": "r6-mcts/0.webp"
+    },
+    {
+     "caption": "Add one of that node's missing children to the tree, chosen at random.",
+     "label": "expansion",
+     "src": "r6-mcts/1.webp"
+    },
+    {
+     "caption": "From the new node, play random moves to the end of the game. The leaf's winner is the result of this iteration.",
+     "label": "rollout",
+     "src": "r6-mcts/2.webp"
+    },
+    {
+     "caption": "Add one visit, and the result, to every node on the path from the new node to the root. The counts on the right are now updated.",
+     "label": "backup",
+     "src": "r6-mcts/3.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "MCTS repeats selection, expansion, rollout and backup; it grows the tree where the decision is still uncertain.",
+  "UCT is UCB1 at every node; scoring each child for the player who chooses it makes the search converge to minimax.",
+  "Random rollouts average over the opponent's replies, so they can rate a refutable move highly; enough search finds the refutation.",
+  "AlphaGo added a policy prior and a value network; AlphaGo Zero trained the policy on the search's own visit counts.",
+  "Test-time search for language models — best-of-n, self-consistency, step-level search — is only as good as the verifier it relies on."
+ ],
+ "exercises": [
+  {
+   "q": "A child has been visited 10 times with average outcome $\\bar Q=0.6$ for the player choosing it; its parent has 50 visits. With $c=1.4$, what is its UCT score?",
+   "answer": {
+    "num": 1.4756,
+    "tol": 0.005
+   },
+   "hint": "$\\bar Q+c\\sqrt{\\ln N_{\\text{parent}}/N_{\\text{child}}}$, natural log.",
+   "solution": "$\\sqrt{\\ln50/10}=\\sqrt{0.3912}=0.6255$; $0.6+1.4\\cdot0.6255=1.476$."
+  },
+  {
+   "q": "In this lesson's game, if both players move uniformly at random after A plays c, what is A's probability of winning? (Under c, B's three replies lead to leaves (A, A), (A, A) and (B, B).)",
+   "answer": {
+    "num": 0.6667,
+    "tol": 0.005
+   },
+   "hint": "Average the leaves under each reply, then average over B's three replies.",
+   "solution": "The three replies give 1, 1 and 0 for A; their average is $2/3=0.667$. Minimax, with B choosing the third reply, gives 0. The gap between the two numbers is the trap."
+  },
+  {
+   "q": "A model solves a problem in a single sample with probability 0.3. With a perfect verifier, what is the probability that best-of-8 sampling finds a correct answer?",
+   "answer": {
+    "num": 0.9424,
+    "tol": 0.005
+   },
+   "hint": "The chance that all eight fail is $0.7^8$.",
+   "solution": "$1-0.7^8 = 1-0.0576 = 0.942$. The same model is right 30 % of the time in one sample and 94 % of the time with eight samples and a checker — the arithmetic behind pass@k."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does MCTS score a child by 1 − Q at nodes where the opponent is to move?",
+   "options": [
+    {
+     "label": "The opponent picks A's worst reply; scoring must model that",
+     "right": true,
+     "why": "If every node maximised A's win rate, the search would assume the opponent co-operates and would rate move c highly, just as random rollouts do. Scoring from the chooser's side is what makes it minimax."
+    },
+    {
+     "label": "To make the exploration bonus larger at the opponent's nodes, so they are searched more widely",
+     "why": "The bonus term is unchanged; only the exploitation term is taken from the chooser's point of view."
+    },
+    {
+     "label": "Because the rollouts below those nodes are played by the opponent",
+     "why": "Rollouts are random for both players; the scoring convention is about selection."
+    }
+   ]
+  },
+  {
+   "q": "AlphaGo Zero trains its policy network to match the visit counts of its own tree search. Why is that a sensible target?",
+   "options": [
+    {
+     "label": "Search guided by the network plays better than the network alone",
+     "right": true,
+     "why": "Search acts as a policy-improvement operator, as the greedy step does in policy iteration (R1). Imitating it, then searching again with the better network, repeats the improvement."
+    },
+    {
+     "label": "Because the visit counts are the true game-theoretic values of each move",
+     "why": "They are a distribution over moves, not values; the value network learns the outcomes separately."
+    },
+    {
+     "label": "Because there were no human games available to clone",
+     "why": "That explains why Zero did not use them, not why visit counts are a good target."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Bandit Based Monte-Carlo Planning",
+   "who": "Levente Kocsis, Csaba Szepesvári",
+   "year": 2006,
+   "url": "https://doi.org/10.1007/11871842_29",
+   "why": "UCT: UCB1 applied to trees, with its consistency result."
+  },
+  {
+   "title": "Mastering the game of Go with deep neural networks and tree search",
+   "who": "David Silver et al.",
+   "year": 2016,
+   "url": "https://www.nature.com/articles/nature16961",
+   "why": "AlphaGo: policy and value networks inside MCTS."
+  },
+  {
+   "title": "Mastering the game of Go without human knowledge",
+   "who": "David Silver et al.",
+   "year": 2017,
+   "url": "https://www.nature.com/articles/nature24270",
+   "why": "AlphaGo Zero: search as the policy's training target, no human games, no rollouts."
+  },
+  {
+   "title": "Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters",
+   "who": "Charlie Snell, Jaehoon Lee, Kelvin Xu, Aviral Kumar",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2408.03314",
+   "why": "Best-of-n, verifier-guided search and revision compared under a fixed inference budget."
+  },
+  {
+   "title": "Self-Consistency Improves Chain of Thought Reasoning in Language Models",
+   "who": "Xuezhi Wang et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2203.11171",
+   "why": "Majority voting over sampled reasoning: search with no verifier at all."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-r.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped"
+ }
+}

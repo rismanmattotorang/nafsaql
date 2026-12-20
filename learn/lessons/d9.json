@@ -1,0 +1,221 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "d9",
+ "track": "d",
+ "title": "Measuring a model, and how a benchmark breaks",
+ "mins": 8,
+ "blurb": "Every number you will read about a model is a measurement with a spread, and most published comparisons are smaller than it.",
+ "keywords": [
+  "evaluation",
+  "benchmark",
+  "contamination",
+  "variance",
+  "confidence",
+  "interval",
+  "pass@k"
+ ],
+ "terms": [
+  "perplexity",
+  "heldout"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L11 Benchmarking and evaluation"
+  },
+  {
+   "course": "CS336",
+   "lec": "L12 Evaluation"
+  }
+ ],
+ "goals": [
+  "Compute a 95 % confidence interval for an accuracy measured on n items.",
+  "Work out how many items a benchmark needs to resolve a given difference.",
+  "Name four ways a benchmark result misleads: contamination, prompt, metric, selection."
+ ],
+ "body": [
+  {
+   "md": "The course has told you repeatedly to measure. This lesson is about how easily that goes wrong."
+  },
+  {
+   "anim": "d9-eval"
+  },
+  {
+   "h": "The spread is the result"
+  },
+  {
+   "md": "Twenty runs of the same model on the same task, differing only in the random seed, scatter across several points. A comparison that says model A beat model B by two points, from one run each of twenty items, has said nothing at all. The interval narrows as the square root of the number of items, which is a slow and expensive way to buy certainty — and the reason an honest benchmark reports the number of items and fixes the seed when two runs are meant to be comparable."
+  },
+  {
+   "h": "Four ways a benchmark lies"
+  },
+  {
+   "md": "- **Contamination.** The test set is on the internet, and the internet is the training data. A model that has memorised the answers scores beautifully and has learned nothing. This is the single most common reason a published number does not reproduce.\n- **The prompt.** The same model on the same questions, asked differently, moves by more than most published gaps. A benchmark measures a model *and a prompt*, always.\n- **The metric.** Exact-match grading of free text punishes correct answers for formatting. A model that writes `0.5` where `1/2` was expected is marked wrong.\n- **Selection.** Publishing the best of five runs is a measurement of five runs' maximum, which is a larger number than the mean and is not what the table claims to report."
+  },
+  {
+   "callout": "note",
+   "md": "This is why every run should be recorded with the engine, the model file's hash, the sampling settings, the seed, the item count and the per-item outcome. A number without those fields is not comparable to anything, and two runs should not be put side by side when the fields that decide comparability differ ([[lesson:n12|lesson N12]] does this for Nafs-Aql)."
+  },
+  {
+   "h": "pass@k, and what it is for"
+  },
+  {
+   "md": "For anything with a checkable answer, report the chance that at least one of $k$ attempts is right as well as the chance that one attempt is. They answer different questions: *can this model do it at all* against *can it do it reliably*. A model with a high pass@10 and a low pass@1 has something to learn from (lesson D7); one with both low has not."
+  }
+ ],
+ "anims": [
+  {
+   "id": "d9-eval",
+   "kind": "frames",
+   "title": "One run is not a number",
+   "caption": "The same model, the same task, twenty independent runs. The spread is not noise to be averaged away quietly — it is the width of what you actually know. A difference smaller than this interval is not a result, and a benchmark table without one is not evidence.",
+   "size": [
+    720,
+    364
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "d9-eval/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "20",
+    "label": "items per run",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "d9-eval/v1-0.webp"
+       }
+      ],
+      "key": "n=10",
+      "label": "10"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "d9-eval/v2-0.webp"
+       }
+      ],
+      "key": "n=55",
+      "label": "55"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "A score is a measurement with a spread; the half-width of a 95 % interval is about 1.96·√(p(1 − p)/n).",
+  "Precision grows only as √n: halving the interval costs four times the items.",
+  "Contamination, prompt wording, the grading metric and best-of-n selection each move scores more than most published gaps.",
+  "Record engine, file hash, settings, seed and item count, or two runs cannot be compared."
+ ],
+ "exercises": [
+  {
+   "q": "A model scores 50 % on a 100-item benchmark. What is the half-width of the 95 % confidence interval, in percentage points? Use $1.96\\sqrt{p(1-p)/n}$.",
+   "answer": {
+    "num": 9.8,
+    "tol": 0.01
+   },
+   "unit": "points",
+   "hint": "p(1 − p) = 0.25.",
+   "solution": "$1.96 \\times \\sqrt{0.25/100} = 1.96 \\times 0.05 = 0.098$, so ±9.8 points."
+  },
+  {
+   "q": "How many items would you need for that half-width to be 2 points at p = 0.5?",
+   "answer": {
+    "num": 2401,
+    "tol": 0.01
+   },
+   "unit": "items",
+   "hint": "Solve 1.96·√(0.25/n) = 0.02 for n.",
+   "solution": "$n = (1.96 \\times 0.5 / 0.02)^2 = 49^2 = 2401$ items."
+  },
+  {
+   "q": "Two models each score 60 % on the same 400 items, measured independently. What is the 95 % half-width of the **difference** between their scores, in points? (The variance of a difference is the sum of the variances.)",
+   "answer": {
+    "num": 6.79,
+    "tol": 0.01
+   },
+   "unit": "points",
+   "hint": "Each has variance p(1 − p)/n; add them and take the root.",
+   "solution": "$\\sqrt{2 \\times 0.6 \\times 0.4 / 400} = \\sqrt{0.0012} = 0.03464$. Times 1.96: $0.0679$, so ±6.8 points. Pairing on the same items usually does better, because per-item difficulty cancels."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A paper reports that its model scores 2 points above the baseline on a 100-item benchmark, single run. What can you conclude?",
+   "options": [
+    {
+     "label": "Very little — the interval on 100 items is wider than 2 points",
+     "right": true,
+     "why": "At around 50 % accuracy the 95 % interval on 100 items is roughly ±10 points. A 2-point difference is well inside the noise of a single run, before contamination or prompt sensitivity is even considered."
+    },
+    {
+     "label": "The model is better, by 2 points",
+     "why": "That is the point estimate. Without an interval it carries no information about whether the difference is real."
+    },
+    {
+     "label": "The model is better but the effect is small",
+     "why": "You cannot conclude the sign, let alone the size, from a difference this far inside the interval."
+    }
+   ]
+  },
+  {
+   "q": "A lab runs its model five times with different seeds and reports the best score. What has it measured?",
+   "options": [
+    {
+     "label": "The maximum of five draws, which is biased upwards relative to the typical run",
+     "right": true,
+     "why": "Selection inflates the number. The mean and the spread over the five runs are what a reader can compare."
+    },
+    {
+     "label": "The model's true ability, with seed noise removed",
+     "why": "Taking the maximum keeps the luckiest noise rather than removing it."
+    },
+    {
+     "label": "The same as the mean, because seeds do not affect scores",
+     "why": "Seeds move scores by several points, as the figure shows."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Adding Error Bars to Evals: A Statistical Approach to Language Model Evaluations",
+   "who": "Miller",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2411.00640",
+   "why": "Confidence intervals, paired comparisons and clustered items, written for model evaluation."
+  },
+  {
+   "title": "Holistic Evaluation of Language Models",
+   "who": "Liang et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2211.09110",
+   "why": "HELM: many metrics, standardised prompts, and how much the prompt moves results."
+  },
+  {
+   "title": "Evaluating Large Language Models Trained on Code",
+   "who": "Chen et al.",
+   "year": 2021,
+   "url": "https://arxiv.org/abs/2107.03374",
+   "why": "pass@k and its unbiased estimator."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons4.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

@@ -1,0 +1,321 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "a2",
+ "track": "a",
+ "title": "The neuron, and the bend",
+ "mins": 7,
+ "blurb": "One row of a matrix, plus a bias and a squash, is a neuron. It cuts the plane in two. Put a few side by side and they can fence off a region.",
+ "keywords": [
+  "neuron",
+  "weights",
+  "bias",
+  "activation",
+  "tanh",
+  "relu",
+  "sigmoid"
+ ],
+ "terms": [
+  "neuron",
+  "activation"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS231n",
+   "lec": "L4 Neural networks and backpropagation"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L3 Backpropagation and neural network basics"
+  }
+ ],
+ "goals": [
+  "Compute a neuron's output from its weights, bias and activation.",
+  "Find where a neuron's decision line crosses an axis, and say what the weights and the bias each control.",
+  "Compute a sigmoid's slope from its output and explain why a saturated neuron stops learning."
+ ],
+ "body": [
+  {
+   "md": "Take one row of the matrix from the last lesson. Give it a constant of its own — the **bias** — and pass the result through a function that bends. That is a neuron, and it is the smallest thing in a network that has an opinion."
+  },
+  {
+   "anim": "a2-neuron"
+  },
+  {
+   "md": "Drag the weights and watch the line turn; drag the bias and watch it slide without turning. The weights decide the *direction* the neuron cares about; the bias decides *how much* of that direction is enough. Those two facts are worth more than any formula: a neuron is a direction and a threshold."
+  },
+  {
+   "h": "Why there has to be a squash"
+  },
+  {
+   "md": "Remove the activation and we are back to the last lesson's problem: a stack of linear layers collapses into one. The activation is the only non-linear thing in the whole architecture, and everything a network can express that a single matrix cannot comes from it."
+  },
+  {
+   "anim": "a2-act"
+  },
+  {
+   "callout": "note",
+   "md": "**The slope matters as much as the value.** Learning works by sending gradients backwards through these functions, and a gradient multiplied by a slope of nearly zero arrives as nearly nothing. A sigmoid saturated at 0.99 has a slope of 0.01: that neuron has stopped learning. It is the oldest failure mode in the subject, and the reason ReLU — slope exactly 1 on the positive side — took over."
+  },
+  {
+   "h": "A layer is several cuts at once"
+  },
+  {
+   "md": "One neuron, one cut. A layer of them cuts the plane several times, and the next layer gets to combine those cuts with weights of its own. A strip is two cuts. A box is four. A circle is as many as you are willing to pay for."
+  },
+  {
+   "anim": "a2-layer"
+  }
+ ],
+ "anims": [
+  {
+   "id": "a2-neuron",
+   "kind": "frames",
+   "title": "One neuron, two inputs",
+   "caption": "A neuron scores a point with $w_1x_1 + w_2x_2 + b$ and squashes the answer. The **line** is where the score is zero — the weights turn it, the bias slides it, and the activation decides how sharp the edge is. One neuron can only ever cut the plane in two.",
+   "size": [
+    720,
+    340
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "a2-neuron/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "tanh",
+    "label": "activation",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a2-neuron/v1-0.webp"
+       }
+      ],
+      "key": "act=sigmoid",
+      "label": "sigmoid"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a2-neuron/v2-0.webp"
+       }
+      ],
+      "key": "act=relu",
+      "label": "ReLU"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a2-neuron/v3-0.webp"
+       }
+      ],
+      "key": "act=linear",
+      "label": "none"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a2-act",
+   "kind": "frames",
+   "title": "The squash, and why there has to be one",
+   "caption": "Without an activation, a stack of layers collapses: matrix times matrix is just another matrix, and the whole network is one straight line. The bend is what makes depth worth anything. $\\tanh$ saturates at ±1, ReLU keeps the positive half and throws the rest away, and the **slope** is what gradient descent has to work with.",
+   "size": [
+    720,
+    230
+   ],
+   "mode": "time",
+   "loop": true,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "0.4 s",
+     "src": "a2-act/0.webp"
+    },
+    {
+     "label": "1.7 s",
+     "src": "a2-act/1.webp"
+    },
+    {
+     "label": "3.0 s",
+     "src": "a2-act/2.webp"
+    },
+    {
+     "label": "4.3 s",
+     "src": "a2-act/3.webp"
+    },
+    {
+     "label": "5.6 s",
+     "src": "a2-act/4.webp"
+    }
+   ]
+  },
+  {
+   "id": "a2-layer",
+   "kind": "frames",
+   "title": "Four neurons, and the shape they can make together",
+   "caption": "Each neuron cuts the plane once. Add their outputs with weights of their own and the cuts combine into a region — a strip, a corner, a box. **This is the whole of what a hidden layer is**: a handful of straight cuts, recombined.",
+   "size": [
+    720,
+    413
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "a2-layer/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "4",
+    "label": "neurons",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a2-layer/v1-0.webp"
+       }
+      ],
+      "key": "k=1",
+      "label": "1"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a2-layer/v2-0.webp"
+       }
+      ],
+      "key": "k=2",
+      "label": "2"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a2-layer/v3-0.webp"
+       }
+      ],
+      "key": "k=6",
+      "label": "6"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "A neuron is a weighted sum plus a bias, passed through a function that bends.",
+  "The weights set the direction the neuron cares about; the bias sets how much of it is enough.",
+  "The activation is the only non-linear piece; without it, layers collapse into one matrix.",
+  "A sigmoid's slope is $s(1-s)$: near 0 or 1 the gradient through it nearly vanishes, which is why ReLU took over."
+ ],
+ "exercises": [
+  {
+   "q": "A neuron has weights $w = (2, -1)$, bias $b = 0.5$ and a sigmoid activation. What does it output for $x = (1, 3)$?",
+   "answer": {
+    "num": 0.37754,
+    "tol": 0.005
+   },
+   "hint": "First $z = w \\cdot x + b$, then $\\sigma(z) = 1/(1+e^{-z})$.",
+   "solution": "$z = 2·1 + (-1)·3 + 0.5 = -0.5$. $\\sigma(-0.5) = 1/(1 + e^{0.5}) = 1/2.6487 ≈ 0.3775$. Below one half: the point is on the neuron's negative side of its line."
+  },
+  {
+   "q": "For the same neuron ($w = (2, -1)$, $b = 0.5$), the decision line is $w \\cdot x + b = 0$. Where does it cross the $x_1$ axis (where $x_2 = 0$)?",
+   "answer": {
+    "num": -0.25,
+    "tol": 0.02,
+    "abs": 0.002
+   },
+   "hint": "Set $x_2 = 0$ and solve $2x_1 + 0.5 = 0$.",
+   "solution": "$2x_1 + 0.5 = 0 \\Rightarrow x_1 = -0.25$. Raising the bias to 1.5 would move the crossing to $-0.75$ without turning the line: the bias slides, the weights turn."
+  },
+  {
+   "q": "A sigmoid neuron's output is 0.99. Its slope is $\\sigma'(z) = \\sigma(z)(1-\\sigma(z))$. What is the slope?",
+   "answer": {
+    "num": 0.0099,
+    "tol": 0.02
+   },
+   "hint": "Multiply the output by one minus the output.",
+   "solution": "$0.99 × 0.01 = 0.0099$. Any gradient arriving at this neuron is multiplied by about one hundredth on its way through — the saturation the lesson warns about. A ReLU on its positive side multiplies by exactly 1."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A hidden neuron's output sits at 0.999 for nearly every input in the training set. What is the practical consequence?",
+   "options": [
+    {
+     "label": "It has nearly stopped learning: its gradient is close to zero",
+     "right": true,
+     "why": "Saturation. The slope of a sigmoid or tanh at its extreme is near zero, so whatever gradient arrives is multiplied down to nothing and that neuron's weights barely move. Careful initialisation, normalisation and ReLU-family activations all exist to avoid this."
+    },
+    {
+     "label": "It has learned its feature perfectly and can safely be frozen now",
+     "why": "A constant output carries no information about the input. It is a dead unit, not a finished one."
+    },
+    {
+     "label": "It will dominate the next layer, since its output is the largest",
+     "why": "Only if the next layer's weight on it is large — and since it is nearly constant, the next layer can fold it into its bias and ignore it."
+    }
+   ]
+  },
+  {
+   "q": "You double both a neuron's weights and its bias. What happens to its decision line?",
+   "options": [
+    {
+     "label": "It stays put; the output just changes more sharply across it",
+     "right": true,
+     "why": "$2w \\cdot x + 2b = 0$ has the same solutions as $w \\cdot x + b = 0$. What changes is the steepness: $z$ is twice as large everywhere, so a sigmoid or tanh goes from low to high over half the distance."
+    },
+    {
+     "label": "It slides twice as far from the origin, keeping the same angle",
+     "why": "Moving the line needs the bias to change *relative* to the weights. Scaling both together leaves the ratio, and so the line, unchanged."
+    },
+    {
+     "label": "It turns, because the weights now point in a new direction",
+     "why": "Turning needs the weights' direction to change. Doubling a vector does not change its direction."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "The perceptron: a probabilistic model for information storage and organization in the brain",
+   "who": "Rosenblatt",
+   "year": 1958,
+   "url": "https://doi.org/10.1037/h0042519",
+   "why": "The original weighted-sum-and-threshold unit — the neuron of this lesson with a step for an activation."
+  },
+  {
+   "title": "Deep sparse rectifier neural networks",
+   "who": "Glorot, Bordes, Bengio",
+   "year": 2011,
+   "url": "https://proceedings.mlr.press/v15/glorot11a.html",
+   "why": "Why ReLU, with its slope of exactly 1, trains deep networks that saturating activations struggle with."
+  },
+  {
+   "title": "Approximation by superpositions of a sigmoidal function",
+   "who": "Cybenko",
+   "year": 1989,
+   "url": "https://doi.org/10.1007/BF02551274",
+   "why": "The proof that enough neurons in one hidden layer can fence off any region you like — the lesson's \"a circle is as many cuts as you pay for\", made precise."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons.js"
+  ]
+ }
+}

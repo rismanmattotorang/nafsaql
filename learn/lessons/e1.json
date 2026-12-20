@@ -1,0 +1,232 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "e1",
+ "track": "e",
+ "title": "Quantisation",
+ "mins": 8,
+ "blurb": "Storing each weight in four bits instead of sixteen, and measuring what it costs.",
+ "keywords": [
+  "quantisation",
+  "q4",
+  "gguf",
+  "bits",
+  "per",
+  "weight",
+  "block",
+  "scale",
+  "error"
+ ],
+ "terms": [
+  "quantisation",
+  "bpw",
+  "perplexity"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L10 Inference"
+  },
+  {
+   "course": "CS336",
+   "lec": "L2 Resource accounting"
+  }
+ ],
+ "goals": [
+  "Quantise a block of weights with a minimum and a step size, and bound the rounding error.",
+  "Compute effective bits per weight including block headers, and a file's size from it.",
+  "Explain why per-block scales and higher-precision embeddings matter."
+ ],
+ "body": [
+  {
+   "md": "A 7-billion-parameter model in 16-bit is 14 GB. The same model at four bits per weight is under 4 GB, and that is the difference between running on this machine and not."
+  },
+  {
+   "anim": "e1-quant"
+  },
+  {
+   "md": "The scheme is simple and the detail matters. Weights are cut into small **blocks** — 32 is the usual choice — and each block stores a minimum and a step size alongside its integers. Per-block scaling is what makes it work: weights vary enormously across a tensor and hardly at all within thirty-two neighbours, so a shared scale per block loses little while a single scale for a whole matrix would be ruinous."
+  },
+  {
+   "md": "Note the honest accounting in the figure: four bits per weight is really about 5 bits per weight once the two half-precision numbers per block are counted. That is what \"bits per weight\" means in a model's description, and why Q4_K_M files are a little larger than four bits times the parameter count."
+  },
+  {
+   "h": "What it costs"
+  },
+  {
+   "md": "Quantisation is lossy, and the loss is not uniform: some tensors matter far more than others. The output head and the embedding table are usually kept at higher precision because errors there land directly on the next-token scores. **Importance matrices** go further and weight the error by how much each input direction is actually used, measured on a calibration text."
+  },
+  {
+   "callout": "note",
+   "md": "Measure this rather than assume it: plan a whole file tensor by tensor against a size budget with the predicted error for each choice, then measure the finished file's perplexity against the original on the same text. \"Did this hurt?\" is a question with a number attached."
+  },
+  {
+   "callout": "warn",
+   "md": "Comparing two quantised models by file size alone is a trap. A 4-bit model of 7 billion parameters and an 8-bit model of 3.5 billion are the same size and are not remotely the same thing — and which is better depends on the task. Only a measurement on that task answers it."
+  }
+ ],
+ "anims": [
+  {
+   "id": "e1-quant",
+   "kind": "frames",
+   "title": "A row of real weights, stored in four bits",
+   "caption": "A row from this course's model, quantised here and now. The weights are cut into blocks of 32; each block keeps a **minimum and a step size** and stores every weight as a small integer count of steps. The error is measured against the original, not asserted.",
+   "size": [
+    720,
+    333
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "e1-quant/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "4",
+    "label": "bits",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "e1-quant/v1-0.webp"
+       }
+      ],
+      "key": "bits=2",
+      "label": "2"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "e1-quant/v2-0.webp"
+       }
+      ],
+      "key": "bits=3",
+      "label": "3"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "e1-quant/v3-0.webp"
+       }
+      ],
+      "key": "bits=8",
+      "label": "8"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Block quantisation stores small integers plus a per-block minimum and step; the header is part of the bits per weight.",
+  "Per-block scales work because weights vary a lot across a tensor and little among neighbours.",
+  "Rounding to the nearest level is wrong by at most half a step.",
+  "Not every tensor is equal: the embedding and output head are usually kept at higher precision.",
+  "Compare quantised models by measured quality, not by file size."
+ ],
+ "exercises": [
+  {
+   "q": "A scheme stores blocks of 32 weights at 4 bits each, plus a 16-bit minimum and a 16-bit step per block. How many bits per weight is that, effectively?",
+   "answer": {
+    "num": 5,
+    "tol": 0.01
+   },
+   "unit": "bits/weight",
+   "hint": "Total bits in a block, divided by 32.",
+   "solution": "$(32 \\times 4 + 16 + 16)/32 = 160/32 = 5.0$ bits per weight."
+  },
+  {
+   "q": "Q4_K packs 256 weights into 144 bytes — 4.5 bits per weight. How many GB (10⁹ bytes) does a 7-billion-parameter model take at that rate?",
+   "answer": {
+    "num": 3.9375,
+    "tol": 0.01
+   },
+   "unit": "GB",
+   "hint": "Parameters × 4.5 / 8 bytes.",
+   "solution": "$7\\times10^9 \\times 4.5 / 8 = 3.94\\times10^9$ bytes, about 3.94 GB — against 14 GB at 16 bits."
+  },
+  {
+   "q": "A block's weights run from −0.06 to 0.09 and are stored at 4 bits (16 levels, so 15 steps). What is the largest possible rounding error for a weight in that block?",
+   "answer": {
+    "num": 0.005,
+    "tol": 0.01
+   },
+   "hint": "Step = range / 15; the worst error is half a step.",
+   "solution": "Step $= (0.09 - (-0.06))/15 = 0.15/15 = 0.01$. Worst-case error $= 0.01/2 = 0.005$."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does block quantisation use a separate scale for every 32 weights rather than one for the whole tensor?",
+   "options": [
+    {
+     "label": "Weights vary a great deal across a tensor and very little among neighbours, so a local scale wastes far fewer levels",
+     "right": true,
+     "why": "One outlier would otherwise stretch the range for every weight in the tensor and leave the rest crammed into a handful of levels. The block header costs about one extra bit per weight and is worth it many times over."
+    },
+    {
+     "label": "Because the hardware can only multiply 32 numbers at a time",
+     "why": "Block size is chosen for accuracy and for cache behaviour, not by that constraint."
+    },
+    {
+     "label": "To make the file compress better",
+     "why": "Quantised weights are already near-incompressible; the blocks are about representation, not compression."
+    }
+   ]
+  },
+  {
+   "q": "Methods such as GPTQ and AWQ often beat plain round-to-nearest at the same bits per weight. What do they use that round-to-nearest ignores?",
+   "options": [
+    {
+     "label": "Calibration activations — which input directions the layer actually uses, so the error lands where it matters least",
+     "right": true,
+     "why": "The quantity that matters is the layer's output error, not the weight error. GPTQ compensates rounding errors using second-order statistics; AWQ protects channels with large activations."
+    },
+    {
+     "label": "More bits for every weight",
+     "why": "The comparison is at the same bits per weight."
+    },
+    {
+     "label": "Gradient descent on the full training set",
+     "why": "Both are post-training methods; they need a small calibration set and no training."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers",
+   "who": "Frantar et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2210.17323",
+   "why": "Second-order error compensation, one column at a time — 4-bit models with little loss."
+  },
+  {
+   "title": "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale",
+   "who": "Dettmers et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2208.07339",
+   "why": "Outlier features, and why a single scale per tensor breaks down at scale."
+  },
+  {
+   "title": "AWQ: Activation-aware Weight Quantization for LLM Compression and Acceleration",
+   "who": "Lin et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2306.00978",
+   "why": "Protecting the few channels that the activations say matter."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons3.js"
+  ],
+  "edited": "figure e1-quant: the \"Your own model\" button is dropped; the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

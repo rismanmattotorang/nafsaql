@@ -1,0 +1,831 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "n10",
+ "track": "n",
+ "title": "The harness and the verifier",
+ "mins": 10,
+ "blurb": "Generate, compile, run the tests in a sandbox, retry with the evidence: a loop that ends only when an exact checker says so, with a guard for each way small models were seen to fail, and a verifier that can stop the thinking early.",
+ "keywords": [
+  "harness",
+  "code agent",
+  "verifier",
+  "sandbox",
+  "unit tests",
+  "retry",
+  "patch",
+  "grammar",
+  "stall guard",
+  "rollback",
+  "time guard",
+  "early exit",
+  "MBPP+",
+  "P7-T11"
+ ],
+ "terms": [
+  "agent_loop",
+  "tool_call",
+  "exact_verifier",
+  "sandbox",
+  "retry_guard",
+  "verifier_exit"
+ ],
+ "prereq": [
+  "p4",
+  "n1"
+ ],
+ "goals": [
+  "Describe the code agent's loop (write, compile check, run tests, verdict) and what the verifier contributes that the model cannot.",
+  "Match each guard to the failure it answers, and compute a retry budget and a time guard.",
+  "Read the verifier-exit study and say why code exit is not yet the product default."
+ ],
+ "body": [
+  {
+   "md": "Nafs-Aql's rule for anything with a checkable answer is that an exact checker decides, not the model's confidence. For code the checker is a test suite run in a sandbox; for maths, an exact comparison or Lean; for structured output, a JSON Schema. The [[exact_verifier|verifier]] is what turns the [[agent_loop|agent loop]] of [[lesson:p4|lesson P4]] from a model that *says* it is done into one that is done when the tests pass."
+  },
+  {
+   "h": "The loop"
+  },
+  {
+   "md": "The code agent (`POST /v1/harness/code`) gives the thorough model a workspace and runs at most six steps (decision 005):\n1. **Write.** The reply is one action under a per-step grammar: the whole of `solution.py` while the file is missing or at most 80 lines long, a patch above that (decision 006).\n2. **Compile check.** A Python file that does not compile is refused before it reaches the tests; the files stay as they were, and the model sees the error and the lines around it. It costs 37 ms an edit (decision 010).\n3. **Run the tests in the [[sandbox|sandbox]].** The OS sandbox (Seatbelt on macOS) with no network. The agent can run only Python files of its own workspace, so there is no shell to police and no command policy to write.\n4. **Verdict.** Pass, and the run ends verified. Fail, and the evidence goes back to the model: head and tail of the output kept, with `got <value>` for each failed assertion."
+  },
+  {
+   "anim": "n10-loop"
+  },
+  {
+   "md": "The first step thinks for 256 tokens; a failure raises the budget to 512 for the next. On six tasks that halved the time against 512 on every step (282 s against 560 s, both 6 of 6 verified; decision 006). The transcript is append-only and compacted at 2,600 tokens, and the agent's system prompt is cached at startup, so a step re-reads little."
+  },
+  {
+   "h": "A guard for each failure seen"
+  },
+  {
+   "md": "Small models fail in repetitive ways, and each guard answers a failure that was observed on this machine:\n- **The grammar.** In the earlier loop, 23 of 50 quick-model steps were prose or an unparseable `SUBMIT`; under the per-step grammar, 1 of 41 (decision 006). This is constrained decoding ([[tool_call|tool calls]] that always parse).\n- **Whole files for short files.** Offering patches at every step verified 0 of 10 tasks: patches applied and still broke the file (doubled `+` prefixes, an `End Patch` line inside the code). Hence `edit_format = \"auto\"`.\n- **Stall guard.** The second identical failure carries a nudge; the fourth ends the run as `stuck` (`stuck_after = 4`, decision 010).\n- **Rollback.** A change that scores below the best version so far is dropped, and the model is told.\n- **[[retry_guard|Time guard]].** No attempt starts that cannot finish before the 900 s cap at the previous attempt's measured token rate. Optionally each retry $r$ gets $\\max(96,\\ \\text{budget}\\cdot\\text{decay}^r)$ reasoning tokens (decision 003)."
+  },
+  {
+   "md": "On the ten-task set, the compile check, rollback and stall guard changed no outcome: identical verified counts, identical model calls, because neither model wrote a file that did not compile (decision 010). They stay on because an earlier phase lost a whole 900 s cap to repeated `IndentationError`s, and a 37 ms check is cheap insurance. A measurement that shows no effect is reported as that, not as a win.\n\nThe same shape, a fixed host that checks what a generator writes and never takes the generator's word for it, governs the personal memory programs of [[lesson:n11|lesson N11]] (decision 030)."
+  },
+  {
+   "h": "The verifier can also stop the thinking"
+  },
+  {
+   "md": "A reasoning model thinks for its budget of tokens and then answers. When the answer is checkable there is a cheaper order. Every 512 reasoning tokens, ask for the full answer (at most 384 tokens) and run the tests; if they pass, that answer *is* the final answer. This is the [[verifier_exit|verifier exit]] (P7-T11). The paired study on 10 MBPP+ items (run `8a0266ee`, decision 003) gave identical verdicts in all three arms, 9 of 10 right:\n\n| arm | mean wall | mean reasoning tokens |\n|---|---|---|\n| reason fully | 428 s | 1,351 |\n| verifier exit | 164 s | 428 |\n| exit + retry decay 0.5 | 109 s | 399 |"
+  },
+  {
+   "anim": "n10-exit"
+  },
+  {
+   "callout": "note",
+   "md": "In the product today the exit is on for maths and factual questions only, with retry decay 1.0. Decision 003 states when code and structured tasks join them. Condition 1, a paired study of at least 10 items with no accuracy loss and a median wall ratio below 0.7, is met (0.19). Condition 2, that the baseline run `553a4eff` has finished so its arm keeps one configuration from first item to last, is not yet. Until then a request can ask for it (`adaptive_exit_domains`). [[lesson:n12|Lesson N12]] looks at how much ten items can tell."
+  }
+ ],
+ "anims": [
+  {
+   "id": "n10-loop",
+   "kind": "scene",
+   "title": "The code agent's loop, one retry",
+   "caption": "The loop of `POST /v1/harness/code` (decisions 005, 006, 010). The run follows the end-to-end check in decision 006: `fix_merge_intervals`, a 256-token first step failed with `got [[5, 6]]` in the evidence, the 512-token second step verified. The five tests are illustrative.",
+   "view": [
+    760,
+    280
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "elements": [
+    {
+     "id": "b1",
+     "box": {
+      "x": 20,
+      "y": 30,
+      "w": 180,
+      "h": 48,
+      "text": "write",
+      "sub": "a whole file or a patch",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "b2",
+     "box": {
+      "x": 260,
+      "y": 30,
+      "w": 180,
+      "h": 48,
+      "text": "compile check",
+      "sub": "refused if it does not compile",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "b3",
+     "box": {
+      "x": 260,
+      "y": 140,
+      "w": 180,
+      "h": 48,
+      "text": "run the tests",
+      "sub": "in the sandbox, no network",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "b4",
+     "box": {
+      "x": 20,
+      "y": 140,
+      "w": 180,
+      "h": 48,
+      "text": "verdict",
+      "sub": "the verifier decides",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "a1",
+     "arrow": {
+      "from": "b1",
+      "to": "b2",
+      "progress": 0
+     }
+    },
+    {
+     "id": "a2",
+     "arrow": {
+      "from": "b2",
+      "to": "b3",
+      "progress": 0
+     }
+    },
+    {
+     "id": "a3",
+     "arrow": {
+      "from": "b3",
+      "to": "b4",
+      "progress": 0
+     }
+    },
+    {
+     "id": "a4",
+     "arrow": {
+      "from": "b4",
+      "to": "b1",
+      "progress": 0,
+      "dashed": true,
+      "tone": "accent"
+     }
+    },
+    {
+     "id": "lr",
+     "label": {
+      "x": 120,
+      "y": 109,
+      "text": "retry with the evidence",
+      "size": 11,
+      "tone": "accent",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "lt",
+     "label": {
+      "x": 490,
+      "y": 18,
+      "text": "hidden tests (illustrative)",
+      "size": 11,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "tests",
+     "bars": {
+      "x": 490,
+      "y": 36,
+      "w": 250,
+      "h": 110,
+      "values": [
+       1,
+       1,
+       1,
+       1,
+       1
+      ],
+      "labels": [
+       "t1",
+       "t2",
+       "t3",
+       "t4",
+       "t5"
+      ],
+      "max": 1,
+      "showValues": false,
+      "tones": [
+       "muted",
+       "muted",
+       "muted",
+       "muted",
+       "muted"
+      ]
+     }
+    },
+    {
+     "id": "ev",
+     "token": {
+      "x": 490,
+      "y": 178,
+      "text": "got [[5, 6]]",
+      "tone": "red",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "cnt",
+     "label": {
+      "x": 20,
+      "y": 222,
+      "text": "step 1 of 6 · reasoning budget 256",
+      "size": 13,
+      "mono": true
+     }
+    },
+    {
+     "id": "grd",
+     "label": {
+      "x": 20,
+      "y": 258,
+      "text": "guards: stall after 4 identical failures · rollback to best · 900 s cap",
+      "size": 12,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "fin",
+     "label": {
+      "x": 490,
+      "y": 222,
+      "text": "verified at step 2",
+      "size": 14,
+      "weight": 700,
+      "tone": "green",
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "write",
+     "ms": 600,
+     "caption": "The thorough model answers with one action under a grammar: a whole `solution.py` while the file is short, a patch above 80 lines.",
+     "set": {
+      "b1": {
+       "tone": "accent"
+      }
+     }
+    },
+    {
+     "label": "compile check",
+     "ms": 700,
+     "caption": "A file that does not compile is refused before the tests, with the error and the lines around it (37 ms).",
+     "set": {
+      "a1": {
+       "progress": 1
+      },
+      "b1": {
+       "tone": "muted"
+      },
+      "b2": {
+       "tone": "accent"
+      }
+     }
+    },
+    {
+     "label": "run the tests",
+     "ms": 800,
+     "caption": "The hidden tests run in the OS sandbox, with no network. Three pass, two fail.",
+     "set": {
+      "a2": {
+       "progress": 1
+      },
+      "b2": {
+       "tone": "muted"
+      },
+      "b3": {
+       "tone": "accent"
+      },
+      "tests": {
+       "tones": [
+        "green",
+        "green",
+        "green",
+        "red",
+        "red"
+       ]
+      }
+     }
+    },
+    {
+     "label": "evidence",
+     "ms": 700,
+     "caption": "Not done. The model gets the verdict with evidence it can act on: what the failing call returned.",
+     "set": {
+      "a3": {
+       "progress": 1
+      },
+      "b3": {
+       "tone": "muted"
+      },
+      "b4": {
+       "tone": "red"
+      },
+      "ev": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "retry",
+     "ms": 800,
+     "caption": "Second step, with the full 512-token reasoning budget the first failure unlocked.",
+     "set": {
+      "a4": {
+       "progress": 1
+      },
+      "lr": {
+       "opacity": 1
+      },
+      "b4": {
+       "tone": "muted"
+      },
+      "b1": {
+       "tone": "accent"
+      },
+      "cnt": {
+       "text": "step 2 of 6 · reasoning budget 512"
+      }
+     }
+    },
+    {
+     "label": "verified",
+     "ms": 800,
+     "caption": "Every test passes. Only the verifier's acceptance ends a run as verified.",
+     "set": {
+      "b1": {
+       "tone": "muted"
+      },
+      "b4": {
+       "tone": "green"
+      },
+      "tests": {
+       "tones": [
+        "green",
+        "green",
+        "green",
+        "green",
+        "green"
+       ]
+      },
+      "fin": {
+       "opacity": 1
+      },
+      "ev": {
+       "opacity": 0.35
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "n10-exit",
+   "kind": "scene",
+   "title": "Stopping the thinking when the tests pass",
+   "caption": "Per-item wall times from `benchmarks/p7_t11_code_exit_study.json` (decision 003): the thorough model on 10 MBPP+ items, arms interleaved item by item. Times are upper bounds on a loaded host; the comparison is paired.",
+   "view": [
+    760,
+    290
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "elements": [
+    {
+     "id": "lt",
+     "label": {
+      "x": 50,
+      "y": 16,
+      "text": "seconds per MBPP+ item, run 8a0266ee, shared machine",
+      "size": 11,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "w",
+     "bars": {
+      "x": 50,
+      "y": 40,
+      "w": 680,
+      "h": 170,
+      "values": [
+       508.6,
+       412.0,
+       607.4,
+       550.5,
+       744.6,
+       80.6,
+       371.4,
+       447.5,
+       212.8,
+       340.2
+      ],
+      "labels": [
+       "#2",
+       "#3",
+       "#4",
+       "#6",
+       "#7",
+       "#8",
+       "#9",
+       "#11",
+       "#12",
+       "#14"
+      ],
+      "max": 850,
+      "format": 0,
+      "tone": "purple",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "lm",
+     "label": {
+      "x": 50,
+      "y": 246,
+      "text": "",
+      "size": 13,
+      "mono": true,
+      "weight": 700,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "h7",
+     "highlight": {
+      "rect": [
+       325.5,
+       43.1,
+       61.0,
+       188.9
+      ],
+      "tone": "red",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "l7",
+     "label": {
+      "x": 748,
+      "y": 16,
+      "text": "",
+      "size": 11,
+      "tone": "red",
+      "align": "right",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "lv",
+     "label": {
+      "x": 50,
+      "y": 272,
+      "text": "same verdict on every item in all three arms: 9 of 10 right",
+      "size": 12,
+      "tone": "green",
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "the items",
+     "ms": 800,
+     "caption": "Ten MBPP+ tasks with hidden tests; each bar is one item's wall time in the chosen arm.",
+     "set": {
+      "w": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the mean",
+     "ms": 700,
+     "caption": "The dashed line is the arm's mean. Switch arms to compare: 428 s, 164 s, 109 s.",
+     "set": {
+      "lm": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the item that never passes",
+     "ms": 700,
+     "caption": "Item #7 fails in every arm. Probes cannot help an answer that is never right; the time guard bounds what it costs.",
+     "set": {
+      "h7": {
+       "opacity": 1
+      },
+      "l7": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "same verdicts",
+     "ms": 700,
+     "caption": "Exit changed no verdict: the same nine items right in all three arms.",
+     "set": {
+      "lv": {
+       "opacity": 1
+      }
+     }
+    }
+   ],
+   "controls": [
+    {
+     "key": "arm",
+     "type": "seg",
+     "label": "arm",
+     "options": [
+      "reason fully",
+      "verifier exit",
+      "exit + decay"
+     ],
+     "value": "reason fully"
+    }
+   ],
+   "variants": {
+    "arm=reason fully": {
+     "set": {
+      "w": {
+       "values": [
+        508.6,
+        412.0,
+        607.4,
+        550.5,
+        744.6,
+        80.6,
+        371.4,
+        447.5,
+        212.8,
+        340.2
+       ],
+       "ref": {
+        "value": 427.6,
+        "label": "",
+        "tone": "accent"
+       },
+       "tone": "purple"
+      },
+      "h7": {
+       "rect": [
+        325.48,
+        43.08000000000001,
+        61.04,
+        188.92
+       ]
+      },
+      "lm": {
+       "text": "mean 428 s · 1,351 reasoning tokens · 9 of 10 right"
+      },
+      "l7": {
+       "text": "#7 never passes: 745 s spent on it"
+      }
+     }
+    },
+    "arm=verifier exit": {
+     "set": {
+      "w": {
+       "values": [
+        308.7,
+        128.5,
+        79.8,
+        55.5,
+        820.2,
+        47.4,
+        44.6,
+        59.9,
+        41.5,
+        57.0
+       ],
+       "ref": {
+        "value": 164.3,
+        "label": "",
+        "tone": "accent"
+       },
+       "tone": "blue"
+      },
+      "h7": {
+       "rect": [
+        325.48,
+        27.95999999999998,
+        61.04,
+        204.04000000000002
+       ]
+      },
+      "lm": {
+       "text": "mean 164 s · 428 reasoning tokens · 9 of 10 right"
+      },
+      "l7": {
+       "text": "#7 never passes: 820 s spent on it"
+      }
+     }
+    },
+    "arm=exit + decay": {
+     "set": {
+      "w": {
+       "values": [
+        62.1,
+        83.0,
+        62.5,
+        57.8,
+        523.5,
+        47.3,
+        55.1,
+        93.5,
+        62.3,
+        40.7
+       ],
+       "ref": {
+        "value": 108.8,
+        "label": "",
+        "tone": "accent"
+       },
+       "tone": "c6"
+      },
+      "h7": {
+       "rect": [
+        325.48,
+        87.30000000000001,
+        61.04,
+        144.7
+       ]
+      },
+      "lm": {
+       "text": "mean 109 s · 399 reasoning tokens · 9 of 10 right"
+      },
+      "l7": {
+       "text": "#7 never passes: 524 s spent on it"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "takeaways": [
+  "An exact checker decides: tests in a sandbox for code, not the model's confidence.",
+  "The loop is write, compile check, run tests, verdict; at most six steps, and only the verifier's acceptance ends a run as verified.",
+  "Each guard answers a measured failure: the grammar (23 of 50 malformed steps to 1 of 41), whole files for short files (patches everywhere: 0 of 10), the stall guard, rollback, and a time guard fitted to the measured token rate.",
+  "Probing for a full answer and testing it cut the mean wall time from 428 s to 164 s with identical verdicts on 10 items; code exit waits on decision 003's second condition."
+ ],
+ "exercises": [
+  {
+   "q": "Retries shrink: retry $r$ gets $\\max(96, 512 \\cdot 0.5^r)$ reasoning tokens, with $r = 0$ the first attempt. What is the total reasoning budget of the first attempt and three retries?",
+   "answer": {
+    "num": 992.0,
+    "tol": 0
+   },
+   "unit": "tokens",
+   "hint": "512, 256, 128, and the fourth hits the floor.",
+   "solution": "$512 + 256 + 128 + \\max(96, 64) = $ **992** tokens, against $4 \\times 512 = 2{,}048$ without decay. The floor keeps a late retry from being too short to say anything."
+  },
+  {
+   "q": "A request has used 700 s of its 900 s cap. Its previous attempt decoded at 5.0 tokens/s. What is the largest reasoning budget the next attempt may be given and still finish in time?",
+   "answer": {
+    "num": 1000.0,
+    "tol": 0.02
+   },
+   "unit": "tokens",
+   "hint": "Time left times the measured rate.",
+   "solution": "$(900 - 700) \\times 5.0 = $ **1,000** tokens. An attempt asking for 1,024 would not start. The guard uses the measured rate because a fixed duration guess overran the cap in the study (decision 003)."
+  },
+  {
+   "q": "From the study's means, how many times faster was the exit with retry decay than reasoning fully (427.6 s against 108.8 s)?",
+   "answer": {
+    "num": 3.93,
+    "tol": 0.02
+   },
+   "unit": "×",
+   "hint": "Divide the means.",
+   "solution": "$427.6 / 108.8 = $ **3.93×**, on the same ten items and with the same verdicts. Lesson N12 asks how much of the step from exit (164 s) to exit + decay (109 s) is noise."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "In the code agent, what ends a run as verified?",
+   "options": [
+    {
+     "label": "The hidden tests passing in the sandbox, judged by the verifier",
+     "right": true,
+     "why": "Only the verifier's acceptance can end a run as verified (decision 005); the model has no `SUBMIT` that counts."
+    },
+    {
+     "label": "The model writing that it is confident the code is correct",
+     "why": "Confidence is what the verifier replaces. A `SUBMIT` reply was one of the malformed steps the grammar removed."
+    },
+    {
+     "label": "The file compiling without errors",
+     "why": "The compile check is a cheap filter before the tests, not a verdict: compiling code can still be wrong."
+    }
+   ]
+  },
+  {
+   "q": "Why is `edit_format = \"auto\"` (whole files while short) the default rather than patches at every step?",
+   "options": [
+    {
+     "label": "Patches at every step verified 0 of 10 tasks: they applied and still broke the files",
+     "right": true,
+     "why": "Decision 006: doubled `+` prefixes and stray patch markers inside the file. A small model writes a short file whole more reliably."
+    },
+    {
+     "label": "Patches are slower to apply in the sandbox",
+     "why": "Applying a patch is fast; the cost was in broken files and wasted steps (1,468 s for the patch arm)."
+    },
+    {
+     "label": "The grammar cannot express a patch",
+     "why": "The grammar does express patches; it was tightened to stop patches appearing inside a code block."
+    }
+   ]
+  },
+  {
+   "q": "The compile check, rollback and stall guard changed no outcome on the ten-task A/B. Why do they stay on?",
+   "options": [
+    {
+     "label": "Neither model wrote an uncompilable file on that set; the guards answer a failure seen elsewhere and cost milliseconds",
+     "right": true,
+     "why": "Decision 010: a 900 s cap was once spent on repeated `IndentationError`s. A guard with no effect on one set is insurance, reported as such."
+    },
+    {
+     "label": "They raised the quick model's verified count from 4 to 5 of 10",
+     "why": "4 and 5 were two rounds of the same tasks, and both arms scored the same in each round: the difference was sampling, not the guards (`docs/research/harness_gaps.md` §6)."
+    },
+    {
+     "label": "They are needed for the verifier exit to work",
+     "why": "The exit is a separate mechanism in the reasoning path, measured on its own (decision 003)."
+    }
+   ]
+  },
+  {
+   "q": "The exit study met its accuracy and speed condition. Why is code exit still not the product default?",
+   "options": [
+    {
+     "label": "Decision 003 also requires the baseline run 553a4eff to finish first, so its arm keeps one configuration throughout",
+     "right": true,
+     "why": "Changing the default mid-run would split a long baseline into two configurations. The next slice will run on the new default and say so."
+    },
+    {
+     "label": "It lost one item that reasoning fully got right",
+     "why": "Verdicts were identical on all ten items in all three arms."
+    },
+    {
+     "label": "It is slower on items that never pass",
+     "why": "Item #7 was slower in the exit arm (820 s against 745 s), but the condition is about accuracy and the median ratio, which was 0.19."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
+   "who": "Yang et al. (NeurIPS)",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2405.15793",
+   "why": "Why the interface between the model and its tools (edit format, feedback, linting) decides what an agent can do."
+  },
+  {
+   "title": "Agentless: Demystifying LLM-based Software Engineering Agents",
+   "who": "Xia, Deng, Dunn and Zhang",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2407.01489",
+   "why": "A simple, fixed pipeline that rivals agents; its reproduction tests are the idea decision 010 did not take, and why."
+  },
+  {
+   "title": "Is Your Code Generated by ChatGPT Really Correct? (EvalPlus, MBPP+)",
+   "who": "Liu et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.01210",
+   "why": "The stronger hidden tests behind MBPP+, the item set of the exit study."
+  },
+  {
+   "title": "Modern harnesses against the code agent",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/research/harness_gaps.md`: the research behind the guards, and what was not adopted at this scale."
+  }
+ ],
+ "source": {
+  "from": "nafs-aql",
+  "grounding": [
+   "docs/decisions/003-code-exit-rollout.md",
+   "docs/decisions/005-harness-integration.md",
+   "docs/decisions/006-codex-harness.md",
+   "docs/decisions/010-harness-gaps.md",
+   "docs/decisions/030-personal-harness-phase40.md",
+   "benchmarks/p7_t11_code_exit_study.json",
+   "config/nafs-aql.toml"
+  ]
+ }
+}

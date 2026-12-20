@@ -1,0 +1,997 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "n6",
+ "track": "n",
+ "title": "KV cache, prefix cache and shadow prefill",
+ "mins": 9,
+ "blurb": "What a token costs to remember, how a stored prefix makes later turns cheap, and how reading the conversation between turns cut the switch to the thorough model from 36.6 s to 2.0 s.",
+ "keywords": [
+  "KV cache",
+  "prefill",
+  "prefix cache",
+  "prefix store",
+  "ShadowPrefill",
+  "stable prefix",
+  "model switch",
+  "time to first token"
+ ],
+ "terms": [
+  "kv_cache",
+  "prefill",
+  "prefix_cache",
+  "shadow_prefill"
+ ],
+ "prereq": [
+  "e2",
+  "n4"
+ ],
+ "goals": [
+  "Compute a model's KV cache per token from its layers, KV heads and head size.",
+  "Explain how an append-only prompt and a prefix store avoid reading the same beginning twice.",
+  "Explain why the shadow needed a stable prompt beginning to cut the switch from 36.6 s to 2.0 s, and when a shadow does not pay."
+ ],
+ "body": [
+  {
+   "md": "Lesson [[lesson:e2|e2]] introduced the [[kv_cache|KV cache]]: every token a model reads leaves a key and a value in every layer, and keeping them means the next token does not recompute the past. Computing them for a prompt is [[prefill|prefill]]. The cache's size per token is fixed by the architecture:\n\n$$\\text{bytes per token} = 2 \\times \\text{layers} \\times \\text{KV heads} \\times \\text{head dim} \\times \\text{bytes per value}.$$\n\nThe quick model, Qwen3-1.7B, has 28 layers with 8 KV heads of 128 dimensions; at 16 bits (Smiley Core's default, `--kv f16`) that is $2 \\cdot 28 \\cdot 8 \\cdot 128 \\cdot 2 = 114{,}688$ bytes, 112 KiB per token. The thorough model has 36 layers: 144 KiB per token, the “112 to 144 KB per position” of the multi-user engine note (decision 012). A 2,000-token conversation in the thorough model's cache is about 281 MiB."
+  },
+  {
+   "h": "Reading is the expensive step"
+  },
+  {
+   "md": "On four cores, prefill runs at about 61 tokens a second on the quick model and 23 on the thorough one, with every core reading (decision 020). Decoding a long answer is slow, but re-reading a long prompt can be slower, and a conversation's prompt grows every turn. The cure is never to read the same beginning twice. Two mechanisms do that in Nafs-Aql."
+  },
+  {
+   "md": "**An append-only prompt.** If each turn's prompt is the previous prompt plus the new exchange, the cache from the last turn covers all but the end. The code agent's transcript is built that way: a cold 1,969-token prompt took 64 s to read, the same prompt plus one exchange 3 s (`docs/features_and_results.md`, Phase 11)."
+  },
+  {
+   "md": "**A [[prefix_cache|prefix store]].** Smiley Core keeps the caches of finished requests as snapshots, 768 MB per model, least recently used first out, and restores the longest stored beginning a new prompt shares (decision 011). Switching between a chat, an agent and an arithmetic prompt had cost 5.8 s of prefill on the quick model and 14.1 s on the thorough one; with the store it costs 0.1 s and 0.2 s, and the answers are byte-identical with the store on and off."
+  },
+  {
+   "anim": "n6-prefix"
+  },
+  {
+   "h": "The switch problem"
+  },
+  {
+   "md": "Each model's cache is its own: the thorough model cannot reuse keys and values the quick model computed. So when the gate escalates after a few quick turns, the thorough model has never read the conversation. Measured after three quick turns, the cold switch took a median of 36.6 s (25.8 to 51.9 s) to the thorough model's first token (decision 023)."
+  },
+  {
+   "md": "[[shadow_prefill|ShadowPrefill]] (Qiu et al., 2026) keeps the model the router did not choose warm, using capacity that normal traffic leaves idle. On a GPU server that capacity is slack between requests; on one CPU it is the time a person spends reading the answer. Nafs-Aql's version: once nothing has been in flight for 1.5 s, the model that did not answer reads the conversation as a *shadow* request at the lowest priority. It is never decoded, the next real request stops it, and the engine keeps what it read."
+  },
+  {
+   "md": "It did not work at first. The shadow alone brought the switch to 28.0 s, because the system prompt changed with every question (it carried the domain instruction and the retrieved passages), so what the shadow read did not match the next prompt's beginning. The fix was a **stable beginning**: the system prompt is the assistant's own text alone, and everything that varies goes before the question in the last user message. The stable layout alone gave 41.3 s; together they gave **2.0 s**, with 34 tokens left to read instead of 493. Answers from documents were unchanged (42 of 50 right with either layout), and the quick model now reads about half as many tokens on its own third turn (165 to 182 instead of 333 to 394)."
+  },
+  {
+   "anim": "n6-shadow"
+  },
+  {
+   "h": "What was not adopted"
+  },
+  {
+   "md": "A shadow *during* the draft, so the thorough model reads the question while the quick one answers, made every draft 75 % slower on four shared cores (19.0 to 33.3 s) to save 46 s on the escalated quarter. It pays only if $p_{esc} \\times 46 > 14.3$, that is above an escalation share of 0.31; real chats escalate about 0.25, so it is built and off. A paged cache with block tables (Kwon et al.) was not built either: it exists because GPU memory is scarce and fragments, and here a slot's cache is ordinary host memory (decision 012)."
+  },
+  {
+   "callout": "note",
+   "md": "A cache saves work only if the next prompt begins *exactly* as the stored one did, token for token. One stray newline in a continuation once broke the match and made the thorough model re-read every reasoning token it had just written (decision 011). Layout is a performance decision."
+  }
+ ],
+ "anims": [
+  {
+   "id": "n6-prefix",
+   "kind": "scene",
+   "title": "A conversation, turn by turn, in one model's cache",
+   "caption": "Illustrative layout (block widths are not token counts). Each turn's prompt begins with the last turn's prompt and answer, so a stored cache covers all but the new question. The measured line is from decision 011.",
+   "view": [
+    760,
+    250
+   ],
+   "autoplay": true,
+   "hold": 1000,
+   "elements": [
+    {
+     "id": "t1",
+     "label": {
+      "x": 20,
+      "y": 41,
+      "text": "turn 1",
+      "size": 12,
+      "weight": 600
+     }
+    },
+    {
+     "id": "r1b0",
+     "box": {
+      "x": 90,
+      "y": 24,
+      "w": 90,
+      "h": 34,
+      "text": "system",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "r1b1",
+     "box": {
+      "x": 184,
+      "y": 24,
+      "w": 60,
+      "h": 34,
+      "text": "q1",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "r1b2",
+     "box": {
+      "x": 248,
+      "y": 24,
+      "w": 100,
+      "h": 34,
+      "text": "answer 1",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "t2",
+     "label": {
+      "x": 20,
+      "y": 95,
+      "text": "turn 2",
+      "size": 12,
+      "weight": 600
+     }
+    },
+    {
+     "id": "r2b0",
+     "box": {
+      "x": 90,
+      "y": 78,
+      "w": 90,
+      "h": 34,
+      "text": "system",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "r2b1",
+     "box": {
+      "x": 184,
+      "y": 78,
+      "w": 60,
+      "h": 34,
+      "text": "q1",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "r2b2",
+     "box": {
+      "x": 248,
+      "y": 78,
+      "w": 100,
+      "h": 34,
+      "text": "answer 1",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "r2b3",
+     "box": {
+      "x": 352,
+      "y": 78,
+      "w": 60,
+      "h": 34,
+      "text": "q2",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "r2b4",
+     "box": {
+      "x": 416,
+      "y": 78,
+      "w": 100,
+      "h": 34,
+      "text": "answer 2",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "t3",
+     "label": {
+      "x": 20,
+      "y": 149,
+      "text": "turn 3",
+      "size": 12,
+      "weight": 600
+     }
+    },
+    {
+     "id": "r3b0",
+     "box": {
+      "x": 90,
+      "y": 132,
+      "w": 90,
+      "h": 34,
+      "text": "system",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "r3b1",
+     "box": {
+      "x": 184,
+      "y": 132,
+      "w": 60,
+      "h": 34,
+      "text": "q1",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "r3b2",
+     "box": {
+      "x": 248,
+      "y": 132,
+      "w": 100,
+      "h": 34,
+      "text": "answer 1",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "r3b3",
+     "box": {
+      "x": 352,
+      "y": 132,
+      "w": 60,
+      "h": 34,
+      "text": "q2",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "r3b4",
+     "box": {
+      "x": 416,
+      "y": 132,
+      "w": 100,
+      "h": 34,
+      "text": "answer 2",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "r3b5",
+     "box": {
+      "x": 520,
+      "y": 132,
+      "w": 60,
+      "h": 34,
+      "text": "q3",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "n1",
+     "label": {
+      "x": 600,
+      "y": 41,
+      "text": "prefill: everything",
+      "size": 12,
+      "tone": "purple",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "n2",
+     "label": {
+      "x": 600,
+      "y": 95,
+      "text": "prefill: q2 only",
+      "size": 12,
+      "tone": "purple",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "n3",
+     "label": {
+      "x": 600,
+      "y": 149,
+      "text": "prefill: q3 only",
+      "size": 12,
+      "tone": "purple",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "lg1",
+     "label": {
+      "x": 90,
+      "y": 196,
+      "text": "read now (prefill)",
+      "size": 11,
+      "tone": "purple"
+     }
+    },
+    {
+     "id": "lg2",
+     "label": {
+      "x": 270,
+      "y": 196,
+      "text": "restored from the store",
+      "size": 11,
+      "tone": "green"
+     }
+    },
+    {
+     "id": "lg3",
+     "label": {
+      "x": 470,
+      "y": 196,
+      "text": "written while answering",
+      "size": 11,
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "m",
+     "label": {
+      "x": 20,
+      "y": 228,
+      "text": "measured, thorough model, a prompt of another kind: 262 tokens in 14.1 s → 1 token in 0.2 s",
+      "size": 12,
+      "tone": "accent",
+      "weight": 600,
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "turn 1: read it all",
+     "ms": 800,
+     "caption": "The first prompt is read in full: every token's keys and values are computed (prefill).",
+     "set": {
+      "r1b0": {
+       "opacity": 1,
+       "tone": "purple"
+      },
+      "r1b1": {
+       "opacity": 1,
+       "tone": "purple"
+      },
+      "n1": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the answer is cached",
+     "ms": 700,
+     "caption": "The answer's keys and values are written as it is decoded, so they are in the cache too.",
+     "set": {
+      "r1b2": {
+       "opacity": 1,
+       "tone": "blue"
+      }
+     }
+    },
+    {
+     "label": "turn 2: restore, read the rest",
+     "ms": 900,
+     "caption": "The next prompt shares the whole first turn. The store restores it; only the new question is read.",
+     "set": {
+      "r2b0": {
+       "opacity": 1,
+       "tone": "green"
+      },
+      "r2b1": {
+       "opacity": 1,
+       "tone": "green"
+      },
+      "r2b2": {
+       "opacity": 1,
+       "tone": "green"
+      },
+      "r2b3": {
+       "opacity": 1,
+       "tone": "purple"
+      },
+      "r2b4": {
+       "opacity": 1,
+       "tone": "blue"
+      },
+      "n2": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "turn 3",
+     "ms": 900,
+     "caption": "The same again: the longer the conversation, the larger the share that is restored rather than read.",
+     "set": {
+      "r3b0": {
+       "opacity": 1,
+       "tone": "green"
+      },
+      "r3b1": {
+       "opacity": 1,
+       "tone": "green"
+      },
+      "r3b2": {
+       "opacity": 1,
+       "tone": "green"
+      },
+      "r3b3": {
+       "opacity": 1,
+       "tone": "green"
+      },
+      "r3b4": {
+       "opacity": 1,
+       "tone": "green"
+      },
+      "r3b5": {
+       "opacity": 1,
+       "tone": "purple"
+      },
+      "n3": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "measured",
+     "ms": 700,
+     "caption": "The prefix store keeps finished requests' caches (768 MB per model) and restores the longest shared beginning; answers are byte-identical.",
+     "set": {
+      "m": {
+       "opacity": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "n6-shadow",
+   "kind": "scene",
+   "title": "Keeping the other model warm between turns",
+   "caption": "Three quick turns, then a question the gate escalates (`benchmarks/engine_phase30/`, decision 023; medians, quiet machine). The red or green block is the thorough model's wait for its first token, to scale (4 units a second). Try each setting.",
+   "view": [
+    760,
+    270
+   ],
+   "autoplay": true,
+   "hold": 1200,
+   "controls": [
+    {
+     "key": "setting",
+     "type": "seg",
+     "label": "setting",
+     "options": [
+      "no shadow",
+      "shadow only",
+      "stable only",
+      "both"
+     ],
+     "value": "no shadow"
+    }
+   ],
+   "elements": [
+    {
+     "id": "lq",
+     "label": {
+      "x": 20,
+      "y": 60,
+      "text": "quick",
+      "size": 12,
+      "weight": 600,
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "lt",
+     "label": {
+      "x": 20,
+      "y": 150,
+      "text": "thorough",
+      "size": 12,
+      "weight": 600,
+      "tone": "purple"
+     }
+    },
+    {
+     "id": "t0",
+     "box": {
+      "x": 100,
+      "y": 44,
+      "w": 90,
+      "h": 32,
+      "text": "turn 1",
+      "size": 12,
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "t1",
+     "box": {
+      "x": 250,
+      "y": 44,
+      "w": 90,
+      "h": 32,
+      "text": "turn 2",
+      "size": 12,
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "t2",
+     "box": {
+      "x": 400,
+      "y": 44,
+      "w": 90,
+      "h": 32,
+      "text": "turn 3",
+      "size": 12,
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "rd0",
+     "label": {
+      "x": 220,
+      "y": 96,
+      "text": "reading",
+      "size": 11,
+      "tone": "muted",
+      "align": "center",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "rd1",
+     "label": {
+      "x": 370,
+      "y": 96,
+      "text": "reading",
+      "size": 11,
+      "tone": "muted",
+      "align": "center",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "rd2",
+     "label": {
+      "x": 525,
+      "y": 96,
+      "text": "reading",
+      "size": 11,
+      "tone": "muted",
+      "align": "center",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "s0",
+     "box": {
+      "x": 196,
+      "y": 134,
+      "w": 48,
+      "h": 32,
+      "tone": "c6",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "s1",
+     "box": {
+      "x": 346,
+      "y": 134,
+      "w": 48,
+      "h": 32,
+      "tone": "c6",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "s2",
+     "box": {
+      "x": 496,
+      "y": 134,
+      "w": 58,
+      "h": 32,
+      "tone": "c6",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "shl",
+     "label": {
+      "x": 196,
+      "y": 186,
+      "text": "the thorough model reads in the gaps",
+      "size": 11,
+      "tone": "c6",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "sw",
+     "box": {
+      "x": 570,
+      "y": 134,
+      "w": 146,
+      "h": 32,
+      "tone": "red",
+      "fill": "solid",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "esc",
+     "arrow": {
+      "points": [
+       [
+        492,
+        60
+       ],
+       [
+        574,
+        60
+       ],
+       [
+        574,
+        130
+       ]
+      ],
+      "progress": 0,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "lsw",
+     "label": {
+      "x": 570,
+      "y": 208,
+      "text": "",
+      "size": 12,
+      "weight": 600,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "ln",
+     "label": {
+      "x": 20,
+      "y": 248,
+      "text": "",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "three quick turns",
+     "ms": 900,
+     "caption": "The quick model answers three turns; between them the person reads.",
+     "set": {
+      "t0": {
+       "opacity": 1
+      },
+      "t1": {
+       "opacity": 1
+      },
+      "t2": {
+       "opacity": 1
+      },
+      "rd0": {
+       "opacity": 1
+      },
+      "rd1": {
+       "opacity": 1
+      },
+      "rd2": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "between turns",
+     "ms": 900,
+     "caption": "With the shadow on, once nothing has run for 1.5 s, the model that did not answer reads the conversation at the lowest priority.",
+     "set": {
+      "s0": {
+       "opacity": 1
+      },
+      "s1": {
+       "opacity": 1
+      },
+      "s2": {
+       "opacity": 1
+      },
+      "shl": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "escalate",
+     "ms": 900,
+     "caption": "The fourth question is escalated. The thorough model must have the whole conversation in its cache before its first token.",
+     "set": {
+      "esc": {
+       "progress": 1
+      },
+      "sw": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "first token",
+     "ms": 700,
+     "caption": "Only the shadow and the stable beginning together remove the wait.",
+     "set": {
+      "lsw": {
+       "opacity": 1
+      },
+      "ln": {
+       "opacity": 1
+      }
+     }
+    }
+   ],
+   "variants": {
+    "setting=no shadow": {
+     "set": {
+      "sw": {
+       "w": 146.4,
+       "tone": "red"
+      },
+      "lsw": {
+       "text": "first token after 36.6 s",
+       "tone": "red"
+      },
+      "ln": {
+       "text": "cold switch: the thorough model reads the whole conversation (about 493 tokens)"
+      },
+      "s0": {
+       "opacity": 0
+      },
+      "s1": {
+       "opacity": 0
+      },
+      "s2": {
+       "opacity": 0
+      },
+      "shl": {
+       "opacity": 0
+      }
+     }
+    },
+    "setting=shadow only": {
+     "set": {
+      "sw": {
+       "w": 112.0,
+       "tone": "red"
+      },
+      "lsw": {
+       "text": "first token after 28.0 s",
+       "tone": "red"
+      },
+      "ln": {
+       "text": "shadow on, old layout: the system prompt changed, so most of what it read did not match"
+      }
+     }
+    },
+    "setting=stable only": {
+     "set": {
+      "sw": {
+       "w": 165.2,
+       "tone": "red"
+      },
+      "lsw": {
+       "text": "first token after 41.3 s",
+       "tone": "red"
+      },
+      "ln": {
+       "text": "stable beginning, no shadow: nothing had read the conversation yet"
+      },
+      "s0": {
+       "opacity": 0
+      },
+      "s1": {
+       "opacity": 0
+      },
+      "s2": {
+       "opacity": 0
+      },
+      "shl": {
+       "opacity": 0
+      }
+     }
+    },
+    "setting=both": {
+     "set": {
+      "sw": {
+       "w": 8.0,
+       "tone": "green"
+      },
+      "lsw": {
+       "text": "first token after 2.0 s",
+       "tone": "green"
+      },
+      "ln": {
+       "text": "shadow + stable beginning: 493 to 526 tokens restored, 34 left to read"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "takeaways": [
+  "KV cache per token = 2 × layers × KV heads × head dim × bytes: 112 KiB for the quick model, 144 KiB for the thorough one.",
+  "On a CPU, reading a prompt is the expensive part of a long conversation; the prefix store turned 14.1 s of re-reading into 0.2 s.",
+  "Caches belong to one model, so an escalation after quick turns used to wait a median 36.6 s for the thorough model to read.",
+  "Reading the conversation between turns, with a stable prompt beginning, cut that to 2.0 s; either change alone did not help.",
+  "A shadow during the draft costs every question to help the escalated few: it would pay only above an escalation share of 0.31."
+ ],
+ "exercises": [
+  {
+   "q": "The thorough model has 36 layers, 8 KV heads and a head dimension of 128, and stores keys and values at 2 bytes each. How many KiB of cache does one token take?",
+   "answer": {
+    "num": 144,
+    "tol": 0.01
+   },
+   "unit": "KiB",
+   "hint": "2 × 36 × 8 × 128 × 2 bytes, then divide by 1,024.",
+   "solution": "$2 \\cdot 36 \\cdot 8 \\cdot 128 \\cdot 2 = 147{,}456$ bytes $= 144$ KiB."
+  },
+  {
+   "q": "The prefix store holds 768 MB per model. Taking 1 MB as 1,024 KiB, how many tokens of the thorough model's cache fit in it?",
+   "answer": {
+    "num": 5461.3,
+    "tol": 0.01
+   },
+   "unit": "tokens",
+   "hint": "768 × 1,024 KiB ÷ 144 KiB per token.",
+   "solution": "$786{,}432 / 144 = 5{,}461$ tokens: about eleven conversations the size of the 493-token one in the shadow study."
+  },
+  {
+   "q": "A shadow during the draft made every draft 14.3 s slower (19.0 to 33.3 s) and saved 46 s on each escalated question. Above what escalation share would it pay on average?",
+   "answer": {
+    "num": 0.3109,
+    "tol": 0.02
+   },
+   "hint": "Break even when p × 46 = 14.3.",
+   "solution": "$p = 14.3/46 = 0.311$. Real chats escalate about a quarter, so the arrival shadow stays off."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "The shadow alone (with the old prompt layout) brought the switch only from 36.6 s to 28.0 s. Why?",
+   "options": [
+    {
+     "label": "The system prompt changed with every question, so what the shadow had read did not match the next prompt's beginning",
+     "right": true,
+     "why": "A cache is reused only up to the first differing token; with the domain instruction and passages at the top, that came almost at once."
+    },
+    {
+     "label": "The shadow was stopped before it finished reading",
+     "why": "A partial shadow is still used as far as it goes; the problem was that it read the wrong beginning."
+    },
+    {
+     "label": "The thorough model cannot reuse a cache made by a shadow request",
+     "why": "A shadow's cache enters the prefix store like any finished request's; with the stable beginning it was reused."
+    }
+   ]
+  },
+  {
+   "q": "Why is there no shadow while the quick model is drafting?",
+   "options": [
+    {
+     "label": "On four shared cores it made every draft 75 % slower to help only the quarter of questions that escalate",
+     "right": true,
+     "why": "Break-even is an escalation share of 0.31, above the 0.25 seen in real chats."
+    },
+    {
+     "label": "The thorough model cannot read while the quick model runs",
+     "why": "They are separate processes and can run together; the cost is contention for the same cores and memory bandwidth."
+    },
+    {
+     "label": "The question is not known until the draft ends",
+     "why": "The question is known at once; that is what an arrival shadow would read."
+    }
+   ]
+  },
+  {
+   "q": "What does the prefix store keep, and what does it guarantee?",
+   "options": [
+    {
+     "label": "Snapshots of finished requests' caches; it restores the longest shared beginning, and answers are byte-identical with it on or off",
+     "right": true,
+     "why": "It changes how much is read, never what is computed (decision 011)."
+    },
+    {
+     "label": "The text of earlier answers, to paste into new ones",
+     "why": "It stores keys and values, not text; the model still writes every answer."
+    },
+    {
+     "label": "A compressed cache that trades accuracy for memory",
+     "why": "Snapshots are exact; int8 KV exists as an option but is a separate setting without its own A/B."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+   "who": "Kwon et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2309.06180",
+   "why": "The KV cache as the serving bottleneck, paging and prefix sharing on GPUs."
+  },
+  {
+   "title": "ShadowPrefill: Keeping Your Next Model Warm for Per-Step Model Routing in Agentic LLM Serving",
+   "who": "Qiu, Mahapatra, Fonseca and Russinovich",
+   "year": 2026,
+   "url": "https://arxiv.org/abs/2611.13176",
+   "why": "The method Nafs-Aql adapted, measured on GPUs with slack between requests."
+  },
+  {
+   "title": "Decision 023: keep the other model warm between turns, with a stable prompt beginning",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/decisions/023-shadow-prefill-phase30.md` and `docs/research/shadow_prefill.md`: what was built, measured and left out."
+  }
+ ],
+ "source": {
+  "from": "nafs-aql",
+  "grounding": [
+   "docs/decisions/023-shadow-prefill-phase30.md",
+   "docs/research/shadow_prefill.md",
+   "docs/decisions/011-engine-switching-costs.md",
+   "docs/decisions/012-multiuser-engine.md",
+   "docs/research/smiley_multiuser.md",
+   "docs/decisions/020-speed-phase27.md",
+   "docs/research/qwen_models.md",
+   "docs/features_and_results.md"
+  ]
+ }
+}

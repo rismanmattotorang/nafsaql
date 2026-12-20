@@ -1,0 +1,287 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "a4",
+ "track": "a",
+ "title": "How it learns: gradients and backpropagation",
+ "mins": 8,
+ "blurb": "Where the nudges come from. One number per weight, computed by running the error backwards through exactly the operations that produced it.",
+ "keywords": [
+  "gradient",
+  "descent",
+  "backpropagation",
+  "chain",
+  "rule",
+  "learning",
+  "rate",
+  "loss",
+  "momentum"
+ ],
+ "terms": [
+  "parameter"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS231n",
+   "lec": "L4 Neural networks and backpropagation"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L3 Backpropagation and neural network basics"
+  }
+ ],
+ "goals": [
+  "Take one gradient-descent step by hand on a one-dimensional loss.",
+  "Apply the two backpropagation rules (through a node, into a weight) to get a weight's gradient.",
+  "Explain why a training step costs about three forward passes.",
+  "Explain what momentum averages and why that helps in a narrow valley."
+ ],
+ "body": [
+  {
+   "md": "Training needs one number per weight: *if I increase this weight slightly, does the loss go up or down, and by how much?* That number is the **gradient**, and the whole of learning is: compute it, step the other way, repeat."
+  },
+  {
+   "anim": "a4-descent"
+  },
+  {
+   "md": "Notice what the walker does and does not know. It has no map. At each step it feels the slope where it stands and moves downhill by a fixed multiple of it. When the curve is simple that is enough. When the curve is bumpy, where it started decides where it ends — and in a real model, with a hundred million dimensions instead of one, that is still true."
+  },
+  {
+   "h": "Backpropagation is the chain rule, bookkept"
+  },
+  {
+   "md": "Computing the gradient naively would mean re-running the network once per weight. Backpropagation computes all of them in a single backward pass, by noticing that the chain rule lets each layer hand the next one back a single vector."
+  },
+  {
+   "anim": "a4-chain"
+  },
+  {
+   "md": "Two rules do all the work:\n- **Through a node**: multiply what came back by the node's own local slope.\n- **Into a weight**: the gradient is what came back, times what went in.\n\nEverything else — every architecture in this course — is those two rules applied to a different arrangement of multiplications."
+  },
+  {
+   "callout": "note",
+   "md": "**This is why training costs about three times inference.** A forward pass computes each layer once. A backward pass computes two things per layer: the gradient with respect to the inputs (to keep going back) and the gradient with respect to the weights (to actually learn). Roughly 1 + 2 = 3 passes' worth of arithmetic, which is the number to keep in mind in Track D when we talk about what pretraining costs."
+  },
+  {
+   "h": "Momentum, in one sentence"
+  },
+  {
+   "md": "Plain descent follows the current slope; momentum keeps a running average of recent slopes and follows that instead. In a long narrow valley — which is what a loss surface mostly is — the sideways oscillations cancel out of the average while the downhill component accumulates. The playground has a momentum of zero by default; a real optimiser never does."
+  }
+ ],
+ "anims": [
+  {
+   "id": "a4-descent",
+   "kind": "frames",
+   "title": "Rolling downhill, and the step that is too big",
+   "caption": "The curve is the loss as one weight changes. Gradient descent reads the **slope** where it stands and steps downhill by the learning rate times that slope. Too small and it crawls; too large and it climbs out the other side and never settles. Nothing here knows the shape of the curve — only the slope under its feet.",
+   "size": [
+    720,
+    348
+   ],
+   "mode": "time",
+   "loop": true,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "0.5 s",
+     "src": "a4-descent/0.webp"
+    },
+    {
+     "label": "2.2 s",
+     "src": "a4-descent/1.webp"
+    },
+    {
+     "label": "4.0 s",
+     "src": "a4-descent/2.webp"
+    },
+    {
+     "label": "5.8 s",
+     "src": "a4-descent/3.webp"
+    },
+    {
+     "label": "7.5 s",
+     "src": "a4-descent/4.webp"
+    }
+   ],
+   "variants": {
+    "default": "off",
+    "label": "a harder curve",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "0.5 s",
+        "src": "a4-descent/v1-0.webp"
+       },
+       {
+        "label": "2.2 s",
+        "src": "a4-descent/v1-1.webp"
+       },
+       {
+        "label": "4.0 s",
+        "src": "a4-descent/v1-2.webp"
+       },
+       {
+        "label": "5.8 s",
+        "src": "a4-descent/v1-3.webp"
+       },
+       {
+        "label": "7.5 s",
+        "src": "a4-descent/v1-4.webp"
+       }
+      ],
+      "key": "bumpy=on",
+      "label": "on"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a4-chain",
+   "kind": "frames",
+   "title": "Backpropagation, with the numbers",
+   "caption": "The same tiny network, forwards and then backwards. Forwards each node computes a value; backwards each node is handed *how much the loss changes per unit of its output*, multiplies by its own local slope, and passes the result back. A weight's gradient is always the same product: **what came in, times what came back**.",
+   "size": [
+    720,
+    306
+   ],
+   "mode": "steps",
+   "loop": false,
+   "ms": 1800,
+   "frames": [
+    {
+     "caption": "Values flow left to right. The last node is the loss.",
+     "label": "forward",
+     "src": "a4-chain/0.webp"
+    },
+    {
+     "caption": "∂loss/∂ŷ = ŷ − y. One number to start the backward pass.",
+     "label": "the loss' own slope",
+     "src": "a4-chain/1.webp"
+    },
+    {
+     "caption": "Multiply by the local slope of tanh at this node: 1 − tanh².",
+     "label": "through the activation",
+     "src": "a4-chain/2.webp"
+    },
+    {
+     "caption": "Each weight's gradient is the signal coming back × the value that came in.",
+     "label": "to the weights",
+     "src": "a4-chain/3.webp"
+    },
+    {
+     "caption": "The same two steps again. Nothing in backpropagation is more than this, repeated.",
+     "label": "and one layer further",
+     "src": "a4-chain/4.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "The gradient says, per weight, which way and how fast the loss changes; descent steps the other way.",
+  "Backpropagation is the chain rule bookkept: one backward pass gives every weight's gradient.",
+  "Through a node, multiply by its local slope; into a weight, multiply by what went in.",
+  "Training costs about three forward passes: one forward, two in the backward (inputs and weights).",
+  "Momentum follows an average of recent slopes, so sideways oscillation cancels and the downhill part accumulates."
+ ],
+ "exercises": [
+  {
+   "q": "The loss is $L(w) = (w - 3)^2$. You start at $w = 1$ with learning rate 0.1. Where is $w$ after one gradient-descent step?",
+   "answer": {
+    "num": 1.4,
+    "tol": 0.005
+   },
+   "hint": "$dL/dw = 2(w - 3)$; the step is $w \\leftarrow w - \\eta \\, dL/dw$.",
+   "solution": "At $w = 1$ the slope is $2(1 - 3) = -4$. The step is $1 - 0.1 × (-4) = 1.4$. The walker moved towards the minimum at 3 by 0.4."
+  },
+  {
+   "q": "A one-weight model computes $h = wx$ and the loss $L = (h - t)^2$, with $x = 2$, $w = 0.5$, $t = 3$. What is $\\partial L / \\partial w$?",
+   "answer": {
+    "num": -8,
+    "tol": 0.005
+   },
+   "hint": "Backward through the loss gives $\\partial L/\\partial h = 2(h - t)$. Into the weight: multiply by what went in, $x$.",
+   "solution": "Forward: $h = 0.5 × 2 = 1$. Back through the node: $\\partial L/\\partial h = 2(1 - 3) = -4$. Into the weight: $-4 × x = -4 × 2 = -8$. Negative, so increasing $w$ lowers the loss."
+  },
+  {
+   "q": "A forward pass through a 4-billion-parameter model costs about $8 × 10^9$ FLOPs per token. Using the lesson's one-forward-plus-two-backward rule, about how many FLOPs does one training token cost?",
+   "answer": {
+    "num": 24000000000,
+    "tol": 0.02
+   },
+   "unit": "FLOPs",
+   "hint": "Three forward passes' worth.",
+   "solution": "$3 × 8 × 10^9 = 2.4 × 10^{10}$ FLOPs. This is the $6N$ per token rule ($2N$ forward, $4N$ backward) that Track S uses to price pretraining."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Backpropagation gets the gradient for every weight in one backward pass. What makes that possible?",
+   "options": [
+    {
+     "label": "Each layer passes back one vector: the gradient at its inputs",
+     "right": true,
+     "why": "That is the chain rule used as bookkeeping. Because the gradient with respect to a layer's inputs is all the earlier layers need, the cost is one pass rather than one pass per weight."
+    },
+    {
+     "label": "Skip the many weights whose gradient is zero",
+     "why": "In a dense layer essentially none of them are zero. Sparsity is a separate idea, and not what makes backpropagation cheap."
+    },
+    {
+     "label": "The loss is recomputed once per weight, all in parallel at once",
+     "why": "That is the naive method backpropagation exists to avoid — millions of forward passes per step, parallel or not."
+    }
+   ]
+  },
+  {
+   "q": "What does backpropagation itself do?",
+   "options": [
+    {
+     "label": "Computes the loss's gradient for every weight",
+     "right": true,
+     "why": "It is a way of computing derivatives. Deciding how to use them — the step size, momentum, Adam — is the optimiser's job, a separate piece of code."
+    },
+    {
+     "label": "Updates every weight",
+     "why": "The update is gradient descent (or Adam). Backpropagation only supplies the gradient it uses."
+    },
+    {
+     "label": "Chooses each weight's learning rate from its gradients",
+     "why": "That is what an adaptive optimiser such as Adam does with the gradients. Backpropagation only computes them."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Learning representations by back-propagating errors",
+   "who": "Rumelhart, Hinton, Williams",
+   "year": 1986,
+   "url": "https://doi.org/10.1038/323533a0",
+   "why": "Backpropagation as the chain rule applied layer by layer — the two rules of this lesson, in their original form."
+  },
+  {
+   "title": "Automatic differentiation in machine learning: a survey",
+   "who": "Baydin, Pearlmutter, Radul, Siskind",
+   "year": 2018,
+   "url": "https://arxiv.org/abs/1502.05767",
+   "why": "Why reverse mode gets every gradient for the price of about one extra pass, and how frameworks implement it."
+  },
+  {
+   "title": "On the importance of initialization and momentum in deep learning",
+   "who": "Sutskever, Martens, Dahl, Hinton",
+   "year": 2013,
+   "url": "https://proceedings.mlr.press/v28/sutskever13.html",
+   "why": "Momentum measured on real networks, and why it matters on loss surfaces shaped like long valleys."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped"
+ }
+}

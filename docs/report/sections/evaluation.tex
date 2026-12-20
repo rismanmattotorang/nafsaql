@@ -634,3 +634,32 @@ now record that the cache answered and then that the answer was accepted. The
 security suite earlier found one high-severity issue, since fixed: sandboxed
 code could signal other processes.
 
+\subsection{The two front ends: parity, animations and models}
+\label{sec:eval:ui}
+Two scripted tours drive the real applications against a live gateway through
+the same named steps: the Web app in headless Chrome over the DevTools protocol,
+and the desktop app through hooks compiled in under a feature flag (not in
+releases), with every step saving a screenshot of the window. A comparison script
+joins the reports by step name. In the final run \textbf{37 of 37 steps pass on
+both sides} (the Dock-icon step exists only on the desktop). The steps cover chat
+(queue, slash commands, attachments, checks, search), Learn, knowledge, files,
+code runs, rooms over WebSocket, status, settings, and the model download: a
+suggested-list check, a Hugging Face search, a real 640\,MB download with its
+progress, the SHA-256 and header check, and clean-up. The tours found real
+differences, all fixed: a slash command that dropped its question on the desktop,
+a start-up crash on a key binding, a file search that could not be limited to one
+folder, a room reply author shown as ``someone'', and text leaving its box on the
+desktop (a flex child without a minimum width: 31 places).
+
+{\sloppy\emph{Animations.} The scene players in the two languages agree on all 23 scenes
+at 2,013 instants (to $10^{-6}$ and the same caption step), after the comparison
+found two faults: the Web player switched a property a step adds at the start of
+its tween rather than halfway, and the desktop rebuilt every earlier step on each
+frame (264\,$\mu$s; precomputed, 38.5\,$\mu$s median against 50\,$\mu$s on the
+Web). Drawing the whole page while a scene moves takes a median of 5.3\,ms (95th
+percentile 6.2\,ms) on the desktop in a release build, inside a 16.7\,ms frame,
+and the Web tour measures one frame per display refresh. The data rules (tween and
+hold lengths, frame sizes, aspect, byte budgets) pass for all 78 frame figures
+(311 frames, 9.4\,MB). A layout step checks the lesson page on the Web (300
+elements, none beyond the column) and shows the takeaways box on both.\par}
+

@@ -1,0 +1,198 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "d1",
+ "track": "d",
+ "title": "Pretraining",
+ "mins": 9,
+ "blurb": "Where the weights come from. The same loop as the playground, on text, at a scale where it starts producing language.",
+ "keywords": [
+  "pretraining",
+  "training",
+  "loss",
+  "curve",
+  "corpus",
+  "epochs",
+  "compute"
+ ],
+ "terms": [
+  "parameter",
+  "perplexity"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L7 Pretraining"
+  },
+  {
+   "course": "CS336",
+   "lec": "L2 Resource accounting"
+  }
+ ],
+ "goals": [
+  "Estimate the arithmetic of a training run as 6ND and turn it into accelerator-days.",
+  "Explain why pretraining on next-token prediction produces grammar and facts nobody specified.",
+  "Account for the memory a mixed-precision AdamW run needs per parameter."
+ ],
+ "body": [
+  {
+   "md": "Everything Track C took apart was *already trained*. This lesson is where those numbers came from, and it is the same four steps as the playground in A3: run the model forward, measure how wrong it was, send the error back, nudge every weight."
+  },
+  {
+   "anim": "d1-train"
+  },
+  {
+   "md": "Watch the samples rather than the loss. The first ones are word salad. Then word order appears — names at the start of sentences, *the* before objects. Then whole sentences of the world. Nobody specified any of that; it is all the consequence of being scored on how much probability it put on the token that actually came next."
+  },
+  {
+   "h": "What changes at scale, and what does not"
+  },
+  {
+   "md": "A frontier model's pretraining differs from this in quantity, not in kind:\n\n| | here | a 4-billion-parameter model |\n|---|---|---|\n| parameters | 12,700 | 4,000,000,000 |\n| tokens seen | about 200,000 | about 10,000,000,000,000 |\n| hardware | one core of your processor | thousands of accelerators, for weeks |\n| the loop | forward, backward, AdamW step | forward, backward, AdamW step |"
+  },
+  {
+   "callout": "note",
+   "md": "**The arithmetic of a training run.** A forward pass costs about $2N$ operations per token for $N$ parameters; the backward pass costs about twice that. So a full run is roughly $6ND$ operations for $N$ parameters and $D$ tokens. That single formula is behind everything in the next lesson."
+  },
+  {
+   "callout": "aside",
+   "md": "The optimiser here is AdamW, not the plain gradient step of A4. It keeps two running averages per weight — of the gradient and of its square — and divides by the second, so a weight with consistently small gradients still moves. The cost is memory. In the usual mixed-precision recipe every parameter carries 16-bit weights and gradients (2 + 2 bytes), a 32-bit master copy (4) and the two 32-bit averages (4 + 4): **16 bytes**, eight times the 16-bit model itself ([[lesson:s1|S1]] counts it out). That is why fine-tuning a model needs many times its own size in RAM, and why LoRA in lesson D3 matters so much."
+  }
+ ],
+ "anims": [
+  {
+   "id": "d1-train",
+   "kind": "frames",
+   "title": "Pretraining, from nothing, here",
+   "caption": "A transformer with no weights worth the name, trained on the course's corpus by the loop from lesson A4 — forward, measure, send the error back, step. Watch the **loss** fall and the **samples** turn from noise into sentences of this little world. Nothing is pre-computed; press Train.",
+   "note": "A smaller configuration than Track C's, so it finishes while you are watching: 2 blocks, 4 heads, 24 dimensions, about 12,700 parameters. The model Track C takes apart is the same code run for 2,600 steps instead.",
+   "size": [
+    720,
+    348
+   ],
+   "mode": "time",
+   "loop": false,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "before training",
+     "src": "d1-train/0.webp"
+    },
+    {
+     "label": "after 15 s of training",
+     "src": "d1-train/1.webp"
+    },
+    {
+     "label": "after 45 s of training",
+     "src": "d1-train/2.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "Pretraining is the playground loop — forward, loss, backward, step — run on trillions of tokens.",
+  "A run costs about 6ND operations: 2N per token forward, 4N backward.",
+  "AdamW keeps two running averages per weight; with gradients and a 32-bit master copy that is about 16 bytes per parameter.",
+  "The structure in the samples is a by-product of being scored on the next token, not something anyone wrote down."
+ ],
+ "exercises": [
+  {
+   "q": "A model of $N = 4\\times10^9$ parameters is pretrained on $D = 10^{13}$ tokens. Using $C \\approx 6ND$, how many floating-point operations does the run take?",
+   "answer": {
+    "num": 2.4e+23,
+    "tol": 0.02
+   },
+   "unit": "FLOPs",
+   "hint": "Multiply the three numbers: 6, N and D.",
+   "solution": "$C = 6 \\times 4\\times10^9 \\times 10^{13} = 2.4\\times10^{23}$ FLOPs."
+  },
+  {
+   "q": "The same $2.4\\times10^{23}$ FLOPs run on 1,000 accelerators, each with a peak of $4\\times10^{14}$ FLOP/s, at 40 % utilisation. How many days does it take?",
+   "answer": {
+    "num": 17.36,
+    "tol": 0.02
+   },
+   "unit": "days",
+   "hint": "Useful rate = accelerators × peak × utilisation. Divide, then divide by 86,400 seconds per day.",
+   "solution": "Useful rate $= 1000 \\times 4\\times10^{14} \\times 0.4 = 1.6\\times10^{17}$ FLOP/s. Time $= 2.4\\times10^{23} / 1.6\\times10^{17} = 1.5\\times10^6$ s $= 1.5\\times10^6/86400 \\approx 17.4$ days."
+  },
+  {
+   "q": "A common mixed-precision AdamW recipe stores, per parameter: 16-bit weights (2 bytes), 16-bit gradients (2), a 32-bit master copy (4) and two 32-bit moment estimates (4 + 4). How many GB (10⁹ bytes) does a 7-billion-parameter model need for these alone, before activations?",
+   "answer": {
+    "num": 112,
+    "tol": 0.02
+   },
+   "unit": "GB",
+   "hint": "Add the bytes per parameter first.",
+   "solution": "$2+2+4+4+4 = 16$ bytes per parameter. $7\\times10^9 \\times 16 = 1.12\\times10^{11}$ bytes $= 112$ GB — which is why lesson D3 calls full fine-tuning of a 7B model \"well over 100 GB\"."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A training run costs about 6ND operations. Which change doubles the cost?",
+   "options": [
+    {
+     "label": "Doubling either the parameter count or the number of training tokens",
+     "right": true,
+     "why": "It is linear in both, which is exactly why the trade between them is a real choice with a best answer — the subject of the next lesson."
+    },
+    {
+     "label": "Doubling the vocabulary",
+     "why": "The vocabulary affects the embedding and output layers only; for a model of any size those are a small share of N."
+    },
+    {
+     "label": "Doubling the context length",
+     "why": "It raises the attention term, which is quadratic in length, but for ordinary context lengths the 6ND term dominates."
+    }
+   ]
+  },
+  {
+   "q": "Early in pretraining the samples are word salad; later they have grammar. What produced the grammar?",
+   "options": [
+    {
+     "label": "Grammar raises the probability of the actual next token, so the loss rewards learning it",
+     "right": true,
+     "why": "The only signal is the next-token loss. Anything that predicts text better — word order, agreement, facts — is learned because it lowers that loss."
+    },
+    {
+     "label": "A grammar module added in the second half of training",
+     "why": "There is no such module. The architecture and the objective are the same from the first step to the last."
+    },
+    {
+     "label": "The tokenizer, which encodes grammatical rules",
+     "why": "The tokenizer splits text into pieces; it knows nothing about which sequences of pieces are grammatical."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Language Models are Few-Shot Learners",
+   "who": "Brown et al.",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2005.14165",
+   "why": "GPT-3: what next-token pretraining at scale produces, and the compute accounting in its appendix."
+  },
+  {
+   "title": "Decoupled Weight Decay Regularization",
+   "who": "Loshchilov and Hutter",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1711.05101",
+   "why": "AdamW — the optimiser every run in this track uses, and why weight decay is applied outside the adaptive step."
+  },
+  {
+   "title": "LLaMA: Open and Efficient Foundation Language Models",
+   "who": "Touvron et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2302.13971",
+   "why": "A complete, readable recipe for a modern pretraining run: data mixture, architecture, optimiser, schedule."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons3.js"
+  ]
+ }
+}

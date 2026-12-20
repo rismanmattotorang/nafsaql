@@ -1,0 +1,204 @@
+{
+ "schema": "nafs-learn/1",
+ "terms": {
+  "dual_process": {
+   "term": "System 1 and System 2",
+   "short": "Kahneman's two modes of thought: fast and automatic, slow and deliberate.",
+   "body": "Nafs-Aql borrows the idea as a design: a quick model answers every question at once, and a thorough model that reasons first is called in only when the quick answer cannot be trusted. The product says *quick* and *thorough*.",
+   "see": [
+    "quick_model",
+    "thorough_model",
+    "escalation"
+   ],
+   "tab": "course",
+   "lesson": "n1"
+  },
+  "quick_model": {
+   "term": "Quick model",
+   "short": "The model that answers first: Qwen3-1.7B, thinking off (System 1).",
+   "body": "Every question goes to it. It decodes about twice as fast as the thorough model (22.9 against 10.3 tokens/s idle) because it reads 1,094 MB of weights per token against 2,503 MB, and it writes no reasoning.",
+   "see": [
+    "thorough_model",
+    "dual_process"
+   ],
+   "tab": "course",
+   "lesson": "n1"
+  },
+  "thorough_model": {
+   "term": "Thorough model",
+   "short": "The model that thinks before answering: Qwen3-4B-Thinking-2507 (System 2).",
+   "body": "It writes its reasoning, then the answer. It is called only when the gate escalates; on the 100-prompt run that was 19 of 98 answers, at a median of 277 s against 10.1 s for the quick ones.",
+   "see": [
+    "quick_model",
+    "escalation",
+    "draft_blind"
+   ],
+   "tab": "course",
+   "lesson": "n1"
+  },
+  "escalation": {
+   "term": "Escalation",
+   "short": "Passing a question from the quick model to the thorough one, when the gate will not keep the draft.",
+   "body": "The gate escalates when L(ê₁ − ê₂) > λΔc, when a verifiable draft fails its check, or when the draft's bin is not certified. The mean time per question is E[T] = T₁ + T_gate + p_esc·T₂, so the escalation share sets it.",
+   "see": [
+    "draft_blind",
+    "certified_bin",
+    "thorough_model"
+   ],
+   "tab": "course",
+   "lesson": "n4"
+  },
+  "draft_blind": {
+   "term": "Draft-blind",
+   "short": "The thorough model is not shown the quick model's draft.",
+   "body": "Seeing a plausible wrong draft can only add anchoring to the chance that both models give the same wrong answer. The thorough model gets the question, the conversation, retrieved passages and, on a retry, the verifier's evidence (FR-023, FR-025).",
+   "see": [
+    "escalation"
+   ],
+   "tab": "course",
+   "lesson": "n4"
+  },
+  "confidence_calibration": {
+   "term": "Calibration (of a confidence)",
+   "short": "A score is calibrated when it means what it says: of the answers scored 0.9, about nine in ten are right.",
+   "body": "Separate from ranking: a score can order right and wrong answers well and still state the wrong probabilities. Token log-probabilities over-state: maths drafts averaged 0.97 as a confidence and 79 % were right. Not the same as Smiley's *calibration text*, the sample a quantiser measures on.",
+   "see": [
+    "reliability_diagram",
+    "ece"
+   ],
+   "tab": "course",
+   "lesson": "n2"
+  },
+  "reliability_diagram": {
+   "term": "Reliability diagram",
+   "short": "Predicted probability against observed frequency, bin by bin.",
+   "body": "Sort held-out predictions into bins, then plot or list each bin's mean prediction beside the share that came true. A calibrated score sits on the diagonal. Nafs-Aql uses five bins of equal size.",
+   "see": [
+    "ece",
+    "confidence_calibration"
+   ],
+   "tab": "course",
+   "lesson": "n2"
+  },
+  "ece": {
+   "term": "Expected calibration error (ECE)",
+   "short": "The size-weighted mean gap between predicted and observed rates over a reliability diagram's bins.",
+   "body": "ECE = Σ |B_j|/n · |observed − predicted|. Nafs-Aql promotes a fitted gate only with held-out ECE ≤ 0.05 on at least 2,900 drafts; its refit scored 0.023 on 1,294 (0.007 in-sample, which is why it is measured held out).",
+   "see": [
+    "reliability_diagram",
+    "certified_bin"
+   ],
+   "tab": "course",
+   "lesson": "n2"
+  },
+  "risk_coverage": {
+   "term": "Risk and coverage",
+   "short": "Coverage: the share of answers a selective system keeps. Risk: the share of the kept that are wrong.",
+   "body": "Moving the threshold trades one for the other; the curve of risk against coverage describes a gate. On 203 labelled drafts the fixed rule kept 78.2 % at 10.1 % wrong; keeping everything gave 25.1 % wrong.",
+   "see": [
+    "certified_bin",
+    "escalation"
+   ],
+   "tab": "course",
+   "lesson": "n3"
+  },
+  "certified_bin": {
+   "term": "Certified bin",
+   "short": "A score bin whose error rate has an upper bound, at a stated confidence, under the configured risk.",
+   "body": "The bound is the one-sided Clopper–Pearson limit at α/B from the bin's held-out counts. With probability at least 1 − α, every certified bin's true error rate is at most its bound. The gate keeps a calibrated draft only in a certified bin (`rule: uncertified_bin` otherwise).",
+   "see": [
+    "clopper_pearson",
+    "risk_coverage",
+    "ece"
+   ],
+   "tab": "course",
+   "lesson": "n3"
+  },
+  "clopper_pearson": {
+   "term": "Clopper–Pearson bound",
+   "short": "The exact binomial confidence limit for an error rate from k errors in n trials.",
+   "body": "The one-sided upper limit is the u with I_u(k+1, n−k) = 1 − α. With no errors it is 1 − α^(1/n): twenty error-free drafts at α = 0.01 still allow an error rate of 0.21.",
+   "see": [
+    "certified_bin"
+   ],
+   "tab": "course",
+   "lesson": "n3"
+  },
+  "dkw_bound": {
+   "term": "DKW bound",
+   "short": "How many samples pin an empirical distribution, and so a quantile threshold, to within ε.",
+   "body": "Dvoretzky–Kiefer–Wolfowitz, with Massart's constant: n ≥ ln(2/δ)/(2ε²) samples keep the realised rate within ε of its target with probability 1 − δ. ε = 0.025, δ = 0.05 gives 2,952.",
+   "see": [
+    "risk_coverage",
+    "certified_bin"
+   ],
+   "tab": "course",
+   "lesson": "n3"
+  },
+  "speculative_decoding": {
+   "term": "Speculative decoding",
+   "short": "A cheap drafter guesses several tokens; the target checks them in one pass and keeps the matching prefix.",
+   "body": "The output is identical to plain decoding. The speed-up is (1 + k·a)/c(k): tokens committed per step over the step's cost in decode steps. On four CPU cores c(k) is large (3.82 for 8 positions), and no drafter measured here reached 1.2×.",
+   "see": [
+    "acceptance_rate",
+    "kv_cache"
+   ],
+   "tab": "course",
+   "lesson": "e4"
+  },
+  "acceptance_rate": {
+   "term": "Acceptance rate",
+   "short": "The share of drafted tokens the target model accepts.",
+   "body": "With k drafts and acceptance a, a step commits 1 + k·a tokens on average. EAGLE-3 reached about 50 % on Nafs-Aql's models; DSpark 45 % on maths and 20 % on factual prompts.",
+   "see": [
+    "speculative_decoding"
+   ],
+   "tab": "course",
+   "lesson": "n5"
+  },
+  "kv_cache": {
+   "term": "KV cache",
+   "short": "The keys and values of every token already read, kept so later tokens do not recompute them.",
+   "body": "Its size per token is 2 × layers × KV heads × head dimension × bytes per value: 112 KiB for Qwen3-1.7B and 144 KiB for Qwen3-4B at 16 bits. A cache belongs to one model.",
+   "see": [
+    "prefill",
+    "prefix_cache"
+   ],
+   "tab": "course",
+   "lesson": "e2"
+  },
+  "prefill": {
+   "term": "Prefill",
+   "short": "Reading a prompt: computing the keys and values of all its tokens before the first new one.",
+   "body": "Compute-heavy and parallel across the prompt's tokens. On four cores the quick model reads about 61 tokens a second and the thorough one about 23, so re-reading a long conversation is expensive.",
+   "see": [
+    "kv_cache",
+    "prefix_cache"
+   ],
+   "tab": "course",
+   "lesson": "e2"
+  },
+  "prefix_cache": {
+   "term": "Prefix cache (prefix store)",
+   "short": "Stored caches of earlier prompts, restored for a new prompt that begins the same way.",
+   "body": "Smiley Core keeps 768 MB of snapshots per model and restores the longest shared beginning; switching kinds of prompt fell from 14.1 s to 0.2 s on the thorough model, with byte-identical answers. It helps only if the new prompt matches token for token.",
+   "see": [
+    "kv_cache",
+    "shadow_prefill"
+   ],
+   "tab": "course",
+   "lesson": "n6"
+  },
+  "shadow_prefill": {
+   "term": "ShadowPrefill",
+   "short": "Keeping the model you did not use warm, by letting it read the conversation in idle time.",
+   "body": "After Qiu et al. (2026). In Nafs-Aql the model that did not answer reads the conversation between turns at the lowest priority; with a stable prompt beginning the switch to the thorough model fell from 36.6 s to 2.0 s.",
+   "see": [
+    "prefix_cache",
+    "escalation"
+   ],
+   "tab": "course",
+   "lesson": "n6"
+  }
+ }
+}

@@ -1,0 +1,233 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "d7",
+ "track": "d",
+ "title": "Reasoning, and rewards you can check",
+ "mins": 7,
+ "blurb": "When the answer can be verified by machine, the hardest part of alignment goes away.",
+ "keywords": [
+  "reasoning",
+  "chain",
+  "of",
+  "thought",
+  "rlvr",
+  "verifiable",
+  "rewards",
+  "pass@k",
+  "grpo"
+ ],
+ "terms": [],
+ "prereq": [
+  "d6",
+  "r6"
+ ],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L16 Post-training, RLVR"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L12 Reasoning 1"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L13 Reasoning 2"
+  }
+ ],
+ "goals": [
+  "Explain why a verifiable reward removes reward hacking of a learned reward model.",
+  "Compute pass@k, both under independence and with the unbiased estimator from n samples.",
+  "Explain why long reasoning emerges from training on checkable outcomes."
+ ],
+ "body": [
+  {
+   "md": "Every difficulty in D5 came from the reward being a *model*. For some tasks it need not be. A program either compiles and passes its tests or it does not. An arithmetic answer is either right or wrong. A proof checks or it fails."
+  },
+  {
+   "anim": "d7-rlvr"
+  },
+  {
+   "md": "Where that holds, the recipe is simple and strong: sample several attempts, check each one mechanically, and learn from the verdicts. The simplest version keeps only the passes and fine-tunes on them — **rejection-sampling fine-tuning**, as in STaR and RFT. GRPO ([[lesson:d6|D6]]) uses both halves: passing answers get a positive advantage and failing ones a negative one, so wrong answers are pushed down as well as right ones pushed up. There is no reward model to hack, and the only ceiling is what the model can *ever* produce — which is why the **pass@k** curve matters more than the single-sample rate. A model that is right once in eight attempts has something to learn from; a model that is never right has nothing."
+  },
+  {
+   "h": "Why this produces long answers"
+  },
+  {
+   "md": "Nothing in the reward says \"think step by step\". But a longer chain of intermediate tokens gives the model more computation per answer, and more chances to recover from a wrong turn — so answers that reason get rewarded more often, and the policy drifts towards producing them. The visible reasoning in modern models is a *consequence* of training on checkable outcomes, not an instruction."
+  },
+  {
+   "callout": "warn",
+   "md": "**A verifier can be gamed too.** A checker is a program, and a policy rewarded by it will exploit whatever it does not check: code that special-cases the visible tests, an answer formatted to slip past a lenient parser. The tests have to be held out and the checker treated with the same suspicion as any reward."
+  },
+  {
+   "callout": "warn",
+   "md": "The reasoning a model shows is not a transcript of its computation. It is more text, produced by the same next-token mechanism, which happens to be useful scaffolding. Treat it as a draft the model is writing for itself — informative, often correct, and not a guarantee. Show thinking separately from the answer for this reason: so it can be read without being mistaken for the answer."
+  },
+  {
+   "callout": "note",
+   "md": "Nafs-Aql leans on this family in practice: wherever an answer can be checked exactly — a number, a unit test, a schema — a checker decides, not a model ([[lesson:n10|lesson N10]])."
+  }
+ ],
+ "anims": [
+  {
+   "id": "d7-rlvr",
+   "kind": "frames",
+   "title": "When the reward can simply be checked",
+   "caption": "Sample several answers, **check each one by machine**, and learn from the verdicts — keep the passes (rejection-sampling fine-tuning) or, as GRPO does, also push the failures down. Here the checker is the world's grammar — name, verb, *the*, object — and the sampler is the course's model at the temperature you choose. The bars are measured by drawing and checking; no reward model is involved anywhere.",
+   "size": [
+    720,
+    364
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "d7-rlvr/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "0.9",
+    "label": "temperature",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "d7-rlvr/v1-0.webp"
+       }
+      ],
+      "key": "temp=0.35",
+      "label": "0.35"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "d7-rlvr/v2-0.webp"
+       }
+      ],
+      "key": "temp=1.45",
+      "label": "1.45"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Where a machine can check the answer, the reward needs no model — though a checker can still be gamed, for instance by special-cased tests.",
+  "Rejection-sampling fine-tuning trains on the passes only; GRPO also pushes the failures down.",
+  "Training can only reinforce what the model ever produces: pass@k bounds what pass@1 can become.",
+  "Reasoning chains are rewarded because they raise the pass rate, not because anything asks for them.",
+  "Shown reasoning is more text, not a transcript of the computation."
+ ],
+ "exercises": [
+  {
+   "q": "A model solves a problem with probability 0.125 per attempt, independently. What is pass@8 — the chance at least one of 8 attempts is right? Give a percentage.",
+   "answer": {
+    "num": 65.64,
+    "tol": 0.01
+   },
+   "unit": "%",
+   "hint": "1 − (chance all eight fail).",
+   "solution": "$1 - (1 - 0.125)^8 = 1 - 0.875^8 = 1 - 0.3436 = 0.6564$, so 65.6 %."
+  },
+  {
+   "q": "You draw $n = 16$ samples for one problem and $c = 2$ are correct. The unbiased estimator is $\\text{pass@}k = 1 - \\binom{n-c}{k}/\\binom{n}{k}$. What is pass@4?",
+   "answer": {
+    "num": 0.45,
+    "tol": 0.01
+   },
+   "hint": "C(14, 4) = 1001 and C(16, 4) = 1820.",
+   "solution": "$1 - 1001/1820 = 1 - 0.55 = 0.45$."
+  },
+  {
+   "q": "With GRPO groups of 8 and a per-attempt solve rate of 0.05, what percentage of prompts give a group where every answer fails — and so no learning signal at all?",
+   "answer": {
+    "num": 66.34,
+    "tol": 0.01
+   },
+   "unit": "%",
+   "hint": "All eight independent attempts fail.",
+   "solution": "$0.95^8 = 0.6634$, so 66.3 % of such prompts are wasted. This is why RLVR curricula pick problems the model solves sometimes, not never."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does training on verifiable rewards tend to produce longer, step-by-step answers even though nothing rewards length?",
+   "options": [
+    {
+     "label": "Longer chains give more computation and more chances to recover, so they pass more often",
+     "right": true,
+     "why": "The reward selects for whatever raises the pass rate. Intermediate steps do, so the policy drifts towards producing them — the behaviour is emergent, not specified."
+    },
+    {
+     "label": "The reward function includes a length bonus",
+     "why": "In a verifiable setting the reward is pass or fail. A length bonus would be exactly the kind of proxy this approach avoids."
+    },
+    {
+     "label": "Because the checker requires the steps to be shown",
+     "why": "The checker examines the final answer. The steps are the model's own scaffolding."
+    }
+   ]
+  },
+  {
+   "q": "A model's pass@1 on a task is 0 % and its pass@64 is also 0 %. What will RL with a verifiable reward do for it on that task?",
+   "options": [
+    {
+     "label": "Essentially nothing — with no successful samples there is nothing to reinforce",
+     "right": true,
+     "why": "The reward only selects among what the model produces. Some other source of signal — easier problems, demonstrations, a better base — has to come first."
+    },
+    {
+     "label": "Teach it slowly, because the reward is exact",
+     "why": "An exact reward of zero on every sample is still zero. Exactness helps only when some answers pass."
+    },
+    {
+     "label": "Teach it quickly, because failures carry the most information",
+     "why": "With all answers failing, every advantage is zero; failures only teach in contrast to successes."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning",
+   "who": "DeepSeek-AI",
+   "year": 2025,
+   "url": "https://arxiv.org/abs/2501.12948",
+   "why": "RL on verifiable rewards alone, and the long reasoning that emerged from it."
+  },
+  {
+   "title": "Evaluating Large Language Models Trained on Code",
+   "who": "Chen et al.",
+   "year": 2021,
+   "url": "https://arxiv.org/abs/2107.03374",
+   "why": "Codex and the unbiased pass@k estimator used in exercise 2."
+  },
+  {
+   "title": "Let's Verify Step by Step",
+   "who": "Lightman et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.20050",
+   "why": "Outcome versus process supervision: rewarding steps rather than only the final answer."
+  },
+  {
+   "title": "STaR: Bootstrapping Reasoning With Reasoning",
+   "who": "Zelikman et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2203.14465",
+   "why": "Rejection-sampling fine-tuning on the model's own correct rationales — the keep-the-passes half of RLVR."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons3.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

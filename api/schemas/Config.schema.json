@@ -944,6 +944,15 @@
         "fusion_alpha": {
           "type": "number"
         },
+        "fusion_cover": {
+          "type": "number"
+        },
+        "fusion_low": {
+          "type": "number"
+        },
+        "fusion_high": {
+          "type": "number"
+        },
         "graph_arm_weight": {
           "type": "number"
         },

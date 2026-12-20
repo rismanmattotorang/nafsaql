@@ -71,7 +71,8 @@ struct Args {
     /// A DSpark drafter directory (config.json + model.safetensors) trained for this model; greedy requests only.
     #[arg(long)]
     dspark: Option<std::path::PathBuf>,
-    /// Prompt-lookup speculation on greedy requests (off: Nafs-Aql samples at a temperature, where it never applies).
+    /// Phase 44: suffix speculation (prompt lookup, `smiley_core::suffix`) while one user is served alone, at any
+    /// temperature: drafts are verified against the slot's own position-keyed draw, so the answer is unchanged.
     #[arg(long, default_value_t = false)]
     speculate: bool,
     /// Memory (MB) for snapshots of finished conversations' caches, so a prompt that shares a long beginning with an
@@ -197,6 +198,7 @@ async fn main() {
         a.prefix_cache_mb << 20,
     );
     engine.shadow_every = a.shadow_every;
+    engine.speculate = a.speculate;
     engine.fuse_first_token = !a.no_fuse_first_token;
     // The token that opens a turn: with it the engine can tell a conversation that has moved past its last turn
     // (whose cache the next request takes) from another conversation or another sample (copied from).
@@ -795,6 +797,11 @@ fn engine_thread(
             engine.shadow_taken,
             engine.shadow_positions,
         );
+        *shared.spec.lock().unwrap_or_else(|e| e.into_inner()) = (
+            engine.spec_rounds,
+            engine.spec_drafted,
+            engine.spec_accepted,
+        );
     }
 }
 
@@ -812,6 +819,8 @@ struct EngineShared {
     phases: Mutex<[f64; 6]>,
     /// ShadowPrefill: shadows read to the end, shadows a real request took over, positions shadows read.
     shadow: Mutex<(u64, u64, u64)>,
+    /// Phase 44: verification passes that carried a draft, drafted tokens verified, drafted tokens accepted.
+    spec: Mutex<(u64, u64, u64)>,
 }
 
 impl EngineShared {
@@ -987,6 +996,7 @@ async fn generate(app: &App, p: &Plan, tx: tokio::sync::mpsc::UnboundedSender<Ms
     }
     let wall_ms = t0.elapsed().as_secs_f64() * 1e3;
     let shadow = *app.engine.shadow.lock().unwrap_or_else(|e| e.into_inner());
+    let spec = *app.engine.spec.lock().unwrap_or_else(|e| e.into_inner());
     let (taken, copied, evicted) = *app.engine.handoff.lock().unwrap_or_else(|e| e.into_inner());
     let _ = tx.send(Msg::Done {
         finish,
@@ -1000,7 +1010,8 @@ async fn generate(app: &App, p: &Plan, tx: tokio::sync::mpsc::UnboundedSender<Ms
                     "rows_per_step": if steps > 0 { rows as f64 / steps as f64 } else { 0.0 }},
                 "prefix_store": {"entries": entries, "mb": bytes >> 20, "restores": hits, "positions_saved": saved,
                     "taken": taken, "copied": copied, "evicted": evicted},
-                "shadow": {"done": shadow.0, "taken_over": shadow.1, "positions": shadow.2}}}),
+                "shadow": {"done": shadow.0, "taken_over": shadow.1, "positions": shadow.2},
+                "speculation": {"rounds": spec.0, "drafted": spec.1, "accepted": spec.2}}}),
     });
 }
 

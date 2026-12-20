@@ -1,0 +1,222 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "d3",
+ "track": "d",
+ "title": "Fine-tuning: full, LoRA, adapters",
+ "mins": 8,
+ "blurb": "Changing a trained model without retraining it — and why almost nobody changes all the weights.",
+ "keywords": [
+  "fine",
+  "tuning",
+  "lora",
+  "low",
+  "rank",
+  "adapter",
+  "peft",
+  "quantised",
+  "qlora"
+ ],
+ "terms": [
+  "tensor",
+  "parameter"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L9 Efficient adaptation"
+  },
+  {
+   "course": "CS336",
+   "lec": "L15 Mid/post-training"
+  }
+ ],
+ "goals": [
+  "Count the trainable parameters of a LoRA adapter as r(d_in + d_out) per matrix.",
+  "Explain why LoRA's bet is on the update being low rank, not the weights.",
+  "Compare the memory of full fine-tuning, LoRA and QLoRA."
+ ],
+ "body": [
+  {
+   "md": "Pretraining gives a model language. Fine-tuning gives it a job: answer in a format, write in a register, know a domain. The question is which weights to move."
+  },
+  {
+   "md": "**Full fine-tuning** moves all of them. It works, and it needs the model, its gradients and the optimiser's two running averages in memory at once — four to six times the model's own size. For a 7-billion-parameter model in 16-bit that is well over 100 GB."
+  },
+  {
+   "h": "The low-rank bet"
+  },
+  {
+   "md": "**LoRA** makes a wager: the *change* a fine-tune needs is much simpler than the weights themselves. So instead of learning a new matrix $W'$, learn $W + BA$, where $B$ and $A$ are thin — rank 8, say, instead of 4,096. Only $B$ and $A$ are trained; the original matrix never moves."
+  },
+  {
+   "anim": "d3-lora"
+  },
+  {
+   "md": "The figure takes a real matrix from this course's model and shows what a rank-r approximation of it keeps. Note what it tells you honestly: a weight matrix itself is *not* low rank — the \"missing\" panel stays busy. The bet is not that $W$ is simple, it is that $W' - W$ is, and that is an empirical claim that happens to hold for most fine-tuning tasks and to fail for some."
+  },
+  {
+   "callout": "note",
+   "md": "**Why this is the only kind of training that happens on a laptop.** A rank-8 LoRA on a 4-billion-parameter model trains a few million numbers instead of four billion. The frozen base can stay quantised while the small adapter trains in full precision — that combination is QLoRA, and it is what makes fine-tuning possible on hardware like this. Nafs-Aql's Learning page uses exactly this for the quick model: checked answers train a small adapter on a separate computer, and the adapter is replaced only after it proves itself."
+  },
+  {
+   "callout": "aside",
+   "md": "**Adapters** are the older idea: insert small new layers between the frozen ones. They work, but they add depth, which costs latency at every token for ever. LoRA's advantage is that $BA$ can be *added into* $W$ once training is done, leaving the architecture and the inference cost exactly as they were."
+  }
+ ],
+ "anims": [
+  {
+   "id": "d3-lora",
+   "kind": "frames",
+   "title": "A low-rank update to a real matrix",
+   "caption": "The left panel is an actual weight matrix from this course's model. The middle is a rank-r approximation of it, built here by orthogonal iteration; the right is what rank-r missed. **Move the rank** and watch the trade: a handful of ranks captures most of the matrix for a fraction of the numbers, which is the whole bet LoRA makes.",
+   "size": [
+    720,
+    319
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "d3-lora/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "4",
+    "label": "rank",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "d3-lora/v1-0.webp"
+       }
+      ],
+      "key": "rank=1",
+      "label": "1"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "d3-lora/v2-0.webp"
+       }
+      ],
+      "key": "rank=16",
+      "label": "16"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Full fine-tuning needs weights, gradients and optimiser state for every parameter: several times the model's size.",
+  "LoRA learns W + BA with B and A thin; a d_out × d_in matrix gets r(d_in + d_out) trainable numbers.",
+  "The weights are not low rank; the bet is that the change a fine-tune needs is.",
+  "BA can be merged into W after training, so inference cost is unchanged — unlike adapters, which add depth.",
+  "QLoRA keeps the frozen base quantised and trains only the small adapter in full precision."
+ ],
+ "exercises": [
+  {
+   "q": "A LoRA of rank $r = 8$ is attached to one $4096 \\times 4096$ projection. How many trainable parameters does it add?",
+   "answer": {
+    "num": 65536,
+    "tol": 0.001
+   },
+   "unit": "parameters",
+   "hint": "B is d_out × r and A is r × d_in.",
+   "solution": "$r(d_{in} + d_{out}) = 8 \\times (4096 + 4096) = 65{,}536$ — against $4096^2 \\approx 16.8$ million in the matrix itself, 0.4 %."
+  },
+  {
+   "q": "A 32-layer model with hidden size 4,096 gets rank-16 LoRA adapters on the four attention projections (q, k, v, o) of every layer, each $4096 \\times 4096$. How many trainable parameters in total?",
+   "answer": {
+    "num": 16777216,
+    "tol": 0.01
+   },
+   "unit": "parameters",
+   "hint": "Per matrix r(d_in + d_out); then × 4 matrices × 32 layers.",
+   "solution": "Per matrix $16 \\times 8192 = 131{,}072$. Times 4 projections and 32 layers: $131{,}072 \\times 128 = 16{,}777{,}216$ — about 0.24 % of a 7-billion-parameter model."
+  },
+  {
+   "q": "Those 16,777,216 adapter parameters are trained with the 16-bytes-per-parameter AdamW recipe of lesson D1. How many MB (10⁶ bytes) of weight, gradient and optimiser state do they need?",
+   "answer": {
+    "num": 268.4,
+    "tol": 0.02
+   },
+   "unit": "MB",
+   "hint": "Parameters × 16 bytes.",
+   "solution": "$16{,}777{,}216 \\times 16 = 268{,}435{,}456$ bytes $\\approx 268$ MB — against about 112 GB for the same state over all 7 billion parameters. The frozen base still has to be held, which is where QLoRA's 4-bit base comes in."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "LoRA trains B and A such that the effective weight is W + BA. What does it assume?",
+   "options": [
+    {
+     "label": "That the *change* needed is low rank — not that W itself is",
+     "right": true,
+     "why": "The base matrix is full rank and stays that way. The bet is only about the update, which is why rank 8 can be enough for a style or a domain and not enough to teach a model a new language."
+    },
+    {
+     "label": "That W is approximately rank 8",
+     "why": "It is not, as the figure's third panel shows — and LoRA never claims it is."
+    },
+    {
+     "label": "That only the attention layers need to change",
+     "why": "Which modules to attach adapters to is a separate choice; LoRA is usually applied to several."
+    }
+   ]
+  },
+  {
+   "q": "Why does LoRA add no cost at inference time, while classic adapters do?",
+   "options": [
+    {
+     "label": "BA has the same shape as W, so it can be added into W once and the architecture is unchanged",
+     "right": true,
+     "why": "After merging, the model is the original architecture with different numbers. Adapters insert new layers that every token must pass through for ever."
+    },
+    {
+     "label": "LoRA's matrices are quantised to 4 bits at inference",
+     "why": "Quantisation is a separate choice. The point is that the update disappears into W."
+    },
+    {
+     "label": "LoRA is only applied during prefill",
+     "why": "A merged LoRA is part of the weights and is used for every token, in both phases — at no extra cost."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+   "who": "Hu et al.",
+   "year": 2021,
+   "url": "https://arxiv.org/abs/2106.09685",
+   "why": "The method, the merge-at-inference argument and the evidence that very small ranks suffice."
+  },
+  {
+   "title": "QLoRA: Efficient Finetuning of Quantized LLMs",
+   "who": "Dettmers et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.14314",
+   "why": "A 4-bit frozen base plus a full-precision adapter: how fine-tuning fits on one machine."
+  },
+  {
+   "title": "Parameter-Efficient Transfer Learning for NLP",
+   "who": "Houlsby et al.",
+   "year": 2019,
+   "url": "https://arxiv.org/abs/1902.00751",
+   "why": "The adapter layers LoRA was designed to improve on."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons3.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

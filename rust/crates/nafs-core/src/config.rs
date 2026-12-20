@@ -150,9 +150,14 @@ pub struct KnowledgeCfg {
     /// FR-K68: BM25F weights of the document title, the heading path, the context line and the body.
     pub bm25_weights: [f32; 4],
     /// FR-K70: how the words and the meaning are fused in the index: "rrf" (by rank, the meaning weighted
-    /// `vector_weight`) or "convex" (by normalised score, the meaning's share `fusion_alpha`).
+    /// `vector_weight`) or "convex" (by normalised score, the meaning's share `fusion_alpha`). Phase 44: "adaptive"
+    /// is RRF with the meaning's weight chosen per question: `fusion_low` when the best passage by words holds at
+    /// least `fusion_cover` of the question's IDF-weighted terms, else `fusion_high` (decision 032; off by default).
     pub fusion: String,
     pub fusion_alpha: f64,
+    pub fusion_cover: f32,
+    pub fusion_low: f64,
+    pub fusion_high: f64,
     /// FR-K72: how much the walk over the passage-and-term graph counts against the fused search (0 = off).
     pub graph_arm_weight: f64,
     /// Phase 26: a question word the base does not hold is replaced by the nearest word it does hold (a typing slip).
@@ -244,6 +249,10 @@ impl Default for KnowledgeCfg {
             bm25_weights: [1.0, 1.0, 1.0, 1.0],
             fusion: "rrf".into(),
             fusion_alpha: 0.2,
+            // Phase 44: the rule fitted on 256 questions (decision 032), used only with `fusion = "adaptive"`.
+            fusion_cover: 0.5,
+            fusion_low: 0.0,
+            fusion_high: 0.3,
             graph_arm_weight: 0.0,
             fuzzy_terms: true,
             // Measured (Phase 28, 242 questions): quoted MRR 0.870 to 0.922, reworded 0.194 to 0.201, two-passage
@@ -1492,7 +1501,7 @@ impl Config {
         one_of(
             "knowledge.fusion",
             &self.knowledge.fusion,
-            &["rrf", "convex"],
+            &["rrf", "convex", "adaptive"],
         );
         let mut range = |key: &str, value: f64, lo: f64, hi: f64| {
             if !(lo..=hi).contains(&value) {

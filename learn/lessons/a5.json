@@ -1,0 +1,270 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "a5",
+ "track": "a",
+ "title": "Probability, likelihood and the loss",
+ "mins": 8,
+ "blurb": "The number that training minimises, derived rather than asserted — and the gradient that falls out of it, which is the simplest expression in the subject.",
+ "keywords": [
+  "softmax",
+  "cross",
+  "entropy",
+  "negative",
+  "log",
+  "likelihood",
+  "loss",
+  "gradient",
+  "nats"
+ ],
+ "terms": [
+  "logit",
+  "logprob",
+  "perplexity"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS231n",
+   "lec": "L2 Image classification with linear classifiers"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L4 Language models and RNNs"
+  }
+ ],
+ "goals": [
+  "Turn a list of scores into probabilities with a softmax, by hand.",
+  "Compute the cross-entropy loss in nats for a given true token.",
+  "Derive and use the gradient $p - y$ at the scores.",
+  "Convert between a loss, a probability and a perplexity."
+ ],
+ "body": [
+  {
+   "md": "Track A so far has minimised a squared error, because that is what a two-colour playground wants. Language models minimise something else, and it is worth deriving once because the result is so clean."
+  },
+  {
+   "anim": "a5-softmax"
+  },
+  {
+   "h": "Where each step comes from"
+  },
+  {
+   "md": "The model emits a score per token. To turn scores into probabilities you need something positive that sums to one; exponentiating and normalising is the choice that makes *differences* of scores into *ratios* of probabilities, which is what a model trained by adding and subtracting evidence actually wants."
+  },
+  {
+   "md": "Then: the probability of the whole text is the product of the probabilities of its tokens, so the log-probability is the **sum** of the log-probabilities, and maximising likelihood is minimising $-\\sum \\log p$. That is cross-entropy, and it is the loss of every language model in this course."
+  },
+  {
+   "callout": "note",
+   "md": "**The gradient is $p - y$.** Differentiate $-\\log \\mathrm{softmax}(z)_y$ with respect to $z$ and almost everything cancels: the answer is the predicted distribution with 1 subtracted at the true token. Nothing else in a transformer is that tidy, and it is why the last layer never needs special treatment."
+  },
+  {
+   "h": "Reading the number"
+  },
+  {
+   "anim": "a5-surprise"
+  },
+  {
+   "md": "A loss of 2.3 means the model was as unsure as if it were choosing between ten equally likely options. That is the only interpretation of the number that is worth carrying around, and it is what makes perplexity — the exponential of the mean loss — a quantity you can reason about rather than a score."
+  },
+  {
+   "callout": "warn",
+   "md": "Losses from different tokenizers are not comparable. A model whose vocabulary cuts text into more, shorter pieces gets an easier job per piece, and a lower loss, while predicting the same text no better. Compare perplexity only on identical text through identical tokenization, and say which tokenizer it was."
+  }
+ ],
+ "anims": [
+  {
+   "id": "a5-softmax",
+   "kind": "frames",
+   "title": "Scores to probabilities, and the loss that follows",
+   "caption": "The model's output is a list of unbounded scores. The **softmax** exponentiates them and divides by the total, which makes them positive and makes them sum to one. The loss is then $-\\log$ of the probability it put on the token that actually came next — and its gradient at the scores is the simplest expression in the subject: **the probabilities, minus one on the right answer**.",
+   "size": [
+    720,
+    310
+   ],
+   "mode": "steps",
+   "loop": false,
+   "ms": 1800,
+   "frames": [
+    {
+     "caption": "What the model produced. They can be any size and any sign; none of them is a probability.",
+     "label": "scores",
+     "src": "a5-softmax/0.webp"
+    },
+    {
+     "caption": "e to each score. Everything is now positive, and the gaps have become ratios.",
+     "label": "exponentiate",
+     "src": "a5-softmax/1.webp"
+    },
+    {
+     "caption": "Divide by the total. Now they are probabilities, and they sum to exactly one.",
+     "label": "normalise",
+     "src": "a5-softmax/2.webp"
+    },
+    {
+     "caption": "−log of the probability on the true token. 0 if it was certain, 0.69 at one in two, 2.3 at one in ten.",
+     "label": "the loss",
+     "src": "a5-softmax/3.webp"
+    },
+    {
+     "caption": "∂loss/∂score = p − y. Push down everything the model believed; push up the one that was right.",
+     "label": "the gradient",
+     "src": "a5-softmax/4.webp"
+    }
+   ]
+  },
+  {
+   "id": "a5-surprise",
+   "kind": "frames",
+   "title": "What a log-probability means",
+   "caption": "$-\\log p$ is a measure of surprise in **nats**: zero when you were certain, 0.69 when you thought it was a coin toss, 4.6 when you gave it one chance in a hundred. Averaging surprise over a text and exponentiating gives perplexity — *how many equally likely options the model was effectively choosing between*.",
+   "note": "A model that is right but unsure is penalised. A model that is confident and wrong is penalised a great deal — the curve goes to infinity at zero, which is why no model is ever allowed to assign a probability of exactly zero to anything.",
+   "size": [
+    720,
+    250
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "a5-surprise/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "0.25",
+    "label": "probability",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a5-surprise/v1-0.webp"
+       }
+      ],
+      "key": "p=0.122",
+      "label": "0.122"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a5-surprise/v2-0.webp"
+       }
+      ],
+      "key": "p=0.88",
+      "label": "0.88"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Softmax exponentiates and normalises, so differences of scores become ratios of probabilities.",
+  "Maximising likelihood is minimising $-\\sum \\log p$: cross-entropy, the loss of every language model here.",
+  "The gradient at the scores is $p - y$: the prediction minus the target.",
+  "A loss of $L$ nats means \"as unsure as choosing among $e^L$ options\"; perplexity is that number.",
+  "Losses under different tokenizers are not comparable."
+ ],
+ "exercises": [
+  {
+   "q": "A model emits scores $z = (2, 1, 0)$ over three tokens, and the true token is the second. What is the cross-entropy loss, in nats?",
+   "answer": {
+    "num": 1.40761,
+    "tol": 0.01
+   },
+   "unit": "nats",
+   "hint": "$p_2 = e^{1}/(e^{2} + e^{1} + e^{0})$; the loss is $-\\ln p_2$.",
+   "solution": "$e^2 = 7.389$, $e^1 = 2.718$, $e^0 = 1$; sum $11.107$. $p = (0.665, 0.245, 0.090)$. The loss is $-\\ln 0.2447 ≈ 1.408$ nats."
+  },
+  {
+   "q": "Same scores and true token. What is the gradient of the loss with respect to the true token's score, $\\partial L / \\partial z_2$?",
+   "answer": {
+    "num": -0.75527,
+    "tol": 0.01
+   },
+   "hint": "Use $p - y$: subtract 1 at the true token.",
+   "solution": "$p_2 - 1 = 0.2447 - 1 = -0.7553$. Negative, so gradient descent raises $z_2$. The other two components are $+0.665$ and $+0.090$, and all three sum to zero."
+  },
+  {
+   "q": "Before training, a model with Qwen's vocabulary of 151,936 tokens gives every token the same probability. What is its loss per token, in nats?",
+   "answer": {
+    "num": 11.9312,
+    "tol": 0.005
+   },
+   "unit": "nats",
+   "hint": "Uniform means $p = 1/151936$ for the true token.",
+   "solution": "$-\\ln(1/151936) = \\ln 151936 ≈ 11.93$ nats, a perplexity of 151,936 — exactly the number of options. A training run's first loss reading should sit near this; one far above it means something is broken."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why is the gradient of cross-entropy through a softmax simply $p - y$?",
+   "options": [
+    {
+     "label": "The softmax's Jacobian and the log's derivative cancel almost everything",
+     "right": true,
+     "why": "Writing out ∂(−log softmax(z)_y)/∂z_k gives p_k − δ_ky directly. It is the reason the output layer of essentially every classifier is a softmax with a cross-entropy loss: the pair is chosen partly because its derivative is this simple."
+    },
+    {
+     "label": "Because the loss is linear in the scores",
+     "why": "It is not: the log of a normalised exponential is distinctly non-linear. The simplicity of the derivative is a cancellation, not a linearity."
+    },
+    {
+     "label": "Because y is one-hot",
+     "why": "That makes the expression tidy to write, but the same form (p − target) holds for a soft target too — which is exactly what distillation in D8 uses."
+    }
+   ]
+  },
+  {
+   "q": "You add 5 to every one of a model's scores before the softmax. What happens to the probabilities?",
+   "options": [
+    {
+     "label": "Nothing: the probabilities are all unchanged",
+     "right": true,
+     "why": "Every exponential is multiplied by $e^5$, top and bottom, and it cancels. Only *differences* of scores matter, which is also why implementations subtract the maximum first for numerical safety."
+    },
+    {
+     "label": "Every probability rises by the same factor",
+     "why": "They must still sum to one, so they cannot all rise. And here none of them move at all."
+    },
+    {
+     "label": "The top token gains the most, as with a lower temperature",
+     "why": "That is what dividing by a temperature below 1 does. Adding a constant changes no ratio."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "A mathematical theory of communication",
+   "who": "Shannon",
+   "year": 1948,
+   "url": "https://doi.org/10.1002/j.1538-7305.1948.tb01338.x",
+   "why": "Where entropy and cross-entropy come from, and why measuring surprise in logarithms is the natural choice."
+  },
+  {
+   "title": "Probabilistic interpretation of feedforward classification network outputs",
+   "who": "Bridle",
+   "year": 1990,
+   "url": "https://doi.org/10.1007/978-3-642-76153-9_28",
+   "why": "The paper that named the softmax and paired it with a likelihood loss."
+  },
+  {
+   "title": "A neural probabilistic language model",
+   "who": "Bengio, Ducharme, Vincent, Jauvin",
+   "year": 2003,
+   "url": "https://www.jmlr.org/papers/v3/bengio03a.html",
+   "why": "A softmax over the vocabulary trained by cross-entropy on the next word — the objective of this course, in its first neural form."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons4.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

@@ -1,0 +1,6 @@
+/* One figure at a time, on a white panel, at a fixed width, nothing around it. */
+html, body { margin: 0; padding: 0; background: #ffffff; height: auto; overflow: visible; }
+#host { width: 720px; padding: 0; }
+#host .tu-fig { margin: 0; border: 0; border-radius: 0; box-shadow: none; background: #ffffff; }
+#host .tu-fig::before { display: none; }
+#host .tu-fig-body { background: #ffffff; }

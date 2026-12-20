@@ -1,0 +1,64 @@
+[package]
+name = "nafs-desktop"
+version = "0.3.0"
+edition = "2024"
+license = "Apache-2.0"
+authors = ["Dirac R&D Team <https://dirac.id>"]
+description = "Nafs-Aql desktop client on GPUI: the local Semantic Duo, natively"
+publish = false
+
+[[bin]]
+name = "nafs-aql-desktop"
+path = "src/main.rs"
+
+[lib]
+name = "nafs_desktop"
+path = "src/lib.rs"
+
+[features]
+default = []
+# A scripted walk through every page against a running gateway, saving each window as a PNG (src/tour.rs).
+# Development only: it turns on GPUI's test support for `Window::render_to_image`.
+tour = ["gpui/test-support", "gpui_platform/test-support", "dep:image"]
+
+[dependencies]
+# GPUI pinned to the commit reviewed in docs/research/gpui_assessment.md. `image` decodes the
+# Learn figures (WebP).
+gpui = { git = "https://github.com/zed-industries/gpui", rev = "b3503fcd910f715554969a4750b737d0d81e1654", default-features = false, features = ["font-kit", "image"] }
+anyhow = "1"
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# Plain HTTP to the local gateway: no TLS stack is needed for 127.0.0.1.
+reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "multipart"] }
+eventsource-stream = "0.2"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "process", "macros"] }
+unicode-segmentation = "1"
+regex = "1"
+# Rooms are live over a WebSocket (no TLS: the gateway is local).
+tokio-tungstenite = "0.28"
+image = { version = "0.25", default-features = false, features = ["png"], optional = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# No Xcode on the reference Mac: the OS compiles the Metal shaders when a window is made.
+gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "b3503fcd910f715554969a4750b737d0d81e1654", default-features = false, features = ["font-kit", "image", "runtime_shaders"] }
+# The Dock icon when the app runs outside its bundle (cargo run, the tour): the same crates GPUI uses.
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSData"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSImage", "NSResponder"] }
+
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "b3503fcd910f715554969a4750b737d0d81e1654", default-features = false, features = ["font-kit", "image"] }
+
+# The window and taskbar icon of Nafs-Aql.exe (the installer's shortcuts carry the same .ico).
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+[dev-dependencies]
+gpui = { git = "https://github.com/zed-industries/gpui", rev = "b3503fcd910f715554969a4750b737d0d81e1654", default-features = false, features = ["font-kit", "image", "test-support"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true

@@ -47,7 +47,7 @@
     <div class="hero-grid">
       <div>
         <p class="hero-meta">
-          <span class="tag tag-accent">Version 0.2.0</span>
+          <span class="tag tag-accent">Version 0.3.0</span>
           <span class="tag">Research preview</span>
           <span class="tag">Apache-2.0</span>
           <span class="tag">Runs on CPU</span>
@@ -332,6 +332,65 @@
   </div>
 </section>
 
+<section class="section section-alt" aria-labelledby="v030-title" id="desktop">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">New in 0.3.0</span>
+      <h2 id="v030-title">A desktop app, and a course on how it works.</h2>
+      <p>Released 2026-12-20. A native app for macOS and Windows with the same features as the Web app, tested side by side, and seventy-five lessons on the design, in both.</p>
+    </div>
+    <div class="grid g3">
+      <article class="card">
+        <h3>Native, drawn by GPUI</h3>
+        <p>The Rust interface framework of the Zed editor, drawing on the GPU: Metal on macOS, Direct3D 11 on Windows. Not a webview. It talks only to the gateway on your machine and starts one if none is running. Installers: a <strong>.dmg</strong> for macOS and an installer for Windows.</p>
+      </article>
+      <article class="card">
+        <h3>The same features, tested</h3>
+        <p>OpenBot's chat ideas on the local pair of models: a queue, slash commands, <code>@</code> for a knowledge base, files for one question, a check you set, pinned and searchable chats, a command palette. Two tours drive both apps through the same steps against a live service: <strong>37 of 37 steps pass on both</strong>.</p>
+      </article>
+      <article class="card">
+        <h3>Models from Hugging Face</h3>
+        <p>Settings lists suggested models for the quick and the reasoning model, searches Hugging Face and downloads one with a progress bar, checked against the published SHA-256. Each file shows which engine, <strong>Smiley Core</strong> or <strong>Peregrine</strong>, can run it, read from the file's own header. Only models a processor can carry are offered. The same panel is in the Web and the desktop app.</p>
+      </article>
+      <article class="card">
+        <h3>Learn</h3>
+        <p>75 lessons in eleven tracks, from a dot product to the gate. 78 figures of captured frames and 23 scenes drawn live, exercises, a quiz per lesson, and progress that follows you between the apps. Every scene agrees between the two apps at <strong>2,013 of 2,013</strong> instants checked.</p>
+      </article>
+    </div>
+    <div class="grid g2" style="margin-top:44px">
+      <figure class="shot">
+        <div class="frame">
+          <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>Nafs-Aql</span></div>
+          <img src="assets/img/desktop_chat.png" width="1280" height="820" loading="lazy" alt="The Nafs-Aql desktop app: the chat page with an answer marked Checked, the list of chats on the left and the page bar with Chat, Rooms, Knowledge, Code, Files and Learn.">
+        </div>
+        <figcaption><strong>The desktop app.</strong> The same chat as the Web app, drawn natively.</figcaption>
+      </figure>
+      <figure class="shot">
+        <div class="frame">
+          <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>Nafs-Aql · Learn</span></div>
+          <img src="assets/img/desktop_learn.png" width="1280" height="820" loading="lazy" alt="A Learn lesson in the desktop app about the prefix cache, with a figure of boxes and arrows, its step chips and a caption under it.">
+        </div>
+        <figcaption><strong>Learn.</strong> A figure you can play, step through or scrub.</figcaption>
+      </figure>
+    
+      <figure class="shot">
+        <div class="frame">
+          <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>Nafs-Aql · Settings</span></div>
+          <img src="assets/img/web_models.png" width="1280" height="820" loading="lazy" alt="Settings, Models: the suggested reasoning models with a Download button each and green marks for the engines that can run them.">
+        </div>
+        <figcaption><strong>Models.</strong> Suggested models for both roles, with the engines that can run each.</figcaption>
+      </figure>
+      <figure class="shot">
+        <div class="frame">
+          <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>Nafs-Aql · Learn</span></div>
+          <img src="assets/img/desktop_learn_layout.png" width="1280" height="820" loading="lazy" alt="A lesson in the desktop app: the takeaways box and the first problem, with every line inside its box.">
+        </div>
+        <figcaption><strong>Lessons that fit.</strong> Takeaways, problems and figures wrap inside their cards.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
 <section class="section" aria-labelledby="arc-title">
   <div class="wrap">
     <div class="section-head">
@@ -531,7 +590,7 @@
       </div>
     </div>
     <div class="footer-legal">
-      <p>Nafs-Aql version 0.2.0 (2026-11-22), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
+      <p>Nafs-Aql version 0.3.0 (2026-12-20), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
       <p>This site sets no cookies and loads nothing from third parties. It is hosted on GitHub Pages, which logs visitors' IP addresses.</p>
     </div>
   </div>

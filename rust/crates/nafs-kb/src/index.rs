@@ -59,6 +59,32 @@ pub enum Fusion {
     /// A convex combination of the two scores, each min-max normalised over its own candidates (Bruch et al. 2022):
     /// `alpha` is the share of the vector arm.
     Convex { alpha: f64 },
+    /// Phase 44: reciprocal-rank fusion with the vector arm's weight chosen per question and without a model (after
+    /// DAT, Hsu and Tzeng 2025, whose judge is a language model). When the best passage by words holds at least
+    /// `cover` of the question's term weight (each term weighted by its IDF; see `Base::term_cover`) the question is
+    /// taken as one that quotes the base and the vector arm counts `low`; otherwise it counts `high`.
+    Adaptive { low: f64, high: f64, cover: f32 },
+}
+
+impl Fusion {
+    /// The fixed fusion for one question: an adaptive fusion given the cover of the best passage by words (with none,
+    /// the meaning-heavy weight `high`); any other fusion is returned as it is.
+    pub fn resolve(self, cover: Option<f32>) -> Fusion {
+        match self {
+            Fusion::Adaptive {
+                low,
+                high,
+                cover: at,
+            } => Fusion::Rrf {
+                vector_weight: if cover.is_some_and(|c| c >= at) {
+                    low
+                } else {
+                    high
+                },
+            },
+            f => f,
+        }
+    }
 }
 
 /// Pseudo-relevance feedback without a model (RM3-like): the best terms of the first passages join the query.
@@ -930,6 +956,46 @@ impl Base {
         score
     }
 
+    /// Phase 44: the share of the terms' weight that passage `g` holds in any of its fields, each term weighted by
+    /// its IDF (a term the base does not hold counts fully against the cover). 0 when there are no terms.
+    pub fn term_cover(&self, g: u32, terms: &[(String, f32)]) -> f32 {
+        if g as usize >= self.n {
+            return 0.0;
+        }
+        let (part, local) = self.locate(g);
+        let n = self.n as f32;
+        let (mut total, mut hit) = (0f32, 0f32);
+        for (t, w) in terms {
+            let df: usize = self
+                .parts
+                .iter()
+                .map(|p| p.postings.get(t.as_str()).map_or(0, Vec::len))
+                .sum();
+            let idf = (1.0 + (n - df as f32 + 0.5) / (df as f32 + 0.5)).ln();
+            total += w * idf;
+            let has = part
+                .postings
+                .get(t.as_str())
+                .is_some_and(|l| l.binary_search_by_key(&(local as u32), |x| x.p).is_ok());
+            if has {
+                hit += w * idf;
+            }
+        }
+        if total > 0.0 {
+            hit / total
+        } else {
+            0.0
+        }
+    }
+
+    /// Phase 44: the term cover (`term_cover`) of the best passage by words for `query`, the signal of
+    /// `Fusion::Adaptive`; `None` when no passage holds a question word.
+    pub fn lexical_cover(&self, an: &Analyzer, query: &str, p: &Params) -> Option<f32> {
+        let terms = self.weighted_terms(an, query, p);
+        let best = top(&self.lexical_scores(&terms, &p.bm25), 1, 0.0);
+        best.first().map(|&(g, _)| self.term_cover(g, &terms))
+    }
+
     /// Cosine similarity of every passage to `q` (negative infinity where a passage has no vector).
     pub fn similarities(&self, q: &[f32]) -> Option<Vec<f32>> {
         if q.len() != self.dims || self.n_vec == 0 {
@@ -1102,8 +1168,8 @@ impl Base {
         scope: Option<&std::collections::HashSet<String>>,
     ) -> Vec<Hit> {
         let depth = (k * 3).max(20);
-        let mut lex = (mode != SearchMode::Vector)
-            .then(|| self.lexical_scores(&self.weighted_terms(an, query, p), &p.bm25));
+        let terms = (mode != SearchMode::Vector).then(|| self.weighted_terms(an, query, p));
+        let mut lex = terms.as_ref().map(|t| self.lexical_scores(t, &p.bm25));
         let mut sim = match mode {
             SearchMode::Lexical => None,
             _ => qv.and_then(|q| self.similarities_mixed(q, p.piece_mix)),
@@ -1135,7 +1201,15 @@ impl Base {
             .map(|s| top(s, depth, f32::NEG_INFINITY))
             .unwrap_or_default();
         let mut fused: Vec<(u32, f64)> = match (mode, sim.is_some()) {
-            (SearchMode::Hybrid, true) => fuse(&lex_top, &vec_top, p.fusion),
+            (SearchMode::Hybrid, true) => {
+                let cover = match (p.fusion, lex_top.first(), terms.as_ref()) {
+                    (Fusion::Adaptive { .. }, Some(&(g, _)), Some(t)) => {
+                        Some(self.term_cover(g, t))
+                    }
+                    _ => None,
+                };
+                fuse(&lex_top, &vec_top, p.fusion.resolve(cover))
+            }
             (SearchMode::Vector, true) => vec_top.iter().map(|x| (x.0, x.1 as f64)).collect(),
             _ => lex_top.iter().map(|x| (x.0, x.1 as f64)).collect(),
         };
@@ -1288,6 +1362,7 @@ pub fn top(scores: &[f32], k: usize, floor: f32) -> Vec<(u32, f32)> {
 pub fn fuse(lex: &[(u32, f32)], vec: &[(u32, f32)], fusion: Fusion) -> Vec<(u32, f64)> {
     let mut score: HashMap<u32, f64> = HashMap::new();
     match fusion {
+        Fusion::Adaptive { .. } => return fuse(lex, vec, fusion.resolve(None)),
         Fusion::Rrf { vector_weight } => {
             for (list, w) in [(lex, 1.0), (vec, vector_weight)] {
                 for (rank, (g, _)) in list.iter().enumerate() {
@@ -2321,6 +2396,55 @@ mod tests {
             &p,
         );
         assert_eq!(hits[0].chunk_id, "a1");
+    }
+
+    #[test]
+    fn the_adaptive_fusion_weights_the_vectors_by_how_much_of_the_question_the_best_passage_by_words_holds(
+    ) {
+        let (b, an) = (base(), Analyzer::default());
+        let p = Params::default();
+        // Every word of the question is in a0: full cover.
+        let c = b.lexical_cover(&an, "SurrealDB port", &p).unwrap();
+        assert!((c - 1.0).abs() < 1e-6, "{c}");
+        // "galaxy" is in no passage: the best passage holds only part of the question's weight.
+        let c = b.lexical_cover(&an, "SurrealDB galaxy", &p).unwrap();
+        assert!(c > 0.0 && c < 0.6, "{c}");
+        assert_eq!(b.lexical_cover(&an, "galaxy nebula", &p), None);
+        let adaptive = Fusion::Adaptive {
+            low: 0.0,
+            high: 5.0,
+            cover: 0.8,
+        };
+        assert_eq!(
+            adaptive.resolve(Some(0.9)),
+            Fusion::Rrf { vector_weight: 0.0 }
+        );
+        assert_eq!(adaptive.resolve(None), Fusion::Rrf { vector_weight: 5.0 });
+        let p = Params {
+            fusion: adaptive,
+            ..Params::default()
+        };
+        // Quoted: the words decide (a0 first, though the vector points at a1).
+        let hits = b.search(
+            &an,
+            "SurrealDB port",
+            Some(&[0.0, 1.0]),
+            SearchMode::Hybrid,
+            3,
+            &p,
+        );
+        assert_eq!(hits[0].chunk_id, "a0");
+        // Partly covered: the heavy vector arm counts, and the words' first passage (a0, whose vector is far from
+        // the question's) no longer leads: the passages the vectors also like rise above it.
+        let hits = b.search(
+            &an,
+            "SurrealDB galaxy",
+            Some(&[0.0, 1.0]),
+            SearchMode::Hybrid,
+            3,
+            &p,
+        );
+        assert_ne!(hits[0].chunk_id, "a0");
     }
 
     #[test]

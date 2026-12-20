@@ -17,6 +17,7 @@ models/*
 tools/tectonic
 # Rust
 rust/target/
+desktop/target/
 # Third-party checkouts and their build output (re-create with the commands in third_party/README.md)
 third_party/*/
 run/

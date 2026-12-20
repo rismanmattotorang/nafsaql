@@ -1,0 +1,252 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "c6",
+ "track": "c",
+ "title": "The residual stream and the neurons",
+ "mins": 8,
+ "blurb": "The other half of a block, and the structure that holds the whole model together: a running state each part reads from and adds to.",
+ "keywords": [
+  "residual",
+  "stream",
+  "skip",
+  "connection",
+  "mlp",
+  "feed",
+  "forward",
+  "swiglu",
+  "neuron"
+ ],
+ "terms": [
+  "residual",
+  "ffn",
+  "neuron"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L5 Transformers"
+  },
+  {
+   "course": "CS231n",
+   "lec": "L8 Attention and transformers"
+  },
+  {
+   "course": "CS224N",
+   "lec": "Guest: Interpretability"
+  }
+ ],
+ "goals": [
+  "Describe the residual stream as a running sum that every block reads from and adds to.",
+  "Compute a SwiGLU feed-forward network's parameters per layer and for the whole model.",
+  "Count a model's feed-forward neurons from its shape.",
+  "Contrast what attention and the feed-forward network each can and cannot see."
+ ],
+ "body": [
+  {
+   "md": "A block does not transform its input and pass it on. It **adds** to it. The state at a position is a running sum: the embedding, plus everything every block has written so far."
+  },
+  {
+   "anim": "c6-resid"
+  },
+  {
+   "md": "Thinking of it as a shared whiteboard is the most useful mental model in interpretability. Each component reads the board, decides what to add, and adds it; nothing is ever erased. It explains why you can delete a layer from a trained model and still get coherent text, why the same direction in the state means roughly the same thing at every depth, and why a model can be **steered** by adding one vector to the stream."
+  },
+  {
+   "h": "What the neurons do"
+  },
+  {
+   "md": "Attention moves information *between* positions. The feed-forward network works on each position alone — but it is where most of the parameters are, and where most of what a model \"knows\" appears to live."
+  },
+  {
+   "anim": "c6-mlp"
+  },
+  {
+   "md": "Three matrices: two read the state in parallel, their outputs are multiplied together element by element (one acts as a gate on the other), and a third writes the result back. Each of the middle dimensions is a **neuron**: a direction it reads, a scalar saying how strongly it fired, and a fixed direction it writes when it does."
+  },
+  {
+   "callout": "note",
+   "md": "In a dense model the feed-forward matrices are about two thirds of all the weights. That is why pruning methods cut model size by narrowing them, and why a map of a model's neurons has one point per feed-forward neuron — on a 4-billion-parameter model that is hundreds of thousands of points, readable on a laptop straight from the file without running the model."
+  }
+ ],
+ "anims": [
+  {
+   "id": "c6-resid",
+   "kind": "frames",
+   "title": "The residual stream: a whiteboard every block writes on",
+   "caption": "A block does not replace the state — it **adds** to it. The bars are the actual size of each block's contribution at each position in this model, against the size of the state it was added to. A layer that writes nothing at a position has decided it has nothing to say there.",
+   "size": [
+    720,
+    270
+   ],
+   "mode": "steps",
+   "loop": false,
+   "ms": 1800,
+   "frames": [
+    {
+     "caption": "Each position starts as its token's row from the embedding table. That is the whole of what the model knows so far.",
+     "label": "the embedding",
+     "src": "c6-resid/0.webp"
+    },
+    {
+     "caption": "The first block's attention adds what it read from earlier positions.",
+     "label": "attention writes",
+     "src": "c6-resid/1.webp"
+    },
+    {
+     "caption": "Then the feed-forward network adds its own update, computed from the position alone.",
+     "label": "the MLP writes",
+     "src": "c6-resid/2.webp"
+    },
+    {
+     "caption": "The next block reads the sum and adds to it. Nothing is overwritten; everything accumulates.",
+     "label": "and again",
+     "src": "c6-resid/3.webp"
+    }
+   ]
+  },
+  {
+   "id": "c6-mlp",
+   "kind": "frames",
+   "title": "The neurons, and which of them fire",
+   "caption": "The other half of every block. Two matrices read the state — one through a gate, one straight — their outputs are multiplied together, and a third matrix writes the result back. Each column is one neuron; a lit column is a neuron that fired at that position. Most do not.",
+   "size": [
+    720,
+    235
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "c6-mlp/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "1",
+    "label": "block",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c6-mlp/v1-0.webp"
+       }
+      ],
+      "key": "layer=0",
+      "label": "0"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Blocks add to the stream rather than replace it; nothing is ever erased.",
+  "Attention moves information between positions; the feed-forward network works on one position at a time.",
+  "SwiGLU: two matrices read, one gates the other element by element, a third writes back.",
+  "A neuron is a read direction, a firing strength and a write direction.",
+  "In a dense model the feed-forward matrices are about two thirds of the weights."
+ ],
+ "exercises": [
+  {
+   "q": "Qwen3-4B's feed-forward network has width 2,560 and 9,728 neurons, with three matrices (gate, up, down) and no biases. How many parameters per layer?",
+   "answer": {
+    "num": 74711040,
+    "tol": 0.001
+   },
+   "unit": "parameters",
+   "hint": "Three matrices of 2,560 × 9,728.",
+   "solution": "$3 × 2560 × 9728 = 74{,}711{,}040$ — about 75 million per layer."
+  },
+  {
+   "q": "Across all 36 layers, how many feed-forward parameters is that?",
+   "answer": {
+    "num": 2689597440,
+    "tol": 0.001
+   },
+   "unit": "parameters",
+   "hint": "Multiply the per-layer count by 36.",
+   "solution": "$36 × 74{,}711{,}040 = 2{,}689{,}597{,}440$, about 2.69 billion of the model's roughly 4.0 billion — the two thirds the lesson's note describes."
+  },
+  {
+   "q": "A neuron map draws one point per feed-forward neuron. How many points is that for Qwen3-4B?",
+   "answer": {
+    "num": 350208,
+    "tol": 0.001
+   },
+   "unit": "neurons",
+   "hint": "Neurons per layer times layers.",
+   "solution": "$9728 × 36 = 350{,}208$ — the \"hundreds of thousands of points\" of the lesson."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Attention and the feed-forward network differ in one structural way. Which?",
+   "options": [
+    {
+     "label": "Attention mixes positions; the feed-forward net sees one at a time",
+     "right": true,
+     "why": "That division is the whole architecture. Any fact that depends on another token in the sequence has to pass through attention; everything computed from a position alone happens in the MLP."
+    },
+    {
+     "label": "Attention has learned parameters and the feed-forward network has none",
+     "why": "Both do, and in a dense model the feed-forward part has far more of them."
+    },
+    {
+     "label": "The feed-forward network always runs before attention in each block",
+     "why": "After, in every standard block — and both add into the residual stream rather than replacing it."
+    }
+   ]
+  },
+  {
+   "q": "Block 1 writes a direction into the stream at some position. Can block 20 still read it?",
+   "options": [
+    {
+     "label": "Yes: the stream is a sum, so it stays unless something cancels it",
+     "right": true,
+     "why": "Each block adds; none replaces. Anything written early remains in the sum for every later block to read, which is why components in distant layers can cooperate."
+    },
+    {
+     "label": "No: each block overwrites the stream, so only block 19's output remains",
+     "why": "That would be a plain stack of layers. The residual connection exists precisely so the input passes through with the update added to it."
+    },
+    {
+     "label": "Only if attention copies it forward from layer to layer",
+     "why": "Attention moves information between positions. At the same position, the residual sum carries it forward on its own."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Deep residual learning for image recognition",
+   "who": "He, Zhang, Ren, Sun",
+   "year": 2016,
+   "url": "https://arxiv.org/abs/1512.03385",
+   "why": "The residual connection: learn an update to add, not a replacement."
+  },
+  {
+   "title": "GLU variants improve transformer",
+   "who": "Shazeer",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2002.05202",
+   "why": "SwiGLU: the gated three-matrix feed-forward network of this lesson."
+  },
+  {
+   "title": "Transformer feed-forward layers are key-value memories",
+   "who": "Geva, Schuster, Berant, Levy",
+   "year": 2021,
+   "url": "https://arxiv.org/abs/2012.14913",
+   "why": "Evidence for the read-direction, write-direction picture of a neuron."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons2.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

@@ -1,0 +1,226 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "f4",
+ "track": "f",
+ "title": "What a model does not know",
+ "mins": 7,
+ "blurb": "The last lesson, and the one to carry out of the course: how to read a model's confidence, and what it is never measuring.",
+ "keywords": [
+  "calibration",
+  "hallucination",
+  "confidence",
+  "uncertainty",
+  "limits"
+ ],
+ "terms": [
+  "logprob",
+  "lens"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L11 Benchmarking and evaluation"
+  },
+  {
+   "course": "CS224N",
+   "lec": "Guest: Interpretability"
+  }
+ ],
+ "goals": [
+  "Compute expected calibration error from a reliability table.",
+  "Convert a mean log-probability into a perplexity and read it.",
+  "Explain why fluency is not confidence and confidence is not accuracy, and when abstaining pays."
+ ],
+ "body": [
+  {
+   "md": "You can now open a model, read its heads, and change its weights. The final thing worth knowing is where its answers come from and what its confidence is worth."
+  },
+  {
+   "anim": "f4-calib"
+  },
+  {
+   "md": "A pretrained language model's **token** probabilities are reasonably calibrated: when it says 70 %, it is right about seven times in ten. That is not luck. Pretraining minimises log loss, which is a *proper* scoring rule: it is minimised by reporting your real uncertainty, and a confident wrong guess is punished heavily — $-\\log 0.01$ is 4.6 nats. It is a real and useful property, and it is what makes log-probabilities a sensible thing to average, to compare, and to gate on."
+  },
+  {
+   "h": "And what is not calibrated"
+  },
+  {
+   "md": "The *fluency* of an answer is not evidence about the answer. A model asked for a citation produces a citation-shaped string, with a plausible author and a plausible year, at the same confidence as one it has actually seen — because the training objective rewarded the shape. Calibration on each next token says little about whether the sequence as a whole is true.\n\nThe incentive to bluff comes later. Most benchmarks grade 0/1 — right or wrong, no credit for \"I do not know\" — and under that grading a guess always scores at least as well as abstaining. Post-training that optimises such scores teaches the model to guess rather than abstain (Kalai et al., 2025). Post-training also degrades calibration directly: the GPT-4 technical report shows the pretrained model well calibrated and the model after RLHF markedly less so, and Kadavath et al. (2022) report the same effect."
+  },
+  {
+   "callout": "warn",
+   "md": "This is the single most important thing in the course to carry away. **Fluency is not confidence, and confidence is not accuracy.** The model is doing exactly what it was trained to do; the failure is in reading its output as a report rather than as a continuation."
+  },
+  {
+   "h": "What to do about it"
+  },
+  {
+   "md": "- **Read the probabilities.** An engine can return per-token log-probabilities; look at the mean for a reply. A confident-sounding answer the model gave a mean log-probability of −2.4 is worth checking.\n- **Ask for a verifiable form.** A claim that can be checked is worth more than one that cannot, which is the whole argument of lesson D7.\n- **Give it the source.** Retrieval does not make a model honest, but it does make the honest answer available. Nafs-Aql shows exactly which passages the model was given, numbered as it cites them.\n- **Look inside.** Lesson F2's tools answer \"where did this come from\" in a way the output never will."
+  },
+  {
+   "h": "Where to go now"
+  },
+  {
+   "md": "Take a model file you have. Read its metadata and check its chat template. Ask it questions whose answers can be checked, and compare its stated confidence with how often it is right. [[lesson:n2|Lesson N2]] does exactly that for Nafs-Aql's quick model."
+  }
+ ],
+ "anims": [
+  {
+   "id": "f4-calib",
+   "kind": "frames",
+   "title": "Is its confidence worth anything?",
+   "caption": "Every prediction the course's model makes over a held-out text, binned by the probability it gave its own top choice and compared with how often that choice was right. On the diagonal, a stated 70 % means seven times in ten. **This is counted, not simulated.**",
+   "size": [
+    720,
+    360
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "f4-calib/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "10",
+    "label": "bins",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "f4-calib/v1-0.webp"
+       }
+      ],
+      "key": "bins=7",
+      "label": "7"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "f4-calib/v2-0.webp"
+       }
+      ],
+      "key": "bins=18",
+      "label": "18"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "A pretrained model's token probabilities are reasonably calibrated, because log loss is a proper scoring rule; the fluency of a whole answer is not evidence for it.",
+  "The incentive to guess comes from 0/1 grading and the post-training tuned to it, which also degrades calibration.",
+  "Calibration is measured by binning predictions and comparing mean confidence with accuracy (ECE).",
+  "Read the log-probabilities, ask for verifiable forms, give the model sources, and look inside."
+ ],
+ "exercises": [
+  {
+   "q": "1,000 answers are binned by confidence: 200 at mean confidence 0.55 with accuracy 0.50; 300 at 0.75 with accuracy 0.70; 500 at 0.92 with accuracy 0.80. What is the expected calibration error, $\\sum_b \\tfrac{n_b}{N}|\\text{conf}_b - \\text{acc}_b|$?",
+   "answer": {
+    "num": 0.085,
+    "tol": 0.01
+   },
+   "hint": "Weights 0.2, 0.3, 0.5; gaps 0.05, 0.05, 0.12.",
+   "solution": "$0.2 \\times 0.05 + 0.3 \\times 0.05 + 0.5 \\times 0.12 = 0.010 + 0.015 + 0.060 = 0.085$. Most of it comes from the most confident bin."
+  },
+  {
+   "q": "A reply has mean token log-probability −2.4 nats. What is its perplexity?",
+   "answer": {
+    "num": 11.02,
+    "tol": 0.01
+   },
+   "hint": "Perplexity = e^(−mean log-probability).",
+   "solution": "$e^{2.4} \\approx 11.0$: on average the model was as unsure as a uniform choice among eleven tokens."
+  },
+  {
+   "q": "A grader gives +1 for a right answer, 0 for \"I do not know\", and −3 for a wrong answer. Above what probability of being right does answering beat abstaining?",
+   "answer": {
+    "num": 0.75,
+    "tol": 0.01
+   },
+   "hint": "Answer when p − 3(1 − p) > 0.",
+   "solution": "$p - 3(1 - p) > 0 \\Rightarrow 4p > 3 \\Rightarrow p > 0.75$. Under accuracy-only grading the threshold is 0: guessing always pays, which is the incentive this lesson describes."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A model gives a fluent, specific, confident answer with a fabricated citation. What went wrong?",
+   "options": [
+    {
+     "label": "Nothing went wrong mechanically — it produced a high-probability continuation, which is all it was ever trained to do",
+     "right": true,
+     "why": "The shape of a citation is highly predictable; its content is not, and nothing in the objective distinguishes them. The error is in reading a continuation as a report. This is why verifiable tasks, retrieval and the recorded log-probabilities all matter."
+    },
+    {
+     "label": "The temperature was too high",
+     "why": "Lowering it makes the fabrication more deterministic, not less likely to be a fabrication."
+    },
+    {
+     "label": "The model was under-trained",
+     "why": "Better training makes the fabrication more plausible, not less frequent. This is a property of the objective, not of how well it was optimised."
+    }
+   ]
+  },
+  {
+   "q": "Temperature scaling divides all logits by one fitted T. What does it change?",
+   "options": [
+    {
+     "label": "The confidences, and so the calibration — but never which answer ranks first",
+     "right": true,
+     "why": "Dividing every logit by the same positive T keeps their order, so accuracy is untouched; only how sharp the probabilities are changes."
+    },
+    {
+     "label": "The accuracy, by changing the top answer",
+     "why": "A monotone rescaling cannot change the argmax."
+    },
+    {
+     "label": "Nothing measurable, since probabilities sum to one either way",
+     "why": "The sum is fixed, but the spread changes, and calibration error moves with it."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "On Calibration of Modern Neural Networks",
+   "who": "Guo et al.",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1706.04599",
+   "why": "Reliability diagrams, ECE and temperature scaling."
+  },
+  {
+   "title": "Language Models (Mostly) Know What They Know",
+   "who": "Kadavath et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2207.05221",
+   "why": "Token-level calibration in large models, and asking a model for P(true)."
+  },
+  {
+   "title": "GPT-4 Technical Report",
+   "who": "OpenAI",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2303.08774",
+   "why": "The calibration plot before and after post-training: well calibrated, then markedly less so."
+  },
+  {
+   "title": "Why Language Models Hallucinate",
+   "who": "Kalai et al.",
+   "year": 2025,
+   "url": "https://arxiv.org/abs/2509.04664",
+   "why": "The incentive argument made formal: grading that never rewards abstaining rewards guessing."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons4.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}
