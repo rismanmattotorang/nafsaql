@@ -17,6 +17,7 @@ pub mod parse;
 pub mod records;
 pub mod store;
 pub mod vcache;
+pub mod vscan;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -238,6 +239,8 @@ pub struct Kb {
     questions: std::sync::Mutex<HashMap<String, (Vec<f32>, u64)>>,
     /// Phase 26: per base, the embedding model its vectors were made by when that is not the one running now.
     foreign: std::sync::Mutex<HashMap<String, Option<String>>>,
+    /// Phase 47: the search steps beside `IndexConfig::params` (`index::Extras`).
+    extras: std::sync::RwLock<index::Extras>,
 }
 
 /// Questions whose vectors are remembered.
@@ -267,6 +270,7 @@ impl Kb {
             index: index::Index::new(index_memory_mb),
             questions: std::sync::Mutex::new(HashMap::new()),
             foreign: std::sync::Mutex::new(HashMap::new()),
+            extras: std::sync::RwLock::new(index::Extras::default()),
         });
         tokio::spawn(worker(Arc::downgrade(&kb), rx_fast));
         tokio::spawn(worker(Arc::downgrade(&kb), rx_slow));
@@ -1378,7 +1382,7 @@ impl Kb {
             vcache::Lookup::TooBig => Ok(Some(self.store.search_vector(kb, v, k, false).await?)),
             vcache::Lookup::Loading => Ok(None),
             vcache::Lookup::Ready(l) => {
-                let top = l.top(v, k);
+                let top = l.top_with(v, k, &self.vcache.scan());
                 let ids: Vec<String> = top.iter().map(|t| t.0.clone()).collect();
                 let mut by_id: HashMap<String, Hit> = self
                     .store
@@ -1444,6 +1448,45 @@ impl Kb {
         }
         cache.insert(query.to_string(), (v.clone(), tick));
         Ok((v, t.elapsed().as_millis() as u64))
+    }
+
+    /// Phase 47: the search steps of the in-process index beside its `Params` (repeats collapsed, term proximity,
+    /// bridge terms, vector feedback). The service starts with `index::Extras::default()`.
+    pub fn set_search_extras(&self, extras: index::Extras) {
+        *self.extras.write().unwrap_or_else(|e| e.into_inner()) = extras;
+    }
+
+    pub fn search_extras(&self) -> index::Extras {
+        *self.extras.read().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Phase 47 (FR-491): the themes of a base (communities of the terms its passages name together), each with
+    /// its label terms and the passages that carry it; `None` while the base is not in the in-process index.
+    pub async fn themes(&self, kb: &str, max: usize) -> Result<Option<Value>, KbError> {
+        let Some(base) = self.index_of(kb).await? else {
+            return Ok(None);
+        };
+        let themes: Vec<Value> = base
+            .graph()
+            .themes(max.clamp(1, 100), 6, 3)
+            .into_iter()
+            .map(|t| {
+                json!({
+                    "id": t.id, "size": t.size, "terms": t.terms,
+                    "passages": t.passages.iter().map(|g| {
+                        let h = base.passage(*g);
+                        json!({ "chunk_id": h.chunk_id, "doc_id": h.doc_id, "doc_title": h.doc_title,
+                                "heading": h.heading, "page": h.page })
+                    }).collect::<Vec<_>>(),
+                })
+            })
+            .collect();
+        Ok(Some(json!({ "source": "text", "themes": themes })))
+    }
+
+    /// Phase 47: how the in-memory copies of large bases are scanned (threads, two-pass search over byte codes).
+    pub fn set_vector_scan(&self, scan: vcache::ScanConfig) {
+        self.vcache.set_scan(scan);
     }
 
     /// The in-process index of a base when it is loaded (FR-K67).
@@ -1542,8 +1585,9 @@ impl Kb {
         let index = self.index.clone();
         let query = query.to_string();
         let large = base.passages() > 20_000;
+        let extras = self.search_extras();
         let run = move || {
-            base.search_in(
+            base.search_ext(
                 &index.analyzer,
                 &query,
                 qv.as_deref(),
@@ -1551,6 +1595,7 @@ impl Kb {
                 k,
                 &params,
                 scope.as_ref(),
+                &extras,
             )
         };
         // Scoring a small base takes well under a millisecond; a large one goes off the async threads.

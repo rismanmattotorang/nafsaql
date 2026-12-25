@@ -1,0 +1,30 @@
+[0;1;38;5;250;48;5;236m Nafs-Aql [0;38;5;250;48;5;236m│ How long is the train trip?                                                             [0m
+[0;1;38;5;153m› A train leaves at 3:40 pm and arrives at 6:05 pm the same day. How many minutes is the trip?[0m      [0m
+[0m                                                                                                    [0m
+[0;1;38;5;177m◆ System 2 · thorough[0m                                                                               [0m
+[0m  The trip takes [0;1m145 minutes[0m.                                                                       [0m
+[0m                                                                                                    [0m
+[0m  [0;38;5;80m1. [0mFrom 3:40 pm to 5:40 pm is 2 hours, which is 120 minutes.                                      [0m
+[0m  [0;38;5;80m2. [0mFrom 5:40 pm to 6:05 pm is 25 more minutes.                                                    [0m
+[0m  [0;38;5;80m3. [0m120 + 25 = 145.                                                                                [0m
+[0m                                                                                                    [0m
+[0m  [0;38;5;240m╭─ python ──────────────────────────────────╮[0m                                                     [0m
+[0m  [0;38;5;240m│ [0;38;5;180mfrom datetime import datetime[0;38;5;240m             │[0m                                                     [0m
+[0m  [0;38;5;240m│ [0;38;5;180mstart = datetime(2026, 1, 1, 15, 40)[0;38;5;240m      │[0m                                                     [0m
+[0m  [0;38;5;240m│ [0;38;5;180mend = datetime(2026, 1, 1, 18, 5)[0;38;5;240m         │[0m                                                     [0m
+[0m  [0;38;5;240m│ [0;38;5;180mprint((end - start).seconds // 60)  # 145[0;38;5;240m │[0m                                                     [0m
+[0m  [0;38;5;240m╰───────────────────────────────────────────╯[0m                                                     [0m
+[0m  [0;38;5;114m✓ Checked[0;38;5;245m · 14.2 s · 96 tokens · 30.0 tok/s[0m                                                       [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0;38;5;240m── [0;38;5;245mEnter send · Alt+Enter new line · / commands[0;38;5;240m ────────────────────────────────────────────────────[0m
+[0;38;5;80m› [0;38;5;245mAsk anything, or type / for commands[0m                                                              [0m
+[0;38;5;114;48;5;236m ● online[0;38;5;250;48;5;236m · engine smiley[0;38;5;114;48;5;236m · S1 ● · S2 ●[0;38;5;250;48;5;236m · load 0 · Qwen3-1.7B                                ? help [0m

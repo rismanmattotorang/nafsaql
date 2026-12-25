@@ -1,0 +1,30 @@
+ Nafs-Aql │ New chat
+
+  Nafs-Aql
+  Two models answer here. System 1 is quick and answers first. When a question is hard, System 2
+  takes over, thinks longer and checks its answer.
+
+  The gateway at http://127.0.0.1:8080 is not answering.
+  Start the gateway, or run nafs --url <address> to use another one. This screen reconnects by
+  itself.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+── Enter send · Alt+Enter new line · / commands ────────────────────────────────────────────────────
+› Ask anything, or type / for commands
+ ○ gateway not reachable at 127.0.0.1:8080 · retrying                                        ? help

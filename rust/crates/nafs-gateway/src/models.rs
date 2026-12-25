@@ -531,10 +531,59 @@ fn curl_missing() -> String {
     "Downloading needs the `curl` program, which was not found. Install it, or fetch the file with scripts/fetch_models.sh.".into()
 }
 
+/// Phase 47 (NFR-477): what every curl call here is held to. HTTPS only, also after a redirect (a redirect to
+/// `file://`, `ftp://` or plain HTTP is refused), a bounded number of redirects, and a bound on connecting.
+const CURL_GUARDS: [&str; 8] = [
+    "--proto",
+    "=https",
+    "--proto-redir",
+    "=https",
+    "--max-redirs",
+    "5",
+    "--connect-timeout",
+    "20",
+];
+/// A download that receives under 1 kB/s for two minutes has stalled: curl gives up (and `--retry` resumes it)
+/// instead of holding the one download slot for ever.
+const CURL_STALL: [&str; 4] = ["--speed-limit", "1024", "--speed-time", "120"];
+
+/// The arguments of a model download, apart from the authorisation header file.
+fn download_args(repo: &str, file: &str, part: &std::path::Path, total: u64) -> Vec<String> {
+    let mut a: Vec<String> = [
+        "-g",
+        "-L",
+        "--fail",
+        "-sS",
+        "-C",
+        "-",
+        "--retry",
+        "3",
+        "--retry-delay",
+        "3",
+        "-H",
+        "User-Agent: nafs-aql",
+    ]
+    .iter()
+    .chain(CURL_GUARDS.iter())
+    .chain(CURL_STALL.iter())
+    .map(|s| s.to_string())
+    .collect();
+    if total > 0 {
+        // Never write more than the size Hugging Face lists (the size is checked again when the download ends).
+        a.push("--max-filesize".into());
+        a.push(total.to_string());
+    }
+    a.push("-o".into());
+    a.push(part.display().to_string());
+    a.push(format!("https://huggingface.co/{repo}/resolve/main/{file}"));
+    a
+}
+
 fn hf_json(url: &str) -> Result<Value, String> {
     let dir = models_dir();
     let hdr = header_file(&dir);
     let mut c = Command::new("curl");
+    c.args(CURL_GUARDS);
     c.args([
         "-g",
         "-sS",
@@ -997,26 +1046,10 @@ fn run_download(id: String, repo: String, file: String, total: u64, sha: String)
     let fin = dir.join(&file);
     let hdr = header_file(&dir);
     let mut c = Command::new("curl");
-    c.args([
-        "-g",
-        "-L",
-        "--fail",
-        "-sS",
-        "-C",
-        "-",
-        "--retry",
-        "3",
-        "--retry-delay",
-        "3",
-        "-H",
-        "User-Agent: nafs-aql",
-    ]);
     if let Some(h) = &hdr {
         c.arg("-H").arg(format!("@{}", h.display()));
     }
-    c.arg("-o")
-        .arg(&part)
-        .arg(format!("https://huggingface.co/{repo}/resolve/main/{file}"));
+    c.args(download_args(&repo, &file, &part, total));
     c.stdout(Stdio::null()).stderr(Stdio::piped());
     let child = c.spawn();
     let fail = |msg: String| {
@@ -1214,6 +1247,27 @@ async fn cancel_download(Path(id): Path<String>) -> ApiResult<Json<Value>> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn curl_is_held_to_https_and_cannot_stall_for_ever() {
+        let a = download_args(
+            "owner/name",
+            "m.gguf",
+            std::path::Path::new("/tmp/m.gguf.part"),
+            1234,
+        );
+        let has = |k: &str, v: &str| a.windows(2).any(|w| w[0] == k && w[1] == v);
+        assert!(has("--proto", "=https") && has("--proto-redir", "=https"));
+        assert!(has("--max-redirs", "5") && has("--connect-timeout", "20"));
+        assert!(has("--speed-limit", "1024") && has("--speed-time", "120"));
+        assert!(has("--max-filesize", "1234"));
+        assert_eq!(
+            a.last().unwrap(),
+            "https://huggingface.co/owner/name/resolve/main/m.gguf"
+        );
+        // Without a listed size there is no size bound to give.
+        let b = download_args("owner/name", "m.gguf", std::path::Path::new("/tmp/x"), 0);
+        assert!(!b.iter().any(|x| x == "--max-filesize"));
+    }
     #[test]
     fn names_are_checked() {
         assert!(safe_repo("unsloth/Qwen3-1.7B-GGUF"));

@@ -57,6 +57,9 @@ pub struct Prefs {
     pub paced: bool,
     #[serde(default)]
     pub last_conv: Option<String>,
+    /// Where the window was when the app last ran: x, y, width, height.
+    #[serde(default)]
+    pub window: Option<[f32; 4]>,
 }
 fn one() -> f32 {
     1.0
@@ -77,6 +80,7 @@ impl Default for Prefs {
             notify: true,
             paced: true,
             last_conv: None,
+            window: None,
         }
     }
 }
@@ -96,6 +100,28 @@ pub fn dir() -> PathBuf {
     } else {
         PathBuf::from(home).join(".config/nafs-aql")
     }
+}
+
+/// The smallest window the pages are laid out for.
+pub const MIN_WINDOW: (f32, f32) = (900., 560.);
+
+/// Where to open the window, given where it was (`saved`: x, y, width, height) and the screens there are now
+/// (each x, y, width, height). None when the saved place is no longer on any screen, as after a monitor is
+/// unplugged: the window then opens centred. The size never goes under `MIN_WINDOW` or over the screen.
+pub fn restore_bounds(saved: [f32; 4], screens: &[[f32; 4]]) -> Option<[f32; 4]> {
+    let [x, y, w, h] = saved;
+    if ![x, y, w, h].iter().all(|v| v.is_finite()) {
+        return None;
+    }
+    // The strip people drag a window by must be reachable: 120 x 30 points of the top edge on one screen.
+    let on = screens.iter().find(|s| {
+        let (l, r) = (x.max(s[0]), (x + w).min(s[0] + s[2]));
+        let (t, b) = (y.max(s[1]), (y + 30.).min(s[1] + s[3]));
+        r - l >= 120. && b - t >= 30.
+    })?;
+    let w = w.clamp(MIN_WINDOW.0, on[2].max(MIN_WINDOW.0));
+    let h = h.clamp(MIN_WINDOW.1, on[3].max(MIN_WINDOW.1));
+    Some([x, y, w, h])
 }
 
 impl Prefs {
@@ -137,5 +163,32 @@ mod tests {
         assert_eq!(p.zoom, 1.0);
         assert!(p.notify && p.paced);
         assert_eq!(Mode::Slow.force(), Some("slow"));
+        assert_eq!(p.window, None);
+    }
+
+    #[test]
+    fn the_window_reopens_where_it_was_if_that_is_still_on_a_screen() {
+        let one = [[0., 0., 1440., 900.]];
+        assert_eq!(
+            restore_bounds([100., 80., 1280., 820.], &one),
+            Some([100., 80., 1280., 820.])
+        );
+        // Too small or too large: brought back into range.
+        assert_eq!(
+            restore_bounds([10., 10., 300., 200.], &one),
+            Some([10., 10., 900., 560.])
+        );
+        assert_eq!(
+            restore_bounds([0., 0., 5000., 3000.], &one),
+            Some([0., 0., 1440., 900.])
+        );
+        // It was on a second screen that is gone: open centred instead.
+        assert_eq!(restore_bounds([1600., 100., 1200., 800.], &one), None);
+        let two = [[0., 0., 1440., 900.], [1440., 0., 1920., 1080.]];
+        assert!(restore_bounds([1600., 100., 1200., 800.], &two).is_some());
+        // Dragged almost off the bottom, or a broken file.
+        assert_eq!(restore_bounds([100., 890., 1200., 800.], &one), None);
+        assert_eq!(restore_bounds([f32::NAN, 0., 1200., 800.], &one), None);
+        assert_eq!(restore_bounds([0., 0., 1200., 800.], &[]), None);
     }
 }

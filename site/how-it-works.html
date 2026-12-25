@@ -10,9 +10,11 @@
 <meta property="og:site_name" content="Nafs-Aql">
 <meta property="og:title" content="How Nafs-Aql works">
 <meta property="og:description" content="The architecture of Nafs-Aql: two models and a gate, exact checkers, knowledge with citations and a support check, inspectable memory with a personal harness, a knowledge graph under your own ontology, a context filesystem, the Smiley Core and Peregrine engines and the code agent.">
-<meta property="og:image" content="assets/img/chat.png">
-<meta property="og:image:alt" content="The Nafs-Aql chat page showing an answer with a numbered source and the passages it was answered from.">
+<meta property="og:image" content="https://rismanmattotorang.github.io/nafsaql/assets/img/social-card.png">
+<meta property="og:image:alt" content="Nafs-Aql: two linked rings, teal and amber, and the words Fast when it can. Careful when it must.">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://rismanmattotorang.github.io/nafsaql/how-it-works.html">
+<meta property="og:url" content="https://rismanmattotorang.github.io/nafsaql/how-it-works.html">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/site.css">
 <script src="assets/site.js"></script>
@@ -21,7 +23,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="index.html" aria-label="Nafs-Aql home"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#1F3A5F"/><circle cx="25" cy="32" r="11" fill="none" stroke="#5FD0D4" stroke-width="5"/><circle cx="39" cy="32" r="11" fill="none" stroke="#F2B544" stroke-width="5"/></svg><span>Nafs-Aql</span></a>
+    <a class="brand" href="index.html" aria-label="Nafs-Aql home"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
@@ -55,6 +57,7 @@
       <li><a href="#files">Context filesystem</a></li>
       <li><a href="#engine">Engine</a></li>
       <li><a href="#code">Code agent</a></li>
+      <li><a href="#clients">Terminal and MCP</a></li>
       <li><a href="#more">Answers, rooms, lab</a></li>
     </ul>
   </div>
@@ -514,6 +517,38 @@
   </div>
 </section>
 
+<section class="section section-tight" id="clients" aria-labelledby="clients-title">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">New in 0.4.0 · Terminal and MCP</span>
+      <h2 id="clients-title">Two more ways in: a terminal client and an MCP server.</h2>
+      <p>Both are separate programs that talk to the gateway over HTTP, as the Web and desktop apps do. Neither starts the gateway or the models.</p>
+    </div>
+    <div class="grid g2">
+      <article class="card">
+        <h3>The terminal client, <code>nafs</code></h3>
+        <p>A full-screen chat driven from the keyboard: streaming answers, stop and retry, a knowledge base per chat, the list of chats, memory, the context files, status and models. <code>nafs ask "…"</code> answers one question on standard output and <code>nafs status</code> reports on the gateway.</p>
+        <p>The update logic and the drawing do no input or output, so the 79 tests drive the same code as a session, and every screen is drawn at several sizes in two themes. The tests use a mock gateway; they do not measure answers.</p>
+      </article>
+      <article class="card">
+        <h3>The MCP server, <code>nafs-mcp</code></h3>
+        <p>23 tools, 4 prompts and the <code>nafs://</code> tree as resources, over stdio or Streamable HTTP. It serves both eras of the protocol on one endpoint: the handshake revisions (2024-11-05 to 2025-11-25) and revision 2026-07-28, which has no handshake.</p>
+        <p>It is read-only unless started with <code>--allow-write</code>, has no tool that deletes documents, knowledge bases or conversations, and keeps the gateway's token to itself. The HTTP endpoint refuses browser requests from other origins. 47 unit tests and 43 conformance checks run against a stand-in gateway.</p>
+      </article>
+      <article class="card">
+        <h3>Code agent and memory, after Codex CLI and OpenCode</h3>
+        <p>On: project instruction files (<code>AGENTS.md</code>, sized for a 4,096-token slot), checkpoints with undo, permission rules, a run record that can be resumed, and redaction of secrets before anything is remembered.</p>
+        <p>Built and <strong>off by default</strong>: a carried plan, a shortening ladder before compaction, a cycle guard and a hint after a missed patch. They change what the model is shown, and none was run against a live model in this release.</p>
+      </article>
+      <article class="card">
+        <h3>The gateway under load and at shutdown</h3>
+        <p>Chat requests are admitted up to a cap and refused at once beyond it, callers are rate-limited by a token bucket, liveness is separate from readiness, and a stop signal drains requests for a fixed time before ending the rest.</p>
+        <p>Tested with a mock model server: a burst of 200 against a cap of 4 had 196 refused, the slowest after 50 ms. Not verified with a live model: the engine server's behaviour end to end, and any effect on latency.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
 <section class="section section-tight section-alt" id="more" aria-labelledby="more-title">
   <div class="wrap">
     <div class="section-head">
@@ -561,8 +596,8 @@
   <div class="wrap">
     <div class="footer-grid">
       <div class="footer-brand">
-        <a class="brand" href="index.html" aria-label="Nafs-Aql home"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#1F3A5F"/><circle cx="25" cy="32" r="11" fill="none" stroke="#5FD0D4" stroke-width="5"/><circle cx="39" cy="32" r="11" fill="none" stroke="#F2B544" stroke-width="5"/></svg><span>Nafs-Aql</span></a>
-        <p>An AI assistant that runs on four CPU cores, answers from your own documents, and tells you when it is not sure.</p>
+        <a class="brand" href="index.html"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
+        <p>An AI assistant on four CPU cores: a quick model, a careful model, and a checker that decides where one exists.</p>
       </div>
       <div>
         <h2>Site</h2>
@@ -589,12 +624,12 @@
         <ul>
           <li><a href="https://dirac.id">dirac.id</a></li>
         </ul>
-        <p style="margin-top:10px">Nafs-Aql is a product of Dirac, built by the Dirac R&amp;D Team. Dirac is an Indonesian deep-tech startup focused on quantum computing.</p>
-        <p style="margin-top:10px">Inference engines: <strong>Smiley Core</strong> by ParagonCorp and <strong>Peregrine</strong> by <a href="https://rantai.dev">RantAI</a>.</p>
+        <p>Nafs-Aql is a product of Dirac, built by the Dirac R&amp;D Team. Dirac is an Indonesian deep-tech startup focused on quantum computing.</p>
+        <p>Inference engines: Smiley Core by ParagonCorp and Peregrine by <a href="https://rantai.dev">RantAI</a>.</p>
       </div>
     </div>
     <div class="footer-legal">
-      <p>Nafs-Aql version 0.3.0 (2026-12-20), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
+      <p>Nafs-Aql version 0.4.0 (2026-12-25), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
       <p>This site sets no cookies and loads nothing from third parties. It is hosted on GitHub Pages, which logs visitors' IP addresses.</p>
     </div>
   </div>

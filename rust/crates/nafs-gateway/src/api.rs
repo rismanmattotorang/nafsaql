@@ -37,7 +37,8 @@ pub struct AppStateInner {
     pub started: Instant,
     pub allowed_hosts: Vec<String>,
     pub(crate) rooms: Mutex<HashMap<Uuid, Arc<crate::rooms::RoomHub>>>,
-    rate: Mutex<HashMap<String, (Instant, u32)>>,
+    /// Phase 47: admission, rate limits, shutdown and readiness (limits.rs).
+    pub limits: crate::limits::Limits,
     cancels: Mutex<HashMap<Uuid, Arc<AtomicBool>>>,
     /// Recent request outcomes (time, ok) for the error-rate alert (OR-004).
     outcomes: Mutex<std::collections::VecDeque<(Instant, bool)>>,
@@ -93,6 +94,7 @@ pub fn new_state(
         orch.set_knowledge(Arc::new(ck));
     }
     Arc::new(AppStateInner {
+        limits: crate::limits::Limits::new(&cfg),
         kb,
         knowledge_memory,
         knowledge_memory_global,
@@ -105,7 +107,6 @@ pub fn new_state(
         started: Instant::now(),
         allowed_hosts,
         rooms: Mutex::new(HashMap::new()),
-        rate: Mutex::new(HashMap::new()),
         cancels: Mutex::new(HashMap::new()),
         outcomes: Mutex::new(std::collections::VecDeque::new()),
         drill_until: Mutex::new(None),
@@ -221,6 +222,7 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/v1/harness/runs/{id}", get(crate::agent_runs::get))
         .route("/v1/harness/runs/{id}/stop", post(crate::agent_runs::stop))
+        .merge(crate::harness_ext::routes())
         .route("/v1/judge", post(judge_adhoc))
         .route("/v1/verifiers", get(get_rates))
         .route("/v1/verifiers/runs", get(list_rate_runs).post(start_rates))
@@ -290,10 +292,10 @@ pub fn router(state: AppState) -> Router {
         )
         .route("/learn/figures/{anim}/{file}", get(crate::learn::figure))
         .route("/healthz", get(healthz))
-        .route(
-            "/metrics",
-            get(|State(s): State<AppState>| async move { s.prom.render() }),
-        )
+        // Phase 47: liveness without a backend call, readiness with one (NFR-474).
+        .route("/livez", get(crate::limits::livez))
+        .route("/readyz", get(crate::limits::readyz))
+        .route("/metrics", metrics_route(&state))
         .route(
             "/openapi.yaml",
             get(|| async { ([(header::CONTENT_TYPE, "application/yaml")], OPENAPI_YAML) }),
@@ -313,7 +315,22 @@ pub fn router(state: AppState) -> Router {
         // Outermost: extractor rejections (malformed JSON, wrong field types, oversized bodies) arrive as plain
         // text from the framework; clients of this API get the same {code, message} envelope as every other error.
         .layer(middleware::from_fn(json_error_envelope))
+        // Phase 47: request id, nosniff and counters on every response, also the refusals above (NFR-475).
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            crate::limits::observe,
+        ))
         .with_state(state)
+}
+
+/// `/metrics`: open as before, or behind the bearer token when `server.metrics_require_auth` is set.
+fn metrics_route(state: &AppState) -> axum::routing::MethodRouter<AppState> {
+    let r = get(|State(s): State<AppState>| async move { s.prom.render() });
+    if state.cfg.server.metrics_require_auth && !state.tokens.is_empty() {
+        r.route_layer(middleware::from_fn_with_state(state.clone(), auth))
+    } else {
+        r
+    }
 }
 
 /// Rewrite a framework-generated plain-text 4xx rejection into the JSON error envelope.
@@ -371,7 +388,7 @@ async fn serve_asset(State(s): State<AppState>, name: &'static str) -> Response 
                 (header::REFERRER_POLICY, "no-referrer"),
                 (
                     header::CONTENT_SECURITY_POLICY,
-                    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+                    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
                 ),
             ],
             body,
@@ -474,44 +491,61 @@ pub(crate) async fn auth(
             q.split('&')
                 .find_map(|kv| kv.strip_prefix("token=").map(percent_decode))
         });
-    let Some(tok) = from_header
+    // Phase 47 (NFR-479): the handshake can carry the token out of the URL, as a subprotocol entry
+    // `nafs.token.<base64url of the token>` beside `nafs.v1` (the one the server selects).
+    let from_protocol = req
+        .uri()
+        .path()
+        .starts_with("/ws/")
+        .then(|| headers.get(header::SEC_WEBSOCKET_PROTOCOL))
+        .flatten()
+        .and_then(|h| h.to_str().ok())
+        .and_then(crate::limits::token_from_protocols);
+    let Some(key) = from_header
+        .or(from_protocol)
         .or(from_query)
-        .filter(|t| token_known(&s.tokens, t))
+        .and_then(|t| token_index(&s.tokens, &t))
     else {
+        metrics::counter!("nafs_auth_failures_total").increment(1);
         tracing::warn!(path = %req.uri().path(), "rejected a request with a missing or unknown token");
         return ApiError(NafsError::Unauthorized).into_response();
     };
-    if !rate_ok(&s, &tok) {
-        return ApiError(NafsError::RateLimited).into_response();
+    // Phase 47: a token bucket per token, with the wait in `Retry-After` (NFR-472).
+    if let Err(limited) = s.limits.rate(
+        key,
+        s.cfg.server.rate_limit_per_token_rpm,
+        s.cfg.server.rate_limit_burst,
+    ) {
+        return limited;
     }
     next.run(req).await
 }
 /// Constant-time comparison of the presented token with every configured one (no early exit on the first
 /// differing byte, nor on the first match).
-fn token_known(tokens: &[String], presented: &str) -> bool {
+/// Which configured token was presented (its position: the rate limiter's key, so the secret is not copied).
+fn token_index(tokens: &[String], presented: &str) -> Option<usize> {
     let eq = |a: &[u8], b: &[u8]| {
         a.len() == b.len() && a.iter().zip(b).fold(0u8, |d, (x, y)| d | (x ^ y)) == 0
     };
-    tokens.iter().fold(false, |found, t| {
-        found | eq(t.as_bytes(), presented.as_bytes())
+    tokens.iter().enumerate().fold(None, |found, (i, t)| {
+        if eq(t.as_bytes(), presented.as_bytes()) {
+            found.or(Some(i))
+        } else {
+            found
+        }
     })
-}
-fn rate_ok(s: &AppState, key: &str) -> bool {
-    let mut rl = s.rate.locked();
-    let e = rl.entry(key.to_string()).or_insert((Instant::now(), 0));
-    if e.0.elapsed() > Duration::from_secs(60) {
-        *e = (Instant::now(), 0);
-    }
-    e.1 += 1;
-    e.1 <= s.cfg.server.rate_limit_per_token_rpm
 }
 
 async fn healthz(State(s): State<AppState>) -> Json<Value> {
-    let p = s.orch.active();
-    let (a, b) = tokio::join!(p.s1.health(), p.s2.health());
+    // Phase 47: the probe is shared and cached for a second, so this open route cannot be used to flood the model
+    // servers with health calls.
+    let p = s.limits.probe(&s.orch).await;
     Json(
-        json!({"status": if a.ok && b.ok { "ok" } else { "degraded" }, "backend": p.name,
-        "backends": {"system1": if a.ok { "ready" } else { "unavailable" }, "system2": if b.ok { "ready" } else { "unavailable" }}}),
+        json!({"status": if p.s1 && p.s2 { "ok" } else { "degraded" }, "backend": p.name,
+        "backends": {"system1": if p.s1 { "ready" } else { "unavailable" }, "system2": if p.s2 { "ready" } else { "unavailable" }},
+        // Phase 47, added fields: what answers, and each model's state with the reason when it is not ready.
+        "name": "Nafs-Aql", "version": env!("CARGO_PKG_VERSION"), "uptime_s": s.started.elapsed().as_secs(),
+        "models": {"system1": p.model_json(true), "system2": p.model_json(false)}}),
     )
 }
 
@@ -551,23 +585,38 @@ pub(crate) async fn run_with_cap(
     r
 }
 
-async fn chat(
-    State(s): State<AppState>,
-    Json(req): Json<ChatRequest>,
-) -> ApiResult<Json<nafs_types::ChatReply>> {
-    Ok(Json(run_with_cap(&s, req, Emitter(None), None).await?))
+async fn chat(State(s): State<AppState>, Json(req): Json<ChatRequest>) -> Response {
+    // Phase 47 (NFR-471): refused with 503 when the gateway is full or stopping. The permit is held for the
+    // length of the request; a client that disconnects drops this future, and the permit with it.
+    let _permit = match s.limits.admit() {
+        Ok(p) => p,
+        Err(full) => return full,
+    };
+    match run_with_cap(&s, req, Emitter(None), None).await {
+        Ok(r) => Json(r).into_response(),
+        Err(e) => ApiError(e).into_response(),
+    }
 }
 
+#[allow(clippy::result_large_err)]
 async fn chat_stream(
     State(s): State<AppState>,
     Json(req): Json<ChatRequest>,
-) -> ApiResult<Sse<impl futures::Stream<Item = Result<Event, std::convert::Infallible>>>> {
+) -> Result<Sse<impl futures::Stream<Item = Result<Event, std::convert::Infallible>>>, Response> {
     // Validation failures are HTTP 400 before the stream starts (review M14).
-    s.orch.validate(&req)?;
+    s.orch
+        .validate(&req)
+        .map_err(|e| ApiError(e).into_response())?;
+    // Phase 47 (NFR-471): admission before the stream starts, so a full gateway answers with a status, not an
+    // event. The permit lives in the request task and is released when it ends, also when the client has gone.
+    let permit = s.limits.admit()?;
     let (tx, rx) = mpsc::unbounded_channel::<StreamEvent>();
     let s2 = s.clone();
     let tx2 = tx.clone();
-    let inner = tokio::spawn(async move { run_with_cap(&s2, req, Emitter(Some(tx2)), None).await });
+    let inner = tokio::spawn(async move {
+        let _permit = permit;
+        run_with_cap(&s2, req, Emitter(Some(tx2)), None).await
+    });
     tokio::spawn(async move {
         // A panic or abort must still end the stream with an error event (review M10).
         let err = match inner.await {
@@ -778,9 +827,14 @@ async fn forget_memory(State(s): State<AppState>) -> ApiResult<Json<Value>> {
 }
 /// Merge notes that say the same thing.
 async fn tidy_memory(State(s): State<AppState>) -> ApiResult<Json<Value>> {
-    let merged = s.store.consolidate_episodes(nafs_types::now_utc())?;
+    let now = nafs_types::now_utc();
+    let merged = s.store.consolidate_episodes(now)?;
+    // Phase 47 (FR-479): episodes nobody recalled for `memory_max_unused_days` go too (0 = never, the default).
+    let expired = s
+        .store
+        .expire_unused_episodes(s.cfg.harness.ext.memory_max_unused_days, now)?;
     Ok(Json(
-        json!({"merged": merged, "count": s.store.episode_count()?}),
+        json!({"merged": merged, "expired": expired, "count": s.store.episode_count()?}),
     ))
 }
 

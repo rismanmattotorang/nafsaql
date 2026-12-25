@@ -1,0 +1,30 @@
+ Nafs-Aql │ Models
+ Engines and models
+▌● Smiley Core             S1 running  S2 running  in use
+   Peregrine               S1 stopped  S2 stopped
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+ System 1  Qwen/Qwen3-1.7B
+ System 2  Qwen/Qwen3-4B-Thinking-2507
+ Model files on this machine
+  Qwen3-1.7B-Q4_K_M.gguf                                                     1.3 GB  System 1
+  Qwen3-4B-Thinking-2507-Q4_K_M.gguf                                         2.5 GB  System 2
+ Enter switch to this engine · r reload · Esc back
+ ● online · engine smiley · S1 ● · S2 ● · load 0 · Qwen3-1.7B                                ? help

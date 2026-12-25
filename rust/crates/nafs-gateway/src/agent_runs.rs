@@ -84,13 +84,15 @@ pub async fn start(
         "task": req.task, "file_names": req.files.keys().collect::<Vec<_>>(), "tests": tests,
         "model": req.model.clone().unwrap_or_else(|| s.cfg.harness.model.clone()),
         "max_steps": req.max_steps.unwrap_or(s.cfg.harness.max_steps),
-        "request": { "task": req.task, "files": req.files, "verification": req.verification },
+        "request": { "task": req.task, "files": req.files, "verification": req.verification, "guidance": req.guidance },
         "steps": [],
     });
     if let Err(e) = s.store.prune_runs(KIND, KEEP_RUNS) {
         tracing::warn!(error = %e, "old agent runs could not be removed");
     }
     save(&s, id, "running", &doc);
+    // Phase 47 (FR-476): the run's record, written as it goes, so a run that is cut off can be continued.
+    crate::harness_ext::record_start(&s, id, &req.task, &req.files, KEEP_RUNS as usize);
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<CodeAgentStep>();
     let s2 = s.clone();
     tokio::spawn(async move {
@@ -102,6 +104,7 @@ pub async fn start(
             tokio::select! {
                 step = rx.recv() => {
                     if let Some(step) = step {
+                        crate::harness_ext::record_step(&s2, id, &step);
                         if let Some(a) = doc["steps"].as_array_mut() {
                             a.push(serde_json::to_value(&step).unwrap_or(Value::Null));
                         }
@@ -129,6 +132,7 @@ pub async fn start(
             }
         };
         doc["ended_at"] = json!(nafs_types::now_utc().to_rfc3339());
+        crate::harness_ext::record_end(&s2, id, doc["status"].as_str().unwrap_or(status));
         save(&s2, id, status, &doc);
     });
     Ok((StatusCode::ACCEPTED, Json(json!({ "run_id": id }))))

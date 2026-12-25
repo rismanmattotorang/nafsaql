@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Tests of the answer renderer (rust/crates/nafs-web/assets/render.js): Markdown, tables, code, maths, Mermaid, streaming
 // and hostile input. No dependencies: `node scripts/render_test.mjs`.
-import { markdown, mathml, mermaid, chartSpec, highlight, esc } from '../rust/crates/nafs-web/assets/render.js';
+import { markdown, mathml, mermaid, chartSpec, highlight, esc, stableCut } from '../rust/crates/nafs-web/assets/render.js';
 
 let pass = 0, fail = 0;
 const t = (name, ok, detail = '') => { if (ok) pass++; else { fail++; console.log(`FAIL ${name} ${detail}`); } };
@@ -152,7 +152,7 @@ t('diagram appears only when closed', !markdown(rich.slice(0, rich.indexOf('A --
 
 // ---- Phase 35: actions on tables and code, line numbers, footnotes
 h = markdown('| a | b |\n|---|---|\n| 1 | x |\n| 2 | y |');
-has('table actions', h, 'class="tbl-bar"', 'data-act="table"', 'data-act="tablemd"', 'data-act="tablecsv"', 'aria-label="Save the table as a CSV file"');
+has('table actions', h, 'class="tbl-bar"', 'data-act="table"', 'data-act="tablemd"', 'data-act="tablecsv"', 'title="Save the table as a CSV file"');
 h = markdown('```py\n' + 'x = 1\n'.repeat(7) + '```');
 has('code actions and numbers', h, 'data-act="wrap"', 'aria-pressed="false"', 'data-act="savecode"', '<pre class="code" data-nums>', '<span class="gutter" aria-hidden="true">1\n2\n3\n4\n5\n6\n7</span>');
 h = markdown('```py\nprint(1)\n```');
@@ -165,6 +165,67 @@ t('a footnote title cannot carry markup', !markdown('x[^1]\n\n[^1]: "><img src=x
 lacks('no footnote list without a note', markdown('plain [^1] text'), 'class="footnotes"');
 has('a note nothing points at keeps its words', markdown('Text with no mark.\n\n[^z]: These words must stay.'), 'These words must stay.');
 { let bad = 0; const fn = 'A claim[^a] and code:\n```py\n' + 'y = 2\n'.repeat(8) + '```\n\n[^a]: The note.'; for (let i = 0; i <= fn.length; i++) { try { markdown(fn.slice(0, i), null); } catch { bad++; } } t('footnotes and numbered code render at every prefix', bad === 0, String(bad)); }
+
+// ---- Phase 47: escaping, stray marker characters, diagrams without spaces, drawing an answer as it arrives
+{ // Nothing a model or a document writes may become markup: every place text is put, with the usual tricks.
+  const evil = ['<img src=x onerror=alert(1)>', '<script>alert(1)</script>', '"><svg onload=alert(1)>', "' onmouseover='alert(1)", '</code></pre><script>x</script>', '<iframe src="javascript:alert(1)">'];
+  const where = { paragraph: (x) => x, heading: (x) => `# ${x}`, 'list item': (x) => `- ${x}\n- b`, 'table cell': (x) => `| a | b |\n|---|---|\n| ${x.replace(/\|/g, '/')} | z |`, 'table heading': (x) => `| ${x.replace(/\|/g, '/')} | b |\n|---|---|\n| 1 | 2 |`,
+    quote: (x) => `> ${x}`, 'callout': (x) => `> [!note]\n> ${x}`, 'inline code': (x) => `a \`${x.replace(/`/g, '')}\` b`, 'code block': (x) => '```js\n' + x + '\n```', 'code language': (x) => '```' + x.replace(/[`\n]/g, '') + '\ncode\n```',
+    'link text': (x) => `[${x.replace(/[\[\]]/g, '')}](https://example.org/a)`, 'link address': (x) => `[a](https://example.org/${x.replace(/[\s)]/g, '')})`, 'bare link': (x) => `see https://example.org/${x.replace(/\s/g, '')}`,
+    emphasis: (x) => `**${x}** and *${x}*`, footnote: (x) => `a[^1]\n\n[^1]: ${x}`, 'inline maths': (x) => `$\\text{${x}}$`, 'display maths': (x) => `$$\\text{${x}} + \\frac{${x}}{2}$$`, 'maths command': (x) => `$\\${x}$`,
+    'flowchart label': (x) => '```mermaid\nflowchart TD\nA["' + x.replace(/["\n]/g, '') + '"] --> B\n```', 'flowchart edge': (x) => '```mermaid\nflowchart TD\nA -->|' + x.replace(/[|\n]/g, '') + '| B\n```', 'flowchart style': (x) => '```mermaid\nflowchart TD\nA --> B\nstyle A fill:' + x + '\n```',
+    'sequence message': (x) => '```mermaid\nsequenceDiagram\nA->>B: ' + x + '\n```', 'pie label': (x) => '```mermaid\npie title ' + x + '\n"' + x.replace(/["\n:]/g, '') + '" : 3\n```',
+    'chart title': (x) => '```chart\n' + JSON.stringify({ type: 'bar', title: x, data: [{ label: x, value: 1 }] }) + '\n```', 'task': (x) => `- [x] ${x}` };
+  // The output is read tag by tag: only tags the renderer itself writes, no handler attribute, links to http(s) only,
+  // and nothing left over that begins a tag.
+  const TAGS = new Set('p br h2 h3 h4 h5 strong em del mark code pre span a ul ol li blockquote aside b hr div table thead tbody tr th td button figure details summary sup sub kbd math mrow mi mo mn mtext mfrac msqrt mroot msub msup msubsup munder mover munderover mtable mtr mtd mspace menclose svg g rect text tspan path line circle polygon defs marker title'.split(' '));
+  const unsafe = (html) => { const tag = /<\/?([a-zA-Z][\w-]*)((?:\s+[\w:-]+(?:="[^"]*")?)*)\s*\/?>/g; let m; const left = html.replace(tag, '');
+    if (/</.test(left)) return `a stray "<": ${left.slice(Math.max(0, left.indexOf('<') - 10), left.indexOf('<') + 40)}`;
+    while ((m = tag.exec(html))) { if (!TAGS.has(m[1])) return `tag <${m[1]}>`;
+      for (const a of m[2].matchAll(/\s+([\w:-]+)(?:="([^"]*)")?/g)) { if (/^on/i.test(a[1])) return `handler ${a[1]}`; if (/^(href|src|xlink:href)$/i.test(a[1]) && !/^https?:\/\//.test(a[2] || '')) return `${a[1]}="${a[2]}"`; if (a[1] === 'style' && /url\(|expression|javascript/i.test(a[2] || '')) return `style="${a[2]}"`; } }
+    return ''; };
+  let bad = [];
+  for (const [place, make] of Object.entries(where)) for (const e of evil) { let out = ''; try { out = markdown(make(e), new Set([1])); } catch (err) { bad.push(`${place}: threw ${err.message}`); continue; }
+    const why = unsafe(out); if (why) bad.push(`${place}: ${e} -> ${why}`); }
+  t('the checker itself sees live markup', !!unsafe('<p onclick="x">a</p>') && !!unsafe('<script>x</script>') && !!unsafe('<a href="javascript:x">a</a>') && !!unsafe('a <img src=x>') && !unsafe('<p>a &lt;b&gt;</p>'));
+  t('hostile text stays text in every place it can be written', !bad.length, '\n  ' + bad.slice(0, 6).join('\n  '));
+  // An attribute value never ends early: no raw quote or angle bracket inside the attributes the renderer writes from text.
+  const attrs = markdown('[a](https://example.org/"x"<y>) $$\\text{"q"<i>}$$ x[^1]\n\n[^1]: "n" <b>').match(/(?:href|title|data-tex|aria-label)="[^"]*"/g) || [];
+  t('attribute values hold no raw angle bracket', attrs.length >= 3 && attrs.every((a) => !/[<>]/.test(a)), attrs.join(' '));
+}
+{ // The renderer marks set-aside blocks with U+0000 to U+0002; a document that holds those characters must not be read as markers.
+  let threw = 0; const outs = [];
+  for (const x of ['x\n\u00005\u0000\ny', '\u00000\u0000', 'a \u00020\u0002 b', 'a \u00010\u0001 b', '```js\nlet a\n```\n\u00000\u0000\n\u00001\u0000', '> q\n\u00003\u0000']) { try { outs.push(markdown(x)); } catch { threw++; } }
+  t('stray marker characters do not break the renderer', threw === 0, `${threw} threw`);
+  t('a stray marker cannot repeat a block or print "undefined"', outs.every((o) => !o.includes('undefined')) && (outs[4].match(/<pre/g) || []).length === 1, outs[4]);
+}
+{ // Arrows written without spaces, as models often write them.
+  const edges = (src) => ((mermaid(src) || '').match(/class="mm-edge/g) || []).length;
+  t('A-->B keeps its arrow', edges('flowchart TD\nA-->B') === 1 && /with 2 steps/.test(mermaid('flowchart TD\nA-->B')));
+  t('shapes and labelled arrows without spaces', edges('flowchart LR\nA[Start]-->B{Ok?}\nB-->|yes|C\nB-->|no|D') === 3);
+  t('ids with dashes, dotted and thick arrows without spaces', edges('flowchart TD\nstep-1-.->step-2==>c_3\nc_3--oD') === 3 && /with 4 steps/.test(mermaid('flowchart TD\nstep-1-.->step-2==>c_3\nc_3--oD')));
+  has('one node says "step", not "steps"', mermaid('flowchart TD\nA[Only]'), 'with 1 step"');
+  // Two diagrams on a page do not share marker ids, and each points at its own.
+  const a = mermaid('flowchart TD\nA-->B'), b = mermaid('flowchart TD\nA-->C'); const ids = (x) => [...x.matchAll(/id="(mm-[a-z]+-[a-z0-9]+)"/g)].map((m) => m[1]);
+  t('marker ids are per diagram', ids(a).length === 3 && ids(a).every((i) => !ids(b).includes(i)) && a.includes(`url(#${ids(a)[0]})`) && !/url\(#mm-(arrow|cross|dot|open)\)/.test(a + b), ids(a).join(','));
+  t('the same diagram gets the same ids each time it is drawn', mermaid('flowchart TD\nA-->B') === a);
+  has('sequence markers too', mermaid('sequenceDiagram\nA->>B: hi\nB-->>A: yo'), /id="mm-open-[a-z0-9]+"/, /url\(#mm-arrow-[a-z0-9]+\)/);
+}
+has('\\not takes the named sign where there is one', markdown('$a \\not= b$, $x \\not\\in S$'), '<mo>≠</mo>', '<mo>∉</mo>');
+{ // stableCut: the part of a growing answer that will not change, so a page draws it once.
+  const doc = 'First paragraph.\n\nSecond one with a list:\n\n- a\n- b\n\n```py\nx = 1\n\ny = 2\n```\n\n$$\na + b\n\n= c\n$$\n\n| h | k |\n|---|---|\n| 1 | 2 |\n\n~~~\ntilde\n\nfence\n~~~\n\nlast words';
+  let prev = 0, ok = true, why = '';
+  for (let i = 0; i <= doc.length; i++) { const part = doc.slice(0, i); const c = stableCut(part);
+    if (c < prev) { ok = false; why = `went back at ${i}`; break; } prev = c;
+    const head = part.slice(0, c); const fences = (head.match(/^(```|~~~)/gm) || []).length, dd = (head.match(/\$\$/g) || []).length;
+    if (fences % 2 || dd % 2) { ok = false; why = `cut inside a block at ${i}: ${JSON.stringify(head.slice(-30))}`; break; }
+    if (c && !/\n\n$|\n$/.test(head)) { ok = false; why = `cut mid-line at ${i}`; break; } }
+  t('the cut only moves forward and never falls inside a code block or a formula', ok, why);
+  t('the cut is after the last finished block', doc.slice(stableCut(doc)) === 'last words' && stableCut('one line') === 0 && stableCut('a\n\n```\nopen fence\n\nstill open') === 3);
+  // Drawing the finished part and the rest separately shows the same blocks as drawing the whole.
+  const tags = (x) => (x.match(/<(p|ul|ol|pre|table|h\d|div class="math")/g) || []).join(' '); const c = stableCut(doc);
+  t('drawn in two parts, an answer has the same blocks', tags(markdown(doc.slice(0, c)) + markdown(doc.slice(c))) === tags(markdown(doc)), tags(markdown(doc.slice(0, c)) + markdown(doc.slice(c))) + ' vs ' + tags(markdown(doc)));
+}
 
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

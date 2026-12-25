@@ -47,9 +47,26 @@ pub fn local_port(base: &str) -> Option<u16> {
         .flatten()
 }
 
+/// When this app last started its own gateway (the window says "starting" for a while instead of "not running").
+pub static STARTED_AT: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+
+/// True for the first minutes after this app started its own gateway: the models are still loading.
+pub fn starting() -> bool {
+    STARTED_AT
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .is_some_and(|t| t.elapsed() < Duration::from_secs(180))
+}
+
 fn spawn(cmd: &mut Command, log: &Path) -> Option<Child> {
     let out = std::fs::File::create(log).ok()?;
     let err = out.try_clone().ok()?;
+    // A console program started from a window app would open a black console window on Windows.
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
     cmd.stdout(Stdio::from(out))
         .stderr(Stdio::from(err))
         .stdin(Stdio::null())
@@ -147,6 +164,7 @@ pub fn start_if_needed(base: &str, data: &Path) -> Vec<String> {
     if let Some(k) = spawn(&mut g, &logs.join("gateway.log")) {
         kids.push(k);
         said.push("the gateway".into());
+        *STARTED_AT.lock().unwrap_or_else(|e| e.into_inner()) = Some(std::time::Instant::now());
     }
     said
 }

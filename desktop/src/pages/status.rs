@@ -82,7 +82,19 @@ impl Render for StatusPage {
                 &t,
             ));
         if let Some(e) = &self.error {
-            col = col.child(ui::notice(e.clone(), true, &t));
+            col = col.child(ui::notice_retry(
+                "status-retry",
+                e.clone(),
+                &t,
+                cx.listener(|this, _, _, cx| this.reload(cx)),
+            ));
+        }
+        if self.sys.is_none() && self.error.is_none() {
+            col = col.child(
+                div()
+                    .text_color(t.muted)
+                    .child("Asking Nafs-Aql how it is…"),
+            );
         }
         if let Some(s) = &self.sys {
             let top: Vec<(String, String)> = s

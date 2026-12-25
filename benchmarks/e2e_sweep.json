@@ -1,28 +1,38 @@
 {
- "measured_at": "2026-12-20T19:12:59Z",
+ "measured_at": "2026-12-25T14:07:42Z",
  "base": "http://127.0.0.1:8080",
- "passed": 111,
+ "passed": 114,
  "failed": 0,
  "results": [
   {
    "check": "GET /healthz",
    "pass": true,
-   "detail": "200 application/json 83 B"
+   "detail": "200 application/json 201 B"
+  },
+  {
+   "check": "GET /livez",
+   "pass": true,
+   "detail": "200 application/json 30 B"
   },
   {
    "check": "GET /metrics",
    "pass": true,
-   "detail": "200 text/plain 7187 B"
+   "detail": "200 text/plain 2901 B"
   },
   {
    "check": "GET /openapi.json",
    "pass": true,
-   "detail": "200 application/json 264483 B"
+   "detail": "200 application/json 273159 B"
+  },
+  {
+   "check": "GET /readyz",
+   "pass": true,
+   "detail": "200 application/json 99 B"
   },
   {
    "check": "GET /v1/alerts",
    "pass": true,
-   "detail": "200 application/json 1064 B"
+   "detail": "200 application/json 1047 B"
   },
   {
    "check": "GET /v1/arc",
@@ -32,7 +42,7 @@
   {
    "check": "GET /v1/audits",
    "pass": true,
-   "detail": "200 application/json 4315 B"
+   "detail": "200 application/json 117 B"
   },
   {
    "check": "GET /v1/bench/prompt-sets",
@@ -42,17 +52,17 @@
   {
    "check": "GET /v1/bench/runs",
    "pass": true,
-   "detail": "200 application/json 57631 B"
+   "detail": "200 application/json 2 B"
   },
   {
    "check": "GET /v1/conversations",
    "pass": true,
-   "detail": "200 application/json 28652 B"
+   "detail": "200 application/json 2 B"
   },
   {
    "check": "GET /v1/drift",
    "pass": true,
-   "detail": "200 application/json 12519 B"
+   "detail": "200 application/json 264 B"
   },
   {
    "check": "GET /v1/eval/datasets",
@@ -62,7 +72,7 @@
   {
    "check": "GET /v1/eval/runs",
    "pass": true,
-   "detail": "200 application/json 44186 B"
+   "detail": "200 application/json 2 B"
   },
   {
    "check": "GET /v1/export/formats",
@@ -87,17 +97,17 @@
   {
    "check": "GET /v1/fs/tree",
    "pass": true,
-   "detail": "200 application/json 2473 B"
+   "detail": "200 application/json 1197 B"
   },
   {
    "check": "GET /v1/gate",
    "pass": true,
-   "detail": "200 application/json 7734 B"
+   "detail": "200 application/json 2203 B"
   },
   {
    "check": "GET /v1/gate/labels",
    "pass": true,
-   "detail": "200 application/json 798 B"
+   "detail": "200 application/json 302 B"
   },
   {
    "check": "GET /v1/gate/params",
@@ -107,7 +117,7 @@
   {
    "check": "GET /v1/gates",
    "pass": true,
-   "detail": "200 application/json 4307 B"
+   "detail": "200 application/json 4281 B"
   },
   {
    "check": "GET /v1/harness",
@@ -115,24 +125,29 @@
    "detail": "200 application/json 1513 B"
   },
   {
+   "check": "GET /v1/harness/ext",
+   "pass": true,
+   "detail": "200 application/json 291 B"
+  },
+  {
    "check": "GET /v1/harness/runs",
    "pass": true,
-   "detail": "200 application/json 2954 B"
+   "detail": "200 application/json 27 B"
   },
   {
    "check": "GET /v1/kb",
    "pass": true,
-   "detail": "200 application/json 1263 B"
+   "detail": "200 application/json 12 B"
   },
   {
    "check": "GET /v1/kb/status",
    "pass": true,
-   "detail": "200 application/json 646 B"
+   "detail": "200 application/json 642 B"
   },
   {
    "check": "GET /v1/lab/insights",
    "pass": true,
-   "detail": "200 application/json 4478 B"
+   "detail": "200 application/json 400 B"
   },
   {
    "check": "GET /v1/learn/course",
@@ -147,12 +162,12 @@
   {
    "check": "GET /v1/learn/progress",
    "pass": true,
-   "detail": "200 application/json 550 B"
+   "detail": "200 application/json 2 B"
   },
   {
    "check": "GET /v1/memory",
    "pass": true,
-   "detail": "200 application/json 17197 B"
+   "detail": "200 application/json 48 B"
   },
   {
    "check": "GET /v1/memory/diff",
@@ -162,7 +177,7 @@
   {
    "check": "GET /v1/models/catalog",
    "pass": true,
-   "detail": "200 application/json 8373 B"
+   "detail": "200 application/json 8371 B"
   },
   {
    "check": "GET /v1/models/downloads",
@@ -172,17 +187,17 @@
   {
    "check": "GET /v1/models/installed",
    "pass": true,
-   "detail": "200 application/json 1564 B"
+   "detail": "200 application/json 1562 B"
   },
   {
    "check": "GET /v1/perf/stages",
    "pass": true,
-   "detail": "200 application/json 1902 B"
+   "detail": "200 application/json 927 B"
   },
   {
    "check": "GET /v1/persona",
    "pass": true,
-   "detail": "200 application/json 1565 B"
+   "detail": "200 application/json 154 B"
   },
   {
    "check": "GET /v1/persona/generator",
@@ -197,47 +212,47 @@
   {
    "check": "GET /v1/rooms",
    "pass": true,
-   "detail": "200 application/json 2222 B"
+   "detail": "200 application/json 2 B"
   },
   {
    "check": "GET /v1/self-model",
    "pass": true,
-   "detail": "200 application/json 8336 B"
+   "detail": "200 application/json 887 B"
   },
   {
    "check": "GET /v1/system",
    "pass": true,
-   "detail": "200 application/json 13948 B"
+   "detail": "200 application/json 7672 B"
   },
   {
    "check": "GET /v1/system/activity",
    "pass": true,
-   "detail": "200 application/json 34736 B"
+   "detail": "200 application/json 338 B"
   },
   {
    "check": "GET /v1/tazkiya",
    "pass": true,
-   "detail": "200 application/json 1245 B"
+   "detail": "200 application/json 604 B"
   },
   {
    "check": "GET /v1/tazkiya/review",
    "pass": true,
-   "detail": "200 application/json 35093 B"
+   "detail": "200 application/json 2 B"
   },
   {
    "check": "GET /v1/verifiers",
    "pass": true,
-   "detail": "200 application/json 813 B"
+   "detail": "200 application/json 73 B"
   },
   {
    "check": "GET /v1/verifiers/runs",
    "pass": true,
-   "detail": "200 application/json 16612 B"
+   "detail": "200 application/json 2 B"
   },
   {
    "check": "chat: verified math reply",
    "pass": true,
-   "detail": "fast verified 7.2s"
+   "detail": "fast verified 10.5s"
   },
   {
    "check": "chat: stage timings recorded (NFR-030)",
@@ -247,7 +262,7 @@
   {
    "check": "chat: unverified math stages add up to the wall time",
    "pass": true,
-   "detail": "counted 11825 ms of 34427 ms; 0 sample_after stage(s)"
+   "detail": "counted 37814 ms of 37815 ms; 0 sample_after stage(s)"
   },
   {
    "check": "rooms: create normalises the name (201)",
@@ -307,7 +322,7 @@
   {
    "check": "perf: latency breakdown (P7-T01)",
    "pass": true,
-   "detail": "396 replies"
+   "detail": "5 replies"
   },
   {
    "check": "system: switching to a stopped backend is refused",

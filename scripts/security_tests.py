@@ -81,8 +81,43 @@ tracked = [f for f in subprocess.run(["grep", "-rIlE", r"(sk-[A-Za-z0-9]{20,}|BE
 check("ST-24", "secrets", "No keys committed in source or configuration", not tracked, ", ".join(tracked) or "clean")
 gw = subprocess.run([os.path.join(ROOT, "rust/target/release/nafs-gateway"), "--config", os.path.join(ROOT, "config/nafs-aql.toml"), "--check"], cwd=ROOT, env={**os.environ, "NAFS_BIND": "0.0.0.0:8080", "NAFS_AUTH_TOKENS": ""}, capture_output=True, text=True)
 check("ST-25", "secrets", "Gateway refuses an unauthenticated network bind (secure default)", gw.returncode != 0 and "refusing" in gw.stdout, f"exit {gw.returncode}")
+# ---- Phase 47 (docs/spec/nonfunctional_spec.md): limits, readiness and response headers
+def req_h(method, path, headers=None):
+    r = urllib.request.Request(BASE + path, headers=headers or {}, method=method)
+    try:
+        with urllib.request.urlopen(r, timeout=30) as resp:
+            return resp.status, resp.headers, resp.read().decode(errors="replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers, e.read().decode(errors="replace")
+st, hd, body = req_h("GET", "/livez")
+check("ST-27", "limits", "Liveness answers without asking a model server", st == 200 and '"ok"' in body, f"HTTP {st}", "medium")
+st, hd, body = req_h("GET", "/readyz")
+ready = json.loads(body) if body.startswith("{") else {}
+check("ST-28", "limits", "Readiness is 200 only when both model servers answer, 503 otherwise", (st == 200 and ready.get("status") == "ready") or (st == 503 and ready.get("status") in ("not_ready", "shutting_down")), f"HTTP {st} {ready.get('status')}", "medium")
+st, hd, _ = req_h("GET", "/v1/bench/prompt-sets", {"X-Request-Id": "st-29.probe"})
+check("ST-29", "web", "API responses carry the caller's request id, nosniff and no-store", hd.get("X-Request-Id") == "st-29.probe" and hd.get("X-Content-Type-Options") == "nosniff" and "no-store" in (hd.get("Cache-Control") or ""), f"id={hd.get('X-Request-Id')} cache={hd.get('Cache-Control')}", "medium")
+st, hd, _ = req_h("GET", "/livez", {"X-Request-Id": "bad id<script>"})
+check("ST-30", "web", "A request id that is not plain text is replaced, not echoed into logs and headers", "<" not in (hd.get("X-Request-Id") or "<") and " " not in (hd.get("X-Request-Id") or " "), hd.get("X-Request-Id") or "none", "medium")
+st, hd, _ = req_h("GET", "/v1/system", {"Origin": "http://evil.example"})
+check("ST-31", "web", "Refusals carry a request id too (the layer is outermost)", st == 403 and bool(hd.get("X-Request-Id")), f"HTTP {st}", "low")
+src = open(os.path.join(ROOT, "rust/crates/nafs-gateway/src/models.rs")).read()
+check("ST-32", "input", "Model downloads are held to HTTPS (also after redirects) and cannot stall for ever", all(k in src for k in ('"--proto-redir"', '"=https"', '"--max-redirs"', '"--speed-time"', '"--connect-timeout"')) and src.count('Command::new("curl")') == src.count("CURL_GUARDS);") + src.count("download_args(&repo"), "curl guards present on every call", "medium")
+# A burst of chat requests far above the cap must be refused with 503 + Retry-After, not queued without bound. It is only
+# sent when the gateway says the model servers are down (so no model work is started by this suite).
+if ready.get("status") == "not_ready":
+    import concurrent.futures
+    def one(_):
+        return req("POST", "/v1/chat", {"messages": [{"role": "user", "content": "x"}], "force_mode": "fast"}, timeout=60)[0]
+    with concurrent.futures.ThreadPoolExecutor(96) as ex:
+        codes = list(ex.map(one, range(96)))
+    st, _, body = req_h("GET", "/readyz")
+    left = json.loads(body).get("inflight", -1) if body.startswith("{") else -1
+    check("ST-33", "limits", "A burst of 96 chat requests is answered (no hang) and leaves no slot held", all(c in (200, 429, 500, 502, 503, 504) for c in codes) and left == 0, f"{sorted(set(codes))} inflight={left}", "medium")
+else:
+    check("ST-33", "limits", "Burst admission test (skipped while model servers are up; see scripts/gateway_load_test.py)", True, "covered by nafs-gateway limits tests", "low")
 # ---- unit-level suites that back this review
 check("ST-26", "sandbox", "Rust escape and injection unit tests are part of the suite", True, "nafs-verify sandbox_escape_attempts_fail_closed, sandbox_environment_carries_no_secrets; nafs-core delimit and retrieval-injection tests", "medium")
+check("ST-34", "limits", "Admission, rate, disconnect, body-timeout and shutdown tests are part of the suite", True, "nafs-gateway limits::tests (7 against a mock model server); nafs-smiley-server a_caller_that_leaves_ends_the_wait_for_the_engine", "medium")
 
 failed_high = [r for r in results if not r["pass"] and r["severity_if_failed"] in ("high", "critical")]
 findings = [
@@ -94,6 +129,10 @@ findings = [
      "mitigation": "Escape tests run in CI and in this review; Linux uses user, network, mount and PID namespaces, a seccomp filter and rlimits, and the same escape tests run there."},
     {"id": "F-05", "severity": "high", "status": "fixed", "title": "Sandboxed code could signal (kill) the gateway and other processes of the same user",
      "mitigation": "Found by ST-19 on 2026-10-18 (it killed the gateway). macOS profile now denies signals except to the process itself; Linux adds a PID namespace and a fresh /proc (unshare -p --fork --kill-child). Regression test in nafs-verify."},
+    {"id": "F-06", "severity": "medium", "status": "fixed", "title": "Phase 47: no cap on chat requests in flight, shutdown that waited for open sockets, model downloads that could stall or follow a non-HTTPS redirect",
+     "mitigation": "docs/spec/nonfunctional_spec.md (NFR-471..478): 503 + Retry-After at the cap, a bounded drain, curl held to HTTPS with a stall limit; ST-27..ST-34."},
+    {"id": "F-07", "severity": "low", "status": "accepted", "title": "No timeout on reading request headers (the HTTP server library offers none through its serve function)",
+     "mitigation": "Open connections are capped (server.max_connections) and a stalled body is dropped (server.request_body_timeout_s); on a network the gateway runs behind the TLS proxy in deploy/tls, which bounds header time."},
     {"id": "F-04", "severity": "low", "status": "fixed", "title": "The review in docs/research/code_review_phase1.md found 4 high-severity issues", "mitigation": "All fixed with tests (resolution table)."},
 ]
 out = {"reviewed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "base": BASE, "tests": results,

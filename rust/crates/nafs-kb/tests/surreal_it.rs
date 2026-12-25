@@ -55,7 +55,8 @@ async fn wait_ready(kb: &Kb, base: &str, doc: &str) -> nafs_kb::Document {
     loop {
         let d = kb.store().get_document(base, doc).await.unwrap();
         let words_done = d.status == "ready" || d.status == "failed";
-        let vectors_done = !embedding || d.n_embedded >= d.n_chunks || d.error.is_some();
+        // Without an embedding server the slow lane still writes a note on the document; wait for it too.
+        let vectors_done = d.error.is_some() || (embedding && d.n_embedded >= d.n_chunks);
         if (words_done && vectors_done) || t.elapsed() > Duration::from_secs(60) {
             return d;
         }

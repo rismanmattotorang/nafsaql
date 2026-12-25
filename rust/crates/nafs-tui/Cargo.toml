@@ -1,0 +1,30 @@
+[package]
+name = "nafs-tui"
+description = "Nafs-Aql in the terminal: chat, knowledge, memory and files over the gateway API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[[bin]]
+name = "nafs"
+path = "src/main.rs"
+
+[dependencies]
+# Versions verified on crates.io 2026-12-25.
+ratatui = { version = "0.30.2", default-features = false, features = ["crossterm"] }
+crossterm = { version = "0.29.0", features = ["event-stream"] }
+unicode-width = "0.2.3"
+unicode-segmentation = "1.13"
+tokio = { workspace = true }
+reqwest = { workspace = true }
+serde_json = { workspace = true }
+clap = { workspace = true }
+anyhow = { workspace = true }
+futures = { workspace = true }
+
+[dev-dependencies]
+axum = { workspace = true }

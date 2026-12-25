@@ -829,14 +829,29 @@ impl Render for ModelsPanel {
                             })
                             .when(!in_any, |d| {
                                 d.child(button(("rm", i), "Remove", Kind::Danger, &t).on_click(
-                                    cx.listener(move |this, _, _, cx| {
-                                        this.act(
-                                            Method::Delete,
-                                            format!("/v1/models/files/{f2}"),
-                                            None,
-                                            "Removed.",
+                                    cx.listener(move |_, _, w, cx| {
+                                        // A model is a download of several GB: ask before it goes.
+                                        let me = cx.entity().downgrade();
+                                        let file = f2.clone();
+                                        ui::confirm(
+                                            w,
                                             cx,
-                                        )
+                                            &format!("Remove {file}?"),
+                                            "The model file is deleted from this computer. To use it again you would \
+                                             download it again.",
+                                            "Remove",
+                                            move |_, cx| {
+                                                let _ = me.update(cx, |this, cx| {
+                                                    this.act(
+                                                        Method::Delete,
+                                                        format!("/v1/models/files/{file}"),
+                                                        None,
+                                                        "Removed.",
+                                                        cx,
+                                                    )
+                                                });
+                                            },
+                                        );
                                     }),
                                 ))
                             }),

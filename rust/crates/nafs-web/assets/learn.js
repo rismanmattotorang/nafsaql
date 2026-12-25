@@ -63,7 +63,8 @@ export async function mountLearn(view, ctx) {
     if (id) await renderLesson(page, id, ctx, cleanups);
     else renderCourse(page, ctx);
   } catch (e) {
-    page.innerHTML = `<div class="notice bad" role="alert"><span>The course could not be loaded. ${esc(e?.message || '')}</span></div>`;
+    page.innerHTML = `<div class="notice bad" role="alert"><span>The course could not be loaded. ${esc(e?.message || '')}</span><span class="sp"></span><button type="button" class="btn sm ghost" id="lRetry">Try again</button></div>`;
+    page.querySelector('#lRetry').onclick = () => window.dispatchEvent(new HashChangeEvent('hashchange')); // the page is drawn again
   }
   return () => { for (const f of cleanups) { try { f(); } catch { /* already gone */ } } closePop(); };
 }

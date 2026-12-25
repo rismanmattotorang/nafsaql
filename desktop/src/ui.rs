@@ -1,8 +1,9 @@
 //! Small shared pieces: the icon assets, buttons, chips, cards, toasts, and day grouping.
 
 use gpui::{
-    AnyElement, App, AssetSource, ClickEvent, Div, ElementId, FontWeight, Global, Rgba,
-    SharedString, Stateful, Window, div, prelude::*, px, svg,
+    AnyElement, App, AssetSource, BoxShadow, ClickEvent, Div, ElementId, FontWeight, Global,
+    MouseButton, PromptLevel, Rgba, Role, SharedString, Stateful, Window, div, point, prelude::*,
+    px, svg,
 };
 use std::borrow::Cow;
 use std::time::{Duration, Instant};
@@ -32,6 +33,55 @@ pub fn icon(name: &str, size: f32, color: impl Into<gpui::Hsla>) -> gpui::Svg {
         .size(px(size))
         .flex_none()
         .text_color(color.into())
+}
+
+/// The ring drawn round a control reached with the keyboard.
+pub fn focus_ring(t: &Theme) -> Vec<BoxShadow> {
+    vec![BoxShadow {
+        color: t.focus.into(),
+        offset: point(px(0.), px(0.)),
+        blur_radius: px(0.),
+        spread_radius: px(2.),
+        inset: false,
+    }]
+}
+
+/// Makes a clickable element a control: Tab reaches it, Enter or Space presses it, a ring shows when it was
+/// reached with the keyboard, and a screen reader hears `label`. A mouse click still leaves the caret where it
+/// was (in the message box, usually), so typing carries on.
+pub fn reach(d: Stateful<Div>, label: impl Into<SharedString>, t: &Theme) -> Stateful<Div> {
+    let ring = focus_ring(t);
+    d.tab_index(0)
+        .role(Role::Button)
+        .aria_label(label)
+        .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+        .focus_visible(move |s| s.shadow(ring))
+}
+
+/// Ask before something that cannot be undone, in the system's own dialog. `run` is called only when the
+/// person confirms; Cancel (and Esc) do nothing.
+pub fn confirm(
+    window: &mut Window,
+    cx: &mut App,
+    message: &str,
+    detail: &str,
+    yes: &str,
+    run: impl FnOnce(&mut Window, &mut App) + 'static,
+) {
+    let rx = window.prompt(
+        PromptLevel::Warning,
+        message,
+        Some(detail),
+        &[yes, "Cancel"],
+        cx,
+    );
+    window
+        .spawn(cx, async move |cx| {
+            if rx.await == Ok(0) {
+                let _ = cx.update(|window, cx| run(window, cx));
+            }
+        })
+        .detach();
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -65,8 +115,8 @@ pub fn button(
         ),
         Kind::Danger => (t.bad_bg.into(), t.bad, t.bad_bg.into(), alpha(t.bad, 0.18)),
     };
-    div()
-        .id(id.into())
+    let label: SharedString = label.into();
+    reach(div().id(id.into()), label.clone(), t)
         .flex()
         .items_center()
         .gap_1p5()
@@ -81,7 +131,7 @@ pub fn button(
         .font_weight(FontWeight::MEDIUM)
         .cursor_pointer()
         .hover(move |s| s.bg(hover))
-        .child(label.into())
+        .child(label)
 }
 
 pub fn icon_button(
@@ -91,8 +141,7 @@ pub fn icon_button(
     t: &Theme,
 ) -> Stateful<Div> {
     let muted = t.muted;
-    div()
-        .id(id.into())
+    reach(div().id(id.into()), tip, t)
         .size(px(28.))
         .flex()
         .items_center()
@@ -170,6 +219,22 @@ pub fn page_header(title: &str, lead: &str, t: &Theme) -> Div {
         )
 }
 
+/// A failure with a way out: what went wrong, and a button that tries again.
+pub fn notice_retry(
+    id: impl Into<ElementId>,
+    text: impl Into<SharedString>,
+    t: &Theme,
+    retry: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> Div {
+    div()
+        .flex()
+        .flex_wrap()
+        .items_center()
+        .gap_3()
+        .child(notice(text, true, t))
+        .child(button(id, "Try again", Kind::Plain, t).on_click(retry))
+}
+
 pub fn notice(text: impl Into<SharedString>, bad: bool, t: &Theme) -> Div {
     div()
         .flex()
@@ -237,6 +302,14 @@ pub fn push_toast(
         ts.list.remove(0);
     }
     cx.refresh_windows();
+    // Nothing else redraws an idle window, so the toast takes itself away when its time is up.
+    cx.spawn(async move |cx| {
+        cx.background_executor()
+            .timer(Duration::from_millis(ms + 60))
+            .await;
+        cx.update(|cx| cx.refresh_windows());
+    })
+    .detach();
     id
 }
 
@@ -270,6 +343,13 @@ pub fn render_toasts(_window: &mut Window, cx: &mut App) -> Option<AnyElement> {
             .gap_2()
             .children(items.into_iter().map(|(id, text, bad, act)| {
                 div()
+                    .id(("toast", id as usize))
+                    .max_w(px(460.))
+                    .on_click(move |_: &ClickEvent, _, cx| {
+                        // A click puts a toast away early.
+                        cx.default_global::<Toasts>().list.retain(|x| x.id != id);
+                        cx.refresh_windows();
+                    })
                     .flex()
                     .items_center()
                     .gap_3()
@@ -291,12 +371,13 @@ pub fn render_toasts(_window: &mut Window, cx: &mut App) -> Option<AnyElement> {
                     .child(text)
                     .when_some(act, |d, label| {
                         d.child(
-                            div()
-                                .id(("toast-act", id as usize))
+                            reach(div().id(("toast-act", id as usize)), label.clone(), &t)
                                 .cursor_pointer()
                                 .font_weight(FontWeight::SEMIBOLD)
                                 .text_color(gpui::rgb(0x5FD0D4))
                                 .on_click(move |_: &ClickEvent, window, cx| {
+                                    // The toast's own click (put it away) must not run first and drop the action.
+                                    cx.stop_propagation();
                                     let act = {
                                         let ts = cx.default_global::<Toasts>();
                                         ts.list
@@ -305,6 +386,7 @@ pub fn render_toasts(_window: &mut Window, cx: &mut App) -> Option<AnyElement> {
                                             .and_then(|x| x.action.take())
                                     };
                                     cx.default_global::<Toasts>().list.retain(|x| x.id != id);
+                                    cx.refresh_windows();
                                     if let Some(a) = act {
                                         (a.run)(window, cx);
                                     }

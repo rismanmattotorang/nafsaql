@@ -146,6 +146,7 @@ pub fn routes(state: AppState) -> Router<AppState> {
         .route("/v1/kb/{kb}/graph/entities", get(graph_entities))
         .route("/v1/kb/{kb}/graph/entities/{entity}", get(graph_entity))
         .route("/v1/kb/{kb}/graph/held", get(graph_held))
+        .route("/v1/kb/{kb}/graph/themes", get(graph_themes))
         .route("/v1/kb/{kb}/graph/export", get(graph_export))
         .route("/v1/kb/{kb}/ontology", get(get_ontology).put(put_ontology))
         .route(
@@ -704,6 +705,32 @@ async fn graph_held(
         .graph_held(&id, q.reason.as_deref().filter(|r| !r.is_empty()), q.limit)
         .await?;
     Ok(Json(json!({ "held": held })))
+}
+
+#[derive(Deserialize)]
+struct ThemesQuery {
+    #[serde(default = "d_themes")]
+    max: usize,
+}
+fn d_themes() -> usize {
+    12
+}
+
+/// Phase 47 (FR-491): the themes of a base, found from its text without a model. While the base is not yet in the
+/// in-process index the list is empty and `ready` is false.
+async fn graph_themes(
+    State(s): State<AppState>,
+    Path(id): Path<String>,
+    Query(q): Query<ThemesQuery>,
+) -> KbResult<Json<Value>> {
+    let kb = ready(&s).await?;
+    Ok(Json(match kb.themes(&id, q.max).await? {
+        Some(mut v) => {
+            v["ready"] = json!(true);
+            v
+        }
+        None => json!({ "source": "text", "themes": [], "ready": false }),
+    }))
 }
 
 #[derive(Deserialize)]

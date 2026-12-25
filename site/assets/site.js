@@ -55,6 +55,8 @@
       });
     }
 
+    reveals();
+
     var blocks = document.querySelectorAll("[data-copy]");
     Array.prototype.forEach.call(blocks, function (block) {
       var bar = block.querySelector(".terminal-bar");
@@ -75,6 +77,21 @@
       });
       bar.appendChild(btn);
     });
+  }
+
+  /* Sections rise into place as they are scrolled to. Without IntersectionObserver, or when the visitor asked
+     for less motion, everything is simply visible (the CSS does nothing until the class "in" matters). */
+  function reveals() {
+    var items = document.querySelectorAll(".reveal");
+    if (!items.length) { return; }
+    var show = function (el) { el.classList.add("in"); };
+    if (!("IntersectionObserver" in window)) { Array.prototype.forEach.call(items, show); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
+    Array.prototype.forEach.call(items, function (el) { io.observe(el); });
+    /* a page opened at an anchor, or printed: never leave anything hidden */
+    window.addEventListener("beforeprint", function () { Array.prototype.forEach.call(items, show); });
   }
 
   if (document.readyState === "loading") {

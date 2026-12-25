@@ -209,3 +209,21 @@ call per answer, which four cores cannot spare. Optionally, a quick answer
 whose supported share falls below a threshold is handed to the reasoning
 model with the same passages; this is off by default
 (Section~\ref{sec:eval:knowledge}).
+
+\subsection{Retrieval at larger scale, and four steps that stayed off}
+For release 0.4.0 the exact vector scan keeps its best $k$ in a bounded heap
+and, above 64\,MB of vectors, splits over up to four threads; rows and scores are
+identical to the single-threaded scan. On 100{,}000 synthetic vectors of 1{,}024
+dimensions it took 13.5\,ms per query against 106\,ms before, in every round
+faster, on a machine under heavy load, so the factor should not be expected on
+an idle one. At the sizes of our bases nothing changes. Byte and bit codes with
+exact rescoring are faster again and lossless on the synthetic set, and remain
+off until measured on real embeddings of that size. Four ranking steps that call
+no model (term proximity, collapsing repeats by vector, bridge terms from the
+passages nearest in meaning, feedback in the embedding space) were measured on
+386 questions with leave-one-set-out selection and a second base that took no
+part in tuning. None held: the best, proximity, raised pooled mean reciprocal
+rank from 0.532 to 0.543 on the tuning base, not significantly, and was level on
+the second. All four stay off. Questions reworded away from the document remain
+the open problem. We ran no public benchmark, so we claim no ranking against
+GraphRAG, LightRAG or HippoRAG.

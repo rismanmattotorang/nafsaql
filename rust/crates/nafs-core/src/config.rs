@@ -354,6 +354,10 @@ pub struct HarnessCfg {
     /// already carries a nudge to change approach.
     #[serde(default = "d_agent_stuck_after")]
     pub stuck_after: u32,
+    /// Phase 47: what the harness took from the current Codex CLI and OpenCode (`[harness.ext]`), each behind its
+    /// own switch; see `docs/spec/harness_memory_upgrade_spec.md`.
+    #[serde(default)]
+    pub ext: nafs_harness::ext::ExtConfig,
 }
 fn d_max_risk() -> f32 {
     0.15
@@ -435,6 +439,7 @@ impl Default for HarnessCfg {
             lint: true,
             rollback: true,
             stuck_after: d_agent_stuck_after(),
+            ext: Default::default(),
         }
     }
 }
@@ -791,6 +796,38 @@ pub struct ServerCfg {
     pub request_wall_clock_cap_s: u64,
     #[serde(default = "d_prompt")]
     pub max_prompt_tokens: usize,
+    // ---- Phase 47 (docs/spec/nonfunctional_spec.md): limits that keep a busy or attacked gateway bounded.
+    /// Chat requests in flight (running or waiting for a model slot) before new ones get 503 with
+    /// `Retry-After`; 0 = no limit (NFR-471).
+    #[serde(default = "d_srv_inflight")]
+    pub max_inflight_requests: usize,
+    /// Requests one token may send at once before the per-minute rate applies; 0 = the per-minute number.
+    #[serde(default)]
+    pub rate_limit_burst: u32,
+    /// After SIGTERM / Ctrl-C: how long requests in flight may finish before the process exits anyway.
+    #[serde(default = "d_grace")]
+    pub shutdown_grace_s: u64,
+    /// Open connections at once; further ones wait in the kernel's accept queue. 0 = no limit.
+    #[serde(default = "d_conns")]
+    pub max_connections: usize,
+    /// Longest pause while a request body is being received; 0 = no limit.
+    #[serde(default = "d_body_timeout")]
+    pub request_body_timeout_s: u64,
+    /// Require a bearer token for `/metrics` when tokens are configured (off: scraped without one, as before).
+    #[serde(default)]
+    pub metrics_require_auth: bool,
+}
+fn d_srv_inflight() -> usize {
+    64
+}
+fn d_grace() -> u64 {
+    30
+}
+fn d_conns() -> usize {
+    1024
+}
+fn d_body_timeout() -> u64 {
+    60
 }
 fn d_auth_env() -> String {
     "NAFS_AUTH_TOKENS".into()

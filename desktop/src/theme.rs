@@ -60,7 +60,8 @@ impl Theme {
             fast_bg: rgb(0xE3F4F4),
             slow: rgb(0x6A4C9C),
             slow_bg: rgb(0xEFEAF7),
-            ok: rgb(0x2F8A47),
+            // As the Web UI's `--ok`: the lighter green this file had read 3.8:1 on its own background.
+            ok: rgb(0x237A3B),
             ok_bg: rgb(0xE5F4E9),
             warn: rgb(0x8F5600),
             warn_bg: rgb(0xFDF2DE),
@@ -167,4 +168,51 @@ pub fn alpha(c: Rgba, a: f32) -> Hsla {
     let mut h: Hsla = c.into();
     h.a = a;
     h
+}
+
+/// The contrast ratio of two colours (WCAG 2: 1 to 21). Small text needs 4.5.
+pub fn contrast(a: Rgba, b: Rgba) -> f32 {
+    fn lum(c: Rgba) -> f32 {
+        let f = |v: f32| {
+            if v <= 0.03928 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b)
+    }
+    let (x, y) = (lum(a), lum(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn text_is_readable_on_its_background_in_both_themes() {
+        for t in [Theme::light(), Theme::dark()] {
+            let which = if t.dark { "dark" } else { "light" };
+            for (name, fg, bg) in [
+                ("text on the page", t.text, t.bg),
+                ("muted on the page", t.muted, t.bg),
+                ("muted on a card", t.muted, t.surface),
+                ("muted on a field", t.muted, t.surface2),
+                ("muted on a selected row", t.muted, t.surface3),
+                ("the Quick badge", t.fast, t.fast_bg),
+                ("the Thorough badge", t.slow, t.slow_bg),
+                ("the Checked badge", t.ok, t.ok_bg),
+                ("a warning", t.warn, t.warn_bg),
+                ("an error", t.bad, t.bad_bg),
+                ("a main button", t.accent_ink, t.accent),
+                ("the rail", t.rail_text, t.navy),
+            ] {
+                let c = contrast(fg, bg);
+                assert!(c >= 4.5, "{which}: {name} reads {c:.2}:1, under 4.5:1");
+            }
+            // The ring round a control reached with the keyboard is a shape, not text: 3:1.
+            assert!(contrast(t.focus, t.bg) >= 3.0 && contrast(t.focus, t.surface) >= 3.0);
+        }
+    }
 }

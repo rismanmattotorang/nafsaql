@@ -21,7 +21,7 @@ use crate::truncate::truncate_middle;
 pub const BYTES_PER_TOKEN: usize = 3;
 
 /// One attempt, as the compacted summary remembers it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Attempt {
     pub step: u32,
     pub kind: String,
@@ -47,6 +47,10 @@ pub struct Transcript {
 /// budget and that observation is not the newest (DeepSeek Harness prunes at 8,192 / 4,096 / 1,024 characters;
 /// these are bytes, on a 2,600-token budget).
 pub const PRUNE_OVER: usize = 1_200;
+
+/// FR-473: what marks a message the ladder has already shortened, and the bytes of an older reply it keeps.
+pub const LADDER_MARK: &str = "…removed…";
+pub const LADDER_REPLY_HEAD: usize = 240;
 
 impl Transcript {
     pub fn new(system: &str, first_user: String) -> Self {
@@ -106,6 +110,66 @@ impl Transcript {
             self.anchor = None;
         }
         saved
+    }
+
+    /// FR-473: shorten the transcript oldest first until it is within `budget_tokens`, one level at a time, so
+    /// that every older exchange is shortened a little before any is shortened a lot. The order of the levels is
+    /// OpenCode's (`packages/core/src/session/compaction.ts`, `flattenAndDropOldest`, revision 3ddd198, MIT; no
+    /// code copied): (1) older outputs are clipped to a head and a tail ([`Transcript::prune_older_over`]);
+    /// (2) older outputs are replaced, oldest first, by their first line and a note; (3) older replies are
+    /// clipped to their first [`LADDER_REPLY_HEAD`] bytes. The task message and the newest exchange are never
+    /// touched. Returns the highest level used (0 = the transcript was left alone); a caller compacts when the
+    /// transcript is still over its budget afterwards.
+    pub fn shrink_ladder(&mut self, budget_tokens: usize, over: usize) -> u8 {
+        if self.estimated_tokens() <= budget_tokens {
+            return 0;
+        }
+        let mut level = 0;
+        if self.prune_older_over(over) > 0 {
+            level = 1;
+        }
+        let n = self.messages.len();
+        if n < 4 {
+            return level;
+        }
+        for (role, stage) in [("user", 2u8), ("assistant", 3u8)] {
+            for i in 1..n - 2 {
+                if self.estimated_tokens() <= budget_tokens {
+                    return level;
+                }
+                let (r, content) = &mut self.messages[i];
+                if r != role || content.contains(LADDER_MARK) {
+                    continue;
+                }
+                let cut = if stage == 2 {
+                    let first: String = content
+                        .lines()
+                        .find(|l| !l.trim().is_empty())
+                        .unwrap_or("")
+                        .chars()
+                        .take(120)
+                        .collect();
+                    format!(
+                        "{first}\n{LADDER_MARK} ({} bytes of this older output left out)",
+                        content.len()
+                    )
+                } else {
+                    let head = crate::truncate::floor_boundary(content, LADDER_REPLY_HEAD);
+                    format!(
+                        "{}\n{LADDER_MARK} ({} bytes of this older reply left out)",
+                        &content[..head],
+                        content.len() - head
+                    )
+                };
+                if cut.len() < content.len() {
+                    self.pruned_bytes += content.len() - cut.len();
+                    *content = cut;
+                    self.anchor = None;
+                    level = stage;
+                }
+            }
+        }
+        level
     }
 
     /// The request's messages: the system prompt, then the transcript in order.
@@ -297,6 +361,54 @@ mod tests {
             c[1].1
                 .contains("1. patch: The patch was not applied: | Failed to find expected lines\n")
         );
+    }
+
+    /// FR-473: the ladder stops at the first level that fits, shortens the oldest first, and never touches the
+    /// task or the newest exchange.
+    #[test]
+    fn the_ladder_shortens_oldest_first_and_only_as_far_as_needed() {
+        let build = || {
+            let mut t = Transcript::new("sys", "Task:\nFix it.".into());
+            for i in 0..4 {
+                t.push("assistant", format!("reply {i}\n{}", "r".repeat(600)));
+                t.push("user", format!("output {i}\n{}", "o".repeat(900)));
+            }
+            t
+        };
+        let whole = build().estimated_tokens();
+        // Within the budget: nothing happens.
+        let mut t = build();
+        assert_eq!(t.shrink_ladder(whole, 400), 0);
+        assert_eq!(t.messages(), build().messages());
+        // Level 1 is enough: outputs are clipped, none is removed.
+        let mut t = build();
+        assert_eq!(t.shrink_ladder(whole - 300, 400), 1);
+        assert!(t.messages().iter().all(|(_, c)| !c.contains(LADDER_MARK)));
+        // A tighter budget removes the oldest output first and leaves later ones clipped only.
+        let mut t = build();
+        let after_clip = {
+            let mut c = build();
+            c.prune_older_over(400);
+            c.estimated_tokens()
+        };
+        assert_eq!(t.shrink_ladder(after_clip - 20, 400), 2);
+        let m = t.messages();
+        assert!(m[3].1.starts_with("output 0\n…removed…"), "{}", m[3].1);
+        assert!(m[5].1.contains("…pruned…") && !m[5].1.contains(LADDER_MARK));
+        // The tightest budget also clips older replies; the task and the newest exchange are whole.
+        let mut t = build();
+        assert_eq!(t.shrink_ladder(1, 400), 3);
+        let m = t.messages();
+        assert_eq!(m[1].1, "Task:\nFix it.");
+        assert!(m[2].1.starts_with("reply 0\n") && m[2].1.contains(LADDER_MARK));
+        let n = m.len();
+        assert_eq!(m[n - 2].1.len(), "reply 3\n".len() + 600);
+        assert_eq!(m[n - 1].1.len(), "output 3\n".len() + 900);
+        assert!(t.estimated_tokens() < whole / 2);
+        // Running it again changes nothing more.
+        let again = t.messages();
+        t.shrink_ladder(1, 400);
+        assert_eq!(t.messages(), again);
     }
 
     #[test]

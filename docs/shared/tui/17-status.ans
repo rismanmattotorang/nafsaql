@@ -1,0 +1,30 @@
+[0;1;38;5;250;48;5;236m Nafs-Aql [0;38;5;250;48;5;236m│ Status                                                                                  [0m
+[0;1;38;5;80m Status[0m                                                                                             [0m
+[0;38;5;245m Gateway      [0mhttp://127.0.0.1:8080                                                                 [0m
+[0;38;5;245m State        [0;38;5;114monline[0m                                                                                [0m
+[0;38;5;245m Version      [0m0.3.0 · up 90 min · no access token (local use)                                       [0m
+[0;38;5;245m Machine      [0mmacos x86_64 · 4 CPU cores · 0 answers in progress                                    [0m
+[0;38;5;245m Engine       [0;38;5;80msmiley[0m                                                                                [0m
+[0;38;5;245m System 1     [0mQwen/Qwen3-1.7B                                                                       [0m
+[0;38;5;245m              [0;38;5;114mrunning · answers in 4 ms · busy 0/1[0m                                                  [0m
+[0;38;5;245m System 2     [0mQwen/Qwen3-4B-Thinking-2507                                                           [0m
+[0;38;5;245m              [0;38;5;114mrunning · answers in 4 ms · busy 0/1[0m                                                  [0m
+[0;38;5;245m Knowledge    [0mon                                                                                    [0m
+[0;38;5;245m This chat    [0mmode auto · knowledge base: none                                                      [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0;38;5;245m r reload · ↑↓ scroll · Esc back[0m                                                                    [0m
+[0;38;5;114;48;5;236m ● online[0;38;5;250;48;5;236m · engine smiley[0;38;5;114;48;5;236m · S1 ● · S2 ●[0;38;5;250;48;5;236m · load 0 · Qwen3-1.7B                                ? help [0m

@@ -24,8 +24,14 @@
 //! format, the safer one for small models), or a ```run block naming a Python file. (`SUBMIT` is still read
 //! in Reset mode; it never ended a failing run.)
 use crate::context::{self, Attempt, Transcript};
+use crate::ext::ExtConfig;
 use crate::grammar::{self, Allowed};
+use crate::loopguard::{self, CycleGuard};
 use crate::patch::{self, Workspace};
+use crate::permission::{self, Effect};
+use crate::plan::{self, Plan};
+use crate::session::SessionItem;
+use crate::snapshot::{self, Checkpoint, Checkpoints};
 use crate::truncate::truncate_middle;
 use futures::future::BoxFuture;
 use serde::{Deserialize, Serialize};
@@ -78,6 +84,10 @@ pub trait AgentEnv: Send {
     }
     /// Phase 35: called as each step ends, so a host can show a run while it is going. The default does nothing.
     fn step_done(&mut self, _step: &Step) {}
+    /// Phase 47 (FR-476): one line of the run's record, as it happens (the task and starting files, each step,
+    /// the end). A host that wants to continue a run after a crash appends these somewhere durable
+    /// ([`crate::session`]). The default keeps nothing.
+    fn record(&mut self, _item: &SessionItem) {}
 }
 
 /// Which model a turn goes to.
@@ -265,6 +275,8 @@ pub struct AgentConfig {
     /// Phase 35: set by whoever started the run to stop it. It is read before each step, and a model call that
     /// fails after it was set ends the run as [`Status::Stopped`] rather than as an error.
     pub stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    /// Phase 47: what was taken from the current Codex CLI and OpenCode, each behind its own switch.
+    pub ext: ExtConfig,
 }
 
 impl Default for AgentConfig {
@@ -292,6 +304,7 @@ impl Default for AgentConfig {
             main_file: "solution.py".into(),
             deadline: None,
             stop: None,
+            ext: ExtConfig::default(),
         }
     }
 }
@@ -615,6 +628,13 @@ pub struct AgentOutcome {
     pub rollbacks: u32,
     /// The run's net change: the returned workspace against the starting one.
     pub diff: String,
+    /// Phase 47 (FR-474): the files each step changed, so the files after any step can be rebuilt from the
+    /// starting ones ([`snapshot::workspace_after`]). Empty when checkpoints are off.
+    pub checkpoints: Vec<Checkpoint>,
+    /// A step's change was too large for the checkpoint budget: the list stops before it.
+    pub checkpoints_incomplete: bool,
+    /// Phase 47 (FR-472): the plan the model last wrote, when plans are on.
+    pub plan: Option<Plan>,
 }
 
 fn workspace_hash(ws: &Workspace) -> u64 {
@@ -652,14 +672,52 @@ impl Judge {
 pub async fn run_agent(
     env: &mut dyn AgentEnv,
     task: &str,
-    mut ws: Workspace,
+    ws: Workspace,
     cfg: &AgentConfig,
 ) -> AgentOutcome {
+    run_agent_with(env, task, ws, cfg, vec![]).await
+}
+
+/// The caller's guidance for a run: the request's own, then the workspace's instruction file (FR-471).
+fn with_project_doc(cfg: &AgentConfig, ws: &Workspace) -> AgentConfig {
+    let mut c = cfg.clone();
+    if !c.ext.project_doc {
+        return c;
+    }
+    let doc = crate::instructions::from_workspace(ws, c.ext.project_doc_max_bytes);
+    if doc.is_empty() {
+        return c;
+    }
+    c.guidance = Some(match c.guidance.take().filter(|g| !g.trim().is_empty()) {
+        Some(g) => format!("{}\n\n{}", g.trim(), doc.text),
+        None => doc.text,
+    });
+    c
+}
+
+/// [`run_agent`] continuing an earlier run (FR-476): `prior` is what that run already tried
+/// ([`crate::session::reconstruct`]), listed in the first message the way a compaction lists it, and `ws` is
+/// the files it left. The step budget is this run's own.
+pub async fn run_agent_with(
+    env: &mut dyn AgentEnv,
+    task: &str,
+    mut ws: Workspace,
+    cfg: &AgentConfig,
+    prior: Vec<Attempt>,
+) -> AgentOutcome {
+    let cfg = &with_project_doc(cfg, &ws);
     let start = ws.clone();
     let append = cfg.context == ContextMode::Append;
     let mut steps: Vec<Step> = vec![];
     let mut exchanges: Vec<(String, String)> = vec![];
-    let mut attempts: Vec<Attempt> = vec![];
+    let mut attempts: Vec<Attempt> = prior;
+    let mut checkpoints = Checkpoints::new(cfg.ext.checkpoint_max_bytes);
+    let mut plan: Option<Plan> = None;
+    let mut cycles = CycleGuard::default();
+    env.record(&SessionItem::Meta {
+        task: task.to_string(),
+        files: start.clone(),
+    });
     let mut best: Option<(Workspace, Verdict)> = None;
     let mut last: Option<Verdict> = None;
     let mut judge = Judge {
@@ -690,18 +748,24 @@ pub async fn run_agent(
                 lint_rejections: lint_rejections.load(Ordering::Relaxed),
                 rollbacks: rollbacks.load(Ordering::Relaxed),
                 diff,
+                checkpoints: vec![],
+                checkpoints_incomplete: false,
+                plan: None,
             }
         };
     // A workspace that already passes needs no model call.
     if !ws.is_empty() {
         let (v, _) = judge.judge(env, &ws, 0).await;
         if v.passed {
+            env.record(&SessionItem::End {
+                status: "verified".into(),
+            });
             return finish(Status::Verified, ws, Some(v), steps, 0, &judge, 0);
         }
         best = Some((ws.clone(), v.clone()));
         last = Some(v);
     }
-    let first = task_message(task, &ws, &last, &[], cfg);
+    let first = task_message_plan(task, &ws, &last, &attempts, cfg, None);
     let mut transcript = Transcript::new(
         if append {
             SYSTEM_PROMPT
@@ -725,6 +789,7 @@ pub async fn run_agent(
             break;
         }
         let t = Instant::now();
+        let ws_before = ws.clone();
         let steps_left = cfg.max_steps - step;
         let mut compacted = false;
         let mut pruned = false;
@@ -732,10 +797,22 @@ pub async fn run_agent(
             // Two phases (after DeepSeek Harness): first the model-free cut of older outputs, then, only if the
             // transcript is still over its budget, the compaction into a fresh task message.
             if cfg.prune && transcript.estimated_tokens() > cfg.compact_at_tokens && !compact_next {
-                pruned = transcript.prune_older_over(cfg.prune_over) > 0;
+                pruned = if cfg.ext.prune_ladder {
+                    // FR-473: three levels, oldest first, stopping at the first that fits.
+                    transcript.shrink_ladder(cfg.compact_at_tokens, cfg.prune_over) > 0
+                } else {
+                    transcript.prune_older_over(cfg.prune_over) > 0
+                };
             }
             if transcript.estimated_tokens() > cfg.compact_at_tokens || compact_next {
-                transcript.compact(task_message(task, &ws, &last, &attempts, cfg));
+                transcript.compact(task_message_plan(
+                    task,
+                    &ws,
+                    &last,
+                    &attempts,
+                    cfg,
+                    plan.as_ref(),
+                ));
                 compacted = true;
                 compact_next = false;
             }
@@ -814,6 +891,14 @@ pub async fn run_agent(
                 });
                 if let Some(s) = steps.last() {
                     env.step_done(s);
+                    env.record(&SessionItem::Step {
+                        step,
+                        kind: s.action.clone(),
+                        result: s.observation.clone(),
+                        passed: None,
+                        score: None,
+                        changed: Default::default(),
+                    });
                 }
                 status = if stopped() {
                     Status::Stopped
@@ -917,6 +1002,22 @@ pub async fn run_agent(
                 repeat_notice(*n, &key)
             }
         };
+        // FR-472: a plan written beside the action is kept, and its state is reported back in one line.
+        let mut plan_note = None;
+        if cfg.ext.plan
+            && append
+            && let Some(p) = plan::parse_plan(&reply.text)
+            && plan.as_ref() != Some(&p)
+        {
+            plan_note = Some(format!("\n{}", p.summary_line()));
+            plan = Some(p);
+        }
+        // FR-477: the same two or three actions, round after round.
+        let cycle = cfg
+            .ext
+            .cycle_guard
+            .then(|| cycles.note(&reply.text))
+            .flatten();
         let mut verdict = None;
         let mut rolled_back = false;
         if changed {
@@ -982,6 +1083,9 @@ pub async fn run_agent(
                     truncate_middle(&ws[f], cfg.max_file_bytes)
                 ));
             }
+            if let Some(note) = &plan_note {
+                observation.push_str(note);
+            }
             if steps_left > 0 && verdict.as_ref().is_none_or(|v| !v.passed) {
                 observation.push_str(&match steps_left {
                     1 => "\nOne step left: only a patch or the whole solution.py can still change the result.".to_string(),
@@ -1002,7 +1106,17 @@ pub async fn run_agent(
                 "\nThe same failure as the previous step. Do not repeat that edit: try a different approach.",
             );
         }
-        let stuck = cfg.stuck_after > 0 && repeated >= cfg.stuck_after;
+        let mut stuck = cfg.stuck_after > 0 && repeated >= cfg.stuck_after;
+        if let Some(c) = cycle {
+            observation.push_str(&loopguard::cycle_notice(c));
+            stuck |= c.rounds >= cfg.ext.cycle_stop_after.max(2);
+        }
+        // FR-474 / FR-476: what this step did to the files (after a rollback: the restore), kept as a
+        // checkpoint and written to the run's record.
+        let changed_now = snapshot::delta(&ws_before, &ws);
+        if cfg.ext.checkpoints {
+            checkpoints.record(step, &ws_before, &ws);
+        }
         attempts.push(Attempt {
             step,
             kind: kind.into(),
@@ -1032,9 +1146,27 @@ pub async fn run_agent(
         if let Some(s) = steps.last() {
             env.step_done(s);
         }
+        env.record(&SessionItem::Step {
+            step,
+            kind: kind.into(),
+            result: attempts
+                .last()
+                .map(|a| a.result.clone())
+                .unwrap_or_default(),
+            passed: verdict.as_ref().map(|v| v.passed),
+            score: verdict.as_ref().map(|v| v.score),
+            changed: changed_now,
+        });
         if verdict.as_ref().is_some_and(|v| v.passed) {
             let c = transcript.compactions;
-            return finish(Status::Verified, ws, verdict, steps, calls, &judge, c);
+            env.record(&SessionItem::End {
+                status: "verified".into(),
+            });
+            let mut out = finish(Status::Verified, ws, verdict, steps, calls, &judge, c);
+            out.checkpoints_incomplete = checkpoints.incomplete;
+            out.checkpoints = checkpoints.into_items();
+            out.plan = plan;
+            return out;
         }
         if stuck {
             status = Status::Stuck;
@@ -1059,7 +1191,26 @@ pub async fn run_agent(
         None => (ws, last),
     };
     let c = transcript.compactions;
-    finish(status, workspace, verdict, steps, calls, &judge, c)
+    env.record(&SessionItem::End {
+        status: status_name(&status).into(),
+    });
+    let mut out = finish(status, workspace, verdict, steps, calls, &judge, c);
+    out.checkpoints_incomplete = checkpoints.incomplete;
+    out.checkpoints = checkpoints.into_items();
+    out.plan = plan;
+    out
+}
+
+/// A status as the API and the run's record spell it.
+pub fn status_name(s: &Status) -> &'static str {
+    match s {
+        Status::Verified => "verified",
+        Status::Exhausted => "exhausted",
+        Status::Deadline => "deadline",
+        Status::ModelError => "model_error",
+        Status::Stuck => "stuck",
+        Status::Stopped => "stopped",
+    }
 }
 
 /// What applying one action did.
@@ -1112,8 +1263,10 @@ async fn apply_action(
     append: bool,
     execute_run: bool,
 ) -> Applied {
-    let before =
-        (cfg.lint && matches!(action, Action::Patch(_) | Action::WholeFile(_))).then(|| ws.clone());
+    let rules = &cfg.ext.permissions;
+    let before = ((cfg.lint || !rules.is_empty())
+        && matches!(action, Action::Patch(_) | Action::WholeFile(_)))
+    .then(|| ws.clone());
     let applied = match action {
         Action::Patch(p) => match patch::apply_patch(ws, p) {
             Ok(s) => {
@@ -1121,7 +1274,21 @@ async fn apply_action(
                 a.files.extend(s.added.iter().chain(&s.modified).cloned());
                 a
             }
-            Err(e) => Applied::new("patch", format!("The patch was not applied: {e}"), false),
+            Err(e) => {
+                // FR-478: say where the old lines were meant to go, when the file's own lines make that clear.
+                let hint = cfg
+                    .ext
+                    .miss_hint
+                    .then(|| crate::hint::miss_hint(ws, p))
+                    .flatten()
+                    .map(|h| format!("\n{h}"))
+                    .unwrap_or_default();
+                Applied::new(
+                    "patch",
+                    format!("The patch was not applied: {e}{hint}"),
+                    false,
+                )
+            }
         },
         // Phase 35: a file shown in a shortened view carries a marker where its middle was left out. A whole-file
         // reply that repeats the marker was written from that view, and would replace the file by its two ends.
@@ -1151,6 +1318,8 @@ async fn apply_action(
                     "A candidate that only runs a file changes nothing.",
                     false,
                 )
+            } else if refused(rules, "run", file) {
+                Applied::new("denied", not_permitted("run", file), false)
             } else if ws.contains_key(file) {
                 Applied::new("run", env.run(ws, file).await, false)
             } else {
@@ -1175,6 +1344,18 @@ async fn apply_action(
         ),
     };
     if let (Some(before), true) = (before, applied.changed) {
+        // FR-475: an edit to a file the rules protect is taken back whole (a patch is all or nothing).
+        if !rules.is_empty()
+            && let Some(path) = snapshot::delta(&before, ws)
+                .into_keys()
+                .find(|p| refused(rules, "edit", p))
+        {
+            *ws = before;
+            return Applied::new("denied", not_permitted("edit", &path), false);
+        }
+        if !cfg.lint {
+            return applied;
+        }
         for f in applied.files.clone().iter().filter(|f| f.ends_with(".py")) {
             if let Some(report) = env.lint(ws, f).await {
                 *ws = before;
@@ -1183,6 +1364,21 @@ async fn apply_action(
         }
     }
     applied
+}
+
+/// Whether the rules refuse `action` on `resource`. No matching rule allows it; "ask" refuses, because nobody
+/// can be asked inside a run.
+fn refused(rules: &[permission::Rule], action: &str, resource: &str) -> bool {
+    matches!(
+        permission::evaluate(rules, action, resource),
+        Some(Effect::Deny | Effect::Ask)
+    )
+}
+
+fn not_permitted(action: &str, resource: &str) -> String {
+    format!(
+        "Not permitted: this run may not {action} {resource}. The files are unchanged. Solve the task without it."
+    )
 }
 
 /// Consecutive steps that failed the same way (see [`failure_signature`]).
@@ -1250,6 +1446,7 @@ fn patch_offered(cfg: &AgentConfig, ws: &Workspace) -> bool {
     }
 }
 
+#[cfg(test)]
 fn task_message(
     task: &str,
     ws: &Workspace,
@@ -1257,9 +1454,32 @@ fn task_message(
     attempts: &[Attempt],
     cfg: &AgentConfig,
 ) -> String {
+    task_message_plan(task, ws, last, attempts, cfg, None)
+}
+
+fn task_message_plan(
+    task: &str,
+    ws: &Workspace,
+    last: &Option<Verdict>,
+    attempts: &[Attempt],
+    cfg: &AgentConfig,
+    plan: Option<&Plan>,
+) -> String {
+    // FR-471: an instruction file is shown once, as guidance, not again among the files.
+    let hidden: Option<Workspace> = (cfg.ext.project_doc
+        && ws
+            .keys()
+            .any(|k| crate::instructions::is_instruction_file(k)))
+    .then(|| {
+        ws.iter()
+            .filter(|(k, _)| !crate::instructions::is_instruction_file(k))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect()
+    });
+    let shown = hidden.as_ref().unwrap_or(ws);
     let message = context::task_message(
         task,
-        ws,
+        shown,
         cfg.max_file_bytes,
         last.as_ref().map(|v| (v.passed, v.evidence.as_deref())),
         attempts,
@@ -1294,7 +1514,13 @@ fn task_message(
             "Reply with one action: the whole solution.py in one ```python block. There is no file to run yet."
         }
     };
-    format!("{head}{guidance}{ask}")
+    // FR-472: the plan survives a compaction; before one exists the model is told it may write one.
+    let plan = match plan {
+        _ if !cfg.ext.plan => String::new(),
+        Some(p) if !p.is_empty() => format!("Your plan so far:\n{}\n", p.render()),
+        _ => format!("{}\n\n", plan::PLAN_HINT),
+    };
+    format!("{head}{guidance}{plan}{ask}")
 }
 
 /// The Phase 10 per-step message (Reset mode), unchanged.
@@ -1376,6 +1602,8 @@ mod tests {
         /// Model calls that fail with a transient error before the first reply.
         fail_first: u32,
         backoffs: Vec<u32>,
+        /// The run's record, as [`AgentEnv::record`] received it.
+        records: Vec<String>,
     }
 
     impl Script {
@@ -1387,6 +1615,7 @@ mod tests {
                 verifies: 0,
                 fail_first: 0,
                 backoffs: vec![],
+                records: vec![],
             }
         }
     }
@@ -1413,6 +1642,9 @@ mod tests {
         fn backoff(&mut self, attempt: u32) -> BoxFuture<'_, ()> {
             self.backoffs.push(attempt);
             Box::pin(async {})
+        }
+        fn record(&mut self, item: &SessionItem) {
+            self.records.push(item.to_line());
         }
         fn run(&mut self, ws: &Workspace, file: &str) -> BoxFuture<'_, String> {
             let out = format!("ran {file} ({} files)", ws.len());
@@ -2187,5 +2419,368 @@ mod tests {
             .grammar(true)
             .is_none()
         );
+    }
+
+    // ---- Phase 47 ----
+
+    /// Append mode, no grammar, patches accepted on a short file: what the Phase 47 tests run under.
+    fn p47(ext: ExtConfig) -> AgentConfig {
+        AgentConfig {
+            constrain: false,
+            edit_format: EditFormat::Any,
+            cascade_samples: 0,
+            ext,
+            ..AgentConfig::default()
+        }
+    }
+
+    fn whole_add(body: &str) -> String {
+        format!("```python\ndef add(a, b):\n    return {body}\n```")
+    }
+
+    /// FR-471: an AGENTS.md in the workspace is the caller's guidance, shown once and not among the files.
+    #[tokio::test]
+    async fn a_workspace_instruction_file_becomes_guidance() {
+        let mut files = ws();
+        files.insert("AGENTS.md".into(), "Use tabs never.\n".into());
+        let mut env = Script::new(&[&whole_add("a + b")]);
+        let cfg = AgentConfig {
+            guidance: Some("Keep it short.".into()),
+            ..p47(ExtConfig::default())
+        };
+        let out = run_agent(&mut env, "Fix add.", files.clone(), &cfg).await;
+        assert_eq!(out.status, Status::Verified);
+        let first = &env.seen[0][1].1;
+        assert!(
+            first.contains(
+                "Guidelines from the caller (follow them):\nKeep it short.\n\nUse tabs never."
+            ),
+            "{first}"
+        );
+        assert!(!first.contains("--- AGENTS.md"), "{first}");
+        assert!(first.contains("--- solution.py"), "{first}");
+        // The file itself stays in the workspace.
+        assert!(out.workspace.contains_key("AGENTS.md"));
+
+        // Off: the file is one of the files, as before Phase 47.
+        let mut env = Script::new(&[&whole_add("a + b")]);
+        let off = p47(ExtConfig {
+            project_doc: false,
+            ..ExtConfig::default()
+        });
+        run_agent(&mut env, "Fix add.", files, &off).await;
+        let first = &env.seen[0][1].1;
+        assert!(first.contains("--- AGENTS.md") && !first.contains("Guidelines from the caller"));
+    }
+
+    /// FR-471: a long instruction file is cut to the budget.
+    #[tokio::test]
+    async fn an_instruction_file_is_cut_to_its_budget() {
+        let mut files = ws();
+        files.insert(
+            "AGENTS.md".into(),
+            "rule one\nrule two\nrule three\n".into(),
+        );
+        let mut env = Script::new(&[&whole_add("a + b")]);
+        let cfg = p47(ExtConfig {
+            project_doc_max_bytes: 18,
+            ..ExtConfig::default()
+        });
+        run_agent(&mut env, "Fix add.", files, &cfg).await;
+        let first = &env.seen[0][1].1;
+        assert!(
+            first.contains("rule one\nrule two\n\n") && !first.contains("rule three"),
+            "{first}"
+        );
+    }
+
+    /// FR-475: an edit to a protected file is refused whole and the model is told; other edits go through.
+    #[tokio::test]
+    async fn a_denied_edit_changes_nothing_and_says_so() {
+        let deny = p47(ExtConfig {
+            permissions: vec![
+                permission::Rule::new("edit", "test_*.py", Effect::Deny),
+                permission::Rule::new("run", "secret.py", Effect::Ask),
+            ],
+            ..ExtConfig::default()
+        });
+        // One patch that fixes the solution and also rewrites a protected file: all of it is refused.
+        let both = "*** Begin Patch\n*** Update File: solution.py\n@@\n-    return a - b\n+    return a + b\n*** Add File: test_add.py\n+assert True\n*** End Patch";
+        let mut files = ws();
+        files.insert("secret.py".into(), "print(1)\n".into());
+        let mut env = Script::new(&[both, "```run\npython secret.py\n```", FIX]);
+        let out = run_agent(&mut env, "Fix add.", files, &deny).await;
+        assert_eq!(out.steps[0].action, "denied");
+        assert!(
+            out.steps[0]
+                .observation
+                .contains("may not edit test_add.py"),
+            "{}",
+            out.steps[0].observation
+        );
+        assert!(
+            out.steps[0].verdict.is_none(),
+            "a refused edit is not judged"
+        );
+        assert_eq!(out.steps[1].action, "denied");
+        assert!(out.steps[1].observation.contains("may not run secret.py"));
+        assert_eq!(out.status, Status::Verified);
+        assert!(!out.workspace.contains_key("test_add.py"));
+        // Without rules the same patch applies.
+        let mut env = Script::new(&[both]);
+        let out = run_agent(&mut env, "Fix add.", ws(), &p47(ExtConfig::default())).await;
+        assert_eq!(out.status, Status::Verified);
+        assert!(out.workspace.contains_key("test_add.py"));
+    }
+
+    /// FR-474: the files after any step can be rebuilt from the starting files and the checkpoints.
+    #[tokio::test]
+    async fn checkpoints_rebuild_the_files_after_each_step() {
+        let mut env = Script::new(&[
+            &whole_add("a * b"),
+            "```run\npython solution.py\n```",
+            &whole_add("a + b"),
+        ]);
+        let cfg = AgentConfig {
+            rollback: false,
+            ..p47(ExtConfig::default())
+        };
+        let out = run_agent(&mut env, "Fix add.", ws(), &cfg).await;
+        assert_eq!(out.status, Status::Verified);
+        let steps: Vec<u32> = out.checkpoints.iter().map(|c| c.step).collect();
+        assert_eq!(
+            steps,
+            [1, 3],
+            "a step that only ran a file leaves no checkpoint"
+        );
+        assert_eq!(snapshot::workspace_after(&ws(), &out.checkpoints, 0), ws());
+        assert!(
+            snapshot::workspace_after(&ws(), &out.checkpoints, 2)["solution.py"].contains("a * b")
+        );
+        assert_eq!(
+            snapshot::workspace_after(&ws(), &out.checkpoints, 3),
+            out.workspace
+        );
+        assert!(!out.checkpoints_incomplete);
+        // Off: nothing is kept.
+        let mut env = Script::new(&[&whole_add("a + b")]);
+        let off = p47(ExtConfig {
+            checkpoints: false,
+            ..ExtConfig::default()
+        });
+        assert!(
+            run_agent(&mut env, "Fix add.", ws(), &off)
+                .await
+                .checkpoints
+                .is_empty()
+        );
+    }
+
+    /// FR-474: a rollback is in the record too, so the rebuilt files are the ones the run really had.
+    #[tokio::test]
+    async fn a_rolled_back_step_leaves_the_files_as_they_were() {
+        // Step 1 scores 0.5, step 2 scores 0.05 and is rolled back to step 1's files.
+        let mut env = Script::new(&[
+            "```python\ndef add(a, b):\n    return a\n```",
+            &whole_add("a * b"),
+        ]);
+        let cfg = AgentConfig {
+            max_steps: 2,
+            ..p47(ExtConfig::default())
+        };
+        let out = run_agent(&mut env, "Fix add.", ws(), &cfg).await;
+        assert!(out.steps[1].rolled_back);
+        assert_eq!(
+            out.checkpoints.len(),
+            1,
+            "the dropped change left no net change"
+        );
+        assert_eq!(
+            snapshot::workspace_after(&ws(), &out.checkpoints, 2),
+            out.workspace
+        );
+    }
+
+    /// FR-472: a plan beside the action is reported back in one line and survives a compaction.
+    #[tokio::test]
+    async fn a_plan_is_reported_in_one_line_and_survives_compaction() {
+        let with_plan = format!(
+            "```plan\n[x] read the task\n[>] fix the sign\n[ ] check\n```\n{}",
+            whole_add("a * b")
+        );
+        let mut env = Script::new(&[&with_plan, &whole_add("b * a"), &whole_add("a + b")]);
+        let cfg = AgentConfig {
+            // Small enough that the second call is made on a compacted transcript.
+            compact_at_tokens: 150,
+            prune: false,
+            ..p47(ExtConfig {
+                plan: true,
+                ..ExtConfig::default()
+            })
+        };
+        let out = run_agent(&mut env, "Fix add.", ws(), &cfg).await;
+        assert_eq!(out.status, Status::Verified);
+        assert!(env.seen[0][1].1.contains(plan::PLAN_HINT));
+        assert!(
+            out.steps[0]
+                .observation
+                .contains("Plan: 1/3 done, now: fix the sign."),
+            "{}",
+            out.steps[0].observation
+        );
+        assert!(out.steps[1].compacted);
+        let rebuilt = &env.seen[1][1].1;
+        assert!(
+            rebuilt.contains("Your plan so far:\n[x] read the task\n[>] fix the sign\n[ ] check\n"),
+            "{rebuilt}"
+        );
+        assert!(
+            !out.steps[1].observation.contains("Plan:"),
+            "an unchanged plan is not reported again"
+        );
+        assert_eq!(out.plan.unwrap().steps.len(), 3);
+        // Off (the default): the block is ignored and the prompt does not mention plans.
+        let mut env = Script::new(&[&with_plan, &whole_add("a + b")]);
+        let out = run_agent(&mut env, "Fix add.", ws(), &p47(ExtConfig::default())).await;
+        assert!(out.plan.is_none() && !env.seen[0][1].1.contains("```plan"));
+        assert!(!out.steps[0].observation.contains("Plan:"));
+    }
+
+    /// FR-477: A, B, A, B is noticed at the end of the second round and ends the run at the third.
+    #[tokio::test]
+    async fn an_alternation_is_named_and_then_stops_the_run() {
+        let (a, b) = (whole_add("a * b"), whole_add("b - a"));
+        let script = [
+            a.as_str(),
+            b.as_str(),
+            a.as_str(),
+            b.as_str(),
+            a.as_str(),
+            b.as_str(),
+            a.as_str(),
+        ];
+        let base = AgentConfig {
+            max_steps: 7,
+            // The existing guards are off so that only the cycle guard can end the run.
+            stuck_after: 0,
+            unstick: false,
+            rollback: false,
+            ..p47(ExtConfig::default())
+        };
+        let mut env = Script::new(&script);
+        let off = run_agent(&mut env, "Fix add.", ws(), &base).await;
+        assert_eq!((off.status, off.steps.len()), (Status::Exhausted, 7));
+        let mut env = Script::new(&script);
+        let on = AgentConfig {
+            ext: ExtConfig {
+                cycle_guard: true,
+                ..ExtConfig::default()
+            },
+            ..base
+        };
+        let out = run_agent(&mut env, "Fix add.", ws(), &on).await;
+        assert!(!out.steps[2].observation.contains("round in a circle"));
+        assert!(
+            out.steps[3].observation.contains("round in a circle"),
+            "{}",
+            out.steps[3].observation
+        );
+        assert_eq!((out.status, out.steps.len()), (Status::Stuck, 6));
+    }
+
+    /// FR-478: a patch that missed says which lines of the file it was closest to.
+    #[tokio::test]
+    async fn a_missed_patch_shows_the_closest_lines_when_the_hint_is_on() {
+        let miss = "*** Begin Patch\n*** Update File: solution.py\n@@\n def add(a, b):\n-    return a - c\n+    return a + b\n*** End Patch";
+        let mut env = Script::new(&[miss, FIX]);
+        let cfg = p47(ExtConfig {
+            miss_hint: true,
+            ..ExtConfig::default()
+        });
+        let out = run_agent(&mut env, "Fix add.", ws(), &cfg).await;
+        let o = &out.steps[0].observation;
+        assert!(
+            o.contains("The patch was not applied") && o.contains("1: def add(a, b):"),
+            "{o}"
+        );
+        assert!(o.contains("2:     return a - b"), "{o}");
+        // Off (the default): Codex's message alone.
+        let mut env = Script::new(&[miss, FIX]);
+        let out = run_agent(&mut env, "Fix add.", ws(), &p47(ExtConfig::default())).await;
+        assert!(!out.steps[0].observation.contains("closest lines"));
+    }
+
+    /// FR-476: the record of a run that was cut off is enough to continue it: the files it left and what it tried.
+    #[tokio::test]
+    async fn a_run_is_continued_from_its_record() {
+        let mut env = Script::new(&[&whole_add("a * b"), "no action here"]);
+        let cfg = AgentConfig {
+            max_steps: 2,
+            rollback: false,
+            ..p47(ExtConfig::default())
+        };
+        let first = run_agent(&mut env, "Fix add.", ws(), &cfg).await;
+        assert_eq!(first.status, Status::Exhausted);
+        assert!(env.records[0].starts_with("{\"type\":\"meta\""));
+        assert!(
+            env.records
+                .last()
+                .unwrap()
+                .contains("\"status\":\"exhausted\"")
+        );
+        // The last line is lost, as if the process had died before the run ended.
+        let kept = &env.records[..env.records.len() - 1];
+        let resume = crate::session::reconstruct(kept.iter().map(String::as_str)).unwrap();
+        assert_eq!((resume.steps_done, resume.ended.clone()), (2, None));
+        assert!(resume.workspace["solution.py"].contains("a * b"));
+
+        let mut env = Script::new(&[&whole_add("a + b")]);
+        let out = run_agent_with(
+            &mut env,
+            &resume.task,
+            resume.workspace,
+            &cfg,
+            resume.attempts,
+        )
+        .await;
+        assert_eq!(out.status, Status::Verified);
+        let first = &env.seen[0][1].1;
+        assert!(first.contains("Earlier attempts (already tried; do something different):\n1. write: hidden tests failed"), "{first}");
+        assert!(first.contains("2. none: No action found"), "{first}");
+        assert!(first.contains("return a * b"), "{first}");
+    }
+
+    /// FR-473: with the ladder on, a transcript over its budget is shortened before it is compacted.
+    #[tokio::test]
+    async fn the_ladder_runs_before_a_compaction() {
+        let noisy = |n: usize| {
+            format!(
+                "```python\ndef add(a, b):\n    # {}\n    return a * b + {n}\n```",
+                "x".repeat(700)
+            )
+        };
+        let (r1, r2, r3) = (noisy(1), noisy(2), noisy(3));
+        let mut env = Script::new(&[&r1, &r2, &r3, &whole_add("a + b")]);
+        let cfg = AgentConfig {
+            compact_at_tokens: 1500,
+            prune_over: 400,
+            unstick: false,
+            rollback: false,
+            stuck_after: 0,
+            ..p47(ExtConfig {
+                prune_ladder: true,
+                ..ExtConfig::default()
+            })
+        };
+        let out = run_agent(&mut env, "Fix add.", ws(), &cfg).await;
+        assert_eq!(out.status, Status::Verified);
+        assert!(out.steps.iter().any(|s| s.pruned), "the ladder was used");
+        let last = env.seen.last().unwrap();
+        assert!(
+            last.iter()
+                .any(|(_, c)| c.contains(crate::context::LADDER_MARK) || c.contains("…pruned…"))
+        );
+        // The newest exchange is whole.
+        assert!(last[last.len() - 2].1.contains(&"x".repeat(700)));
     }
 }

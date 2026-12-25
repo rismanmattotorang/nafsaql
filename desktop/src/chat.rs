@@ -95,6 +95,23 @@ pub fn parse_at(s: &str, bases: &[(String, String)]) -> Option<(String, String)>
     Some((hit.0.clone(), q.trim().to_string()))
 }
 
+/// What Enter does while the `/` and `@` list shows: None sends what is typed (it is a whole command already, or
+/// there is nothing to pick), Some(text) puts the highlighted row in the box.
+pub fn pick_suggestion(
+    typed: &str,
+    rows: &[(String, String, String)],
+    sel: usize,
+) -> Option<String> {
+    if rows.is_empty() || typed.contains(char::is_whitespace) {
+        return None;
+    }
+    let t = typed.to_lowercase();
+    if typed.starts_with('/') && rows.iter().any(|(c, _, _)| *c == t) {
+        return None;
+    }
+    rows.get(sel.min(rows.len() - 1)).map(|r| r.2.clone())
+}
+
 /// Paced reveal: how many bytes of `target` to show next, given what is shown and the time since
 /// the last step. At least ~60 chars/s, faster when far behind, never past a char boundary.
 pub fn pace(target: &str, shown: usize, dt: Duration, finished: bool) -> usize {
@@ -450,6 +467,17 @@ pub struct ChatPage {
     kb_menu: bool,
     check_inputs: [Entity<TextInput>; 3],
     pending_check: Option<Value>,
+    /// Counts the chats shown: an answer that started under another number belongs to a chat no longer on screen.
+    view_epoch: u64,
+    stream_epoch: u64,
+    /// The chat the answer being written belongs to.
+    stream_conv: Option<String>,
+    /// The chat's messages are on their way from the gateway.
+    opening: bool,
+    /// The highlighted row of the `/` and `@` list.
+    help_sel: usize,
+    /// The menu a mouse press just closed (so the click that follows on its own button does not reopen it).
+    menu_closed: Option<(Instant, String)>,
     _subs: Vec<Subscription>,
 }
 
@@ -484,24 +512,49 @@ impl ChatPage {
                 &composer,
                 window,
                 |this, _, e: &InputEvent, window, cx| match e {
-                    InputEvent::Submit => this.submit(window, cx),
+                    InputEvent::Submit => {
+                        // Enter on a half-typed command or name takes the highlighted row of the list.
+                        let typed = this.composer.read(cx).text().to_string();
+                        let rows = this.suggestions(&typed);
+                        match pick_suggestion(&typed, &rows, this.help_sel) {
+                            Some(fill) if this.show_help => this.take_suggestion(fill, window, cx),
+                            _ => this.submit(window, cx),
+                        }
+                    }
                     InputEvent::Escape => {
-                        if this.stream.is_some() {
+                        if this.show_help || this.kb_menu || this.menu.is_some() {
+                            this.kb_menu = false;
+                            this.menu = None;
+                            this.set_help(false, cx);
+                            cx.notify()
+                        } else if this.stream.is_some() {
                             this.stop(cx)
+                        }
+                    }
+                    InputEvent::UpAtTop => {
+                        if this.show_help {
+                            this.help_sel = this.help_sel.saturating_sub(1);
+                            cx.notify()
                         } else {
-                            this.show_help = false;
+                            this.edit_last(cx)
+                        }
+                    }
+                    InputEvent::DownAtBottom => {
+                        if this.show_help {
+                            let typed = this.composer.read(cx).text().to_string();
+                            let n = this.suggestions(&typed).len();
+                            this.help_sel = (this.help_sel + 1).min(n.saturating_sub(1));
                             cx.notify()
                         }
                     }
-                    InputEvent::UpAtTop => this.edit_last(cx),
                     InputEvent::Changed => {
                         let t = this.composer.read(cx).text().to_string();
                         let help = (t.starts_with('/') || t.starts_with('@'))
-                            && !t.contains(char::is_whitespace);
-                        if help != this.show_help {
-                            this.show_help = help;
-                            cx.notify();
-                        }
+                            && !t.contains(char::is_whitespace)
+                            && !this.suggestions(&t).is_empty();
+                        this.help_sel = 0;
+                        this.set_help(help, cx);
+                        cx.notify();
                     }
                 },
             ),
@@ -546,6 +599,12 @@ impl ChatPage {
             kb_menu: false,
             check_inputs,
             pending_check: None,
+            view_epoch: 0,
+            stream_epoch: 0,
+            stream_conv: None,
+            opening: false,
+            help_sel: 0,
+            menu_closed: None,
             _subs: subs,
         };
         me.load_convs(cx);
@@ -559,8 +618,99 @@ impl ChatPage {
     pub fn focus_composer(&self, window: &mut Window, cx: &mut App) {
         crate::input::focus(&self.composer, window, cx);
     }
+    /// Show or hide the `/` and `@` list; while it shows, the arrow keys walk it.
+    fn set_help(&mut self, on: bool, cx: &mut Context<Self>) {
+        self.show_help = on;
+        self.composer.update(cx, |c, _| c.list_nav = on);
+    }
+
+    /// The rows of the `/` and `@` list for what is typed: label, what it does, the text it puts in the box.
+    fn suggestions(&self, typed: &str) -> Vec<(String, String, String)> {
+        if let Some(w) = typed.strip_prefix('@') {
+            self.bases
+                .iter()
+                .filter(|(_, n)| {
+                    n.to_lowercase()
+                        .replace(' ', "-")
+                        .starts_with(&w.to_lowercase())
+                })
+                .map(|(_, n)| {
+                    (
+                        format!("@{n}"),
+                        "Ask this one question about it".to_string(),
+                        format!("@{} ", n.replace(' ', "-")),
+                    )
+                })
+                .collect()
+        } else {
+            SLASH_HELP
+                .iter()
+                .filter(|(c, _)| c.starts_with(&typed.to_lowercase()))
+                .map(|(c, h)| {
+                    (
+                        c.to_string(),
+                        h.to_string(),
+                        if *c == "/new" || *c == "/help" {
+                            c.to_string()
+                        } else {
+                            format!("{c} ")
+                        },
+                    )
+                })
+                .collect()
+        }
+    }
+
+    /// Put a row of the list in the box; a command that takes nothing after it runs at once.
+    fn take_suggestion(&mut self, fill: String, window: &mut Window, cx: &mut Context<Self>) {
+        let run = !fill.ends_with(' ');
+        self.composer.update(cx, |c, cx| c.set_text(fill, cx));
+        self.set_help(false, cx);
+        self.focus_composer(window, cx);
+        if run {
+            self.submit(window, cx);
+        }
+        cx.notify();
+    }
+
+    /// Load the lists again (the gateway came back, or the person asked).
+    pub fn reload(&mut self, cx: &mut Context<Self>) {
+        self.load_convs(cx);
+        self.load_bases(cx);
+        // The chat that was open when the gateway went away is fetched again.
+        if let Some(id) = self.conv_id.clone()
+            && self.turns.is_empty()
+            && !self.opening
+        {
+            self.open(id, cx);
+        }
+    }
+
+    /// Close the row menu and the knowledge-base menu. True when one was open.
+    pub fn close_menus(&mut self, cx: &mut Context<Self>) -> bool {
+        let was = self.menu.is_some() || self.kb_menu || self.show_help;
+        if was {
+            self.menu = None;
+            self.kb_menu = false;
+            self.set_help(false, cx);
+            cx.notify();
+        }
+        was
+    }
+
+    /// Whether a click on a menu's own button comes right after the press that closed that menu.
+    fn just_closed(&self, which: &str) -> bool {
+        self.menu_closed
+            .as_ref()
+            .is_some_and(|(at, id)| id == which && at.elapsed() < Duration::from_millis(400))
+    }
+
     pub fn search_input(&self) -> Entity<TextInput> {
         self.search.clone()
+    }
+    /// An answer is being written.
+    pub fn answering(&self) -> bool {
+        self.stream.is_some()
     }
     pub fn convs(&self) -> &[ConvRow] {
         &self.convs
@@ -657,6 +807,8 @@ impl ChatPage {
             );
         }
         self.save_draft(cx);
+        self.view_epoch += 1;
+        self.opening = false;
         self.conv_id = None;
         self.turns.clear();
         self.stored = 0;
@@ -673,6 +825,8 @@ impl ChatPage {
             return;
         }
         self.save_draft(cx);
+        self.view_epoch += 1;
+        self.opening = true;
         self.conv_id = Some(id.clone());
         self.turns.clear();
         self.list.reset(0);
@@ -687,6 +841,7 @@ impl ChatPage {
                 if this.conv_id.as_deref() != Some(&id) {
                     return;
                 }
+                this.opening = false;
                 match r {
                     Ok(c) => this.show_conversation(&c),
                     Err(e) => {
@@ -882,7 +1037,13 @@ impl ChatPage {
         self.menu = None;
         let f = net::get(cx, &format!("/v1/conversations/{id}"));
         cx.spawn(async move |_, cx| {
-            let Ok(c) = f.await else { return };
+            let c = match f.await {
+                Ok(c) => c,
+                Err(e) => {
+                    cx.update(|cx| ui::toast_err(cx, format!("The chat was not saved. {e}")));
+                    return;
+                }
+            };
             let md = conversation_markdown(&c);
             let title = c["title"].as_str().unwrap_or("chat").to_string();
             cx.update(|cx| {
@@ -892,7 +1053,11 @@ impl ChatPage {
                 let rx = cx.prompt_for_new_path(&dir, Some(&format!("{}.md", safe_file(&title))));
                 cx.spawn(async move |cx| {
                     if let Ok(Ok(Some(p))) = rx.await {
-                        let ok = std::fs::write(&p, md).is_ok();
+                        // Written off the window's thread: a slow disk must not freeze the app.
+                        let ok = cx
+                            .background_executor()
+                            .spawn(async move { std::fs::write(&p, md).is_ok() })
+                            .await;
                         cx.update(|cx| {
                             if ok {
                                 ui::toast(cx, "Saved")
@@ -931,7 +1096,10 @@ impl ChatPage {
 
     pub fn stop(&mut self, cx: &mut Context<Self>) {
         if self.stream.take().is_some() {
-            if let Some(ix) = self.live_turn.take() {
+            self.stream_conv = None;
+            // The turn is on screen only if the chat it belongs to still is.
+            let here = self.stream_epoch == self.view_epoch;
+            if let Some(ix) = self.live_turn.take().filter(|_| here) {
                 if let Some(t) = self.turns.get_mut(ix) {
                     for p in t.parts.iter_mut().filter(|p| p.live) {
                         p.live = false;
@@ -942,6 +1110,7 @@ impl ChatPage {
                 self.list.remeasure_items(ix..ix + 1);
             }
             ui::toast(cx, "Stopped");
+            self.load_convs(cx);
             cx.notify();
             self.drain_queue(cx);
         }
@@ -953,7 +1122,7 @@ impl ChatPage {
             return;
         }
         self.composer.update(cx, |c, cx| c.set_text("", cx));
-        self.show_help = false;
+        self.set_help(false, cx);
         match parse_slash(&raw) {
             Slash::SetMode(m, q) => {
                 self.mode = m;
@@ -986,11 +1155,20 @@ impl ChatPage {
             Slash::Remember(fact) => self.remember(fact, cx),
             Slash::New => self.new_chat(window, cx),
             Slash::Help => {
-                self.show_help = true;
                 self.composer.update(cx, |c, cx| c.set_text("/", cx));
+                self.set_help(true, cx);
             }
             Slash::Unknown(c) => {
                 ui::toast_err(cx, format!("“/{c}” is not a command. Type / to see them."))
+            }
+            Slash::Compare(_) if self.stream.is_some() => {
+                // Starting a second answer would cut the first one off.
+                self.composer
+                    .update(cx, |c, cx| c.set_text(raw.clone(), cx));
+                ui::toast(
+                    cx,
+                    "An answer is still being written. Stop it, or wait for it to finish.",
+                );
             }
             Slash::Compare(q) => self.send(q, true, cx),
             Slash::Ask(q) => {
@@ -1213,6 +1391,9 @@ impl ChatPage {
         }
         self.start_pacing(cx);
         let t0 = Instant::now();
+        let epoch = self.view_epoch;
+        self.stream_epoch = epoch;
+        self.stream_conv = if compare { None } else { self.conv_id.clone() };
         self.stream = Some(cx.spawn(async move |this, cx| {
             for (pi, body) in bodies.into_iter().enumerate() {
                 let Ok(mut rx) = this.update(cx, |_, cx| net::stream(cx, "/v1/chat/stream", body))
@@ -1222,15 +1403,29 @@ impl ChatPage {
                 let mut got_end = false;
                 while let Some(item) = rx.next().await {
                     let ok = this.update(cx, |this, cx| {
+                        // The person may have opened another chat since: this answer is then not on screen, and
+                        // nothing of it may be written into the chat that is.
+                        let here = this.view_epoch == epoch;
                         if let Ok(ev) = &item
                             && ev.event == "start"
                             && !compare
-                            && this.conv_id.is_none()
+                            && this.stream_conv.is_none()
                             && let Some(id) = ev.data["conversation_id"].as_str()
                         {
-                            this.conv_id = Some(id.to_string());
-                            cx.emit(ChatEvent::Opened(Some(id.to_string())));
+                            this.stream_conv = Some(id.to_string());
+                            if here && this.conv_id.is_none() {
+                                this.conv_id = Some(id.to_string());
+                                cx.emit(ChatEvent::Opened(Some(id.to_string())));
+                            }
                             this.load_convs(cx);
+                        }
+                        if !here {
+                            // The gateway keeps writing and stores the answer; only its end matters here.
+                            got_end = match &item {
+                                Ok(ev) => matches!(ev.event.as_str(), "done" | "error"),
+                                Err(_) => true,
+                            };
+                            return;
                         }
                         let Some(p) = this.turns.get_mut(ix).and_then(|t| t.parts.get_mut(pi))
                         else {
@@ -1257,7 +1452,8 @@ impl ChatPage {
                     }
                 }
                 let _ = this.update(cx, |this, cx| {
-                    if let Some(p) = this.turns.get_mut(ix).and_then(|t| t.parts.get_mut(pi))
+                    if this.view_epoch == epoch
+                        && let Some(p) = this.turns.get_mut(ix).and_then(|t| t.parts.get_mut(pi))
                         && p.live
                     {
                         p.live = false;
@@ -1268,7 +1464,7 @@ impl ChatPage {
                     cx.notify();
                 });
             }
-            let _ = this.update_in_window_or_app(cx, ix);
+            let _ = this.update_in_window_or_app(cx, ix, epoch);
         }));
         if !compare {
             self.stored += 2;
@@ -1316,10 +1512,25 @@ impl ChatPage {
         }));
     }
 
-    fn finished(&mut self, ix: usize, window_active: bool, cx: &mut Context<Self>) {
+    fn finished(&mut self, ix: usize, epoch: u64, window_active: bool, cx: &mut Context<Self>) {
         self.stream = None;
         self.live_turn = None;
+        let conv = self.stream_conv.take();
         self.load_convs(cx);
+        if self.view_epoch != epoch {
+            // It finished while another chat was on screen. If the person is back in its chat, show it.
+            if conv.is_some() && self.conv_id == conv {
+                self.turns.clear();
+                if let Some(id) = conv {
+                    self.open(id, cx);
+                }
+            } else {
+                ui::toast(cx, "The answer in your other chat is ready.");
+            }
+            cx.notify();
+            self.drain_queue(cx);
+            return;
+        }
         if let Some(t) = self.turns.get(ix) {
             let ok = t.parts.iter().all(|p| p.error.is_none());
             if self.notify && !window_active {
@@ -1411,7 +1622,7 @@ impl ChatPage {
             .collect();
         let mut items: Vec<AnyElement> = vec![];
         let mut last_group = "";
-        let live_conv = self.live_turn.and(self.conv_id.clone());
+        let live_conv = self.stream.as_ref().and(self.stream_conv.clone());
         for r in rows {
             let group = if r.pinned {
                 "Pinned"
@@ -1491,11 +1702,19 @@ impl ChatPage {
                             if searching {
                                 "No chat contains those words."
                             } else if self.load_error.is_some() {
-                                "Chats could not be loaded."
+                                "Your chats could not be loaded."
                             } else {
-                                "Your chats appear here."
+                                "Your chats appear here. Ask your first question in the box on the right."
                             },
                         ))
+                    })
+                    .when(self.load_error.is_some() && !searching, |d| {
+                        d.child(
+                            div().px_4().flex().child(
+                                button("convs-retry", "Try again", Kind::Plain, t)
+                                    .on_click(cx.listener(|this, _, _, cx| this.reload(cx))),
+                            ),
+                        )
                     }),
             )
     }
@@ -1529,88 +1748,97 @@ impl ChatPage {
             .relative()
             .mx_2()
             .child(
-                div()
-                    .id((
+                ui::reach(
+                    div().id((
                         "conv",
                         ix + if self.search_rows.is_some() {
                             100_000
                         } else {
                             0
                         },
-                    ))
-                    .group("conv")
-                    .flex()
-                    .items_center()
-                    .gap_2()
-                    .px_2()
-                    .py_1p5()
-                    .rounded(px(8.))
-                    .cursor_pointer()
-                    .when(active, |d| d.bg(t.surface3))
-                    .hover(|s| s.bg(t.surface2))
-                    .on_click(cx.listener(move |this, _, _, cx| this.open(id.clone(), cx)))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .flex()
-                            .flex_col()
-                            .when_some(renaming, |d, inp| {
-                                d.child(div().text_size(px(13.)).child(inp))
-                            })
-                            .when(
-                                self.rename.as_ref().is_none_or(|(rid, _)| *rid != r.id),
-                                |d| {
-                                    d.child(
-                                        div()
-                                            .flex()
-                                            .items_center()
-                                            .gap_1()
-                                            .when(live, |d| {
-                                                d.child(
-                                                    div().size(px(7.)).rounded_full().bg(t.accent),
-                                                )
-                                            })
-                                            .when(pinned, |d| d.child(icon("pin", 12., t.muted)))
-                                            .child(
-                                                div()
-                                                    .truncate()
-                                                    .text_size(px(13.))
-                                                    .child(r.title.clone()),
-                                            ),
-                                    )
-                                },
-                            )
-                            .when_some(r.snippet.clone(), |d, s| {
+                    )),
+                    r.title.clone(),
+                    t,
+                )
+                .group("conv")
+                .flex()
+                .items_center()
+                .gap_2()
+                .px_2()
+                .py_1p5()
+                .rounded(px(8.))
+                .cursor_pointer()
+                .when(active, |d| d.bg(t.surface3))
+                .hover(|s| s.bg(t.surface2))
+                .on_click(cx.listener(move |this, _, _, cx| this.open(id.clone(), cx)))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .flex()
+                        .flex_col()
+                        .when_some(renaming, |d, inp| {
+                            d.child(div().text_size(px(13.)).child(inp))
+                        })
+                        .when(
+                            self.rename.as_ref().is_none_or(|(rid, _)| *rid != r.id),
+                            |d| {
                                 d.child(
                                     div()
-                                        .text_size(px(11.5))
-                                        .text_color(t.muted)
-                                        .line_clamp(2)
-                                        .child(s),
+                                        .flex()
+                                        .items_center()
+                                        .gap_1()
+                                        .when(live, |d| {
+                                            d.child(div().size(px(7.)).rounded_full().bg(t.accent))
+                                        })
+                                        .when(pinned, |d| d.child(icon("pin", 12., t.muted)))
+                                        .child(
+                                            div()
+                                                .truncate()
+                                                .text_size(px(13.))
+                                                .child(r.title.clone()),
+                                        ),
                                 )
-                            }),
+                            },
+                        )
+                        .when_some(r.snippet.clone(), |d, s| {
+                            d.child(
+                                div()
+                                    .text_size(px(11.5))
+                                    .text_color(t.muted)
+                                    .line_clamp(2)
+                                    .child(s),
+                            )
+                        }),
+                )
+                .child(
+                    ui::reach(
+                        div().id(("conv-more", ix)),
+                        "Pin, rename, save or delete this chat",
+                        t,
                     )
-                    .child(
-                        div()
-                            .id(("conv-more", ix))
-                            .invisible()
-                            .group_hover("conv", |s| s.visible())
-                            .when(menu_open, |d| d.visible())
-                            .p_1()
-                            .rounded(px(6.))
-                            .hover(|s| s.bg(t.surface3))
-                            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
-                                cx.stop_propagation();
-                                this.menu = if this.menu.as_deref() == Some(&id2) {
-                                    None
-                                } else {
-                                    Some(id2.clone())
-                                };
-                                cx.notify();
-                            }))
-                            .child(icon("more", 14., t.muted)),
-                    ),
+                    .invisible()
+                    .group_hover("conv", |s| s.visible())
+                    .when(menu_open || active, |d| d.visible())
+                    .p_1()
+                    .rounded(px(6.))
+                    .hover(|s| s.bg(t.surface3))
+                    .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                        cx.stop_propagation();
+                        if this.just_closed(&id2) {
+                            // The press that came with this click already closed this menu.
+                            this.menu_closed = None;
+                            return;
+                        }
+                        this.menu = if this.menu.as_deref() == Some(&id2) {
+                            None
+                        } else {
+                            Some(id2.clone())
+                        };
+                        cx.notify();
+                    }))
+                    .child(icon("more", 14., t.muted)),
+                ),
             )
             .when(menu_open, |d| {
                 d.child(
@@ -1949,67 +2177,43 @@ impl ChatPage {
         let check_input = self.check_inputs[check_tab.min(2)].clone();
         let mode_btn = |m: Mode, cx: &mut Context<Self>| {
             let on = mode == m;
-            div()
-                .id(SharedString::from(format!("mode-{}", m.label())))
-                .px_2p5()
-                .py_1()
-                .rounded(px(999.))
-                .text_size(px(12.))
-                .cursor_pointer()
-                .when(on, |d| {
-                    d.bg(match m {
-                        Mode::Fast => t.fast_bg,
-                        Mode::Slow => t.slow_bg,
-                        Mode::Auto => t.surface3,
-                    })
-                    .text_color(match m {
-                        Mode::Fast => t.fast,
-                        Mode::Slow => t.slow,
-                        Mode::Auto => t.text,
-                    })
+            ui::reach(
+                div().id(SharedString::from(format!("mode-{}", m.label()))),
+                match m {
+                    Mode::Auto => "Answer mode: automatic",
+                    Mode::Fast => "Answer mode: quick",
+                    Mode::Slow => "Answer mode: thorough",
+                },
+                t,
+            )
+            .px_2p5()
+            .py_1()
+            .rounded(px(999.))
+            .text_size(px(12.))
+            .cursor_pointer()
+            .when(on, |d| {
+                d.bg(match m {
+                    Mode::Fast => t.fast_bg,
+                    Mode::Slow => t.slow_bg,
+                    Mode::Auto => t.surface3,
                 })
-                .when(!on, |d| d.text_color(t.muted).hover(|s| s.bg(t.surface2)))
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.mode = m;
-                    cx.emit(ChatEvent::ModeChanged(m));
-                    cx.notify()
-                }))
-                .child(m.label())
+                .text_color(match m {
+                    Mode::Fast => t.fast,
+                    Mode::Slow => t.slow,
+                    Mode::Auto => t.text,
+                })
+            })
+            .when(!on, |d| d.text_color(t.muted).hover(|s| s.bg(t.surface2)))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.mode = m;
+                cx.emit(ChatEvent::ModeChanged(m));
+                cx.notify()
+            }))
+            .child(m.label())
         };
         // `/` lists the commands, `@` the knowledge bases (as the Web UI does).
-        let suggestions: Vec<(String, String, String)> = if let Some(w) = typed.strip_prefix('@') {
-            self.bases
-                .iter()
-                .filter(|(_, n)| {
-                    n.to_lowercase()
-                        .replace(' ', "-")
-                        .starts_with(&w.to_lowercase())
-                })
-                .map(|(_, n)| {
-                    (
-                        format!("@{n}"),
-                        "Ask this one question about it".to_string(),
-                        format!("@{} ", n.replace(' ', "-")),
-                    )
-                })
-                .collect()
-        } else {
-            SLASH_HELP
-                .iter()
-                .filter(|(c, _)| c.starts_with(&typed.to_lowercase()))
-                .map(|(c, h)| {
-                    (
-                        c.to_string(),
-                        h.to_string(),
-                        if *c == "/new" || *c == "/help" {
-                            c.to_string()
-                        } else {
-                            format!("{c} ")
-                        },
-                    )
-                })
-                .collect()
-        };
+        let suggestions = self.suggestions(&typed);
+        let help_sel = self.help_sel.min(suggestions.len().saturating_sub(1));
         div()
             .w_full()
             .flex()
@@ -2044,15 +2248,10 @@ impl ChatPage {
                                         .py_1p5()
                                         .rounded(px(6.))
                                         .cursor_pointer()
+                                        .when(i == help_sel, |d| d.bg(t.surface2))
                                         .hover(|s| s.bg(t.surface2))
                                         .on_click(cx.listener(move |this, _, w, cx| {
-                                            let run = !fill.ends_with(' ');
-                                            this.composer.update(cx, |c, cx| c.set_text(fill.clone(), cx));
-                                            this.show_help = false;
-                                            this.focus_composer(w, cx);
-                                            if run {
-                                                this.submit(w, cx);
-                                            }
+                                            this.take_suggestion(fill.clone(), w, cx)
                                         }))
                                         .child(div().w(px(120.)).flex_none().font_weight(FontWeight::SEMIBOLD).text_size(px(12.5)).child(c))
                                         .child(div().text_size(px(12.5)).text_color(t.muted).child(h))
@@ -2144,8 +2343,8 @@ impl ChatPage {
                                             .gap_1()
                                             .child(ui::icon_button("attach", "upload", "Attach a file to this question", t).on_click(cx.listener(|this, _, _, cx| this.pick_files(cx))))
                                             .child(
-                                                div()
-                                                    .id("check-chip")
+                                                ui::reach(div().id("check-chip"), "Add a check to this question", t)
+                                                    .rounded(px(999.))
                                                     .cursor_pointer()
                                                     .on_click(cx.listener(|this, _, _, cx| {
                                                         this.check_open = !this.check_open;
@@ -2168,10 +2367,14 @@ impl ChatPage {
                                                 div()
                                                     .relative()
                                                     .child(
-                                                        div()
-                                                            .id("kb-chip")
+                                                        ui::reach(div().id("kb-chip"), "Choose a knowledge base for the answers", t)
+                                                            .rounded(px(999.))
                                                             .cursor_pointer()
                                                             .on_click(cx.listener(|this, _, _, cx| {
+                                                                if this.just_closed("kb") {
+                                                                    this.menu_closed = None;
+                                                                    return;
+                                                                }
                                                                 this.kb_menu = !this.kb_menu;
                                                                 cx.notify()
                                                             }))
@@ -2192,8 +2395,7 @@ impl ChatPage {
                                                                 .rounded(px(10.))
                                                                 .shadow_lg()
                                                                 .children(rows.into_iter().enumerate().map(|(i, (b, n))| {
-                                                                    div()
-                                                                        .id(("kb-row", i))
+                                                                    ui::reach(div().id(("kb-row", i)), n.clone(), t)
                                                                         .px_2()
                                                                         .py_1p5()
                                                                         .rounded(px(6.))
@@ -2211,7 +2413,20 @@ impl ChatPage {
                                                         )
                                                     })
                                             })
-                                            .when(queued > 0, |d| d.child(chip(format!("{queued} question{} waiting", if queued == 1 { "" } else { "s" }), t.warn, t.warn_bg))),
+                                            .when(queued > 0, |d| {
+                                                // Questions typed while an answer is written wait their turn; a click drops them.
+                                                d.child(
+                                                    ui::reach(div().id("queue-clear"), "Remove the waiting questions", t)
+                                                        .rounded(px(999.))
+                                                        .cursor_pointer()
+                                                        .on_click(cx.listener(|this, _, _, cx| {
+                                                            this.queue.clear();
+                                                            ui::toast(cx, "The waiting questions were removed.");
+                                                            cx.notify()
+                                                        }))
+                                                        .child(chip(format!("{queued} question{} waiting · remove", if queued == 1 { "" } else { "s" }), t.warn, t.warn_bg)),
+                                                )
+                                            }),
                                     )
                                     .child(if busy {
                                         button("stop", "Stop", Kind::Plain, t)
@@ -2246,8 +2461,7 @@ impl ChatPage {
                 "Ask anything, or start from an example. Answers that can be checked exactly are marked Checked.",
             ))
             .child(div().flex().flex_wrap().justify_center().gap_3().max_w(px(760.)).children(EXAMPLES.iter().take(4).enumerate().map(|(i, x)| {
-                ui::card(t)
-                    .id(("starter", i))
+                ui::reach(ui::card(t).id(("starter", i)), x.title, t)
                     .w(px(340.))
                     .p_3()
                     .flex()
@@ -2265,7 +2479,11 @@ impl ChatPage {
                             .child(div().text_size(px(12.5)).text_color(t.muted).child(x.desc)),
                     )
             })))
-            .child(div().text_size(px(11.5)).text_color(t.muted).child("Ctrl/Cmd + K jumps to any page"))
+            .child(div().text_size(px(11.5)).text_color(t.muted).child(format!(
+                "{} jumps to any page or chat · {} lists the keyboard shortcuts",
+                shortcut("K"),
+                shortcut("/")
+            )))
     }
 
     /// Put an example in the box with its check, as the Web's starters do; the person sends it.
@@ -2338,12 +2556,22 @@ pub const EXAMPLES: &[Example] = &[
 ];
 
 trait FinishExt {
-    fn update_in_window_or_app(&self, cx: &mut gpui::AsyncApp, ix: usize) -> anyhow::Result<()>;
+    fn update_in_window_or_app(
+        &self,
+        cx: &mut gpui::AsyncApp,
+        ix: usize,
+        epoch: u64,
+    ) -> anyhow::Result<()>;
 }
 impl FinishExt for gpui::WeakEntity<ChatPage> {
-    fn update_in_window_or_app(&self, cx: &mut gpui::AsyncApp, ix: usize) -> anyhow::Result<()> {
+    fn update_in_window_or_app(
+        &self,
+        cx: &mut gpui::AsyncApp,
+        ix: usize,
+        epoch: u64,
+    ) -> anyhow::Result<()> {
         let active = cx.update(|cx| cx.active_window().is_some());
-        self.update(cx, |this, cx| this.finished(ix, active, cx))
+        self.update(cx, |this, cx| this.finished(ix, epoch, active, cx))
     }
 }
 
@@ -2353,8 +2581,7 @@ fn menu_item(
     ic: &str,
     t: &Theme,
 ) -> gpui::Stateful<gpui::Div> {
-    div()
-        .id(id)
+    ui::reach(div().id(id), label, t)
         .flex()
         .items_center()
         .gap_2()
@@ -2434,7 +2661,20 @@ impl Render for ChatPage {
         let composer = self.render_composer(&t, cx);
         let body: AnyElement = if self.turns.is_empty() {
             if self.conv_id.is_some() {
-                div().flex_1().min_w_0().into_any_element()
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .text_color(t.muted)
+                    .text_size(px(13.5))
+                    .child(if self.opening {
+                        "Opening the chat…"
+                    } else {
+                        "This chat has no messages yet."
+                    })
+                    .into_any_element()
             } else {
                 self.render_welcome(&t, cx).into_any_element()
             }
@@ -2501,8 +2741,14 @@ impl Render for ChatPage {
             .on_mouse_down(
                 gpui::MouseButton::Left,
                 cx.listener(|this, _, _, cx| {
-                    if this.menu.is_some() {
-                        this.menu = None;
+                    // A press anywhere outside an open menu closes it.
+                    if let Some(id) = this.menu.take() {
+                        this.menu_closed = Some((Instant::now(), id));
+                        cx.notify();
+                    }
+                    if this.kb_menu {
+                        this.kb_menu = false;
+                        this.menu_closed = Some((Instant::now(), "kb".into()));
                         cx.notify();
                     }
                 }),
@@ -2689,6 +2935,28 @@ mod tests {
             Slash::Remember("I like tea".into())
         );
         assert_eq!(parse_slash("/zzz"), Slash::Unknown("zzz".into()));
+    }
+
+    #[test]
+    fn enter_takes_the_highlighted_suggestion_unless_a_command_is_complete() {
+        let rows = |cmds: &[&str]| -> Vec<(String, String, String)> {
+            cmds.iter()
+                .map(|c| (c.to_string(), String::new(), format!("{c} ")))
+                .collect()
+        };
+        let two = rows(&["/quick", "/kb"]);
+        assert_eq!(pick_suggestion("/", &two, 1), Some("/kb ".into()));
+        assert_eq!(pick_suggestion("/qu", &two[..1], 0), Some("/quick ".into()));
+        // A selection past the end of a list that got shorter takes the last row.
+        assert_eq!(pick_suggestion("/qu", &two[..1], 5), Some("/quick ".into()));
+        // The whole command is typed: Enter runs it as before.
+        assert_eq!(pick_suggestion("/quick", &two[..1], 0), None);
+        assert_eq!(pick_suggestion("/QUICK", &two[..1], 0), None);
+        // A question follows, or nothing matches: Enter sends.
+        assert_eq!(pick_suggestion("/quick 2+2", &two[..1], 0), None);
+        assert_eq!(pick_suggestion("/zzz", &[], 0), None);
+        let at = vec![("@Papers".to_string(), String::new(), "@Papers ".to_string())];
+        assert_eq!(pick_suggestion("@pap", &at, 0), Some("@Papers ".into()));
     }
 
     #[test]

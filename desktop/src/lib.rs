@@ -31,7 +31,29 @@ pub fn init(cx: &mut App, prefs: &prefs::Prefs) {
 }
 
 pub fn window_options(cx: &App) -> WindowOptions {
-    let bounds = Bounds::centered(None, size(px(1280.), px(820.)), cx);
+    window_options_at(cx, None)
+}
+
+/// The window's options; `saved` is where it was last time (x, y, width, height), used when that place is still
+/// on a screen.
+pub fn window_options_at(cx: &App, saved: Option<[f32; 4]>) -> WindowOptions {
+    let screens: Vec<[f32; 4]> = cx
+        .displays()
+        .iter()
+        .map(|d| {
+            let b = d.bounds();
+            [
+                f32::from(b.origin.x),
+                f32::from(b.origin.y),
+                f32::from(b.size.width),
+                f32::from(b.size.height),
+            ]
+        })
+        .collect();
+    let bounds = saved
+        .and_then(|s| prefs::restore_bounds(s, &screens))
+        .map(|[x, y, w, h]| Bounds::new(point(px(x), px(y)), size(px(w), px(h))))
+        .unwrap_or_else(|| Bounds::centered(None, size(px(1280.), px(820.)), cx));
     WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         titlebar: Some(TitlebarOptions {
@@ -39,14 +61,18 @@ pub fn window_options(cx: &App) -> WindowOptions {
             appears_transparent: true,
             traffic_light_position: Some(point(px(14.), px(14.))),
         }),
-        window_min_size: Some(size(px(900.), px(560.))),
+        window_min_size: Some(size(px(prefs::MIN_WINDOW.0), px(prefs::MIN_WINDOW.1))),
         app_id: Some("id.dirac.nafs-aql".into()),
         ..Default::default()
     }
 }
 
 pub fn open_main_window(cx: &mut App, prefs: prefs::Prefs) {
-    let opts = window_options(cx);
+    // The tour always gets the same window, so its pictures compare from run to run.
+    let saved = prefs
+        .window
+        .filter(|_| std::env::var_os("NAFS_DESKTOP_TOUR").is_none());
+    let opts = window_options_at(cx, saved);
     let opened = cx.open_window(opts, move |window, cx| {
         let ws = cx.new(|cx| app::Workspace::new(window, cx, prefs));
         ws.update(cx, |w, cx| w.refresh_theme(window, cx));

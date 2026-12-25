@@ -4,7 +4,7 @@ Nafs-Aql answers in two ways. A quick model answers at once. A thorough model th
 
 ## Chatting
 
-- **Ask anything.** Press Enter to send and Shift+Enter for a new line. Press `?` for keyboard shortcuts.
+- **Ask anything.** Press Enter to send and Shift+Enter for a new line. Press `?` on any page for keyboard shortcuts.
 - **Mode** (under the message box):
   - *Auto* answers quickly, and thinks it through when the question needs it.
   - *Quick* always answers at once.
@@ -37,6 +37,10 @@ Nafs-Aql answers in two ways. A quick model answers at once. A thorough model th
 ## Finding your way
 
 Press **Ctrl/Cmd + K** on any page to jump to a page or do something (new chat, settings, light or dark, Advanced mode). Type to narrow the list, **Enter** to choose, **Esc** to close. A new chat is **Ctrl/Cmd + Shift + O**. When you scroll up in a long chat, a **Latest** button brings you back to the newest message.
+
+**Esc** closes whatever is open on top: a dialog, a menu, a picture opened larger. With nothing open, it stops the answer being written. A dialog also closes when you click the dimmed page behind it; if you had typed something in it, you are asked first.
+
+**When the service cannot be reached**, a bar under the top of the page says so. The page keeps trying and reconnects by itself, and what you typed is kept. A question that could not be answered shows **Try again** beside the reason. If the bar says no model is ready, *Choose or download models* opens the place to get one.
 
 ## Tables, formulas, diagrams and code
 

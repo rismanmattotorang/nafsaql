@@ -1,0 +1,30 @@
+ Nafs-Aql │ Chats
+ Chats  5
+ ★ Release checklist                                                         12 messages  2026-12-24
+▌  How long is the train trip?                                                2 messages  2026-12-25
+   Median of two sorted lists                                                 6 messages  2026-12-23
+   Summary of the Phase 41 ontology paper                                     8 messages  2026-12-20
+   日本語の質問: 京都の見どころ                                               4 messages  2026-12-18
+
+
+
+
+                    ┌ Please confirm ──────────────────────────────────────────┐
+                    │ Delete this chat?                                        │
+                    │ “How long is the train trip?” and its 2 messages will be │
+                    │ removed for good.                                        │
+                    │                                                          │
+                    │ y delete    n or Esc cancel                              │
+                    └──────────────────────────────────────────────────────────┘
+
+
+
+
+
+
+
+
+
+
+ Enter open · n new · r rename · p pin · d delete · / search · Esc back
+ ● online · engine smiley · S1 ● · S2 ● · load 0 · Qwen3-1.7B                                ? help

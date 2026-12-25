@@ -13,6 +13,8 @@ use uuid::Uuid;
 pub mod files;
 pub mod persona;
 pub mod recall;
+pub mod redact;
+pub mod sessions;
 
 fn st(e: impl std::fmt::Display) -> NafsError {
     NafsError::Storage(e.to_string())
@@ -188,6 +190,8 @@ type MemoryDoc = (
 pub struct Store {
     conn: Mutex<Connection>,
     trace: Mutex<Option<std::fs::File>>,
+    /// Phase 47 (FR-479): mask keys, tokens and passwords in a turn before the recall memory stores it.
+    redact_secrets: std::sync::atomic::AtomicBool,
 }
 
 /// FR-R4 (after vLLM Semantic Router's cache polarity guard): two questions that differ by at most two content
@@ -286,6 +290,7 @@ impl Store {
         conn.execute_batch(recall::SCHEMA).map_err(st)?;
         conn.execute_batch(files::SCHEMA).map_err(st)?;
         conn.execute_batch(persona::SCHEMA).map_err(st)?;
+        conn.execute_batch(sessions::SCHEMA).map_err(st)?;
         files::migrate(&conn)?;
         // Migration: per-conversation training opt-out (SR-004).
         let has_opt: bool = conn
@@ -332,6 +337,7 @@ impl Store {
         Ok(Self {
             conn: Mutex::new(conn),
             trace: Mutex::new(Some(trace)),
+            redact_secrets: std::sync::atomic::AtomicBool::new(true),
         })
     }
 

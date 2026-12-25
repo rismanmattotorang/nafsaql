@@ -319,3 +319,19 @@ retries = 2                            # retries of a model call that fails for 
 lint = true                            # Phase 16: refuse an edit whose Python file does not compile (SWE-agent's lint guardrail); no verifier run is spent on it
 rollback = true                        # Phase 16: a change that scores below the best version so far is dropped and the best files are restored
 stuck_after = 4                        # Phase 16: stop after this many consecutive steps that fail the same way (0 = never); the second one carries a nudge
+
+[harness.ext]                          # Phase 47: taken from the current Codex CLI and OpenCode (docs/spec/harness_memory_upgrade_spec.md)
+project_doc = true                     # FR-471: an AGENTS.override.md / AGENTS.md / CLAUDE.md in the workspace is read as guidance and not shown again among the files
+project_doc_max_bytes = 1500           # FR-471: bytes of instruction files a run carries (Codex allows 32 KiB; a 4,096-token slot cannot)
+plan = false                           # FR-472: a ```plan block beside the action, reported back in one line and kept across compaction. Off: not measured on a model
+prune_ladder = false                   # FR-473: shorten the transcript oldest first in three levels before compacting. Off: not measured on a model
+checkpoints = true                     # FR-474: keep each step's file changes so the files after any step can be rebuilt
+checkpoint_max_bytes = 262144          # FR-474: bytes of file content the checkpoints may hold
+session_log = true                     # FR-476: keep each run's record so it can be continued (POST /v1/harness/runs/{id}/resume)
+cycle_guard = false                    # FR-477: notice A, B, A, B and stop after cycle_stop_after rounds. Off: not measured on a model
+cycle_stop_after = 3
+miss_hint = false                      # FR-478: a patch that missed is shown the closest lines of the file. Off: not measured on a model
+memory_redact_secrets = true           # FR-479: mask keys, tokens and passwords in a turn before the recall memory stores it
+memory_max_unused_days = 0             # FR-479: "tidy memory" also removes episodes (never notes) not recalled for this many days; 0 = never
+# FR-475: rules on what a run may edit or run; the last match wins, no match allows, "ask" refuses inside a run. Example:
+# permissions = [ { action = "edit", pattern = "test_*.py", effect = "deny" } ]

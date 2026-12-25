@@ -13,9 +13,34 @@
 //! `[knowledge] vector_cache_mb` keep using the store's index.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 use crate::store::Store;
+use crate::vscan::{self, Codes};
+
+/// How a large base's vectors are scanned (Phase 47, FR-481 to FR-484).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScanConfig {
+    /// Threads of a scan of `vscan::PARALLEL_FROM_BYTES` or more; 0 = this machine's cores, at most 4; 1 = never
+    /// split. The answer is the same on any number.
+    pub threads: usize,
+    /// From this many vectors a base also keeps one byte per dimension and is searched in two passes (bytes first,
+    /// then the exact score of `oversample` times `k` candidates); 0 = never: every search is the exact scan.
+    pub bytes_from: usize,
+    pub oversample: usize,
+}
+
+impl Default for ScanConfig {
+    fn default() -> Self {
+        // Measured (`benchmarks/phase47_rag/`): see the specification, section 5.
+        ScanConfig {
+            threads: 0,
+            bytes_from: 0,
+            oversample: 10,
+        }
+    }
+}
 
 /// One base's vectors: ids in store order, vectors normalised to unit length, row-major.
 pub struct Loaded {
@@ -24,10 +49,16 @@ pub struct Loaded {
     pub dims: usize,
     ids: Vec<String>,
     data: Vec<f32>,
+    /// One byte per dimension, when the base is large enough for the two-pass search (`ScanConfig::bytes_from`).
+    codes: Option<Codes>,
 }
 
 impl Loaded {
     pub fn from_rows(rows: Vec<(String, Vec<f32>)>, dims: usize) -> Loaded {
+        Loaded::from_rows_with(rows, dims, &ScanConfig::default())
+    }
+
+    pub fn from_rows_with(rows: Vec<(String, Vec<f32>)>, dims: usize, scan: &ScanConfig) -> Loaded {
         let mut ids = Vec::with_capacity(rows.len());
         let mut data = Vec::with_capacity(rows.len() * dims);
         for (id, mut v) in rows {
@@ -38,12 +69,20 @@ impl Loaded {
             ids.push(id);
             data.extend_from_slice(&v);
         }
+        let codes = (scan.bytes_from > 0 && ids.len() >= scan.bytes_from && dims > 0)
+            .then(|| Codes::build(&data, dims));
         Loaded {
             count: ids.len() as u64,
             dims,
             ids,
             data,
+            codes,
         }
+    }
+
+    /// Whether this copy also holds byte codes (and so answers `top_with` in two passes).
+    pub fn has_codes(&self) -> bool {
+        self.codes.is_some()
     }
 
     pub fn len(&self) -> usize {
@@ -54,28 +93,33 @@ impl Loaded {
         self.ids.is_empty()
     }
 
-    /// The `k` most similar vectors to `q` (cosine), best first: (id, similarity).
+    /// The `k` most similar vectors to `q` (cosine), best first: (id, similarity). The exact scan.
     pub fn top(&self, q: &[f32], k: usize) -> Vec<(String, f32)> {
+        self.top_with(q, k, &ScanConfig::default())
+    }
+
+    /// `top` as `scan` says: split over threads when the base is large, and in two passes when it holds byte codes
+    /// (the scores are exact either way; with codes a row is missed only if the codes ranked it below the
+    /// `k * oversample` candidates).
+    pub fn top_with(&self, q: &[f32], k: usize, scan: &ScanConfig) -> Vec<(String, f32)> {
         if q.len() != self.dims || self.is_empty() {
             return vec![];
         }
         let mut q = q.to_vec();
         normalise(&mut q);
-        let mut scored: Vec<(f32, usize)> = self
-            .data
-            .chunks_exact(self.dims)
-            .enumerate()
-            .map(|(i, row)| (dot(row, &q), i))
-            .collect();
-        let k = k.min(scored.len());
-        if k < scored.len() {
-            scored.select_nth_unstable_by(k, |a, b| b.0.total_cmp(&a.0));
-            scored.truncate(k);
-        }
-        scored.sort_by(|a, b| b.0.total_cmp(&a.0));
-        scored
+        let found = match &self.codes {
+            Some(codes) => {
+                let threads = vscan::threads_for(codes.bytes(), scan.threads);
+                vscan::search_i8(&self.data, codes, &q, k, scan.oversample, threads)
+            }
+            None => {
+                let threads = vscan::threads_for(self.data.len() * 4, scan.threads);
+                vscan::scan_f32(&self.data, self.dims, &q, k, threads)
+            }
+        };
+        found
             .into_iter()
-            .map(|(s, i)| (self.ids[i].clone(), s))
+            .map(|(i, s)| (self.ids[i as usize].clone(), s))
             .collect()
     }
 }
@@ -235,13 +279,36 @@ pub enum Lookup {
 pub struct VectorCache {
     cap_bytes: u64,
     map: Arc<Mutex<HashMap<String, State>>>,
+    threads: AtomicUsize,
+    bytes_from: AtomicUsize,
+    oversample: AtomicUsize,
 }
 
 impl VectorCache {
     pub fn new(cap_mb: u64) -> VectorCache {
+        let scan = ScanConfig::default();
         VectorCache {
             cap_bytes: cap_mb * 1024 * 1024,
             map: Default::default(),
+            threads: AtomicUsize::new(scan.threads),
+            bytes_from: AtomicUsize::new(scan.bytes_from),
+            oversample: AtomicUsize::new(scan.oversample),
+        }
+    }
+
+    /// How large bases are scanned. A change of `bytes_from` applies to copies loaded after it.
+    pub fn set_scan(&self, scan: ScanConfig) {
+        self.threads.store(scan.threads, Ordering::Relaxed);
+        self.bytes_from.store(scan.bytes_from, Ordering::Relaxed);
+        self.oversample
+            .store(scan.oversample.max(1), Ordering::Relaxed);
+    }
+
+    pub fn scan(&self) -> ScanConfig {
+        ScanConfig {
+            threads: self.threads.load(Ordering::Relaxed),
+            bytes_from: self.bytes_from.load(Ordering::Relaxed),
+            oversample: self.oversample.load(Ordering::Relaxed),
         }
     }
 
@@ -260,8 +327,9 @@ impl VectorCache {
         map.insert(kb.to_string(), State::Loading);
         drop(map);
         let (store, kb_id, shared) = (store.clone(), kb.to_string(), self.map.clone());
+        let scan = self.scan();
         tokio::spawn(async move {
-            let loaded = load(&store, &kb_id, dims).await;
+            let loaded = load(&store, &kb_id, dims, &scan).await;
             let mut map = shared.lock().unwrap_or_else(|e| e.into_inner());
             // A base dropped while loading (deleted, re-indexed) is no longer marked Loading: the copy is discarded.
             if !matches!(map.get(&kb_id), Some(State::Loading)) {
@@ -290,7 +358,12 @@ impl VectorCache {
     }
 }
 
-async fn load(store: &Store, kb: &str, dims: usize) -> Result<Loaded, crate::KbError> {
+async fn load(
+    store: &Store,
+    kb: &str,
+    dims: usize,
+    scan: &ScanConfig,
+) -> Result<Loaded, crate::KbError> {
     let docs: Vec<String> = store
         .list_documents(kb)
         .await?
@@ -301,7 +374,7 @@ async fn load(store: &Store, kb: &str, dims: usize) -> Result<Loaded, crate::KbE
     for doc in &docs {
         rows.extend(store.vectors_of_doc(doc).await?);
     }
-    Ok(Loaded::from_rows(rows, dims))
+    Ok(Loaded::from_rows_with(rows, dims, scan))
 }
 
 #[cfg(test)]
@@ -346,6 +419,39 @@ mod tests {
             for (g, b) in got.iter().zip(&brute) {
                 assert_eq!(g.0, b.1);
                 assert!((g.1 - b.0).abs() < 1e-5);
+            }
+        }
+    }
+
+    /// With byte codes the search runs in two passes; when every row is a candidate it is the exact search, and the
+    /// scores are exact scores always.
+    #[test]
+    fn the_two_pass_search_returns_exact_scores() {
+        let dims = 48;
+        let rows: Vec<(String, Vec<f32>)> = (0..400)
+            .map(|i| (format!("c{i}"), vec_of(i, dims)))
+            .collect();
+        let exact = Loaded::from_rows(rows.clone(), dims);
+        assert!(!exact.has_codes());
+        let scan = ScanConfig {
+            threads: 2,
+            bytes_from: 100,
+            oversample: 400,
+        };
+        let coded = Loaded::from_rows_with(rows, dims, &scan);
+        assert!(coded.has_codes());
+        for qs in [5u32, 50, 500] {
+            let q = vec_of(qs, dims);
+            assert_eq!(coded.top_with(&q, 6, &scan), exact.top(&q, 6));
+            let few = ScanConfig {
+                oversample: 3,
+                ..scan
+            };
+            let got = coded.top_with(&q, 6, &few);
+            let all = exact.top(&q, 400);
+            for (id, s) in &got {
+                let want = all.iter().find(|x| &x.0 == id).map(|x| x.1);
+                assert_eq!(Some(*s), want);
             }
         }
     }

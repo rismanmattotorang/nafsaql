@@ -13,7 +13,7 @@ Runs on two CPU inference engines: **Smiley Core** by ParagonCorp and **Peregrin
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Runs on CPU](https://img.shields.io/badge/runs%20on-CPU-teal.svg)](docs/features_and_results.md)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-b7410e.svg)](rust/)
-[![Release](https://img.shields.io/badge/release-0.3.0-0f766e.svg)](docs/release/RELEASE-0.3.0.md)
+[![Release](https://img.shields.io/badge/release-0.4.0-0f766e.svg)](docs/release/RELEASE-0.4.0.md)
 
 [**Website**](https://rismanmattotorang.github.io/nafsaql/) · [Quick start](#quick-start) · [Desktop app](#new-in-030-a-desktop-app-and-a-course) · [The product](#the-product) · [Proof](#proof) · [How it works](#how-it-works) · [Use cases](#who-it-is-for) · [Paper](docs/report/nafs_aql_report.pdf) · [Docs](docs/index.md)
 
@@ -109,6 +109,25 @@ flowchart LR
 ```
 
 The gate escalates only when the error it expects to save is worth the waiting time. Where a checker exists its verdict is final; agreement between samples is a hint, never proof.
+
+## New in 0.4.0: a terminal client, an MCP server, and a harder gateway
+
+```
+$ nafs                                   # the terminal client: chats, knowledge, memory, files, status
+$ nafs ask "What is 17 * 23?"            # one answer, for scripts and pipes
+$ claude mcp add nafs-aql -- "$PWD/rust/target/release/nafs-mcp" --stdio
+```
+
+Build both with `cargo build --release -p nafs-tui -p nafs-mcp` in `rust/`.
+
+- **A terminal client.** Streaming answers that show which system is writing, stop and ask again, a multi-line composer, Markdown, and slash commands. [Keys and commands](docs/operations/tui.md) · [Every screen as text](docs/shared/tui/INDEX.txt)
+- **An MCP server.** Claude, Codex, OpenCode and other MCP clients can ask the pair, search your documents, read the context files, check an answer or run the code agent: 23 tools over stdio or HTTP. Read-only unless you start it with `--allow-write`. [Set-up](docs/operations/mcp.md) · [Specification](docs/spec/mcp_server_spec.md)
+- **The harness, after Codex CLI and OpenCode.** `AGENTS.md` as guidance, checkpoints and undo, allow/ask/deny rules, runs that can be continued, and pasted keys masked before a turn is remembered. What would change a prompt is built but off until it is measured. [What was taken and what was not](docs/research/opencode_codex_assessment.md)
+- **A gateway that refuses, drains and reports.** A limit on requests in flight with `Retry-After`, a bounded shutdown, token-bucket rate limits, `/livez` and `/readyz`, and an engine that stops reading when the caller leaves. [Findings and fixes](docs/spec/nonfunctional_spec.md)
+- **Retrieval.** Large vector sets are scanned on up to four threads with the same results as before (13.5 ms against 106 ms at 100,000 synthetic vectors, on a loaded machine; bases of today's size are unchanged). Themes of a base without a model, a check of the graph against its ontology, and exports that use SKOS, PROV-O and schema.org. Four new ranking steps were built and left off, because none held on questions it was not tuned on. [Numbers](docs/spec/rag_sota_upgrade_spec.md) · [Assessment](docs/research/rag_sota_assessment.md)
+- **Interface fixes from an audit of each app.** 24 on the Web and 20 on the desktop. [Web](docs/research/uiux_audit_web.md) · [Desktop](docs/research/uiux_audit_desktop.md)
+
+[Release notes](docs/release/RELEASE-0.4.0.md).
 
 ## New in 0.3.0: a desktop app, and a course
 
@@ -235,7 +254,7 @@ PDFs are read by their layout, not line by line: two-column papers come out in r
 
 ## Status
 
-A research preview, built in the open, running end to end on a CPU today. Current release: **0.3.0** ([notes](docs/release/RELEASE-0.3.0.md)); before it, [0.2.0](docs/release/RELEASE-0.2.0.md) and [0.1.0](docs/release/RELEASE-0.1.0.md).
+A research preview, built in the open, running end to end on a CPU today. Current release: **0.4.0** ([notes](docs/release/RELEASE-0.4.0.md)); before it, [0.3.0](docs/release/RELEASE-0.3.0.md), [0.2.0](docs/release/RELEASE-0.2.0.md) and [0.1.0](docs/release/RELEASE-0.1.0.md).
 
 - **Open:** questions worded differently from the document are found in the first eight passages only a quarter of the time. A problem that is both reworded and re-numbered is recognised by the reasoning cache only 4 times in 12; the rest go to the models. The remedies need larger models than this release ships.
 - **Not done:** the release-scale evaluation, the first distillation cycle and the pre-training of the memory-token module need a faster machine. The learned gate waits for its ledger: 1,294 of the 2,900 checked answers it asks for.
@@ -253,6 +272,7 @@ Current state: [docs/roadmap/STATUS.md](docs/roadmap/STATUS.md).
 | [Features and measured results](docs/features_and_results.md) | everything built, with evidence, and how it compares |
 | [Answer rendering](docs/decisions/024-rich-answers-and-graph-phase31.md) | tables, maths, diagrams and code, and the knowledge graph |
 | [Reasoning cache, after CPU-ARC](docs/research/reasoning_cache.md) · [Specification](docs/spec/reasoning_cache_spec.md) | answers worked out once, kept as code and run again |
+| [Terminal client](docs/operations/tui.md) · [MCP server](docs/operations/mcp.md) · [Harness and memory](docs/spec/harness_memory_upgrade_spec.md) · [Non-functional work](docs/spec/nonfunctional_spec.md) | what 0.4.0 added |
 | [Desktop app](docs/spec/desktop_gpui_spec.md) · [Web and desktop parity](docs/spec/ui_parity.md) · [Learn schema](docs/spec/learn_schema.md) | what 0.3.0 added, and how parity and the animations are tested |
 | [Engine: FreeToken's ideas on a CPU](docs/research/freetoken_assessment.md) · [Product pass](docs/decisions/027-product-quality-phase35.md) | what 0.2.0 changed, with its measurements |
 | [Ontology for the graph, after Ontology Anything](docs/research/ontology_anything_assessment.md) · [Specification](docs/spec/ontology_upgrade_spec.md) | your own kinds of things and relations, checked facts, held-back facts, export |

@@ -10,9 +10,11 @@
 <meta property="og:site_name" content="Nafs-Aql">
 <meta property="og:title" content="Evidence and method">
 <meta property="og:description" content="Benchmarks and method for Nafs-Aql: every headline number with what was measured, on what machine, how, and the stored run behind it, plus the list of what did not work.">
-<meta property="og:image" content="assets/img/chat.png">
-<meta property="og:image:alt" content="The Nafs-Aql chat page showing an answer with a numbered source and the passages it was answered from.">
+<meta property="og:image" content="https://rismanmattotorang.github.io/nafsaql/assets/img/social-card.png">
+<meta property="og:image:alt" content="Nafs-Aql: two linked rings, teal and amber, and the words Fast when it can. Careful when it must.">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://rismanmattotorang.github.io/nafsaql/evidence.html">
+<meta property="og:url" content="https://rismanmattotorang.github.io/nafsaql/evidence.html">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/site.css">
 <script src="assets/site.js"></script>
@@ -21,7 +23,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="index.html" aria-label="Nafs-Aql home"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#1F3A5F"/><circle cx="25" cy="32" r="11" fill="none" stroke="#5FD0D4" stroke-width="5"/><circle cx="39" cy="32" r="11" fill="none" stroke="#F2B544" stroke-width="5"/></svg><span>Nafs-Aql</span></a>
+    <a class="brand" href="index.html" aria-label="Nafs-Aql home"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
@@ -51,6 +53,7 @@
       <li><a href="#method">Method</a></li>
       <li><a href="#headline">Headline numbers</a></li>
       <li><a href="#release">The 0.2.0 engine</a></li>
+      <li><a href="#release-040">Release 0.4.0</a></li>
       <li><a href="#checkers">Checker quality</a></li>
       <li><a href="#compare">How it compares</a></li>
       <li><a href="#did-not-work">Did not work</a></li>
@@ -258,7 +261,30 @@
   </div>
 </section>
 
-<section class="section section-tight" id="checkers" aria-labelledby="checkers-title">
+<section class="section section-tight" id="release-040" aria-labelledby="r040-title">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Release 0.4.0</span>
+      <h2 id="r040-title">What 0.4.0 was tested with, and what it was not.</h2>
+      <p>The reference machine was under heavy load from other work while 0.4.0 was made. No speed number was measured for it, and the tests below run without a model.</p>
+    </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Tests of release 0.4.0">
+      <table class="data">
+        <thead><tr><th scope="col">Part</th><th scope="col">Result</th><th scope="col">Against</th><th scope="col">Not covered</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">MCP server</th><td class="n">47 tests, 43 checks</td><td>Unit tests, and conformance checks of the built binary against a stand-in gateway</td><td>Answers: one real question is asked only with <code>--with-models</code></td></tr>
+          <tr><th scope="row">Terminal client</th><td class="n">79 tests</td><td>A mock gateway that streams a scripted reply; every screen at several sizes in two themes</td><td>Answers and speed. The screens in the repository are scripted examples</td></tr>
+          <tr><th scope="row">Gateway limits</th><td class="n">7 of 7</td><td>A load test with a mock model server: 196 of a burst of 200 refused at a cap of 4, the slowest after 50 ms; exit 2.0 s after a stop signal</td><td>Throughput, latency, and the engine server end to end with a real prompt</td></tr>
+          <tr><th scope="row">Code agent and memory</th><td class="n">scripted</td><td>Unit tests with scripted replies</td><td>Any effect on a model. Four items are off by default until an interleaved A/B is run</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">The release-mode tests of the engine, the MCP server, the terminal client, the harness, the memory and the context crates pass with no failures. They show that the code does what its tests say; they are not measurements of answers or speed.</p>
+    <p class="table-note">Sources: <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/operations/mcp.md">MCP</a>, <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/tui_spec.md">terminal</a>, <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/nonfunctional_spec.md">gateway</a>, <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/harness_memory_upgrade_spec.md">code agent and memory</a>.</p>
+  </div>
+</section>
+
+<section class="section section-tight section-alt" id="checkers" aria-labelledby="checkers-title">
   <div class="wrap">
     <div class="section-head">
       <span class="eyebrow">Checker quality</span>
@@ -280,7 +306,7 @@
   </div>
 </section>
 
-<section class="section section-tight section-alt" id="compare" aria-labelledby="compare-title">
+<section class="section section-tight" id="compare" aria-labelledby="compare-title">
   <div class="wrap">
     <div class="section-head">
       <span class="eyebrow">How it compares</span>
@@ -304,7 +330,7 @@
   </div>
 </section>
 
-<section class="section section-tight" id="did-not-work" aria-labelledby="dnw-title">
+<section class="section section-tight section-alt" id="did-not-work" aria-labelledby="dnw-title">
   <div class="wrap">
     <div class="section-head">
       <span class="eyebrow">Did not work</span>
@@ -337,7 +363,7 @@
   </div>
 </section>
 
-<section class="section section-tight section-alt" id="open" aria-labelledby="open-title">
+<section class="section section-tight" id="open" aria-labelledby="open-title">
   <div class="wrap">
     <div class="section-head">
       <span class="eyebrow">Open and not done</span>
@@ -387,8 +413,8 @@ ROUNDS=5 benchmarks/headtohead/run.sh   # the comparison above</code></pre>
   <div class="wrap">
     <div class="footer-grid">
       <div class="footer-brand">
-        <a class="brand" href="index.html" aria-label="Nafs-Aql home"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#1F3A5F"/><circle cx="25" cy="32" r="11" fill="none" stroke="#5FD0D4" stroke-width="5"/><circle cx="39" cy="32" r="11" fill="none" stroke="#F2B544" stroke-width="5"/></svg><span>Nafs-Aql</span></a>
-        <p>An AI assistant that runs on four CPU cores, answers from your own documents, and tells you when it is not sure.</p>
+        <a class="brand" href="index.html"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
+        <p>An AI assistant on four CPU cores: a quick model, a careful model, and a checker that decides where one exists.</p>
       </div>
       <div>
         <h2>Site</h2>
@@ -415,12 +441,12 @@ ROUNDS=5 benchmarks/headtohead/run.sh   # the comparison above</code></pre>
         <ul>
           <li><a href="https://dirac.id">dirac.id</a></li>
         </ul>
-        <p style="margin-top:10px">Nafs-Aql is a product of Dirac, built by the Dirac R&amp;D Team. Dirac is an Indonesian deep-tech startup focused on quantum computing.</p>
-        <p style="margin-top:10px">Inference engines: <strong>Smiley Core</strong> by ParagonCorp and <strong>Peregrine</strong> by <a href="https://rantai.dev">RantAI</a>.</p>
+        <p>Nafs-Aql is a product of Dirac, built by the Dirac R&amp;D Team. Dirac is an Indonesian deep-tech startup focused on quantum computing.</p>
+        <p>Inference engines: Smiley Core by ParagonCorp and Peregrine by <a href="https://rantai.dev">RantAI</a>.</p>
       </div>
     </div>
     <div class="footer-legal">
-      <p>Nafs-Aql version 0.3.0 (2026-12-20), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
+      <p>Nafs-Aql version 0.4.0 (2026-12-25), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
       <p>This site sets no cookies and loads nothing from third parties. It is hosted on GitHub Pages, which logs visitors' IP addresses.</p>
     </div>
   </div>

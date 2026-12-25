@@ -1,4 +1,4 @@
-# Nafs-Aql API reference (v1.11.0)
+# Nafs-Aql API reference (v1.12.0)
 
 Generated from `api/openapi.yaml` by `scripts/gen_api_reference.py`; do not edit by hand.
 
@@ -497,6 +497,20 @@ Request body: `CodeAgentRequest` (* = required).
 
 Responses: `200`, `400`, `403`.
 
+### `GET /v1/harness/ext`
+
+Phase 47: the `[harness.ext]` settings in force (project instructions, plan, ladder, checkpoints, permissions, cycle guard, miss hint, memory)
+
+Responses: `200`, `403`.
+
+### `POST /v1/harness/permissions/check`
+
+Phase 47: what the permission rules say about one action on a resource, or about a command line judged part by part
+
+Request body: `action`*, `resource`, `command`, `rules` (* = required).
+
+Responses: `200`, `400`, `403`.
+
 ### `GET /v1/harness/runs`
 
 The newest code-agent runs, without their files, and whether one is going now
@@ -519,6 +533,22 @@ Parameters: `run_id` (path, required).
 
 Responses: `200`, `403`, `404`.
 
+### `POST /v1/harness/runs/{run_id}/resume`
+
+Phase 47: start a new run that continues this one, from the files it left, with what it already tried listed in the guidance
+
+Parameters: `run_id` (path, required).
+
+Responses: `202`, `400`, `409`, `403`, `404`.
+
+### `GET /v1/harness/runs/{run_id}/rollout`
+
+Phase 47: the run's record, one item per event (meta, step, end), written as the run went
+
+Parameters: `run_id` (path, required).
+
+Responses: `200`, `403`, `404`.
+
 ### `POST /v1/harness/runs/{run_id}/stop`
 
 Stop a run that is going; the model call in progress is ended and no partial edit is applied
@@ -526,6 +556,14 @@ Stop a run that is going; the model call in progress is ended and no partial edi
 Parameters: `run_id` (path, required).
 
 Responses: `200`, `403`, `404`.
+
+### `GET /v1/harness/runs/{run_id}/undo`
+
+Phase 47: the files as they were before the run, the names it changed, and the diff that takes its result back to them (nothing is restored by the server)
+
+Parameters: `run_id` (path, required).
+
+Responses: `200`, `400`, `403`, `404`.
 
 ## knowledge
 
@@ -684,6 +722,14 @@ Facts the graph build read but did not store, newest first, each with its reason
 Parameters: `kb` (path, required), `reason` (query), `limit` (query).
 
 Responses: `200`, `403`, `404`.
+
+### `GET /v1/kb/{kb}/graph/themes`
+
+Themes of a knowledge base, found from its text without a model
+
+Parameters: `kb` (path, required), `max` (query).
+
+Responses: `200`.
 
 ### `GET /v1/kb/{kb}/memory/runs`
 
@@ -1061,6 +1107,12 @@ Liveness and backend readiness
 
 Responses: `200`, `403`.
 
+### `GET /livez`
+
+Liveness only (the process answers); no backend is contacted
+
+Responses: `200`.
+
 ### `GET /metrics`
 
 Prometheus metrics (NFR-021)
@@ -1072,6 +1124,12 @@ Responses: `200`, `403`.
 This document (IF-001)
 
 Responses: `200`, `403`.
+
+### `GET /readyz`
+
+Readiness (200 when a model backend answers and the gateway is not shutting down, else 503)
+
+Responses: `200`, `503`.
 
 ### `GET /v1/self-model`
 

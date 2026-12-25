@@ -44,7 +44,7 @@ impl CodePage {
         me
     }
 
-    fn load_runs(&mut self, cx: &mut Context<Self>) {
+    pub fn load_runs(&mut self, cx: &mut Context<Self>) {
         let f = net::get(cx, "/v1/harness/runs");
         cx.spawn(async move |this, cx| {
             if let Ok(v) = f.await {

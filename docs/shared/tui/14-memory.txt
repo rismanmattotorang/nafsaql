@@ -1,0 +1,30 @@
+ Nafs-Aql │ Memory
+ Memory  3 of 2000 kept
+▌note    2026-12-25  Prefers short answers with the result first.
+ chat    2026-12-24  Q: How long is the train trip? A: 145 minutes (checked).
+ summary 2026-12-20  Discussed the release checklist: tests, screenshots, paper, tag.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+ Prefers short answers with the result first.
+ a add a note · d forget · r reload · Esc back
+ ● online · engine smiley · S1 ● · S2 ● · load 0 · Qwen3-1.7B                                ? help

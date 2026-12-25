@@ -698,6 +698,12 @@ impl Store {
             "Q: {question}\nA: {}",
             clip_chars(&answer, ANSWER_MAX_CHARS)
         );
+        // Phase 47 (FR-479): a key or a password pasted into a chat is not something to recall into later prompts.
+        let text = if self.redacts_secrets() {
+            crate::redact::redact_secrets(&text)
+        } else {
+            text
+        };
         let (conv_s, now_s) = (conv.to_string(), now.to_rfc3339());
         let mut c = self.db();
         let tx = c.transaction().map_err(st)?;
@@ -914,6 +920,22 @@ impl Store {
         // Forgetting everything forgets the program too, whether or not an episode was left.
         c.execute("DELETE FROM persona", []).map_err(st)?;
         Ok(n)
+    }
+
+    /// Phase 47 (FR-479, after Codex's `max_unused_days`): remove episodes that were not recalled, or were last
+    /// recalled, more than `days` ago. Notes are never removed (a person asked for them), and `days = 0` removes
+    /// nothing. Returns the number removed.
+    pub fn expire_unused_episodes(&self, days: u32, now: OffsetDateTime) -> Result<usize> {
+        if days == 0 {
+            return Ok(0);
+        }
+        let cutoff = (now - time::Duration::days(i64::from(days))).to_rfc3339();
+        self.db()
+            .execute(
+                "DELETE FROM episodes WHERE kind != 'note' AND COALESCE(last_accessed, created_at) < ?1",
+                params![cutoff],
+            )
+            .map_err(st)
     }
 
     /// Keep at most `max` episodes: the ones never recalled go first, oldest first, then the least recalled. Notes
@@ -1686,6 +1708,74 @@ mod tests {
         let left = st.list_episodes(10, 0).unwrap();
         assert_eq!(left.len(), 1, "{left:?}");
         assert_eq!(left[0]["id"], note.to_string());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Phase 47 (FR-479): a key pasted into a chat is masked before the turn is stored, unless that is turned off.
+    #[test]
+    fn a_remembered_turn_does_not_keep_a_pasted_key() {
+        let (st, dir) = tmp_store();
+        let now = now_utc();
+        let key = format!("sk-{}", "a1B2".repeat(6));
+        let q = format!("Why does my request with api_key={key} return 401 from the gateway?");
+        let a = "The key is sent in the wrong header; move it to the Authorization header.";
+        st.remember_turn(Uuid::new_v4(), &q, a, now).unwrap();
+        let text = st.list_episodes(5, 0).unwrap()[0]["text"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert!(
+            !text.contains(&key) && text.contains("api_key=[REDACTED_SECRET]"),
+            "{text}"
+        );
+        assert!(
+            text.contains("return 401") && text.contains("Authorization header"),
+            "{text}"
+        );
+        st.set_redact_secrets(false);
+        st.remember_turn(Uuid::new_v4(), &q, a, now).unwrap();
+        let kept = st.list_episodes(5, 0).unwrap();
+        assert!(kept
+            .iter()
+            .any(|e| e["text"].as_str().unwrap().contains(&key)));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Phase 47 (FR-479): episodes nobody recalled for a long time go; notes and recently recalled ones stay.
+    #[test]
+    fn unused_episodes_expire_and_notes_do_not() {
+        let (st, dir) = tmp_store();
+        let now = now_utc();
+        let old = now - Duration::days(40);
+        let q = "What is the default port of the embeddings service on this machine?";
+        let a = "The embeddings service listens on port 8203 by default.";
+        let stale = st.remember_turn(Uuid::new_v4(), q, a, old).unwrap()[0];
+        let q2 = "Which file holds the gateway configuration for the harness section?";
+        let a2 = "The file config/nafs-aql.toml holds it, under the harness table.";
+        let used = st.remember_turn(Uuid::new_v4(), q2, a2, old).unwrap()[0];
+        st.db()
+            .execute(
+                "UPDATE episodes SET access_count = 1, last_accessed = ?2 WHERE id = ?1",
+                params![used.to_string(), (now - Duration::days(2)).to_rfc3339()],
+            )
+            .unwrap();
+        let note = st.remember_note("My editor is Helix.").unwrap();
+        st.db()
+            .execute(
+                "UPDATE episodes SET created_at = ?2 WHERE id = ?1",
+                params![note.to_string(), old.to_rfc3339()],
+            )
+            .unwrap();
+        assert_eq!(st.expire_unused_episodes(0, now).unwrap(), 0, "0 = never");
+        assert_eq!(st.expire_unused_episodes(30, now).unwrap(), 1);
+        let left: Vec<String> = st
+            .list_episodes(10, 0)
+            .unwrap()
+            .iter()
+            .map(|e| e["id"].as_str().unwrap().to_string())
+            .collect();
+        assert!(!left.contains(&stale.to_string()));
+        assert!(left.contains(&used.to_string()) && left.contains(&note.to_string()));
         let _ = std::fs::remove_dir_all(dir);
     }
 

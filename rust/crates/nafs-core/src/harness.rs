@@ -521,6 +521,7 @@ impl Orchestrator {
             guidance: req.guidance.clone(),
             deadline: Some(t0 + Duration::from_secs(h.wall_clock_s)),
             stop,
+            ext: h.ext.clone(),
             ..AgentConfig::default()
         };
         let out = agent::run_agent(&mut env, &req.task, req.files.clone(), &cfg).await;

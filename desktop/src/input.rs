@@ -41,6 +41,11 @@ actions!(
         Cut,
         Copy,
         Undo,
+        Redo,
+        Indent,
+        DeleteToLineStart,
+        SelectHome,
+        SelectEnd,
         Newline,
         Submit,
         Escape
@@ -51,8 +56,11 @@ pub enum InputEvent {
     Changed,
     Submit,
     Escape,
-    /// Up arrow on the first line (the chat uses it to edit the last message).
+    /// Up arrow on the first line (the chat uses it to edit the last message), or any Up arrow while `list_nav`
+    /// is on (a list under the box is being walked).
     UpAtTop,
+    /// Down arrow on the last line, or any Down arrow while `list_nav` is on.
+    DownAtBottom,
 }
 
 pub struct TextInput {
@@ -69,6 +77,11 @@ pub struct TextInput {
     pub enter_submits: bool,
     pub single_line: bool,
     undo: Vec<(String, Range<usize>)>,
+    redo: Vec<(String, Range<usize>)>,
+    /// The arrows walk a list the owner shows under the box (command palette, `/` and `@` suggestions).
+    pub list_nav: bool,
+    /// Show dots instead of the text while the box is not being edited (sign-in tokens).
+    pub secret: bool,
 }
 
 /// The shaped text of the last paint: one wrapped line per paragraph, with its byte start and y.
@@ -101,7 +114,18 @@ impl TextInput {
             enter_submits: true,
             single_line: false,
             undo: vec![],
+            redo: vec![],
+            list_nav: false,
+            secret: false,
         }
+    }
+    pub fn list_nav(mut self) -> Self {
+        self.list_nav = true;
+        self
+    }
+    pub fn secret(mut self) -> Self {
+        self.secret = true;
+        self
     }
     pub fn single_line(mut self) -> Self {
         self.single_line = true;
@@ -151,6 +175,7 @@ impl TextInput {
                 self.undo.remove(0);
             }
         }
+        self.redo.clear();
         let new = if self.single_line {
             new.replace('\n', " ")
         } else {
@@ -300,6 +325,9 @@ impl TextInput {
         self.move_to(t, cx)
     }
     fn up(&mut self, _: &Up, _: &mut Window, cx: &mut Context<Self>) {
+        if self.list_nav {
+            return cx.emit(InputEvent::UpAtTop);
+        }
         match self.vertical(false) {
             Some(i) => self.move_to(i, cx),
             None if self.cursor() == 0 || self.text.is_empty() => cx.emit(InputEvent::UpAtTop),
@@ -307,8 +335,14 @@ impl TextInput {
         }
     }
     fn down(&mut self, _: &Down, _: &mut Window, cx: &mut Context<Self>) {
-        let t = self.vertical(true).unwrap_or(self.text.len());
-        self.move_to(t, cx)
+        if self.list_nav {
+            return cx.emit(InputEvent::DownAtBottom);
+        }
+        match self.vertical(true) {
+            Some(i) => self.move_to(i, cx),
+            None if self.cursor() == self.text.len() => cx.emit(InputEvent::DownAtBottom),
+            None => self.move_to(self.text.len(), cx),
+        }
     }
     fn select_left(&mut self, _: &SelectLeft, _: &mut Window, cx: &mut Context<Self>) {
         self.select_to(self.prev_boundary(self.cursor()), cx)
@@ -374,12 +408,56 @@ impl TextInput {
         }
     }
     fn undo_a(&mut self, _: &Undo, _: &mut Window, cx: &mut Context<Self>) {
-        if let Some((t, s)) = self.undo.pop() {
-            self.text = t;
-            self.sel = s.start.min(self.text.len())..s.end.min(self.text.len());
+        if step_history(
+            &mut self.undo,
+            &mut self.redo,
+            &mut self.text,
+            &mut self.sel,
+        ) {
+            self.reversed = false;
+            self.marked = None;
             cx.emit(InputEvent::Changed);
             cx.notify();
         }
+    }
+    fn redo_a(&mut self, _: &Redo, _: &mut Window, cx: &mut Context<Self>) {
+        if step_history(
+            &mut self.redo,
+            &mut self.undo,
+            &mut self.text,
+            &mut self.sel,
+        ) {
+            self.reversed = false;
+            self.marked = None;
+            cx.emit(InputEvent::Changed);
+            cx.notify();
+        }
+    }
+    fn delete_to_line_start(
+        &mut self,
+        _: &DeleteToLineStart,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if self.sel.is_empty() {
+            let p = self.line_start(self.cursor());
+            self.sel = p..self.sel.end;
+        }
+        self.edit(self.sel.clone(), "", cx)
+    }
+    /// Tab: four spaces in an editor (code, tests); in any other box it moves on to the next control.
+    fn indent(&mut self, _: &Indent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.single_line || self.enter_submits {
+            window.focus_next(cx)
+        } else {
+            self.edit(self.sel.clone(), "    ", cx)
+        }
+    }
+    fn select_home(&mut self, _: &SelectHome, _: &mut Window, cx: &mut Context<Self>) {
+        self.select_to(self.line_start(self.cursor()), cx)
+    }
+    fn select_end(&mut self, _: &SelectEnd, _: &mut Window, cx: &mut Context<Self>) {
+        self.select_to(self.line_end(self.cursor()), cx)
     }
     fn newline(&mut self, _: &Newline, _: &mut Window, cx: &mut Context<Self>) {
         if !self.single_line {
@@ -397,11 +475,23 @@ impl TextInput {
         cx.emit(InputEvent::Escape)
     }
     fn mouse_down(&mut self, e: &MouseDownEvent, w: &mut Window, cx: &mut Context<Self>) {
+        // A hidden value is laid out as dots: its positions are not the text's, so the first click only reveals it.
+        let was_hidden = self.secret && !self.text.is_empty() && !self.focus.is_focused(w);
         self.focus.focus(w, cx);
+        if was_hidden {
+            self.selecting = false;
+            return self.move_to(self.text.len(), cx);
+        }
         self.selecting = true;
         let i = self.index_for(e.position);
-        if e.click_count >= 2 {
+        if e.click_count >= 3 {
+            // Three clicks take the whole line, as text fields do everywhere.
+            self.sel = self.line_start(i)..self.line_end(i);
+            self.reversed = false;
+            cx.notify();
+        } else if e.click_count == 2 {
             self.sel = self.word_left_of(i.min(self.next_boundary(i)))..self.word_right_of(i);
+            self.reversed = false;
             cx.notify();
         } else if e.modifiers.shift {
             self.select_to(i, cx)
@@ -439,6 +529,26 @@ impl TextInput {
     fn rfrom16(&self, r: &Range<usize>) -> Range<usize> {
         self.from16(r.start)..self.from16(r.end)
     }
+}
+
+/// One step of undo or redo: the present goes on `to`, the newest state of `from` becomes the present.
+pub fn step_history(
+    from: &mut Vec<(String, Range<usize>)>,
+    to: &mut Vec<(String, Range<usize>)>,
+    text: &mut String,
+    sel: &mut Range<usize>,
+) -> bool {
+    let Some((t, s)) = from.pop() else {
+        return false;
+    };
+    to.push((std::mem::replace(text, t), sel.clone()));
+    *sel = s.start.min(text.len())..s.end.min(text.len());
+    true
+}
+
+/// Dots for a hidden value, one per character.
+pub fn dots(text: &str) -> String {
+    "•".repeat(text.graphemes(true).count())
 }
 
 /// Start of the word before `off` (skips spaces, then word characters).
@@ -690,6 +800,8 @@ impl Element for TextArea {
         let inp = self.input.read(cx);
         let text = if inp.text.is_empty() {
             inp.placeholder.to_string()
+        } else if inp.secret && !inp.focus.is_focused(window) {
+            dots(&inp.text)
         } else {
             inp.text.clone()
         };
@@ -719,8 +831,12 @@ impl Element for TextArea {
         let t = theme(cx);
         let inp = self.input.read(cx);
         let empty = inp.text.is_empty();
+        // A hidden value is drawn as dots, with no caret or selection, until the box is clicked.
+        let hidden = inp.secret && !empty && !inp.focus.is_focused(window);
         let (text, color) = if empty {
             (inp.placeholder.to_string(), t.muted.into())
+        } else if hidden {
+            (dots(&inp.text), window.text_style().color)
         } else {
             (inp.text.clone(), window.text_style().color)
         };
@@ -731,7 +847,11 @@ impl Element for TextArea {
         let lh = window.line_height();
         let (lines, total) = shape(
             &text,
-            if empty { None } else { marked.as_ref() },
+            if empty || hidden {
+                None
+            } else {
+                marked.as_ref()
+            },
             bounds.size.width,
             window,
             color,
@@ -747,7 +867,7 @@ impl Element for TextArea {
             }
             point(px(0.), px(0.))
         };
-        let c = if empty {
+        let c = if empty || hidden {
             point(px(0.), px(0.))
         } else {
             pos(cur)
@@ -761,7 +881,7 @@ impl Element for TextArea {
         }
         let o = point(bounds.left(), bounds.top() - scroll);
         let mut selection = vec![];
-        if !sel.is_empty() && !empty {
+        if !sel.is_empty() && !empty && !hidden {
             let (a, b) = (pos(sel.start), pos(sel.end));
             if a.y == b.y {
                 selection.push(Bounds::from_corners(o + a, o + point(b.x, b.y + lh)));
@@ -874,6 +994,11 @@ impl Render for TextInput {
             .on_action(cx.listener(Self::copy))
             .on_action(cx.listener(Self::cut))
             .on_action(cx.listener(Self::undo_a))
+            .on_action(cx.listener(Self::redo_a))
+            .on_action(cx.listener(Self::indent))
+            .on_action(cx.listener(Self::delete_to_line_start))
+            .on_action(cx.listener(Self::select_home))
+            .on_action(cx.listener(Self::select_end))
             .on_action(cx.listener(Self::newline))
             .on_action(cx.listener(Self::submit))
             .on_action(cx.listener(Self::escape))
@@ -934,6 +1059,14 @@ pub fn bindings() -> Vec<gpui::KeyBinding> {
         K::new(ks("secondary-c"), Copy, c),
         K::new(ks("secondary-x"), Cut, c),
         K::new(ks("secondary-z"), Undo, c),
+        K::new(ks("secondary-shift-z"), Redo, c),
+        K::new("ctrl-y", Redo, c),
+        K::new("tab", Indent, c),
+        K::new("shift-home", SelectHome, c),
+        K::new("shift-end", SelectEnd, c),
+        K::new(ks("secondary-shift-left"), SelectHome, c),
+        K::new(ks("secondary-shift-right"), SelectEnd, c),
+        K::new("cmd-backspace", DeleteToLineStart, c),
         K::new("enter", Submit, c),
         K::new("shift-enter", Newline, c),
         K::new("alt-enter", Newline, c),
@@ -971,6 +1104,22 @@ mod tests {
         assert_eq!(word_right(t, 5), 11);
         assert_eq!(word_left("", 0), 0);
         assert_eq!(word_right("abc", 3), 3);
+    }
+
+    #[test]
+    fn undo_and_redo_swap_states() {
+        let (mut undo, mut redo) = (vec![("a".to_string(), 1..1)], vec![]);
+        let (mut text, mut sel) = ("ab".to_string(), 2..2);
+        assert!(step_history(&mut undo, &mut redo, &mut text, &mut sel));
+        assert_eq!((text.as_str(), sel.clone()), ("a", 1..1));
+        assert!(!step_history(&mut undo, &mut redo, &mut text, &mut sel));
+        assert!(step_history(&mut redo, &mut undo, &mut text, &mut sel));
+        assert_eq!((text.as_str(), sel.clone()), ("ab", 2..2));
+        // A selection kept from a longer text is cut to the text it lands in.
+        let mut undo = vec![("x".to_string(), 0..9)];
+        assert!(step_history(&mut undo, &mut redo, &mut text, &mut sel));
+        assert_eq!(sel, 0..1);
+        assert_eq!(dots("héllo"), "•••••");
     }
 
     #[gpui::test]

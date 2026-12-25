@@ -38,7 +38,20 @@ actions!(
         NextChat,
         Quit,
         StopAnswer,
-        ToggleTheme
+        ToggleTheme,
+        FocusComposer,
+        Shortcuts,
+        Dismiss,
+        FocusNext,
+        FocusPrev,
+        CloseWindow,
+        Minimize,
+        ZoomWindow,
+        About,
+        Hide,
+        HideOthers,
+        ShowAll,
+        Reconnect
     ]
 );
 
@@ -110,6 +123,10 @@ pub struct Workspace {
     palette: Option<Entity<TextInput>>,
     palette_sel: usize,
     health: Option<bool>,
+    /// The list of keyboard shortcuts is open.
+    shortcuts: bool,
+    /// Writes the window's place to the settings file a moment after the last move or resize.
+    bounds_save: Option<gpui::Task<()>>,
     _subs: Vec<Subscription>,
 }
 
@@ -130,16 +147,24 @@ impl Workspace {
             c.advanced = prefs.advanced;
             c
         });
-        let subs = vec![cx.subscribe(&chat, |this, _, e: &ChatEvent, _| match e {
-            ChatEvent::Opened(id) => {
-                this.prefs.last_conv = id.clone();
+        let subs = vec![
+            cx.subscribe(&chat, |this, _, e: &ChatEvent, cx| {
+                match e {
+                    ChatEvent::Opened(id) => this.prefs.last_conv = id.clone(),
+                    ChatEvent::ModeChanged(m) => this.prefs.mode = *m,
+                }
                 this.prefs.save();
-            }
-            ChatEvent::ModeChanged(m) => {
-                this.prefs.mode = *m;
-                this.prefs.save();
-            }
-        })];
+                this.sync_settings(cx);
+            }),
+            // "System" follows the system while the app runs, not only at start.
+            cx.observe_window_appearance(window, |this, window, cx| {
+                if this.prefs.theme == ThemePref::System {
+                    this.refresh_theme(window, cx);
+                }
+            }),
+            // The window reopens where it was left.
+            cx.observe_window_bounds(window, |this, window, cx| this.remember_bounds(window, cx)),
+        ];
         let me = Workspace {
             page: Page::Chat,
             prefs,
@@ -155,6 +180,8 @@ impl Workspace {
             palette: None,
             palette_sel: 0,
             health: None,
+            shortcuts: false,
+            bounds_save: None,
             _subs: subs,
         };
         let c = me.chat.read(cx).composer.clone();
@@ -163,37 +190,120 @@ impl Workspace {
         me
     }
 
+    /// Ask the gateway whether it is there, now and then for as long as the window lives: every 3 s while it
+    /// is not (so the app comes to life as soon as it starts), every 15 s while it is.
     fn check_health(&self, cx: &mut Context<Self>) {
-        let f = crate::net::get(cx, "/healthz");
         cx.spawn(async move |this, cx| {
-            let ok = f.await.is_ok();
-            let _ = this.update(cx, |this, cx| {
-                this.health = Some(ok);
-                cx.notify();
-            });
-            // Look again every 15 s, so the dot turns green once the gateway is up.
             loop {
-                cx.background_executor()
-                    .timer(std::time::Duration::from_secs(15))
-                    .await;
-                let Ok(f) = this.update(cx, |_, cx| crate::net::get(cx, "/healthz")) else {
+                let Ok(f) = this.update(cx, |_, cx| crate::net::ping(cx)) else {
                     return;
                 };
-                let ok = f.await.is_ok();
-                if this
-                    .update(cx, |this, cx| {
-                        if this.health != Some(ok) {
-                            this.health = Some(ok);
-                            cx.notify();
-                        }
-                    })
-                    .is_err()
-                {
+                let ok = f.await;
+                if this.update(cx, |this, cx| this.set_health(ok, cx)).is_err() {
                     return;
                 }
+                cx.background_executor()
+                    .timer(std::time::Duration::from_secs(if ok { 15 } else { 3 }))
+                    .await;
             }
         })
         .detach();
+    }
+
+    /// The Settings page keeps its own copy of the settings and sends the whole copy back when a switch is
+    /// flipped. Hand it every change made elsewhere (a mode pill, a zoom key, the chat that is open), or its
+    /// next save would quietly undo that change.
+    fn sync_settings(&self, cx: &mut Context<Self>) {
+        if let Some(s) = &self.settings {
+            let p = self.prefs.clone();
+            s.update(cx, |s, cx| s.sync(p, cx));
+        }
+    }
+
+    /// One look at the gateway, at once (the "Try again" button, a changed address).
+    fn check_now(&mut self, cx: &mut Context<Self>) {
+        let f = crate::net::ping(cx);
+        cx.spawn(async move |this, cx| {
+            let ok = f.await;
+            let _ = this.update(cx, |this, cx| {
+                if !ok && this.health == Some(false) {
+                    ui::toast_err(cx, "Still no answer from Nafs-Aql.");
+                }
+                this.set_health(ok, cx)
+            });
+        })
+        .detach();
+    }
+
+    fn set_health(&mut self, ok: bool, cx: &mut Context<Self>) {
+        let before = self.health.replace(ok);
+        if before == Some(ok) {
+            return;
+        }
+        // The gateway came back (or was slow to start): load what could not be loaded, without a restart.
+        if ok && before == Some(false) {
+            self.reload_pages(cx);
+        }
+        cx.notify();
+    }
+
+    /// Load every open page again.
+    fn reload_pages(&mut self, cx: &mut Context<Self>) {
+        self.chat.update(cx, |c, cx| c.reload(cx));
+        if let Some(p) = &self.rooms {
+            p.update(cx, |p, cx| p.load(cx));
+        }
+        if let Some(p) = &self.knowledge {
+            p.update(cx, |p, cx| p.load(cx));
+        }
+        if let Some(p) = &self.code {
+            p.update(cx, |p, cx| p.load_runs(cx));
+        }
+        if let Some(p) = &self.files {
+            p.update(cx, |p, cx| p.reload(cx));
+        }
+        if let Some(p) = &self.learn {
+            p.update(cx, |p, cx| p.reload(cx));
+        }
+        if let Some(p) = &self.status {
+            p.update(cx, |p, cx| p.reload(cx));
+        }
+        if let Some(p) = &self.settings {
+            p.update(cx, |p, cx| p.reload_models(cx));
+        }
+    }
+
+    /// Keep the window's place (the size it returns to, when it is full-screen or zoomed) and write it a moment
+    /// later, off the window's thread, so dragging an edge does not write a file per frame.
+    fn remember_bounds(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if std::env::var_os("NAFS_DESKTOP_TOUR").is_some() {
+            return;
+        }
+        let b = match window.window_bounds() {
+            gpui::WindowBounds::Windowed(b)
+            | gpui::WindowBounds::Maximized(b)
+            | gpui::WindowBounds::Fullscreen(b) => b,
+        };
+        let now = [
+            f32::from(b.origin.x),
+            f32::from(b.origin.y),
+            f32::from(b.size.width),
+            f32::from(b.size.height),
+        ];
+        if self.prefs.window == Some(now) {
+            return;
+        }
+        self.prefs.window = Some(now);
+        self.sync_settings(cx);
+        let prefs = self.prefs.clone();
+        self.bounds_save = Some(cx.spawn(async move |_, cx| {
+            cx.background_executor()
+                .timer(std::time::Duration::from_millis(600))
+                .await;
+            cx.background_executor()
+                .spawn(async move { prefs.save() })
+                .await;
+        }));
     }
 
     pub fn go(&mut self, p: Page, window: &mut Window, cx: &mut Context<Self>) {
@@ -237,12 +347,19 @@ impl Workspace {
 
     /// Settings changed something: apply and save it.
     pub fn apply_prefs(&mut self, p: Prefs, window: &mut Window, cx: &mut Context<Self>) {
-        if p.conn != self.prefs.conn {
+        let reconnect = p.conn != self.prefs.conn;
+        if reconnect {
             cx.global::<crate::net::Net>().set_conn(p.conn.clone());
-            self.chat.update(cx, |c, cx| c.load_convs(cx));
-            self.check_health(cx);
         }
+        // The window's place is this page's to keep: Settings holds an older copy.
+        let window_at = self.prefs.window;
         self.prefs = p;
+        self.prefs.window = window_at;
+        if reconnect {
+            self.health = None;
+            self.reload_pages(cx);
+            self.check_now(cx);
+        }
         self.chat.update(cx, |c, _| {
             c.mode = self.prefs.mode;
             c.show_reasoning = self.prefs.show_reasoning;
@@ -270,8 +387,9 @@ impl Workspace {
             (self.prefs.zoom + by).clamp(0.9, 2.0)
         };
         self.prefs.save();
+        self.sync_settings(cx);
         self.refresh_theme(window, cx);
-        ui::toast(cx, format!("Zoom {:.0} %", self.prefs.zoom * 100.));
+        ui::toast(cx, format!("Text size {:.0} %", self.prefs.zoom * 100.));
     }
 
     fn commands(&self, cx: &App) -> Vec<Cmd> {
@@ -296,11 +414,28 @@ impl Workspace {
             run: Box::new(|w, win, cx| w.toggle_theme(win, cx)),
         });
         v.push(Cmd {
+            label: "Show the keyboard shortcuts".into(),
+            group: "Do",
+            run: Box::new(|w, _, cx| {
+                w.shortcuts = true;
+                cx.notify()
+            }),
+        });
+        if self.chat.read(cx).answering() {
+            v.push(Cmd {
+                label: "Stop the answer".into(),
+                group: "Do",
+                run: Box::new(|w, _, cx| w.chat.update(cx, |c, cx| c.stop(cx))),
+            });
+        }
+        v.push(Cmd {
             label: "Answer quickly from now on".into(),
             group: "Do",
             run: Box::new(|w, _, cx| {
                 w.chat.update(cx, |c, cx| {
                     c.mode = crate::prefs::Mode::Fast;
+                    // "From now on": the choice is saved, as when a mode pill is pressed.
+                    cx.emit(ChatEvent::ModeChanged(c.mode));
                     cx.notify()
                 })
             }),
@@ -311,6 +446,8 @@ impl Workspace {
             run: Box::new(|w, _, cx| {
                 w.chat.update(cx, |c, cx| {
                     c.mode = crate::prefs::Mode::Slow;
+                    // "From now on": the choice is saved, as when a mode pill is pressed.
+                    cx.emit(ChatEvent::ModeChanged(c.mode));
                     cx.notify()
                 })
             }),
@@ -321,6 +458,8 @@ impl Workspace {
             run: Box::new(|w, _, cx| {
                 w.chat.update(cx, |c, cx| {
                     c.mode = crate::prefs::Mode::Auto;
+                    // "From now on": the choice is saved, as when a mode pill is pressed.
+                    cx.emit(ChatEvent::ModeChanged(c.mode));
                     cx.notify()
                 })
             }),
@@ -371,14 +510,60 @@ impl Workspace {
             .collect()
     }
 
+    /// Close the palette and give the keyboard back to the page.
+    fn close_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.palette.take().is_some() {
+            if self.page == Page::Chat {
+                let c = self.chat.read(cx).composer.clone();
+                crate::input::focus(&c, window, cx);
+            } else {
+                self.focus.focus(window, cx);
+            }
+            cx.notify();
+        }
+    }
+
+    /// Esc: close what is open on top, innermost first.
+    fn dismiss(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.shortcuts {
+            self.shortcuts = false;
+            cx.notify();
+        } else if self.palette.is_some() {
+            self.close_palette(window, cx);
+        } else if !self.chat.update(cx, |c, cx| c.close_menus(cx)) && self.page == Page::Chat {
+            self.chat.update(cx, |c, cx| c.stop(cx));
+        }
+    }
+
+    fn about(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let answer = window.prompt(
+            gpui::PromptLevel::Info,
+            &format!("Nafs-Aql Desktop {}", env!("CARGO_PKG_VERSION")),
+            Some(
+                "A quick model and a thorough model that checks its work, on this computer: no cloud model, \
+                 no account, no telemetry.\n\nDirac R&D Team · Apache-2.0 · drawn with GPUI (Zed Industries).",
+            ),
+            &["OK"],
+            cx,
+        );
+        // Nothing depends on the answer; the dialog is only kept open until it is given.
+        window
+            .spawn(cx, async move |_| {
+                let _ = answer.await;
+            })
+            .detach();
+    }
+
     fn open_palette(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.palette.is_some() {
-            self.palette = None;
-            cx.notify();
+            self.close_palette(window, cx);
             return;
         }
+        self.shortcuts = false;
         let input = cx.new(|cx| {
-            TextInput::new(cx, "Type a command, a page, a chat or a knowledge base").single_line()
+            TextInput::new(cx, "Type a command, a page, a chat or a knowledge base")
+                .single_line()
+                .list_nav()
         });
         cx.subscribe_in(
             &input,
@@ -387,18 +572,20 @@ impl Workspace {
                 InputEvent::Submit => {
                     let cmds = this.filtered(cx);
                     let sel = this.palette_sel.min(cmds.len().saturating_sub(1));
-                    this.palette = None;
+                    this.close_palette(window, cx);
                     if let Some(c) = cmds.into_iter().nth(sel) {
                         (c.run)(this, window, cx);
                     }
                     cx.notify();
                 }
-                InputEvent::Escape => {
-                    this.palette = None;
-                    cx.notify();
-                }
+                InputEvent::Escape => this.close_palette(window, cx),
                 InputEvent::UpAtTop => {
                     this.palette_sel = this.palette_sel.saturating_sub(1);
+                    cx.notify();
+                }
+                InputEvent::DownAtBottom => {
+                    let n = this.filtered(cx).len();
+                    this.palette_sel = (this.palette_sel + 1).min(n.saturating_sub(1));
                     cx.notify();
                 }
                 InputEvent::Changed => {
@@ -423,43 +610,43 @@ impl Workspace {
         };
         self.prefs.save();
         self.refresh_theme(window, cx);
-        if let Some(s) = &self.settings {
-            let p = self.prefs.clone();
-            s.update(cx, |s, cx| s.sync(p, cx));
-        }
+        self.sync_settings(cx);
     }
 
     fn render_rail(&self, t: &Theme, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let item = |p: Page, cx: &mut Context<Self>| {
             let active = self.page == p;
-            div()
-                .id(SharedString::from(format!("rail-{}", p.title())))
-                .flex()
-                .flex_col()
-                .items_center()
-                .gap(px(3.))
-                .py(px(8.))
-                .rounded(px(10.))
-                .cursor_pointer()
-                .text_size(px(11.))
-                .text_color(if active {
-                    gpui::white().into()
+            ui::reach(
+                div().id(SharedString::from(format!("rail-{}", p.title()))),
+                p.title(),
+                t,
+            )
+            .flex()
+            .flex_col()
+            .items_center()
+            .gap(px(3.))
+            .py(px(8.))
+            .rounded(px(10.))
+            .cursor_pointer()
+            .text_size(px(11.))
+            .text_color(if active {
+                gpui::white().into()
+            } else {
+                t.rail_text
+            })
+            .when(active, |d| d.bg(gpui::rgba(0x5FD0D42E)))
+            .hover(|s| s.bg(gpui::rgba(0xFFFFFF14)))
+            .on_click(cx.listener(move |this, _, w, cx| this.go(p, w, cx)))
+            .child(icon(
+                p.icon(),
+                21.,
+                if active {
+                    gpui::white()
                 } else {
-                    t.rail_text
-                })
-                .when(active, |d| d.bg(gpui::rgba(0x5FD0D42E)))
-                .hover(|s| s.bg(gpui::rgba(0xFFFFFF14)))
-                .on_click(cx.listener(move |this, _, w, cx| this.go(p, w, cx)))
-                .child(icon(
-                    p.icon(),
-                    21.,
-                    if active {
-                        gpui::white()
-                    } else {
-                        t.rail_text.into()
-                    },
-                ))
-                .child(p.title())
+                    t.rail_text.into()
+                },
+            ))
+            .child(p.title())
         };
         let health = self.health;
         div()
@@ -531,10 +718,7 @@ impl Workspace {
                 .pt(px(90.))
                 .bg(alpha(gpui::rgb(0x000000), 0.25))
                 .id("palette-scrim")
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.palette = None;
-                    cx.notify()
-                }))
+                .on_click(cx.listener(|this, _, w, cx| this.close_palette(w, cx)))
                 .child(
                     div()
                         .id("palette")
@@ -576,7 +760,7 @@ impl Workspace {
                                     .hover(|s| s.bg(t.surface2))
                                     .on_click(cx.listener(move |this, _, w, cx| {
                                         let cmds = this.filtered(cx);
-                                        this.palette = None;
+                                        this.close_palette(w, cx);
                                         if let Some(c) = cmds.into_iter().nth(i) {
                                             (c.run)(this, w, cx);
                                         }
@@ -600,12 +784,151 @@ impl Workspace {
                                 .text_size(px(11.5))
                                 .text_color(t.muted)
                                 .child(format!(
-                                    "Enter runs · Esc closes · {} opens",
+                                    "↑ ↓ choose · Enter runs · Esc closes · {} opens",
                                     shortcut("K")
                                 )),
                         ),
                 )
                 .into_any_element(),
+        )
+    }
+}
+
+impl Workspace {
+    /// The strip that says the gateway is away, with the two ways out.
+    fn render_banner(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if self.health != Some(false) {
+            return None;
+        }
+        let text = offline_text(crate::local::starting(), &self.prefs.conn.base);
+        Some(
+            div()
+                .flex_none()
+                .flex()
+                .items_center()
+                .gap_3()
+                .pl_5()
+                .pr_3()
+                .py_2()
+                .bg(t.warn_bg)
+                .border_b_1()
+                .border_color(t.border)
+                .text_size(px(13.))
+                .text_color(t.warn)
+                .child(icon("alert", 15., t.warn))
+                .child(div().flex_1().min_w_0().child(text))
+                .child(
+                    ui::button("offline-retry", "Try again", ui::Kind::Plain, t)
+                        .h(px(26.))
+                        .on_click(cx.listener(|this, _, _, cx| this.check_now(cx))),
+                )
+                .when(self.page != Page::Settings, |d| {
+                    d.child(
+                        ui::button("offline-settings", "Settings", ui::Kind::Ghost, t)
+                            .h(px(26.))
+                            .on_click(cx.listener(|this, _, w, cx| this.go(Page::Settings, w, cx))),
+                    )
+                })
+                .into_any_element(),
+        )
+    }
+
+    /// Every keyboard shortcut, on one sheet.
+    fn render_shortcuts(&self, t: &Theme, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if !self.shortcuts {
+            return None;
+        }
+        Some(
+            div()
+                .absolute()
+                .inset_0()
+                .flex()
+                .justify_center()
+                .items_center()
+                .bg(alpha(gpui::rgb(0x000000), 0.25))
+                .id("shortcuts-scrim")
+                .occlude()
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.shortcuts = false;
+                    cx.notify()
+                }))
+                .child(
+                    div()
+                        .id("shortcuts")
+                        .w(px(460.))
+                        .max_h(px(560.))
+                        .flex()
+                        .flex_col()
+                        .bg(t.surface)
+                        .border_1()
+                        .border_color(t.border)
+                        .rounded(px(14.))
+                        .shadow_lg()
+                        .overflow_hidden()
+                        .on_click(|_, _, cx| cx.stop_propagation())
+                        .child(
+                            div()
+                                .px_5()
+                                .py_3()
+                                .border_b_1()
+                                .border_color(t.border)
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .child("Keyboard shortcuts"),
+                        )
+                        .child(
+                            div()
+                                .id("shortcuts-list")
+                                .flex_1()
+                                .min_h_0()
+                                .overflow_y_scroll()
+                                .px_5()
+                                .py_2()
+                                .children(shortcut_list().into_iter().map(|(k, what)| {
+                                    div()
+                                        .flex()
+                                        .justify_between()
+                                        .gap_4()
+                                        .py_1p5()
+                                        .text_size(px(13.))
+                                        .child(div().child(what))
+                                        .child(
+                                            div()
+                                                .px_2()
+                                                .rounded(px(6.))
+                                                .bg(t.surface2)
+                                                .font_family(crate::markdown::mono_family())
+                                                .text_size(px(12.))
+                                                .child(k),
+                                        )
+                                })),
+                        )
+                        .child(
+                            div()
+                                .px_5()
+                                .py_2()
+                                .border_t_1()
+                                .border_color(t.border)
+                                .text_size(px(11.5))
+                                .text_color(t.muted)
+                                .child("Esc closes · the same list is in Settings"),
+                        ),
+                )
+                .into_any_element(),
+        )
+    }
+}
+
+/// What the strip at the top says while the gateway does not answer.
+pub fn offline_text(starting: bool, base: &str) -> String {
+    if starting {
+        "Nafs-Aql is starting on this computer. Loading the models can take a minute or two.".into()
+    } else if crate::local::local_port(base).is_some() {
+        format!(
+            "Nafs-Aql is not running on this computer ({base}). Start it, and this window picks it up by itself."
+        )
+    } else {
+        format!(
+            "Nothing answers at {base}. Check the address in Settings, or that the other computer is on."
         )
     }
 }
@@ -658,6 +981,20 @@ impl Render for Workspace {
                 .unwrap_or_else(|| div().into_any_element()),
         };
         let palette = self.render_palette(&t, cx);
+        let shortcuts = self.render_shortcuts(&t, cx);
+        // With the gateway away, say so on every page and offer the way back; with it there, the page has the
+        // whole area as before.
+        let main = match self.render_banner(&t, cx) {
+            None => div().flex_1().min_w_0().h_full().child(page),
+            Some(b) => div()
+                .flex_1()
+                .min_w_0()
+                .h_full()
+                .flex()
+                .flex_col()
+                .child(b)
+                .child(div().flex_1().min_h_0().w_full().child(page)),
+        };
         let toasts = ui::render_toasts(window, cx);
         div()
             .id("workspace")
@@ -701,9 +1038,24 @@ impl Render for Workspace {
             )
             .on_action(cx.listener(|this, a: &PrevChat, _, cx| this.step_chat(a, -1, cx)))
             .on_action(cx.listener(|this, a: &NextChat, _, cx| this.step_chat(a, 1, cx)))
+            .on_action(cx.listener(|this, _: &FocusComposer, w, cx| this.go(Page::Chat, w, cx)))
+            .on_action(cx.listener(|this, _: &Shortcuts, _, cx| {
+                this.shortcuts = !this.shortcuts;
+                this.palette = None;
+                cx.notify()
+            }))
+            .on_action(cx.listener(|this, _: &Dismiss, w, cx| this.dismiss(w, cx)))
+            .on_action(cx.listener(|_, _: &FocusNext, w, cx| w.focus_next(cx)))
+            .on_action(cx.listener(|_, _: &FocusPrev, w, cx| w.focus_prev(cx)))
+            .on_action(cx.listener(|_, _: &CloseWindow, w, _| w.remove_window()))
+            .on_action(cx.listener(|_, _: &Minimize, w, _| w.minimize_window()))
+            .on_action(cx.listener(|_, _: &ZoomWindow, w, _| w.zoom_window()))
+            .on_action(cx.listener(|this, _: &About, w, cx| this.about(w, cx)))
+            .on_action(cx.listener(|this, _: &Reconnect, _, cx| this.check_now(cx)))
             .child(self.render_rail(&t, cx))
-            .child(div().flex_1().min_w_0().h_full().child(page))
+            .child(main)
             .when_some(palette, |d, p| d.child(p))
+            .when_some(shortcuts, |d, p| d.child(p))
             .when_some(toasts, |d, t| d.child(t))
     }
 }
@@ -731,7 +1083,7 @@ impl Workspace {
 
 pub fn bindings() -> Vec<KeyBinding> {
     let w = Some("Workspace");
-    vec![
+    let mut v = vec![
         KeyBinding::new(crate::input::ks("secondary-n"), NewChat, w),
         KeyBinding::new(crate::input::ks("secondary-shift-o"), NewChat, w),
         KeyBinding::new(crate::input::ks("secondary-k"), CommandPalette, w),
@@ -753,7 +1105,22 @@ pub fn bindings() -> Vec<KeyBinding> {
         KeyBinding::new(crate::input::ks("secondary-shift-l"), ToggleTheme, w),
         KeyBinding::new(crate::input::ks("secondary-."), StopAnswer, w),
         KeyBinding::new(crate::input::ks("secondary-q"), Quit, None),
-    ]
+        KeyBinding::new(crate::input::ks("secondary-l"), FocusComposer, w),
+        KeyBinding::new(crate::input::ks("secondary-/"), Shortcuts, w),
+        KeyBinding::new("escape", Dismiss, w),
+        KeyBinding::new("tab", FocusNext, w),
+        KeyBinding::new("shift-tab", FocusPrev, w),
+    ];
+    // What every Mac app answers to; Windows has its own keys for these (Alt+F4, Win+Down).
+    if cfg!(target_os = "macos") {
+        v.extend([
+            KeyBinding::new("cmd-w", CloseWindow, w),
+            KeyBinding::new("cmd-m", Minimize, w),
+            KeyBinding::new("cmd-h", Hide, None),
+            KeyBinding::new("alt-cmd-h", HideOthers, None),
+        ]);
+    }
+    v
 }
 
 /// The shortcuts shown in Settings (the same registry the bindings come from).
@@ -762,7 +1129,9 @@ pub fn shortcut_list() -> Vec<(String, &'static str)> {
         (shortcut("K"), "Command palette"),
         (shortcut("N"), "New chat"),
         (shortcut("F"), "Search chats"),
+        (shortcut("L"), "Go to the message box"),
         (shortcut(","), "Settings"),
+        (shortcut("/"), "Show this list"),
         (shortcut("1–7"), "Go to a page"),
         (shortcut("[ / ]"), "Previous / next chat"),
         (shortcut("+ / − / 0"), "Zoom in / out / reset"),
@@ -771,7 +1140,16 @@ pub fn shortcut_list() -> Vec<(String, &'static str)> {
         ("Enter".into(), "Send"),
         ("Shift+Enter".into(), "New line"),
         ("↑ in an empty box".into(), "Edit your last message"),
-        ("Esc".into(), "Stop the answer, close a menu"),
+        (
+            "↑ ↓ then Enter".into(),
+            "Choose from a list (commands, / and @)",
+        ),
+        (
+            "Tab / Shift+Tab".into(),
+            "Move between buttons; Enter or Space presses",
+        ),
+        (shortcut("Z"), "Undo typing (with Shift: redo)"),
+        ("Esc".into(), "Close what is open, or stop the answer"),
     ]
 }
 
@@ -813,5 +1191,35 @@ impl Workspace {
     }
     pub fn tour_toggle_theme(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.toggle_theme(window, cx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_offline_strip_says_what_to_do() {
+        let local = offline_text(false, "http://127.0.0.1:8080");
+        assert!(local.contains("not running on this computer") && local.contains("picks it up"));
+        let far = offline_text(false, "http://10.0.0.5:8080");
+        assert!(far.contains("Check the address in Settings"));
+        assert!(offline_text(true, "http://127.0.0.1:8080").contains("starting"));
+    }
+
+    #[test]
+    fn every_shortcut_in_the_list_is_bound() {
+        // The list people read and the keys the app answers to come apart easily: each ⌘/Ctrl row names a key
+        // some binding uses.
+        let keys: Vec<String> = bindings()
+            .iter()
+            .flat_map(|b| b.keystrokes().iter().map(|k| k.key().to_string()))
+            .collect();
+        for k in [
+            "k", "n", "f", "l", ",", "/", "[", "]", ".", "1", "7", "0", "tab", "escape",
+        ] {
+            assert!(keys.iter().any(|x| x == k), "no binding uses the key {k}");
+        }
+        assert!(shortcut_list().len() >= 14);
     }
 }

@@ -4,22 +4,23 @@
   --bg:#F5F6F8; --surface:#FFFFFF; --surface-2:#F0F2F5; --surface-3:#E7EAEF; --border:#DCE1E8; --text:#18212B; --muted:#5E6B78; --faint:#5C6773;
   --accent:#157378; --accent-ink:#FFFFFF; --focus:#2F80ED;
   --fast:#157378; --fast-bg:#E3F4F4; --slow:#6A4C9C; --slow-bg:#EFEAF7;
-  --ok:#2F8A47; --ok-bg:#E5F4E9; --warn:#8F5600; --warn-bg:#FDF2DE; --bad:#B3263E; --bad-bg:#FBE6EA; --neutral-bg:#ECEFF3;
+  --ok:#237A3B; --ok-bg:#E5F4E9; --warn:#8F5600; --warn-bg:#FDF2DE; --bad:#B3263E; --bad-bg:#FBE6EA; --neutral-bg:#ECEFF3;
   --shadow:0 1px 2px rgba(16,24,40,.06),0 2px 8px rgba(16,24,40,.06); --shadow-lg:0 12px 32px rgba(16,24,40,.16);
   --radius:12px; --radius-sm:8px; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  color-scheme:light;
 }
 :root[data-theme="dark"]{
   --bg:#0E141B; --surface:#151D26; --surface-2:#1B2531; --surface-3:#223040; --border:#2A3746; --text:#E6EBF0; --muted:#9AA7B4; --faint:#8794A2;
   --accent:#3DB6BB; --accent-ink:#0B1218; --fast:#4CC3C8; --fast-bg:#12313A; --slow:#B39BE0; --slow-bg:#2A2340;
   --ok:#5CC27A; --ok-bg:#16301F; --warn:#F2B544; --warn-bg:#3A2C10; --bad:#F06C82; --bad-bg:#3A1720; --neutral-bg:#223040;
-  --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 12px 32px rgba(0,0,0,.5);
+  --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 12px 32px rgba(0,0,0,.5); color-scheme:dark;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#0E141B; --surface:#151D26; --surface-2:#1B2531; --surface-3:#223040; --border:#2A3746; --text:#E6EBF0; --muted:#9AA7B4; --faint:#8794A2;
   --accent:#3DB6BB; --accent-ink:#0B1218; --fast:#4CC3C8; --fast-bg:#12313A; --slow:#B39BE0; --slow-bg:#2A2340;
   --ok:#5CC27A; --ok-bg:#16301F; --warn:#F2B544; --warn-bg:#3A2C10; --bad:#F06C82; --bad-bg:#3A1720; --neutral-bg:#223040;
-  --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 12px 32px rgba(0,0,0,.5);
+  --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-lg:0 12px 32px rgba(0,0,0,.5); color-scheme:dark;
 }}
 *{box-sizing:border-box} html,body{height:100%;margin:0}
 [hidden]{display:none!important}
@@ -170,7 +171,7 @@ dialog::backdrop{background:rgba(10,15,25,.45)}
 .answer pre .copy{position:absolute;top:4px;right:6px;border:0;background:rgba(255,255,255,.08);color:#C7D3E0;border-radius:6px;font-size:11px;padding:2px 7px;cursor:pointer}
 .answer table{border-collapse:collapse;margin:6px 0 10px;font-size:13px} .answer th,.answer td{border:1px solid var(--border);padding:4px 8px}
 .answer .caret{display:inline-block;width:7px;height:15px;background:var(--accent);vertical-align:-2px;margin-left:2px;animation:pulse 1s infinite}
-.actions{display:flex;gap:4px;margin-top:8px;opacity:.75} .bot:hover .actions{opacity:1}
+.actions{display:flex;gap:4px;margin-top:8px}
 .actions button{border:0;background:transparent;color:var(--muted);font-size:12px;padding:4px 8px;border-radius:7px;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
 .actions button:hover{background:var(--surface-2);color:var(--text)} .actions svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .composer{border-top:1px solid var(--border);background:var(--surface);padding:10px 20px 14px}
@@ -949,3 +950,45 @@ label.f .hint,label.f .rerr{font-weight:400}
 #pOut,#bHist,#bQuant{overflow-x:auto;max-width:100%}
 .page.grid > *{min-width:0}
 #eOut,.page .card-b:has(table){overflow-x:auto;max-width:100%}
+
+/* ---- Phase 47: accessibility and narrow screens (docs/research/uiux_audit_web.md) ---- */
+/* Placeholders use a text token, so they keep 4.5:1 in both themes (the browser's own grey does not in the dark one). */
+::placeholder{color:var(--faint);opacity:1}
+/* Controls that were under 24 px on a side. */
+.ibtn{min-width:24px;min-height:24px}
+.answer pre .copy,.answer pre.code .code-act{min-height:24px}
+.toggle{min-height:24px}
+.kb-pick select{min-height:24px}
+.cg-more>summary,.rmenu>summary{min-height:24px}
+.conv .x{min-width:24px;min-height:24px}
+.toast .tx,.toast .tact{min-width:24px;min-height:24px}
+/* The top-bar status is a real button now; it keeps the pill's look. */
+button.pill{font-family:inherit;color:inherit;line-height:inherit}
+button.brand{border:0;background:transparent;cursor:pointer;font-family:inherit;padding:0;width:100%;border-radius:10px}
+/* The palette's text box is the only thing in it that takes the focus: show where the focus is. */
+.palette input:focus-visible{box-shadow:inset 0 -2px 0 var(--accent)}
+/* One banner under the top bar says when the service cannot be reached or has no model ready, with what to do. */
+.netbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:8px 20px;background:var(--warn-bg);color:var(--warn);border-bottom:1px solid color-mix(in srgb,var(--warn) 30%,transparent);font-size:13px}
+.netbar.bad{background:var(--bad-bg);color:var(--bad);border-bottom-color:color-mix(in srgb,var(--bad) 30%,transparent)}
+.netbar svg{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.netbar .sp{flex:1}
+.notice .sp{flex:1}
+/* An answer still being written is drawn in two parts: the paragraphs that are finished, and the one in progress. */
+.answer>.ans-done,.answer>.ans-tail{display:block}
+.answer>.ans-done>*:first-child{margin-top:0}
+.answer>.ans-done>p:last-child{margin-bottom:10px}
+.answer>.ans-done>*:last-child{margin-bottom:var(--ans-gap)}
+.answer>.ans-tail>*:first-child{margin-top:0}
+.answer>.ans-tail:empty{display:none}
+/* Menus opened from a button close with Escape; the focused item is marked. */
+.pop.menu button:focus-visible,.rmenu-pop button:focus-visible{background:var(--surface-2)}
+@media (max-width:760px){
+  /* Six pages share the bottom bar of a 360 px phone: each takes an equal share and its label may shrink. */
+  .rail{gap:0}
+  .rail a,:root[data-advanced="1"] .rail-more{flex:1 1 0;min-width:0;padding:8px 2px;font-size:10.5px}
+  .rail a span,.rail-more span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .netbar{padding:8px 12px}
+}
+@media (forced-colors:active){.dot,.badge,.btn,.chip,.seg button.on{border:1px solid currentColor}}
+/* Small grey text on a selected (tinted) row keeps its contrast: the quieter grey is for the plain surface only. */
+.conv.on .faint,.room.on .faint,.kb-item.on .faint,.pal-row.on .faint,.fs-row.on .faint{color:color-mix(in srgb,var(--muted) 60%,var(--text))}

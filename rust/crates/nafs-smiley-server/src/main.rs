@@ -38,7 +38,7 @@ use smiley_core::model::Model;
 use smiley_core::serve::{Emission, Engine, Finish, SlotCfg, SlotId};
 use smiley_core::template::Template;
 use std::collections::{HashMap, VecDeque};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -104,6 +104,10 @@ struct Args {
     /// Serve an embedding model (Qwen3-Embedding) behind `POST /v1/embeddings` instead of the chat API (Phase 20).
     #[arg(long, default_value_t = false)]
     embedding: bool,
+    /// Requests that may wait for a slot beyond the `--slots` being served; further ones get 503 with `Retry-After`
+    /// (Phase 47). The default keeps the old total of 8 with the default 4 slots.
+    #[arg(long = "max-waiting", default_value_t = 4)]
+    max_waiting: usize,
     /// Longest text embedded, in tokens (embedding mode); longer texts are truncated.
     #[arg(long = "embed-max-tokens", default_value_t = 1024)]
     embed_max_tokens: usize,
@@ -120,6 +124,8 @@ struct App {
     stop: Vec<u32>,
     max_ctx: usize,
     max_slots: usize,
+    /// Requests served or waiting before new ones are refused: the slots plus `--max-waiting` (Phase 47).
+    max_busy: usize,
     alias: String,
     think_open: Option<u32>,
     think_close: Option<u32>,
@@ -224,7 +230,12 @@ async fn main() {
         let shared = shared.clone();
         std::thread::Builder::new()
             .name("smiley-engine".into())
-            .spawn(move || engine_thread(engine, rx, shared))
+            .spawn(move || {
+                // Phase 47: `/health` reports a dead engine thread (a panic in a kernel) instead of "ok" for ever.
+                let alive = EngineAlive(shared.clone());
+                engine_thread(engine, rx, shared);
+                drop(alive);
+            })
             .expect("spawn the engine thread");
     }
     let app = Arc::new(App {
@@ -235,6 +246,7 @@ async fn main() {
         template,
         max_ctx,
         max_slots: a.slots,
+        max_busy: admission_cap(a.slots, a.max_waiting),
         alias: a.alias.clone(),
         busy: AtomicUsize::new(0),
         requests: AtomicU64::new(0),
@@ -278,11 +290,59 @@ async fn main() {
     let addr = format!("{}:{}", a.host, a.port);
     let listener = tokio::net::TcpListener::bind(&addr).await.expect("bind");
     tracing::info!("listening on http://{addr}");
-    axum::serve(listener, router).await.expect("serve");
+    // Phase 47: SIGTERM / Ctrl-C stop accepting, let requests in flight finish for a bounded time, then exit.
+    let (began_tx, began_rx) = tokio::sync::oneshot::channel::<()>();
+    let serve = axum::serve(listener, router).with_graceful_shutdown(async move {
+        #[cfg(unix)]
+        {
+            let mut term =
+                tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+                    .expect("signal handler");
+            tokio::select! { _ = tokio::signal::ctrl_c() => {}, _ = term.recv() => {} }
+        }
+        #[cfg(not(unix))]
+        let _ = tokio::signal::ctrl_c().await;
+        tracing::info!("shutting down");
+        let _ = began_tx.send(());
+    });
+    tokio::select! {
+        r = std::future::IntoFuture::into_future(serve) => r.expect("serve"),
+        _ = async {
+            if began_rx.await.is_ok() {
+                tokio::time::sleep(SHUTDOWN_GRACE).await;
+            } else {
+                std::future::pending::<()>().await;
+            }
+        } => tracing::warn!("requests were still in flight after {} s; exiting", SHUTDOWN_GRACE.as_secs()),
+    }
 }
 
-async fn health() -> Json<Value> {
-    Json(json!({"status": "ok"}))
+/// How long requests in flight may finish after a stop signal.
+const SHUTDOWN_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
+
+async fn health(State(s): State<Arc<App>>) -> Response {
+    if s.engine.dead.load(Ordering::SeqCst) {
+        return (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({"status": "error", "error": {"message": "the engine thread has stopped; restart the server"}})),
+        )
+            .into_response();
+    }
+    Json(json!({"status": "ok"})).into_response()
+}
+
+/// Marks the engine as stopped when the engine thread ends, also by a panic (Phase 47).
+struct EngineAlive(Arc<EngineShared>);
+impl Drop for EngineAlive {
+    fn drop(&mut self) {
+        self.0.dead.store(true, Ordering::SeqCst);
+    }
+}
+
+/// Requests served or waiting at once: every slot plus the waiting room. The old fixed total of 8 refused requests
+/// while slots were free when a server ran with 8 or more slots.
+fn admission_cap(slots: usize, max_waiting: usize) -> usize {
+    slots.max(1) + max_waiting
 }
 
 async fn models(State(s): State<Arc<App>>) -> Json<Value> {
@@ -821,6 +881,8 @@ struct EngineShared {
     shadow: Mutex<(u64, u64, u64)>,
     /// Phase 44: verification passes that carried a draft, drafted tokens verified, drafted tokens accepted.
     spec: Mutex<(u64, u64, u64)>,
+    /// Phase 47: set when the engine thread has ended (it never does in normal service).
+    dead: AtomicBool,
 }
 
 impl EngineShared {
@@ -909,7 +971,16 @@ async fn generate(app: &App, p: &Plan, tx: tokio::sync::mpsc::UnboundedSender<Ms
         }
         let mut replan = false;
         let mut slot = 0;
-        while let Some(em) = erx.recv().await {
+        loop {
+            // Phase 47: a caller that goes away while its prompt is still waiting or being read (no token has been
+            // sent to notice it by) is noticed here; leaving the loop drops `erx`, which the engine thread sees as
+            // a closed route and cancels. Before, the whole prompt was read for nobody. A shadow is left as it was:
+            // the gateway drops its shadow request when a real one starts, and the real one takes the slot over.
+            let em = tokio::select! {
+                em = erx.recv() => em,
+                _ = tx.closed(), if !p.shadow => None,
+            };
+            let Some(em) = em else { break };
             slot = em.slot;
             if let Some(c) = &em.cost {
                 run.prompt_n += c.prefilled as u64;
@@ -1015,8 +1086,6 @@ async fn generate(app: &App, p: &Plan, tx: tokio::sync::mpsc::UnboundedSender<Ms
     });
 }
 
-const MAX_WAITING: usize = 8;
-
 /// Reserve one slot of `cap` on a counter: false when it is full. A compare-exchange loop rather than
 /// `fetch_update`, which newer toolchains deprecate (renamed `try_update`) and older ones lack.
 fn try_reserve(counter: &AtomicUsize, cap: usize) -> bool {
@@ -1045,9 +1114,10 @@ async fn chat(State(app): State<Arc<App>>, Json(body): Json<Value>) -> Response 
     };
     // One session decodes one request at a time; the others wait. A bounded wait queue keeps a burst of (possibly
     // abandoned) long prompts from piling up blocking threads and CPU-hours of prefill.
-    if !try_reserve(&app.busy, MAX_WAITING) {
+    if !try_reserve(&app.busy, app.max_busy) {
         return (
             StatusCode::SERVICE_UNAVAILABLE,
+            [(axum::http::header::RETRY_AFTER, "2")],
             Json(json!({"error": {"message": "too many requests are waiting for this model", "type": "overloaded_error", "code": 503}})),
         )
             .into_response();
@@ -1142,6 +1212,41 @@ fn async_stream(
 mod tests {
 
     #[test]
+    fn the_waiting_room_is_on_top_of_the_slots() {
+        // The default server keeps its old total of 8.
+        assert_eq!(admission_cap(4, 4), 8);
+        // A server with many slots can fill all of them, and still lets some wait.
+        assert_eq!(admission_cap(16, 4), 20);
+        assert_eq!(admission_cap(0, 0), 1);
+        let n = AtomicUsize::new(0);
+        assert!((0..20).all(|_| try_reserve(&n, admission_cap(16, 4))));
+        assert!(!try_reserve(&n, admission_cap(16, 4)));
+    }
+
+    /// Phase 47: the wait for the engine ends when the caller goes away, without a token having been sent.
+    #[tokio::test]
+    async fn a_caller_that_leaves_ends_the_wait_for_the_engine() {
+        let (tx, rx) = tokio::sync::mpsc::unbounded_channel::<Msg>();
+        let (etx, mut erx) = tokio::sync::mpsc::unbounded_channel::<Emission>();
+        let wait = tokio::spawn(async move {
+            tokio::select! {
+                em = erx.recv() => em.is_some(),
+                _ = tx.closed() => false,
+            }
+        });
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        assert!(!wait.is_finished(), "the engine has sent nothing yet");
+        drop(rx); // the HTTP response (stream or collected) is dropped when the client disconnects
+        let got = tokio::time::timeout(std::time::Duration::from_secs(5), wait)
+            .await
+            .expect("the wait ends")
+            .unwrap();
+        assert!(!got);
+        // The engine thread sees the route closed and cancels the slot.
+        assert!(etx.is_closed());
+    }
+
+    #[test]
     fn memory_vectors_go_to_the_placeholders_in_order() {
         use crate::{memory_inputs, plan};
         let b = serde_json::json!({"messages": [{"role": "user", "content": "q"}],
@@ -1160,6 +1265,8 @@ mod tests {
     }
 
     use super::continuation_prefix;
+    use super::{admission_cap, try_reserve, Emission, Msg};
+    use std::sync::atomic::AtomicUsize;
 
     #[test]
     fn the_continuation_repeats_what_was_generated_without_an_extra_newline() {

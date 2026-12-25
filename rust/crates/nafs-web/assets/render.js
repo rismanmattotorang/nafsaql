@@ -118,7 +118,8 @@ class TeX {
       case '!': return '<mspace width="-0.15em"></mspace>';
       case '\\': return '<mo data-row="1"></mo>';
       case 'limits': case 'nolimits': case 'displaystyle': case 'textstyle': case 'scriptstyle': case 'nonumber': case 'notag': case 'label': return null;
-      case 'not': { const a = this.atom(); return `<mrow>${a}<mo≯</mo></mrow>`; }
+      case 'not': { const a = this.atom() || ''; const NOT = { '=': '≠', '∈': '∉', '∃': '∄', '≡': '≢', '<': '≮', '>': '≯', '≤': '≰', '≥': '≱', '⊂': '⊄', '⊆': '⊈', '∼': '≁', '≈': '≉', '∣': '∤', '∥': '∦' }; const m = /^<mo[^>]*>([^<]+)<\/mo>$/.exec(a); const ch = m && m[1].replace('&lt;', '<').replace('&gt;', '>');
+        return m && NOT[ch] ? `<mo>${NOT[ch]}</mo>` : `<mrow>${a}<mo>\u0338</mo></mrow>`; } // a named negation where there is one, a slash over the symbol otherwise
       case 'ce': return `<mtext>${esc(this.rawArg())}</mtext>`;
       case 'mathop': return this.arg();
       case 'tag': { return `<mtext>(${esc(this.rawArg())})</mtext>`; }
@@ -217,7 +218,7 @@ function parseFlow(lines) {
   const nodes = new Map(); const edges = []; const classes = new Map(); const styles = new Map(); const groups = [];
   const stack = [];
   const SHAPES = [['\\(\\(', '\\)\\)', 'circle'], ['\\(\\[', '\\]\\)', 'stadium'], ['\\[\\[', '\\]\\]', 'sub'], ['\\[\\(', '\\)\\]', 'db'], ['\\{\\{', '\\}\\}', 'hex'], ['\\[/', '/\\]', 'para'], ['\\[\\\\', '\\\\\\]', 'para'], ['\\(', '\\)', 'round'], ['\\[', '\\]', 'rect'], ['\\{', '\\}', 'diamond'], ['>', '\\]', 'flag']];
-  const nodeRe = (() => { const alts = SHAPES.map(([o, c]) => `${o}\\s*("[^"]*"|[^\\]\\)\\}]*?)\\s*${c}`); return new RegExp(`^([A-Za-z_][\\w.-]*)\\s*(?:${alts.join('|')})?`); })();
+  const nodeRe = (() => { const alts = SHAPES.map(([o, c]) => `${o}\\s*("[^"]*"|[^\\]\\)\\}]*?)\\s*${c}`); return new RegExp(`^([A-Za-z_](?:[\\w.]|-(?=\\w))*)\\s*(?:${alts.join('|')})?`); })();
   const shapeOf = (m) => { for (let i = 0; i < SHAPES.length; i++) if (m[i + 2] !== undefined) return [SHAPES[i][2], m[i + 2]]; return [null, null]; };
   const addNode = (id, shape, label) => { let n = nodes.get(id); if (!n) { n = { id, shape: 'rect', label: id, group: null }; nodes.set(id, n); } if (stack.length) n.group = stack[stack.length - 1]; if (shape) { n.shape = shape; n.label = cleanLabel(label); } return n; };
   const parseNodes = (s) => { // `A --> B & C`: a chain of node groups joined by arrows
@@ -385,7 +386,7 @@ function flowSvg(g, kind = 'Flowchart') {
     s += `<g class="mm-node mm-${n.shape}"${sty ? ` style="${sty}"` : ''}>${shape}<text text-anchor="middle"${safeColour(st.color) ? ` style="fill:${safeColour(st.color)}"` : ''}>${label}</text></g>`;
   }
   const defs = '<defs><marker id="mm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="mm-head"/></marker><marker id="mm-cross" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 9 9M9 1 1 9" class="mm-x"/></marker><marker id="mm-dot" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7"><circle cx="5" cy="5" r="4" class="mm-head"/></marker></defs>';
-  return `<svg class="mm-svg" viewBox="0 0 ${Math.ceil(W)} ${Math.ceil(H)}" width="${Math.ceil(W)}" style="--w:${Math.ceil(W)}px" role="img" aria-label="${kind} with ${g.nodes.length} ${kind === 'Flowchart' ? 'steps' : 'states'}">${defs}${s}</svg>`;
+  return `<svg class="mm-svg" viewBox="0 0 ${Math.ceil(W)} ${Math.ceil(H)}" width="${Math.ceil(W)}" style="--w:${Math.ceil(W)}px" role="img" aria-label="${kind} with ${g.nodes.length} ${kind === 'Flowchart' ? 'step' : 'state'}${g.nodes.length === 1 ? '' : 's'}">${defs}${s}</svg>`;
 }
 
 // ---- sequence diagram ----
@@ -430,7 +431,7 @@ function sequenceSvg(lines) {
   parts.forEach((p, i) => { const w = colW - 20; s += `<g class="mm-node mm-part${p.actor ? ' actor' : ''}"><rect x="${x(i) - w / 2}" y="2" width="${w}" height="${headH - 6}" rx="${p.actor ? 18 : 6}"/><text x="${x(i)}" y="${headH / 2 + 3}" text-anchor="middle">${esc(p.label)}</text></g>`; });
   const defs = '<defs><marker id="mm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" class="mm-head"/></marker><marker id="mm-open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 9 5 1 9" class="mm-x" fill="none"/></marker><marker id="mm-cross" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M1 1 9 9M9 1 1 9" class="mm-x"/></marker></defs>';
   void lifeEnd;
-  return `<svg class="mm-svg" viewBox="0 0 ${Math.ceil(W)} ${Math.ceil(H)}" width="${Math.ceil(W)}" style="--w:${Math.ceil(W)}px" role="img" aria-label="Sequence diagram with ${parts.length} participants">${defs}${s}</svg>`;
+  return `<svg class="mm-svg" viewBox="0 0 ${Math.ceil(W)} ${Math.ceil(H)}" width="${Math.ceil(W)}" style="--w:${Math.ceil(W)}px" role="img" aria-label="Sequence diagram with ${parts.length} participant${parts.length === 1 ? '' : 's'}">${defs}${s}</svg>`;
 }
 
 // ---- pie chart ----
@@ -585,8 +586,15 @@ function chartFigure(spec, body) {
   return `<figure class="diagram nvchart" data-kind="chart" data-chart="${esc(JSON.stringify(spec))}"><div class="fig-bar"><span class="lang">chart · ${esc(spec.type)}</span><span class="grow"></span><button type="button" class="fig-btn" data-act="source">Source</button><button type="button" class="fig-btn" data-act="copysrc">Copy source</button><button type="button" class="fig-btn" data-act="csv">Save CSV</button><button type="button" class="fig-btn" data-act="svg">Save SVG</button><button type="button" class="fig-btn" data-act="png">Save PNG</button><button type="button" class="fig-btn" data-act="full" aria-label="Open the chart larger">Expand</button></div>${spec.title || spec.subtitle ? `<div class="chart-head">${spec.title ? `<b>${esc(spec.title)}</b>` : ''}${spec.subtitle ? `<span>${esc(spec.subtitle)}</span>` : ''}</div>` : ''}<div class="fig-body chart-body" role="img" aria-label="${esc(label)}"><div class="chart-mount"></div><div class="chart-wait">Drawing the chart…</div></div><details class="chart-data"><summary>Show the data</summary><div class="tablewrap">${table}</div></details><pre class="fig-source" hidden><code>${esc(body)}</code></pre></figure>`;
 }
 
+/// The arrowhead markers of a diagram get ids of their own (from a hash of its text): an id is used once in a page,
+/// and a diagram does not point at the markers of another one that may be hidden.
+function ownIds(svg, src) {
+  if (!svg) return svg; let h = 2166136261; for (const ch of String(src)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  return svg.replace(/(id="|url\(#)mm-(arrow|cross|dot|open)/g, `$1mm-$2-${(h >>> 0).toString(36)}`);
+}
 /// Mermaid text to SVG, or null when the kind or the text is not understood (the caller shows the code).
-export function mermaid(src) {
+export function mermaid(src) { return ownIds(mermaidSvg(src), src); }
+function mermaidSvg(src) {
   const lines = String(src).replace(/\r/g, '').split('\n').filter((l) => l.trim() && !/^\s*%%/.test(l));
   if (!lines.length) return null;
   const first = lines[0].trim();
@@ -687,10 +695,28 @@ function bareVisual(s) {
   return s;
 }
 
+/// Where the finished part of an answer that is still being written ends: just after the last blank line that is
+/// outside a code fence and outside display maths. Everything before it will not change as more text arrives, so a
+/// page can draw it once and redraw only what follows. Growing `src` never moves the cut backwards.
+export function stableCut(src) {
+  const lines = String(src).split('\n'); let fence = null, math = false, cut = 0, pos = 0;
+  for (let i = 0; i < lines.length - 1; i++) { // the last line is still being written
+    const l = lines[i]; pos += l.length + 1;
+    const fm = /^[ \t]*(`{3,}|~{3,})\s*([^`\n]*)$/.exec(l);
+    if (fm && !math) { if (!fence) fence = fm[1]; else if (fm[1][0] === fence[0] && fm[1].length >= fence.length && !fm[2].trim()) fence = null; continue; }
+    if (fence) continue;
+    if (((l.match(/\$\$/g) || []).length % 2) === 1) math = !math;
+    else if (!math && /\\\[/.test(l) && !/\\\]/.test(l)) math = true; else if (math && /\\\]/.test(l) && !/\$\$/.test(l)) math = false;
+    if (!math && !l.trim()) cut = pos;
+  }
+  return cut;
+}
+
 export function markdown(src, cites = null) {
   if (!src) return '';
   const ctx = { cites, closed: true };
-  let s = bareVisual(String(src).replace(/\r/g, ''));
+  // U+0000 to U+0002 mark set-aside blocks below; a stray one in the text (a PDF can hold them) must not be read as a marker.
+  let s = bareVisual(String(src).replace(/[\u0000-\u0002\r]/g, ''));
   const blocks = [];
   // Fenced code first (``` or ~~~), by lines, so nothing inside it is read as Markdown. A fence that never closes
   // (an answer still streaming) runs to the end and is drawn as plain code until it closes.
@@ -720,7 +746,7 @@ export function markdown(src, cites = null) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     const bm = line.match(new RegExp(`^${BLOCK}(\\d+)${BLOCK}$`));
-    if (bm) { flush(); const b = blocks[+bm[1]]; out.push(b.math != null ? mathBlock(b.math) : codeBlock(b.lang, b.code, { ...ctx, closed: b.closed })); continue; }
+    if (bm) { flush(); const b = blocks[+bm[1]]; if (!b) continue; out.push(b.math != null ? mathBlock(b.math) : codeBlock(b.lang, b.code, { ...ctx, closed: b.closed })); continue; }
     if (!line.trim()) { flush(); continue; }
     if (/^ {0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) { flush(); out.push('<hr>'); continue; }
     const hm = line.match(/^(#{1,6})\s+(.*?)\s*#*\s*$/); if (hm) { flush(); const lv = Math.min(5, hm[1].length + 1); out.push(`<h${lv}>${inline(hm[2], ctx)}</h${lv}>`); continue; }
@@ -734,7 +760,7 @@ export function markdown(src, cites = null) {
       const isNum = (c) => /^[-+−]?[$€£]?[\d,.]+(\s?[%a-zA-Zµ]{0,4})?$/.test(c.replace(/\*\*/g, '').trim());
       const num = (k) => body.some((r) => r[k]) && body.every((r) => !r[k] || isNum(r[k]));
       const hh = head.map((c, k) => { if (!al[k] && num(k)) al[k] = 'right'; return cell('th', c, k); }).join('');
-      out.push(`<div class="tablewrap"><div class="tbl-bar"><button type="button" class="tbl-copy" data-act="table" aria-label="Copy the table, to paste into a spreadsheet">Copy table</button><button type="button" class="tbl-copy" data-act="tablemd" aria-label="Copy the table as Markdown">Copy Markdown</button><button type="button" class="tbl-copy" data-act="tablecsv" aria-label="Save the table as a CSV file">Save CSV</button></div><table><thead><tr>${hh}</tr></thead><tbody>${body.map((r) => `<tr>${head.map((_, k) => cell('td', r[k] ?? '', k)).join('')}</tr>`).join('')}</tbody></table></div>`); continue;
+      out.push(`<div class="tablewrap"><div class="tbl-bar"><button type="button" class="tbl-copy" data-act="table" title="Copy the table, to paste into a spreadsheet">Copy table</button><button type="button" class="tbl-copy" data-act="tablemd" title="Copy the table as Markdown text">Copy Markdown</button><button type="button" class="tbl-copy" data-act="tablecsv" title="Save the table as a CSV file">Save CSV</button></div><table><thead><tr>${hh}</tr></thead><tbody>${body.map((r) => `<tr>${head.map((_, k) => cell('td', r[k] ?? '', k)).join('')}</tr>`).join('')}</tbody></table></div>`); continue;
     }
     if (/^(\s*)([-*+]|\d+[.)])\s+/.test(line)) { flush(); const [html, next] = listItems(lines, i, ctx); out.push(html); i = next - 1; continue; }
     para.push(line);

@@ -1,0 +1,725 @@
+{
+  "machine": "Intel i3-8100, 4 cores, AVX2, shared machine",
+  "runs": [
+    {
+      "bits_mb": 0,
+      "build_bits_s": 0.002078423,
+      "build_bytes_s": 0.007731018,
+      "bytes_mb": 2,
+      "dims": 1024,
+      "f32_mb": 8,
+      "k": 10,
+      "load_per_round": [
+        "44.37 186.08 308.19",
+        "44.37 186.08 308.19",
+        "44.37 186.08 308.19",
+        "44.37 186.08 308.19",
+        "44.37 186.08 308.19",
+        "44.37 186.08 308.19",
+        "44.37 186.08 308.19"
+      ],
+      "methods": [
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.6331559999999999,
+          "method": "f32 exact, score array + select (before)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.6301730000000001,
+            0.640841,
+            0.6475120000000001,
+            0.6202599999999999,
+            0.6663180000000001,
+            0.629654,
+            0.6331559999999999
+          ],
+          "speedup_median": 1.0,
+          "speedup_worst_round": 1.0,
+          "wins_every_round": false
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.657797,
+          "method": "f32 exact, heap, 1 thread",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.625782,
+            0.630713,
+            1.130301,
+            0.648736,
+            0.657797,
+            0.68036,
+            0.673771
+          ],
+          "speedup_median": 0.9561054111379667,
+          "speedup_worst_round": 0.5728668735142233,
+          "wins_every_round": false
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.570719,
+          "method": "f32 exact, heap, 2 threads",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.43725699999999995,
+            0.49886099999999994,
+            0.554605,
+            0.687584,
+            0.570719,
+            0.739544,
+            0.762023
+          ],
+          "speedup_median": 1.167506250887039,
+          "speedup_worst_round": 0.8308883065209317,
+          "wins_every_round": false
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.5102089999999999,
+          "method": "f32 exact, heap, 4 threads",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.313363,
+            0.5102089999999999,
+            0.49145099999999997,
+            0.29943400000000003,
+            0.715295,
+            0.753071,
+            0.722571
+          ],
+          "speedup_median": 1.2560362518105328,
+          "speedup_worst_round": 0.8361150542246348,
+          "wins_every_round": false
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.162048,
+          "method": "bytes x4 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.1717,
+            0.17344400000000001,
+            0.162048,
+            0.16108,
+            0.135503,
+            0.18244100000000002,
+            0.16115300000000002
+          ],
+          "speedup_median": 3.8506332257263467,
+          "speedup_worst_round": 3.451274658656771,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.188305,
+          "method": "bytes x10 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.205577,
+            0.198982,
+            0.223463,
+            0.188305,
+            0.15437299999999998,
+            0.144214,
+            0.17562
+          ],
+          "speedup_median": 3.2939114734075035,
+          "speedup_worst_round": 2.897625110197214,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.211573,
+          "method": "bytes x10 then exact, 2 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.209558,
+            0.198051,
+            0.211573,
+            0.206935,
+            0.243153,
+            0.242298,
+            0.230253
+          ],
+          "speedup_median": 2.997366322758354,
+          "speedup_worst_round": 2.598676010532485,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.328518,
+          "method": "bytes x10 then exact, 4 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.389494,
+            0.24606600000000003,
+            0.17902,
+            0.169619,
+            0.349701,
+            0.331565,
+            0.328518
+          ],
+          "speedup_median": 1.9273099190911913,
+          "speedup_worst_round": 1.617927362167325,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.08429500000000001,
+          "method": "bits x10 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.08518400000000001,
+            0.083239,
+            0.086157,
+            0.084478,
+            0.078596,
+            0.08429500000000001,
+            0.08254199999999999
+          ],
+          "speedup_median": 7.515489165128778,
+          "speedup_worst_round": 7.342266625630341,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.201749,
+          "method": "bits x40 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.205456,
+            0.20369400000000001,
+            0.191326,
+            0.201749,
+            0.187233,
+            0.20374499999999998,
+            0.186038
+          ],
+          "speedup_median": 3.1460965958742033,
+          "speedup_worst_round": 3.067192002180516,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.415285,
+          "method": "bits x100 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.429398,
+            0.428148,
+            0.415285,
+            0.414835,
+            0.389728,
+            0.42249699999999996,
+            0.37884799999999996
+          ],
+          "speedup_median": 1.4967744798527614,
+          "speedup_worst_round": 1.4675732071411607,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.34420300000000004,
+          "method": "bits x40 then exact, 4 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.34420300000000004,
+            0.395605,
+            0.41968300000000003,
+            0.345656,
+            0.310044,
+            0.29649800000000004,
+            0.33158299999999996
+          ],
+          "speedup_median": 1.8308178603905254,
+          "speedup_worst_round": 1.5428597298437154,
+          "wins_every_round": true
+        }
+      ],
+      "n": 2250,
+      "queries": 20,
+      "rounds": 7,
+      "source": "synthetic, 47 clusters, noise 0.6"
+    },
+    {
+      "bits_mb": 1,
+      "build_bits_s": 0.055353751,
+      "build_bytes_s": 0.087781245,
+      "bytes_mb": 9,
+      "dims": 1024,
+      "f32_mb": 39,
+      "k": 10,
+      "load_per_round": [
+        "42.42 183.33 306.50",
+        "42.42 183.33 306.50",
+        "42.42 183.33 306.50",
+        "42.42 183.33 306.50",
+        "42.42 183.33 306.50",
+        "42.42 183.33 306.50",
+        "42.42 183.33 306.50"
+      ],
+      "methods": [
+        {
+          "identical_to_exact": true,
+          "median_ms": 2.9809680000000003,
+          "method": "f32 exact, score array + select (before)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            3.2055260000000003,
+            2.843216,
+            2.9809680000000003,
+            3.065219,
+            3.1856839999999997,
+            2.8687370000000003,
+            2.8848469999999997
+          ],
+          "speedup_median": 1.0,
+          "speedup_worst_round": 1.0,
+          "wins_every_round": false
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 3.044798,
+          "method": "f32 exact, heap, 1 thread",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            3.0502939999999996,
+            3.044798,
+            2.922208,
+            2.917421,
+            3.062279,
+            2.8708980000000004,
+            3.198045
+          ],
+          "speedup_median": 1.0201080826553073,
+          "speedup_worst_round": 0.9020657933206067,
+          "wins_every_round": false
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 2.03217,
+          "method": "f32 exact, heap, 2 threads",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            2.03217,
+            1.933117,
+            1.980217,
+            1.9729930000000002,
+            2.04257,
+            2.032828,
+            2.1215420000000003
+          ],
+          "speedup_median": 1.505374410986271,
+          "speedup_worst_round": 1.3597878335663396,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 1.4030500000000001,
+          "method": "f32 exact, heap, 4 threads",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            1.39002,
+            1.474446,
+            1.387461,
+            1.458318,
+            1.4030500000000001,
+            1.382814,
+            1.965792
+          ],
+          "speedup_median": 2.101886556978656,
+          "speedup_worst_round": 1.4675240310266802,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.853577,
+          "method": "bytes x4 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.8556739999999999,
+            0.837582,
+            0.86556,
+            0.853577,
+            0.831227,
+            0.833349,
+            0.87691
+          ],
+          "speedup_median": 3.4439761541660894,
+          "speedup_worst_round": 3.289786865242727,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.862066,
+          "method": "bytes x10 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.892082,
+            0.854151,
+            0.8813510000000001,
+            0.8957550000000001,
+            0.862066,
+            0.84533,
+            0.8134779999999999
+          ],
+          "speedup_median": 3.4219390346690775,
+          "speedup_worst_round": 3.328704175257068,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.674721,
+          "method": "bytes x10 then exact, 2 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.648393,
+            0.6759080000000001,
+            1.483114,
+            1.1218739999999998,
+            0.544508,
+            0.644433,
+            0.674721
+          ],
+          "speedup_median": 4.27561466146748,
+          "speedup_worst_round": 2.009938548216793,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.70879,
+          "method": "bytes x10 then exact, 4 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.6391720000000001,
+            0.70879,
+            0.755204,
+            0.8759129999999999,
+            0.459845,
+            0.7249220000000001,
+            0.63756
+          ],
+          "speedup_median": 4.011365848840982,
+          "speedup_worst_round": 3.499455996200536,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.24093199999999998,
+          "method": "bits x10 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.228152,
+            0.23994000000000001,
+            0.24908900000000003,
+            0.243567,
+            0.241556,
+            0.24093199999999998,
+            0.239009
+          ],
+          "speedup_median": 12.070035019601772,
+          "speedup_worst_round": 11.84969575727265,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.412273,
+          "method": "bits x40 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.392028,
+            0.399152,
+            0.412273,
+            0.418526,
+            0.418736,
+            0.415528,
+            0.409618
+          ],
+          "speedup_median": 7.230568094442275,
+          "speedup_worst_round": 6.903835601932963,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.681011,
+          "method": "bits x100 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.681011,
+            0.692434,
+            0.674697,
+            0.6760130000000001,
+            0.6694239999999999,
+            0.683455,
+            0.688148
+          ],
+          "speedup_median": 4.4182321842249195,
+          "speedup_worst_round": 4.106118417062132,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 0.499447,
+          "method": "bits x40 then exact, 4 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            0.499447,
+            0.722051,
+            0.482365,
+            0.700126,
+            0.715963,
+            0.470501,
+            0.49772
+          ],
+          "speedup_median": 5.796124326930804,
+          "speedup_worst_round": 3.9376941517981416,
+          "wins_every_round": true
+        }
+      ],
+      "n": 10000,
+      "queries": 20,
+      "rounds": 7,
+      "source": "synthetic, 100 clusters, noise 0.6"
+    },
+    {
+      "bits_mb": 12,
+      "build_bits_s": 0.259506145,
+      "build_bytes_s": 0.669750676,
+      "bytes_mb": 97,
+      "dims": 1024,
+      "f32_mb": 390,
+      "k": 10,
+      "load_per_round": [
+        "38.68 175.59 301.59",
+        "38.14 173.21 300.01",
+        "36.69 170.66 298.37",
+        "36.79 168.46 296.84",
+        "35.29 165.96 295.21",
+        "35.70 161.73 292.20",
+        "34.68 159.43 290.62"
+      ],
+      "methods": [
+        {
+          "identical_to_exact": true,
+          "median_ms": 105.66110300000001,
+          "method": "f32 exact, score array + select (before)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            77.774406,
+            98.943849,
+            107.285906,
+            96.65399,
+            111.868885,
+            105.66110300000001,
+            109.310314
+          ],
+          "speedup_median": 1.0,
+          "speedup_worst_round": 1.0,
+          "wins_every_round": false
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 102.189785,
+          "method": "f32 exact, heap, 1 thread",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            81.905979,
+            76.124919,
+            104.74031000000001,
+            99.274416,
+            103.796741,
+            102.189785,
+            129.78368
+          ],
+          "speedup_median": 1.024303880712211,
+          "speedup_worst_round": 0.8422500733528283,
+          "wins_every_round": false
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 18.773958,
+          "method": "f32 exact, heap, 2 threads",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            17.861339,
+            18.537372,
+            18.773958,
+            19.092166000000002,
+            18.64814,
+            18.815346,
+            18.885638999999998
+          ],
+          "speedup_median": 5.615687481909713,
+          "speedup_worst_round": 4.354343534938786,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 13.541977000000001,
+          "method": "f32 exact, heap, 4 threads",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            13.538544,
+            13.824027,
+            13.531144,
+            13.541977000000001,
+            13.559055,
+            13.861368,
+            13.538051000000001
+          ],
+          "speedup_median": 7.622703834138161,
+          "speedup_worst_round": 5.744665452946786,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 27.94209,
+          "method": "bytes x4 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            25.944385,
+            20.587036,
+            28.744163999999998,
+            27.94209,
+            25.131614,
+            29.611945000000002,
+            31.702971000000005
+          ],
+          "speedup_median": 3.56819192390098,
+          "speedup_worst_round": 2.997735579394154,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 31.947848,
+          "method": "bytes x10 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            23.285905,
+            24.692415,
+            32.719404,
+            33.773632,
+            31.947848,
+            28.880376,
+            32.988034999999996
+          ],
+          "speedup_median": 3.3399778106111833,
+          "speedup_worst_round": 2.8618180597218563,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 5.328264,
+          "method": "bytes x10 then exact, 2 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            5.204867,
+            5.355314,
+            5.328264,
+            5.179643,
+            5.37127,
+            5.293377,
+            5.354264
+          ],
+          "speedup_median": 19.961000888468742,
+          "speedup_worst_round": 14.942630810739256,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 3.95255,
+          "method": "bytes x10 then exact, 4 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            3.842775,
+            3.90843,
+            4.206329,
+            3.900901,
+            4.417619,
+            3.9596220000000004,
+            3.95255
+          ],
+          "speedup_median": 25.32334386464745,
+          "speedup_worst_round": 20.239125631867594,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": false,
+          "median_ms": 1.9782049999999998,
+          "method": "bits x10 then exact, 1 thread(s)",
+          "recall_at_k": 0.7950000000000002,
+          "rounds_ms": [
+            1.9782049999999998,
+            1.965901,
+            1.9814450000000001,
+            1.953017,
+            1.9890720000000002,
+            1.972035,
+            2.014033
+          ],
+          "speedup_median": 53.57973007578467,
+          "speedup_worst_round": 39.315645244047005,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 2.227366,
+          "method": "bits x40 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            2.199006,
+            2.227366,
+            2.2219990000000003,
+            2.242094,
+            2.273991,
+            2.2058120000000003,
+            2.4293359999999997
+          ],
+          "speedup_median": 44.99596350607739,
+          "speedup_worst_round": 35.36798262487688,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 2.6287849999999997,
+          "method": "bits x100 then exact, 1 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            2.592797,
+            2.609396,
+            2.724714,
+            2.6540130000000004,
+            2.6287849999999997,
+            2.65834,
+            2.599421
+          ],
+          "speedup_median": 39.37510725896369,
+          "speedup_worst_round": 29.996334460430184,
+          "wins_every_round": true
+        },
+        {
+          "identical_to_exact": true,
+          "median_ms": 1.23906,
+          "method": "bits x40 then exact, 4 thread(s)",
+          "recall_at_k": 1.0,
+          "rounds_ms": [
+            1.23906,
+            1.616649,
+            1.480629,
+            0.908529,
+            0.894876,
+            1.4235300000000002,
+            0.899112
+          ],
+          "speedup_median": 74.22471110549128,
+          "speedup_worst_round": 61.2030496415734,
+          "wins_every_round": true
+        }
+      ],
+      "n": 100000,
+      "queries": 20,
+      "rounds": 7,
+      "source": "synthetic, 316 clusters, noise 0.6"
+    }
+  ]
+}

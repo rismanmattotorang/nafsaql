@@ -10,9 +10,11 @@
 <meta property="og:site_name" content="Nafs-Aql">
 <meta property="og:title" content="Get started and documentation">
 <meta property="og:description" content="Get Nafs-Aql running in three commands, then find the user guide, API reference, serving and operations notes, runbook, specifications, decisions, research notes and the paper.">
-<meta property="og:image" content="assets/img/chat.png">
-<meta property="og:image:alt" content="The Nafs-Aql chat page showing an answer with a numbered source and the passages it was answered from.">
+<meta property="og:image" content="https://rismanmattotorang.github.io/nafsaql/assets/img/social-card.png">
+<meta property="og:image:alt" content="Nafs-Aql: two linked rings, teal and amber, and the words Fast when it can. Careful when it must.">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://rismanmattotorang.github.io/nafsaql/docs.html">
+<meta property="og:url" content="https://rismanmattotorang.github.io/nafsaql/docs.html">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/site.css">
 <script src="assets/site.js"></script>
@@ -21,7 +23,7 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="wrap header-inner">
-    <a class="brand" href="index.html" aria-label="Nafs-Aql home"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#1F3A5F"/><circle cx="25" cy="32" r="11" fill="none" stroke="#5FD0D4" stroke-width="5"/><circle cx="39" cy="32" r="11" fill="none" stroke="#F2B544" stroke-width="5"/></svg><span>Nafs-Aql</span></a>
+    <a class="brand" href="index.html" aria-label="Nafs-Aql home"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
     <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
@@ -51,6 +53,8 @@
       <li><a href="#get-started">Get started</a></li>
       <li><a href="#first-steps">First steps</a></li>
       <li><a href="#run">Other ways to run it</a></li>
+      <li><a href="#terminal">Terminal</a></li>
+      <li><a href="#mcp">MCP server</a></li>
       <li><a href="#map">Documentation map</a></li>
       <li><a href="#data">Your data</a></li>
     </ul>
@@ -184,6 +188,67 @@
   </div>
 </section>
 
+<section class="section section-tight section-alt" id="terminal" aria-labelledby="term-title">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">New in 0.4.0 · Terminal</span>
+      <h2 id="term-title">The terminal client.</h2>
+      <p>Build it, start the gateway with <code>make up</code>, then run <code>nafs</code>. It needs an <code>http://</code> address: this build has no TLS.</p>
+    </div>
+    <div class="grid g2">
+      <div>
+<pre class="code" tabindex="0" role="region" aria-label="Commands for the terminal client"><code>cd rust
+cargo build --release -p nafs-tui   # rust/target/release/nafs
+
+nafs                          # full-screen chat
+nafs ask "What is a gate?"    # one question, answer on standard output
+nafs status                   # is the gateway there, are the models running</code></pre>
+        <p class="small muted">Set <code>NAFS_GATEWAY_URL</code> for another gateway and <code>NAFS_TOKEN</code> when it asks for a token. <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/operations/tui.md">Keys, commands and settings</a>.</p>
+      </div>
+      <article class="card">
+        <h3>What the labels mean</h3>
+        <ul>
+          <li><strong>System 1 · quick</strong>: the quick model, which answers first.</li>
+          <li><strong>System 2 · thorough</strong>: the careful model took over, and the draft is set aside.</li>
+          <li><strong>Reused method</strong>: a method worked out earlier ran again with this question's values.</li>
+          <li><strong>Checked, Cross-checked, Not checked, Not sure</strong>: the same four labels as in the apps.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section-tight" id="mcp" aria-labelledby="mcp-title">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">New in 0.4.0 · MCP</span>
+      <h2 id="mcp-title">The MCP server.</h2>
+      <p>Build it once, then add it to a client with the full path of the binary. Each client starts it itself over stdio. The gateway must be running.</p>
+    </div>
+    <div class="grid g2">
+      <div>
+<pre class="code" tabindex="0" role="region" aria-label="Commands for the MCP server"><code>cd rust &amp;&amp; cargo build --release -p nafs-mcp   # rust/target/release/nafs-mcp
+
+# Claude Code
+claude mcp add nafs-aql -- /path/to/nafs-mcp --stdio
+
+# One server for several clients, over HTTP
+NAFS_MCP_AUTH_TOKENS=&lt;a token of 16 characters or more&gt; nafs-mcp --http 127.0.0.1:8090</code></pre>
+        <p class="small muted">Claude Desktop, Codex and OpenCode take a short entry in their own configuration file: <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/operations/mcp.md">the entries, the tools and the security notes</a>.</p>
+      </div>
+      <article class="card">
+        <h3>What a client can do</h3>
+        <ul>
+          <li><strong>Ask</strong> one question; the result gives the answer, the path taken and how it was checked.</li>
+          <li><strong>Search</strong> a knowledge base, and browse and search the <code>nafs://</code> tree, with no model call.</li>
+          <li><strong>Read</strong> memory and saved conversations; <strong>verify</strong> an answer it already has.</li>
+          <li><strong>Only with <code>--allow-write</code>:</strong> write a memory file or skill, keep or forget a note, run or stop the code agent.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
 <section class="section section-tight section-alt" id="map" aria-labelledby="map-title">
   <div class="wrap">
     <div class="section-head">
@@ -266,8 +331,8 @@
   <div class="wrap">
     <div class="footer-grid">
       <div class="footer-brand">
-        <a class="brand" href="index.html" aria-label="Nafs-Aql home"><svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><rect width="64" height="64" rx="14" fill="#1F3A5F"/><circle cx="25" cy="32" r="11" fill="none" stroke="#5FD0D4" stroke-width="5"/><circle cx="39" cy="32" r="11" fill="none" stroke="#F2B544" stroke-width="5"/></svg><span>Nafs-Aql</span></a>
-        <p>An AI assistant that runs on four CPU cores, answers from your own documents, and tells you when it is not sure.</p>
+        <a class="brand" href="index.html"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
+        <p>An AI assistant on four CPU cores: a quick model, a careful model, and a checker that decides where one exists.</p>
       </div>
       <div>
         <h2>Site</h2>
@@ -294,12 +359,12 @@
         <ul>
           <li><a href="https://dirac.id">dirac.id</a></li>
         </ul>
-        <p style="margin-top:10px">Nafs-Aql is a product of Dirac, built by the Dirac R&amp;D Team. Dirac is an Indonesian deep-tech startup focused on quantum computing.</p>
-        <p style="margin-top:10px">Inference engines: <strong>Smiley Core</strong> by ParagonCorp and <strong>Peregrine</strong> by <a href="https://rantai.dev">RantAI</a>.</p>
+        <p>Nafs-Aql is a product of Dirac, built by the Dirac R&amp;D Team. Dirac is an Indonesian deep-tech startup focused on quantum computing.</p>
+        <p>Inference engines: Smiley Core by ParagonCorp and Peregrine by <a href="https://rantai.dev">RantAI</a>.</p>
       </div>
     </div>
     <div class="footer-legal">
-      <p>Nafs-Aql version 0.3.0 (2026-12-20), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
+      <p>Nafs-Aql version 0.4.0 (2026-12-25), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
       <p>This site sets no cookies and loads nothing from third parties. It is hosted on GitHub Pages, which logs visitors' IP addresses.</p>
     </div>
   </div>

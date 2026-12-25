@@ -119,3 +119,28 @@ for a role that answers questions.
   panel and the same routes.}
   \label{fig:models}
 \end{figure}
+
+\subsection{A terminal client and an MCP server}
+Release 0.4.0 adds two more ways in, both plain clients of the gateway's HTTP
+interface. The terminal client keeps its state and its input/output apart: a
+pure update function maps events to commands, so streaming, stopping,
+escalation and errors are tested without a terminal, and every screen is drawn
+into a buffer and compared with a stored copy. It shows which system is
+writing, sets the quick draft aside when System~2 takes over, and labels the
+finished answer as the other clients do.
+
+The second is a server for the Model Context Protocol, through which other
+assistants can call this system. It offers 23 tools over standard input and
+output or over HTTP, among them a question to the pair, a knowledge search, the
+context filesystem, a verifier and the code agent. Protocol revision 2026-07-28
+is stateless while the four before it open with a handshake; the server decides
+per request and serves both. Three choices follow from the setting. A question
+may take minutes, so the gateway's stream events are forwarded as progress and a
+cancelled call stops the run behind it. The tools that change something are not
+listed unless the operator asks for them. The caller's access token is checked
+and never passed on to the gateway.
+
+An audit of the Web and desktop clients accompanied the release. Its most
+serious finding was in the desktop client, where a streaming answer addressed
+its turn by position in a list and could be written into another chat after a
+switch; answers are now bound to the view that asked.

@@ -44,7 +44,7 @@ impl KnowledgePage {
         me
     }
 
-    fn load(&mut self, cx: &mut Context<Self>) {
+    pub fn load(&mut self, cx: &mut Context<Self>) {
         let (fs, fb) = (net::get(cx, "/v1/kb/status"), net::get(cx, "/v1/kb"));
         cx.spawn(async move |this, cx| {
             let (s, b) = (fs.await, fb.await);
@@ -170,6 +170,45 @@ impl KnowledgePage {
         .detach();
     }
 
+    /// Deleting a knowledge base takes its documents and their index with it: ask first.
+    fn ask_delete_base(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.cur.clone() else { return };
+        let (name, docs) = self
+            .bases
+            .iter()
+            .find(|b| b["id"].as_str() == Some(id.as_str()))
+            .map(|b| {
+                (
+                    b["name"]
+                        .as_str()
+                        .unwrap_or("this knowledge base")
+                        .to_string(),
+                    b["documents"].as_u64().unwrap_or(0),
+                )
+            })
+            .unwrap_or_else(|| ("this knowledge base".into(), 0));
+        let me = cx.entity().downgrade();
+        ui::confirm(
+            window,
+            cx,
+            &format!("Delete “{name}”?"),
+            &format!(
+                "Its {docs} document{} and everything Nafs-Aql learned from them are removed from this computer. \
+                 This cannot be undone. The original files you added are not touched.",
+                if docs == 1 { "" } else { "s" }
+            ),
+            "Delete",
+            move |_, cx| {
+                let _ = me.update(cx, |this, cx| {
+                    // Only if the person is still looking at the one they were asked about.
+                    if this.cur.as_deref() == Some(id.as_str()) {
+                        this.delete_base(cx)
+                    }
+                });
+            },
+        );
+    }
+
     fn delete_base(&mut self, cx: &mut Context<Self>) {
         let Some(id) = self.cur.clone() else { return };
         let f = net::call(
@@ -255,7 +294,7 @@ impl Render for KnowledgePage {
                     .gap_4()
                     .child(ui::page_header("Knowledge", "Your documents, searchable and ready for questions. Answers cite the passages they use.", &t))
                     .when(off, |d| d.child(ui::notice("Knowledge is turned off in the gateway's settings.", false, &t)))
-                    .when_some(self.error.clone(), |d, e| d.child(ui::notice(e, true, &t)))
+                    .when_some(self.error.clone(), |d, e| d.child(ui::notice_retry("kb-retry", e, &t, cx.listener(|this, _, _, cx| this.load(cx)))))
                     .when(self.bases.is_empty() && self.error.is_none(), |d| d.child(div().text_color(t.muted).child("No knowledge base yet. Name one on the left and press Enter.")))
                     .when_some(base, |d, b| {
                         let name = b["name"].as_str().unwrap_or("").to_string();
@@ -276,7 +315,7 @@ impl Render for KnowledgePage {
                                                 .flex()
                                                 .gap_2()
                                                 .child(button("kb-up", if self.uploading { "Adding…" } else { "Add files" }, Kind::Primary, &t).child(icon("upload", 14., t.accent_ink)).on_click(cx.listener(|this, _, _, cx| this.upload(cx))))
-                                                .child(button("kb-del", "Delete", Kind::Danger, &t).on_click(cx.listener(|this, _, _, cx| this.delete_base(cx)))),
+                                                .child(button("kb-del", "Delete", Kind::Danger, &t).on_click(cx.listener(|this, _, w, cx| this.ask_delete_base(w, cx)))),
                                         ),
                                 )
                                 .when(!b["description"].as_str().unwrap_or("").is_empty(), |d| d.child(div().text_color(t.muted).child(b["description"].as_str().unwrap_or("").to_string())))

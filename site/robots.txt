@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://rismanmattotorang.github.io/nafsaql/sitemap.xml

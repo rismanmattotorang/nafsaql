@@ -1,0 +1,30 @@
+ Nafs-Aql │ Prove that the sum of two odd numbers is even.
+› Prove that the sum of two odd numbers is even.
+
+● System 1 · quick
+  ✗ The model server is not running. Start it, then press Ctrl-R to ask again.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+── A model server is down · /status ────────────────────────────────────────────────────────────────
+› Ask anything, or type / for commands
+ ● online · engine smiley · S1 ● · S2 ○ down · load 0 · Qwen3-1.7B                           ? help

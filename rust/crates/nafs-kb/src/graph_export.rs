@@ -1,4 +1,5 @@
-//! The model graph written out (Phase 41, FR-K95): JSON, Turtle, JSON-LD, GraphML, Mermaid, and Neo4j import CSV.
+//! The model graph written out (Phase 41, FR-K95): JSON, Turtle, JSON-LD, GraphML, Mermaid, and Neo4j import CSV;
+//! and (Phase 47) the report of checking it against its ontology.
 //! Pure functions of one [`GraphDump`]; the store reads it, the gateway serves it.
 //!
 //! The set of formats and their shapes (relations reified as `rdf:Statement` with their evidence, Neo4j headers)
@@ -51,8 +52,37 @@ pub struct GraphDump {
     pub relations: Vec<DumpRelation>,
 }
 
+/// Phase 47 (FR-489): a declared type whose name is a well-known class is also stated as a subclass of it, so a
+/// consumer that knows schema.org or SKOS can read the graph without knowing this base's ontology. Only exact,
+/// unambiguous names are aligned; everything else stays a class of the base alone.
+pub fn standard_class(type_name: &str) -> Option<&'static str> {
+    Some(match crate::ontology::fold(type_name).as_str() {
+        "person" | "author" | "researcher" => "schema:Person",
+        "organization" | "organisation" | "company" | "institution" => "schema:Organization",
+        "place" | "location" => "schema:Place",
+        "event" | "meeting" => "schema:Event",
+        "product" => "schema:Product",
+        "dataset" => "schema:Dataset",
+        "paper" | "article" => "schema:ScholarlyArticle",
+        "software" | "system" => "schema:SoftwareApplication",
+        "document" => "schema:CreativeWork",
+        "concept" => "skos:Concept",
+        _ => return None,
+    })
+}
+
+/// One finding of [`GraphDump::validate`]: which constraint, on which entity or relation, and why in plain words.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Violation {
+    /// `undeclared_type`, `undeclared_relation`, `domain`, `range`, `cardinality`, `dangling` or `self_relation`.
+    pub constraint: &'static str,
+    /// The id of the entity or relation the finding is about.
+    pub focus: String,
+    pub message: String,
+}
+
 /// The export formats, with their content type and file extension.
-pub const FORMATS: [(&str, &str, &str); 7] = [
+pub const FORMATS: [(&str, &str, &str); 8] = [
     ("json", "application/json", "json"),
     ("turtle", "text/turtle; charset=utf-8", "ttl"),
     ("jsonld", "application/ld+json", "jsonld"),
@@ -60,6 +90,8 @@ pub const FORMATS: [(&str, &str, &str); 7] = [
     ("mermaid", "text/plain; charset=utf-8", "mmd"),
     ("nodes_csv", "text/csv; charset=utf-8", "nodes.csv"),
     ("relations_csv", "text/csv; charset=utf-8", "relations.csv"),
+    // Phase 47: not the graph but the report of checking it against its ontology (`GraphDump::validation_report`).
+    ("validation", "application/json", "validation.json"),
 ];
 
 /// A name safe as the local part of an IRI and as a Neo4j label: letters, digits and `_`.
@@ -122,7 +154,133 @@ impl GraphDump {
             "mermaid" => self.mermaid(300),
             "nodes_csv" => self.nodes_csv(),
             "relations_csv" => self.relations_csv(),
+            "validation" => {
+                serde_json::to_string_pretty(&self.validation_report()).unwrap_or_default()
+            }
             _ => return None,
+        })
+    }
+
+    /// Phase 47 (FR-490): check the stored graph against the ontology it is exported with, the way a SHACL
+    /// validation report would: every finding names a constraint and the entity or relation it is about. A graph
+    /// built under the ontology passes; findings appear when the ontology was edited after the build, or the graph
+    /// was built in open mode. Nothing is changed.
+    ///
+    /// - `dangling`: a relation's end is not an entity of the graph;
+    /// - `self_relation`: a relation from an entity to itself;
+    /// - `undeclared_type`: an entity's type is not declared;
+    /// - `undeclared_relation`: with relation types declared, a predicate is not one of them (a finding in strict
+    ///   mode only: open mode keeps free predicates by design);
+    /// - `domain`, `range`: the source's or target's type is not the declared one;
+    /// - `cardinality`: a source has more than one target under a relation declared `one`.
+    pub fn validate(&self) -> Vec<Violation> {
+        use std::collections::HashMap;
+        let mut out = Vec::new();
+        let Some(o) = &self.ontology else {
+            return out;
+        };
+        let strict = o.mode() == crate::ontology::OntoMode::Strict;
+        let kind: HashMap<&str, &DumpEntity> =
+            self.entities.iter().map(|e| (e.id.as_str(), e)).collect();
+        for e in &self.entities {
+            if !e.kind.is_empty() && !o.has(&e.kind) {
+                out.push(Violation {
+                    constraint: "undeclared_type",
+                    focus: e.id.clone(),
+                    message: format!(
+                        "\"{}\" has the type \"{}\", which the ontology does not declare",
+                        e.name, e.kind
+                    ),
+                });
+            }
+        }
+        let mut targets: HashMap<(&str, &str), Vec<&str>> = HashMap::new();
+        for r in &self.relations {
+            let (Some(s), Some(t)) = (kind.get(r.source.as_str()), kind.get(r.target.as_str()))
+            else {
+                out.push(Violation {
+                    constraint: "dangling",
+                    focus: r.id.clone(),
+                    message: format!(
+                        "\"{}\" links an entity the graph does not hold",
+                        r.predicate
+                    ),
+                });
+                continue;
+            };
+            if r.source == r.target {
+                out.push(Violation {
+                    constraint: "self_relation",
+                    focus: r.id.clone(),
+                    message: format!("\"{}\" {} itself", s.name, r.predicate),
+                });
+            }
+            let Some(decl) = o.relations.iter().find(|d| d.name == r.predicate) else {
+                if strict && !o.relations.is_empty() {
+                    out.push(Violation {
+                        constraint: "undeclared_relation",
+                        focus: r.id.clone(),
+                        message: format!("the relation \"{}\" is not declared", r.predicate),
+                    });
+                }
+                continue;
+            };
+            if !Ontology::fits(&decl.source, &s.kind) {
+                out.push(Violation {
+                    constraint: "domain",
+                    focus: r.id.clone(),
+                    message: format!(
+                        "\"{}\" starts at \"{}\" ({}), but is declared from {}",
+                        r.predicate, s.name, s.kind, decl.source
+                    ),
+                });
+            }
+            if !Ontology::fits(&decl.target, &t.kind) {
+                out.push(Violation {
+                    constraint: "range",
+                    focus: r.id.clone(),
+                    message: format!(
+                        "\"{}\" ends at \"{}\" ({}), but is declared to {}",
+                        r.predicate, t.name, t.kind, decl.target
+                    ),
+                });
+            }
+            if decl.cardinality == "one" {
+                let seen = targets
+                    .entry((r.source.as_str(), r.predicate.as_str()))
+                    .or_default();
+                if !seen.contains(&r.target.as_str()) {
+                    seen.push(r.target.as_str());
+                    if seen.len() == 2 {
+                        out.push(Violation {
+                            constraint: "cardinality",
+                            focus: r.id.clone(),
+                            message: format!(
+                                "\"{}\" has more than one \"{}\", which is declared to have one",
+                                s.name, r.predicate
+                            ),
+                        });
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    /// The validation as a report: whether the graph conforms, a count per constraint, and the findings.
+    pub fn validation_report(&self) -> Value {
+        let found = self.validate();
+        let mut counts = std::collections::BTreeMap::new();
+        for v in &found {
+            *counts.entry(v.constraint).or_insert(0usize) += 1;
+        }
+        json!({
+            "conforms": found.is_empty(),
+            "ontology_hash": self.ontology.as_ref().map(Ontology::hash),
+            "entities": self.entities.len(),
+            "relations": self.relations.len(),
+            "counts": counts,
+            "violations": found,
         })
     }
 
@@ -141,9 +299,18 @@ impl GraphDump {
         t.push_str(&format!("@prefix nafs: <{}> .\n", self.base()));
         t.push_str("@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n");
         t.push_str("@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n");
-        t.push_str("@prefix owl: <http://www.w3.org/2002/07/owl#> .\n\n");
+        t.push_str("@prefix owl: <http://www.w3.org/2002/07/owl#> .\n");
+        t.push_str("@prefix skos: <http://www.w3.org/2004/02/skos/core#> .\n");
+        t.push_str("@prefix prov: <http://www.w3.org/ns/prov#> .\n");
+        t.push_str("@prefix schema: <https://schema.org/> .\n\n");
         if let Some(o) = &self.ontology {
             for ty in &o.types {
+                if let Some(class) = standard_class(&ty.name) {
+                    t.push_str(&format!(
+                        "nafs:{} rdfs:subClassOf {class} .\n",
+                        local(&ty.name)
+                    ));
+                }
                 t.push_str(&format!(
                     "nafs:{} a owl:Class ; rdfs:label {} ; rdfs:comment {} .\n",
                     local(&ty.name),
@@ -178,8 +345,13 @@ impl GraphDump {
                 local(&e.kind),
                 ttl_str(&e.name)
             ));
+            t.push_str(&format!(" ; skos:prefLabel {}", ttl_str(&e.name)));
             for a in &e.aliases {
-                t.push_str(&format!(" ; nafs:alias {}", ttl_str(a)));
+                t.push_str(&format!(
+                    " ; nafs:alias {} ; skos:altLabel {}",
+                    ttl_str(a),
+                    ttl_str(a)
+                ));
             }
             t.push_str(" .\n");
         }
@@ -192,12 +364,17 @@ impl GraphDump {
             );
             t.push_str(&format!("{s} {p} {o} .\n"));
             t.push_str(&format!(
-                "nafs:r_{} a rdf:Statement ; rdf:subject {s} ; rdf:predicate {p} ; rdf:object {o} ; nafs:weight {} ; nafs:quote {} ; nafs:acceptedBy {} .\n",
+                "nafs:r_{} a rdf:Statement ; rdf:subject {s} ; rdf:predicate {p} ; rdf:object {o} ; nafs:weight {} ; nafs:quote {} ; nafs:acceptedBy {}",
                 local(&r.id),
                 r.weight,
                 ttl_str(&r.quote),
                 ttl_str(&r.accepted_by)
             ));
+            // PROV-O: the statement comes from the passages that hold its quote.
+            for e in &r.evidence {
+                t.push_str(&format!(" ; prov:wasDerivedFrom nafs:p_{}", local(e)));
+            }
+            t.push_str(" .\n");
         }
         t
     }
@@ -207,10 +384,12 @@ impl GraphDump {
         let mut graph: Vec<Value> = Vec::new();
         if let Some(o) = &self.ontology {
             for ty in &o.types {
-                graph.push(
-                    json!({"@id": format!("nafs:{}", local(&ty.name)), "@type": "owl:Class",
-                                  "rdfs:label": ty.name, "rdfs:comment": ty.definition}),
-                );
+                let mut v = json!({"@id": format!("nafs:{}", local(&ty.name)), "@type": "owl:Class",
+                                  "rdfs:label": ty.name, "rdfs:comment": ty.definition});
+                if let Some(class) = standard_class(&ty.name) {
+                    v["rdfs:subClassOf"] = json!({"@id": class});
+                }
+                graph.push(v);
             }
             for r in &o.relations {
                 let mut v = json!({"@id": format!("nafs:{}", local(&r.name)), "@type": "owl:ObjectProperty",
@@ -241,23 +420,33 @@ impl GraphDump {
                     _ => v[k] = json!([target]),
                 }
             }
+            v["skos:prefLabel"] = json!(e.name);
             if !e.aliases.is_empty() {
                 v["nafs:alias"] = json!(e.aliases);
+                v["skos:altLabel"] = json!(e.aliases);
             }
             graph.push(v);
         }
         for r in &self.relations {
-            graph.push(
-                json!({"@id": format!("nafs:r_{}", local(&r.id)), "@type": "rdf:Statement",
+            let mut v = json!({"@id": format!("nafs:r_{}", local(&r.id)), "@type": "rdf:Statement",
                 "rdf:subject": {"@id": format!("nafs:e_{}", local(&r.source))},
                 "rdf:predicate": {"@id": format!("nafs:{}", local(&r.predicate))},
                 "rdf:object": {"@id": format!("nafs:e_{}", local(&r.target))},
-                "nafs:weight": r.weight, "nafs:quote": r.quote, "nafs:acceptedBy": r.accepted_by}),
-            );
+                "nafs:weight": r.weight, "nafs:quote": r.quote, "nafs:acceptedBy": r.accepted_by});
+            if !r.evidence.is_empty() {
+                v["prov:wasDerivedFrom"] = r
+                    .evidence
+                    .iter()
+                    .map(|e| json!({"@id": format!("nafs:p_{}", local(e))}))
+                    .collect();
+            }
+            graph.push(v);
         }
         json!({
             "@context": {"nafs": base, "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
-                         "rdfs": "http://www.w3.org/2000/01/rdf-schema#", "owl": "http://www.w3.org/2002/07/owl#"},
+                         "rdfs": "http://www.w3.org/2000/01/rdf-schema#", "owl": "http://www.w3.org/2002/07/owl#",
+                         "skos": "http://www.w3.org/2004/02/skos/core#", "prov": "http://www.w3.org/ns/prov#",
+                         "schema": "https://schema.org/"},
             "@graph": graph
         })
     }
@@ -428,5 +617,88 @@ mod tests {
         assert_eq!(ld["@graph"][3]["nafs:authored"][0]["@id"], "nafs:e_e2");
         let j: Value = serde_json::from_str(&d.write("json").unwrap()).unwrap();
         assert_eq!(j["relations"][0]["predicate"], "authored");
+    }
+
+    /// Phase 47: aliases are also SKOS labels, evidence is PROV-O, a well-known type name is aligned to schema.org.
+    #[test]
+    fn standard_vocabularies_are_written_beside_the_base_ones() {
+        let mut d = dump();
+        d.relations[0].evidence = vec!["chunk:abc".into()];
+        if let Some(o) = d.ontology.as_mut() {
+            o.types.push(crate::ontology::OntoType {
+                name: "person".into(),
+                definition: "a named person".into(),
+                ..Default::default()
+            });
+        }
+        let t = d.turtle();
+        assert!(
+            t.contains("@prefix skos:")
+                && t.contains("@prefix prov:")
+                && t.contains("@prefix schema:")
+        );
+        assert!(t.contains("nafs:person rdfs:subClassOf schema:Person ."));
+        assert!(t.contains("skos:altLabel \"Lee\""));
+        assert!(
+            t.contains("nafs:alias \"Lee\""),
+            "the base's own property stays"
+        );
+        assert!(t.contains("prov:wasDerivedFrom nafs:p_chunk_abc ."));
+        let ld = d.json_ld();
+        assert_eq!(ld["@context"]["prov"], "http://www.w3.org/ns/prov#");
+        let text = ld.to_string();
+        assert!(text.contains("\"skos:altLabel\":[\"Lee\"]"));
+        assert!(text.contains("\"prov:wasDerivedFrom\":[{\"@id\":\"nafs:p_chunk_abc\"}]"));
+        assert!(text.contains("\"rdfs:subClassOf\":{\"@id\":\"schema:Person\"}"));
+        assert_eq!(standard_class("Organisation"), Some("schema:Organization"));
+        assert_eq!(standard_class("ship"), None);
+    }
+
+    /// Phase 47: a graph built under its ontology conforms; each kind of break is found and named.
+    #[test]
+    fn validation_reports_each_broken_constraint() {
+        let d = dump();
+        assert!(d.validate().is_empty(), "{:?}", d.validate());
+        assert_eq!(d.validation_report()["conforms"], true);
+
+        let mut bad = dump();
+        if let Some(o) = bad.ontology.as_mut() {
+            o.relations[0].cardinality = "one".into();
+        }
+        let ent = |id: &str, name: &str, kind: &str| DumpEntity {
+            id: id.into(),
+            name: name.into(),
+            kind: kind.into(),
+            ..Default::default()
+        };
+        bad.entities.push(ent("e3", "Second Paper", "paper"));
+        bad.entities.push(ent("e4", "A Ship", "ship"));
+        let rel = |id: &str, s: &str, p: &str, t: &str| DumpRelation {
+            id: id.into(),
+            source: s.into(),
+            target: t.into(),
+            predicate: p.into(),
+            ..Default::default()
+        };
+        bad.relations.push(rel("r2", "e1", "authored", "e3")); // a second target under `one`
+        bad.relations.push(rel("r3", "e2", "authored", "e1")); // reversed: domain and range
+        bad.relations.push(rel("r4", "e1", "authored", "e9")); // dangling
+        bad.relations.push(rel("r5", "e1", "sailed", "e2")); // undeclared (strict)
+        bad.relations.push(rel("r6", "e2", "cites", "e2")); // to itself (and undeclared)
+        let found = bad.validate();
+        let has =
+            |c: &str, focus: &str| found.iter().any(|v| v.constraint == c && v.focus == focus);
+        assert!(has("undeclared_type", "e4"));
+        assert!(has("cardinality", "r2"));
+        assert!(has("domain", "r3") && has("range", "r3"));
+        assert!(has("dangling", "r4"));
+        assert!(has("undeclared_relation", "r5"));
+        assert!(has("self_relation", "r6"));
+        let report = bad.validation_report();
+        assert_eq!(report["conforms"], false);
+        assert_eq!(report["counts"]["cardinality"], 1);
+        // Without an ontology there is nothing to check against.
+        bad.ontology = None;
+        assert!(bad.validate().is_empty());
     }
 }

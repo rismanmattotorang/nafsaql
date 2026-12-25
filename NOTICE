@@ -42,3 +42,18 @@ Third-party components keep their own licences:
   its own figure code (ui/js/tutorviz.js, tutorlab.js, tutorlessons*.js), captured by tools/learn/capture_figures.py.
   Each ported lesson records its source commit and files in its `source` field; Smiley-product references were
   rewritten (tools/learn/rewrites.json). Track N (The Semantic Duo) is new and not derived from Smiley.
+- OpenAI Codex (github.com/openai/codex, codex-rs at revision f8cc658, Copyright 2025 OpenAI): Apache-2.0. Phase 47
+  follows these designs without copying code: core/src/agents_md.rs (nafs-harness/src/instructions.rs);
+  core/src/tools/handlers/plan.rs (plan.rs); rollout/src/recorder.rs and core/src/session/rollout_reconstruction.rs
+  (session.rs, nafs-memory/src/sessions.rs); execpolicy-rules/src/decision.rs, core/src/exec_policy.rs and
+  shell-command/src/command_safety/is_dangerous_command.rs (permission.rs); secrets/src/sanitizer.rs, the four
+  redaction patterns (nafs-memory/src/redact.rs). Its terminal client (codex-rs/tui) was read for conventions only.
+- OpenCode (github.com/anomalyco/opencode at revision 3ddd198, Copyright (c) 2025 opencode): MIT. Phase 47 follows
+  these designs without copying code: packages/core/src/permission.ts and util/wildcard.ts (nafs-harness/src/
+  permission.rs); tool/plugin/edit.ts missHint (hint.rs); session/compaction.ts flattenAndDropOldest (context.rs
+  shrink_ladder); snapshot.ts and session/revert.ts (snapshot.rs); tool/plugin/todo.ts (plan.rs);
+  instruction-discovery.ts (instructions.rs).
+- Model Context Protocol specification (github.com/modelcontextprotocol/modelcontextprotocol, commit 1840cf5),
+  revisions 2024-11-05 to 2026-07-28: implemented by rust/crates/nafs-mcp, read as a specification only.
+- ratatui (MIT), crossterm (MIT), unicode-width and unicode-segmentation (MIT / Apache-2.0): dependencies of the
+  terminal client rust/crates/nafs-tui.

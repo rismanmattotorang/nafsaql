@@ -35,7 +35,9 @@ impl SettingsPage {
             i
         });
         let token = cx.new(|cx| {
-            let mut i = TextInput::new(cx, "Only if the gateway asks for one").single_line();
+            let mut i = TextInput::new(cx, "Only if Nafs-Aql asks for one")
+                .single_line()
+                .secret();
             i.set_text(prefs.conn.token.clone(), cx);
             i
         });
@@ -73,6 +75,10 @@ impl SettingsPage {
         self.scroll.set_offset(gpui::point(px(0.), px(-y)));
         cx.notify();
     }
+    /// Ask the gateway for the models again (it came back, or the address changed).
+    pub fn reload_models(&mut self, cx: &mut Context<Self>) {
+        self.models.update(cx, |m, cx| m.load(cx));
+    }
     pub fn sync(&mut self, p: Prefs, cx: &mut Context<Self>) {
         self.prefs = p;
         cx.notify();
@@ -100,7 +106,22 @@ impl SettingsPage {
         self.prefs.conn.base = b;
         self.prefs.conn.token = self.token.read(cx).text().trim().to_string();
         self.commit(window, cx);
-        ui::toast(cx, "Saved: reconnecting");
+        // Say whether the new address answers, not only that it was saved.
+        let f = crate::net::ping(cx);
+        cx.spawn(async move |_, cx| {
+            let ok = f.await;
+            cx.update(|cx| {
+                if ok {
+                    ui::toast(cx, "Saved. Nafs-Aql answers at this address.")
+                } else {
+                    ui::toast_err(
+                        cx,
+                        "Saved, but nothing answers at this address. Check it, or start Nafs-Aql.",
+                    )
+                }
+            });
+        })
+        .detach();
     }
 }
 
@@ -136,8 +157,7 @@ impl Render for SettingsPage {
                 .rounded(px(9.))
                 .bg(t.surface2)
                 .children(items.into_iter().enumerate().map(move |(i, (label, on))| {
-                    div()
-                        .id((id, i))
+                    ui::reach(div().id((id, i)), label, &t)
                         .px_3()
                         .py_1()
                         .rounded(px(7.))
@@ -155,8 +175,13 @@ impl Render for SettingsPage {
                 }))
         };
         let toggle = |id: &'static str, on: bool, cx: &mut Context<Self>, f: fn(&mut Prefs)| {
-            div()
-                .id(id)
+            ui::reach(div().id(id), if on { "On" } else { "Off" }, &t)
+                .role(gpui::Role::Switch)
+                .aria_toggled(if on {
+                    gpui::Toggled::True
+                } else {
+                    gpui::Toggled::False
+                })
                 .w(px(40.))
                 .h(px(22.))
                 .rounded(px(11.))
@@ -197,7 +222,7 @@ impl Render for SettingsPage {
                 card(&t)
                     .px_4()
                     .child(line().child(row("Address", "Where Nafs-Aql runs. Press Enter to save.")).child(div().w(px(320.)).px_2().h(px(32.)).flex().items_center().rounded(px(8.)).border_1().border_color(t.border).child(self.base.clone())))
-                    .child(line().child(row("Sign-in token", "Needed only when the gateway has tokens set.")).child(div().w(px(320.)).px_2().h(px(32.)).flex().items_center().rounded(px(8.)).border_1().border_color(t.border).child(self.token.clone())))
+                    .child(line().child(row("Sign-in token", "Needed only when Nafs-Aql is set up to ask for one. Shown as dots until you click it.")).child(div().w(px(320.)).px_2().h(px(32.)).flex().items_center().rounded(px(8.)).border_1().border_color(t.border).child(self.token.clone())))
                     .child(div().py_3().child(button("conn-save", "Save and reconnect", Kind::Primary, &t).on_click(cx.listener(|this, _, w, cx| this.save_conn(w, cx))))),
             )
             .child(ui::section_title("LOOK", &t))
@@ -205,7 +230,7 @@ impl Render for SettingsPage {
                 card(&t)
                     .px_4()
                     .child(line().child(row("Theme", "Follow the system, or choose.")).child(seg("theme", vec![("System", p.theme == ThemePref::System), ("Light", p.theme == ThemePref::Light), ("Dark", p.theme == ThemePref::Dark)], cx, |p, i| p.theme = [ThemePref::System, ThemePref::Light, ThemePref::Dark][i])))
-                    .child(line().child(row("Text size", "Also with Cmd/Ctrl + and −.")).child(seg("zoom", vec![("90 %", (p.zoom - 0.9).abs() < 0.05), ("100 %", (p.zoom - 1.0).abs() < 0.05), ("125 %", (p.zoom - 1.25).abs() < 0.05), ("150 %", (p.zoom - 1.5).abs() < 0.05)], cx, |p, i| p.zoom = [0.9, 1.0, 1.25, 1.5][i])))
+                    .child(line().child(row("Text size", &format!("Also with {} and {}.", crate::chat::shortcut("+"), crate::chat::shortcut("−")))).child(seg("zoom", vec![("90 %", (p.zoom - 0.9).abs() < 0.05), ("100 %", (p.zoom - 1.0).abs() < 0.05), ("125 %", (p.zoom - 1.25).abs() < 0.05), ("150 %", (p.zoom - 1.5).abs() < 0.05)], cx, |p, i| p.zoom = [0.9, 1.0, 1.25, 1.5][i])))
                     .child(line().child(row("Reveal answers smoothly", "Words appear at a steady pace instead of in bursts.")).child(toggle("paced", p.paced, cx, |p| p.paced = !p.paced))),
             )
             .child(ui::section_title("ANSWERS", &t))

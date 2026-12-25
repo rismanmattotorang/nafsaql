@@ -72,7 +72,7 @@ impl RoomsPage {
         page
     }
 
-    fn load(&mut self, cx: &mut Context<Self>) {
+    pub fn load(&mut self, cx: &mut Context<Self>) {
         let f = net::get(cx, "/v1/rooms");
         cx.spawn(async move |this, cx| {
             let r = f.await;
@@ -274,6 +274,26 @@ impl RoomsPage {
         self.input.update(cx, |i, cx| i.set_text("", cx));
     }
 
+    /// A room is shared: deleting it takes it, and its conversation, from everyone in it. Ask first.
+    fn ask_delete(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = self.cur.clone() else { return };
+        let me = cx.entity().downgrade();
+        ui::confirm(
+            window,
+            cx,
+            "Delete this room?",
+            "The room and its conversation are removed for everyone in it. This cannot be undone.",
+            "Delete room",
+            move |_, cx| {
+                let _ = me.update(cx, |this, cx| {
+                    if this.cur.as_deref() == Some(id.as_str()) {
+                        this.delete(cx)
+                    }
+                });
+            },
+        );
+    }
+
     fn delete(&mut self, cx: &mut Context<Self>) {
         let Some(id) = self.cur.take() else { return };
         self.sock = None;
@@ -414,7 +434,7 @@ impl Render for RoomsPage {
                                         .gap_2()
                                         .child(div().text_size(px(12.5)).text_color(t.muted).child(format!("{} here: {}", self.users.len(), self.users.join(", "))))
                                         .when(self.queued > 0, |d| d.child(chip(format!("{} waiting", self.queued), t.warn, t.warn_bg)))
-                                        .child(button("room-del", "Delete room", Kind::Danger, &t).h(px(28.)).on_click(cx.listener(|this, _, _, cx| this.delete(cx)))),
+                                        .child(button("room-del", "Delete room", Kind::Danger, &t).h(px(28.)).on_click(cx.listener(|this, _, w, cx| this.ask_delete(w, cx)))),
                                 )
                             }),
                     )

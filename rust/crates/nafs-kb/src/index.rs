@@ -22,6 +22,9 @@ use crate::store::{Hit, Store, FUNCTION_WORDS};
 use crate::vcache::dot;
 use crate::{KbError, SearchMode};
 
+mod ext;
+pub use ext::{Bridge, Extras, Rocchio, DEFAULT_EXTRAS};
+
 /// Fields of a passage the words are indexed in, each with its own length normalisation and weight.
 pub const FIELDS: usize = 4;
 const TITLE: usize = 0;
@@ -492,6 +495,9 @@ pub struct Part {
     pvecs: Vec<f32>,
     powner: Vec<u32>,
     cands: Vec<Vec<Cand>>,
+    /// Phase 47: the body of each passage as its terms in order (numbers into `term_ids`), for the proximity score.
+    seqs: Vec<Vec<u32>>,
+    term_ids: HashMap<Box<str>, u32>,
     bytes: usize,
 }
 
@@ -512,6 +518,8 @@ impl Part {
         let mut has_vec = vec![false; n];
         let (mut pvecs, mut powner) = (Vec::new(), Vec::new());
         let mut cands = Vec::with_capacity(n);
+        let mut seqs: Vec<Vec<u32>> = Vec::with_capacity(n);
+        let mut term_ids: HashMap<Box<str>, u32> = HashMap::new();
         let mut bytes = 0usize;
         // The title is the same for every passage of the document: analysed once.
         let mut title_terms = Vec::new();
@@ -529,12 +537,28 @@ impl Part {
                 (BODY, &r.text),
             ] {
                 let mut count = 0u32;
+                let mut seq: Vec<u32> = Vec::new();
                 an.terms(text, |t| {
                     count += 1;
+                    if f == BODY {
+                        let next = term_ids.len() as u32;
+                        let id = match term_ids.get(t.as_str()) {
+                            Some(id) => *id,
+                            None => {
+                                term_ids.insert(t.as_str().into(), next);
+                                next
+                            }
+                        };
+                        seq.push(id);
+                    }
                     let e = tf.entry(t).or_default();
                     e[f] = e[f].saturating_add(1);
                 });
                 lens[i][f] = count;
+                if f == BODY {
+                    bytes += seq.len() * 4;
+                    seqs.push(seq);
+                }
             }
             for (sum, len) in len_sum.iter_mut().zip(&lens[i]) {
                 *sum += *len as u64;
@@ -581,6 +605,8 @@ impl Part {
             pvecs,
             powner,
             cands,
+            seqs,
+            term_ids,
             bytes,
         }
     }
@@ -634,6 +660,21 @@ pub struct FastGraph {
     /// Terms of each passage (by global passage number), and passages of each term.
     p2e: Vec<Vec<u32>>,
     e2p: Vec<Vec<u32>>,
+    /// Phase 47: the community of every term (Louvain over the terms passages share), made on first use.
+    comm: OnceLock<Vec<u32>>,
+}
+
+/// Phase 47 (FR-491): a theme of a base, found without a model: a community of terms that passages name together,
+/// the terms most passages name as its label, and the passages that name most of it.
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct Theme {
+    pub id: u32,
+    /// Terms of the community.
+    pub size: usize,
+    /// Its most named terms, as written.
+    pub terms: Vec<String>,
+    /// Passages that name the community's terms, by the weight of the terms they name (global passage numbers).
+    pub passages: Vec<u32>,
 }
 
 impl FastGraph {
@@ -682,7 +723,92 @@ impl FastGraph {
             by_key,
             p2e,
             e2p,
+            comm: OnceLock::new(),
         }
+    }
+
+    /// The community number of every term: Louvain over the graph whose edge between two terms weighs the number of
+    /// passages that name both. Numbered by size, the largest community 0. A passage that names more than 40 terms
+    /// (a table of contents, a reference list) links nothing: it would join everything to everything.
+    pub fn communities(&self) -> &[u32] {
+        self.comm.get_or_init(|| {
+            let m = self.names.len();
+            let mut pairs: HashMap<(u32, u32), f64> = HashMap::new();
+            for es in &self.p2e {
+                if es.len() < 2 || es.len() > 40 {
+                    continue;
+                }
+                for (i, &a) in es.iter().enumerate() {
+                    for &b in &es[i + 1..] {
+                        if a != b {
+                            *pairs.entry((a.min(b), a.max(b))).or_insert(0.0) += 1.0;
+                        }
+                    }
+                }
+            }
+            let mut edges: Vec<(usize, usize, f64)> = pairs
+                .into_iter()
+                .map(|((a, b), w)| (a as usize, b as usize, w))
+                .collect();
+            edges.sort_by_key(|x| (x.0, x.1));
+            let raw = crate::graph::louvain(m, &edges);
+            let mut size: HashMap<usize, usize> = HashMap::new();
+            for c in &raw {
+                *size.entry(*c).or_insert(0) += 1;
+            }
+            // Number by size (then by the smallest term in it, so the numbering is the same on every run).
+            let mut first: HashMap<usize, usize> = HashMap::new();
+            for (e, c) in raw.iter().enumerate() {
+                first.entry(*c).or_insert(e);
+            }
+            let mut order: Vec<usize> = size.keys().copied().collect();
+            order.sort_by(|a, b| size[b].cmp(&size[a]).then(first[a].cmp(&first[b])));
+            let number: HashMap<usize, u32> = order
+                .into_iter()
+                .enumerate()
+                .map(|(i, c)| (c, i as u32))
+                .collect();
+            raw.iter().map(|c| number[c]).collect()
+        })
+    }
+
+    /// The themes of the base, largest first: at most `max`, each with `label` terms and `passages` passages.
+    /// Communities of one term are not themes.
+    pub fn themes(&self, max: usize, label: usize, passages: usize) -> Vec<Theme> {
+        let comm = self.communities();
+        let count = comm.iter().map(|c| *c as usize + 1).max().unwrap_or(0);
+        let mut members: Vec<Vec<u32>> = vec![Vec::new(); count];
+        for (e, c) in comm.iter().enumerate() {
+            members[*c as usize].push(e as u32);
+        }
+        members
+            .into_iter()
+            .enumerate()
+            .filter(|(_, m)| m.len() >= 2)
+            .take(max)
+            .map(|(id, mut m)| {
+                // Terms are stored most named first, so the member list is already in that order.
+                m.sort_unstable();
+                let mut weight: HashMap<u32, f32> = HashMap::new();
+                for &e in &m {
+                    for &p in &self.e2p[e as usize] {
+                        *weight.entry(p).or_insert(0.0) += self.idf[e as usize];
+                    }
+                }
+                let mut best: Vec<(u32, f32)> = weight.into_iter().collect();
+                best.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+                Theme {
+                    id: id as u32,
+                    size: m.len(),
+                    terms: m
+                        .iter()
+                        .take(label)
+                        .map(|e| self.names[*e as usize].clone())
+                        .collect(),
+                    passages: best.into_iter().take(passages).map(|x| x.0).collect(),
+                }
+            })
+            .collect()
     }
 
     pub fn terms(&self) -> usize {
@@ -1155,7 +1281,7 @@ impl Base {
 
     /// Phase 29 (scoped search): the same search ranked only among the passages of the documents in `scope`. The
     /// passages outside are masked before ranking, so both arms rank within the scope (a filter after ranking would
-    /// leave a scoped search with fewer hits than asked for).
+    /// leave a scoped search with fewer hits than asked for). Runs with the default Phase 47 steps (`Extras`).
     #[allow(clippy::too_many_arguments)]
     pub fn search_in(
         &self,
@@ -1167,13 +1293,24 @@ impl Base {
         p: &Params,
         scope: Option<&std::collections::HashSet<String>>,
     ) -> Vec<Hit> {
+        self.search_ext(an, query, qv, mode, k, p, scope, &Extras::default())
+    }
+
+    /// `search_in` with the Phase 47 steps chosen by the caller (`Extras::OFF` is the search as it was before them).
+    #[allow(clippy::too_many_arguments)]
+    pub fn search_ext(
+        &self,
+        an: &Analyzer,
+        query: &str,
+        qv: Option<&[f32]>,
+        mode: SearchMode,
+        k: usize,
+        p: &Params,
+        scope: Option<&std::collections::HashSet<String>>,
+        x: &Extras,
+    ) -> Vec<Hit> {
         let depth = (k * 3).max(20);
-        let terms = (mode != SearchMode::Vector).then(|| self.weighted_terms(an, query, p));
-        let mut lex = terms.as_ref().map(|t| self.lexical_scores(t, &p.bm25));
-        let mut sim = match mode {
-            SearchMode::Lexical => None,
-            _ => qv.and_then(|q| self.similarities_mixed(q, p.piece_mix)),
-        };
+        let mut terms = (mode != SearchMode::Vector).then(|| self.weighted_terms(an, query, p));
         let inside: Option<Vec<bool>> = scope.map(|docs| {
             let mut m = vec![false; self.n];
             for (part, &o) in self.parts.iter().zip(&self.offsets) {
@@ -1183,19 +1320,80 @@ impl Base {
             }
             m
         });
-        if let Some(m) = &inside {
-            for (i, keep) in m.iter().enumerate() {
-                if !keep {
-                    if let Some(l) = lex.as_mut() {
-                        l[i] = 0.0;
-                    }
-                    if let Some(v) = sim.as_mut() {
-                        v[i] = f32::NEG_INFINITY;
+        let mask_sim = |v: &mut Vec<f32>| {
+            if let Some(m) = &inside {
+                for (s, keep) in v.iter_mut().zip(m) {
+                    if !keep {
+                        *s = f32::NEG_INFINITY;
                     }
                 }
             }
+        };
+        let mask_lex = |l: &mut Vec<f32>| {
+            if let Some(m) = &inside {
+                for (s, keep) in l.iter_mut().zip(m) {
+                    if !keep {
+                        *s = 0.0;
+                    }
+                }
+            }
+        };
+        let mut sim = match mode {
+            SearchMode::Lexical => None,
+            _ => qv.and_then(|q| self.similarities_mixed(q, p.piece_mix)),
+        };
+        if let Some(v) = sim.as_mut() {
+            mask_sim(v);
         }
-        let lex_top = lex.as_ref().map(|s| top(s, depth, 0.0)).unwrap_or_default();
+        // Vector feedback: the question moves toward its nearest passages and the scan runs again.
+        if let (Some(r), Some(first), Some(q)) = (x.rocchio, sim.as_ref(), qv) {
+            let seeds: Vec<u32> = top(first, r.passages, f32::NEG_INFINITY)
+                .into_iter()
+                .map(|s| s.0)
+                .collect();
+            let moved = self.moved_query(q, &seeds, r.beta);
+            if let Some(mut again) = self.similarities_mixed(&moved, p.piece_mix) {
+                mask_sim(&mut again);
+                sim = Some(again);
+            }
+        }
+        let mut lex = terms.as_ref().map(|t| {
+            let mut l = self.lexical_scores(t, &p.bm25);
+            mask_lex(&mut l);
+            l
+        });
+        // Bridge terms: what the passages nearest in meaning call the thing joins the words of the question.
+        if let (Some(b), Some(v), Some(t), Some(l)) =
+            (x.bridge, sim.as_ref(), terms.as_mut(), lex.as_mut())
+        {
+            let cover = top(l, 1, 0.0)
+                .first()
+                .map_or(0.0, |&(g, _)| self.term_cover(g, t));
+            if mode == SearchMode::Hybrid && cover < b.below_cover {
+                let seeds: Vec<u32> = top(v, b.passages, f32::NEG_INFINITY)
+                    .into_iter()
+                    .map(|s| s.0)
+                    .collect();
+                let extra = self.feedback_terms(an, &seeds, t, b.terms, b.weight);
+                if !extra.is_empty() {
+                    t.extend(extra);
+                    *l = self.lexical_scores(t, &p.bm25);
+                    mask_lex(l);
+                }
+            }
+        }
+        let mut lex_top = lex.as_ref().map(|s| top(s, depth, 0.0)).unwrap_or_default();
+        // Proximity: among the best passages by words, question words that stand together count for more. The score
+        // a hit reports stays the plain BM25F score (the chat path compares it with `rag_lexical_rescue`).
+        if let (true, Some(t), Some(l)) = (x.proximity > 0.0, terms.as_ref(), lex.as_ref()) {
+            let mut wide = top(l, depth * 2, 0.0);
+            for (g, s) in wide.iter_mut() {
+                *s += x.proximity * self.proximity(*g, t, p.bm25.k1);
+            }
+            wide.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+            wide.truncate(depth);
+            lex_top = wide;
+        }
         let vec_top = sim
             .as_ref()
             .map(|s| top(s, depth, f32::NEG_INFINITY))
@@ -1219,6 +1417,7 @@ impl Base {
         if let Some(m) = &inside {
             fused.retain(|(g, _)| m[*g as usize]);
         }
+        let fused = self.collapse_repeats(fused, k, x.dedup_cos);
         fused
             .into_iter()
             .take(k)
@@ -1331,7 +1530,7 @@ impl Base {
             "terms": g.terms(),
             "nodes": ids.iter().map(|&e| json!({
                 "id": key(e), "name": g.names[e as usize], "type": "term",
-                "mentions": g.df[e as usize], "community": Value::Null,
+                "mentions": g.df[e as usize], "community": g.communities()[e as usize],
             })).collect::<Vec<_>>(),
             "edges": edges.iter().map(|((a, b), (w, p))| json!({
                 "source": key(*a), "target": key(*b), "predicate": "appears with", "weight": w,
@@ -2499,6 +2698,295 @@ mod tests {
         let view = b.graph_view(None, 10);
         assert!(view["nodes"].as_array().unwrap().len() >= 2);
         assert_eq!(view["source"], "text");
+    }
+
+    /// Phase 47: terms that passages name together form a theme; two groups that share no passage are two themes.
+    #[test]
+    fn themes_are_communities_of_terms_named_together() {
+        let an = Analyzer::default();
+        let mk = |i: u64, text: &str| row(&format!("c{i}"), i, "", text, None);
+        let rows = vec![
+            mk(0, "The gate uses Qwen3 and the Verifier to decide."),
+            mk(1, "Qwen3 answers and the Verifier checks."),
+            mk(2, "The Verifier reads what Qwen3 wrote."),
+            mk(3, "SurrealDB stores the passages for BM25F search."),
+            mk(4, "BM25F ranks passages that SurrealDB holds."),
+            mk(5, "SurrealDB and BM25F agree on the words."),
+        ];
+        let base = Base::new(vec![Arc::new(Part::build("d1", "Doc", rows, 0, &an))]);
+        let g = base.graph();
+        let comm = g.communities();
+        assert_eq!(comm.len(), g.terms());
+        let of = |name: &str| comm[g.by_key[name] as usize];
+        assert_eq!(of("qwen3"), of("verifier"));
+        assert_eq!(of("surrealdb"), of("bm25f"));
+        assert_ne!(of("qwen3"), of("bm25f"));
+        let themes = g.themes(10, 3, 2);
+        assert_eq!(themes.len(), 2);
+        assert!(themes.iter().all(|t| t.size == 2 && t.passages.len() == 2));
+        // The Graph view carries the community of every term.
+        let view = base.graph_view(None, 10);
+        assert!(view["nodes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|n| n["community"].is_u64()));
+        // The same numbering on every build.
+        let again = Base::new(base.parts.clone());
+        assert_eq!(again.graph().communities(), comm);
+    }
+
+    /// Phase 47: a repeat (the same vector) gives its place to the next passage and goes to the end; a passage
+    /// without a vector is never a repeat; with the step off the order is untouched.
+    #[test]
+    fn repeats_give_their_place_to_the_next_passage() {
+        let an = Analyzer::default();
+        let rows = vec![
+            row("c0", 0, "", "alpha beta gamma", Some(vec![1.0, 0.0, 0.0])),
+            row(
+                "c1",
+                1,
+                "",
+                "alpha beta gamma again",
+                Some(vec![0.999, 0.01, 0.0]),
+            ),
+            row("c2", 2, "", "alpha delta", Some(vec![0.0, 1.0, 0.0])),
+            row("c3", 3, "", "alpha epsilon", None),
+        ];
+        let base = Base::new(vec![Arc::new(Part::build("d1", "Doc", rows, 3, &an))]);
+        let ranked = vec![(0u32, 4.0), (1, 3.0), (2, 2.0), (3, 1.0)];
+        let order = |v: Vec<(u32, f64)>| v.into_iter().map(|x| x.0).collect::<Vec<_>>();
+        assert_eq!(
+            order(base.collapse_repeats(ranked.clone(), 4, 0.95)),
+            vec![0, 2, 3, 1]
+        );
+        assert_eq!(
+            order(base.collapse_repeats(ranked.clone(), 4, 0.0)),
+            vec![0, 1, 2, 3]
+        );
+        // Only the first k places are freed of repeats: with k = 1 the first is kept and nothing after it is tested.
+        assert_eq!(
+            order(base.collapse_repeats(ranked.clone(), 1, 0.95)),
+            vec![0, 1, 2, 3]
+        );
+        assert!(base.cosine_between(0, 3).is_none());
+        let q = [1.0f32, 0.0, 0.0];
+        let x = Extras {
+            dedup_cos: 0.95,
+            ..Extras::OFF
+        };
+        let hits = base.search_ext(
+            &an,
+            "alpha",
+            Some(&q),
+            SearchMode::Vector,
+            2,
+            &Params::default(),
+            None,
+            &x,
+        );
+        assert_eq!(
+            hits.iter().map(|h| h.chunk_id.as_str()).collect::<Vec<_>>(),
+            vec!["c0", "c2"]
+        );
+        let plain = base.search_ext(
+            &an,
+            "alpha",
+            Some(&q),
+            SearchMode::Vector,
+            2,
+            &Params::default(),
+            None,
+            &Extras::OFF,
+        );
+        assert_eq!(
+            plain
+                .iter()
+                .map(|h| h.chunk_id.as_str())
+                .collect::<Vec<_>>(),
+            vec!["c0", "c1"]
+        );
+    }
+
+    /// Phase 47: question words that stand together in a passage outrank the same words scattered; the score a hit
+    /// reports stays the plain BM25F score.
+    #[test]
+    fn words_that_stand_together_count_for_more() {
+        let an = Analyzer::default();
+        let filler = "lorem ipsum dolor sit amet consectetur adipiscing elit sed eiusmod tempor";
+        let rows = vec![
+            row("far", 0, "", &format!("The prefix is kept. {filler} {filler}. A store exists. {filler}. Memory matters."), None),
+            row("near", 1, "", &format!("{filler}. The prefix store memory is bounded. {filler} {filler} and more words here."), None),
+        ];
+        let base = Base::new(vec![Arc::new(Part::build("d1", "Doc", rows, 0, &an))]);
+        let terms: Vec<(String, f32)> = an
+            .query("prefix store memory")
+            .into_iter()
+            .map(|t| (t, 1.0))
+            .collect();
+        assert!(base.proximity(1, &terms, 1.2) > base.proximity(0, &terms, 1.2));
+        assert_eq!(
+            base.proximity(0, &terms[..1], 1.2),
+            0.0,
+            "one term has no neighbour"
+        );
+        let p = Params {
+            bm25: Bm25 {
+                b: 0.0,
+                ..Bm25::default()
+            },
+            ..Params::default()
+        };
+        let x = Extras {
+            proximity: 1.0,
+            ..Extras::OFF
+        };
+        let with = base.search_ext(
+            &an,
+            "prefix store memory",
+            None,
+            SearchMode::Lexical,
+            2,
+            &p,
+            None,
+            &x,
+        );
+        assert_eq!(with[0].chunk_id, "near");
+        let plain = base.search_ext(
+            &an,
+            "prefix store memory",
+            None,
+            SearchMode::Lexical,
+            2,
+            &p,
+            None,
+            &Extras::OFF,
+        );
+        let score_of = |hits: &[Hit], id: &str| {
+            hits.iter()
+                .find(|h| h.chunk_id == id)
+                .and_then(|h| h.lexical_score)
+        };
+        assert_eq!(score_of(&with, "near"), score_of(&plain, "near"));
+    }
+
+    /// Phase 47: the distinctive terms of the passages nearest in meaning join a reworded question's words, and the
+    /// passage that says it in the base's own words is found; vector feedback moves the question toward its
+    /// neighbours.
+    #[test]
+    fn bridge_terms_and_vector_feedback_reach_what_the_question_did_not_name() {
+        let an = Analyzer::default();
+        let rows = vec![
+            row(
+                "a",
+                0,
+                "",
+                "LittleBit factors replace each weight matrix with binary factors.",
+                Some(vec![1.0, 0.1, 0.0]),
+            ),
+            row(
+                "b",
+                1,
+                "",
+                "LittleBit failed on its first request with an empty buffer.",
+                Some(vec![0.2, 1.0, 0.0]),
+            ),
+            row(
+                "c",
+                2,
+                "",
+                "The gateway serves many endpoints for users.",
+                Some(vec![0.0, 0.0, 1.0]),
+            ),
+            row(
+                "d",
+                3,
+                "",
+                "Users see the variant that was offered.",
+                Some(vec![0.0, 0.1, 1.0]),
+            ),
+        ];
+        let base = Base::new(vec![Arc::new(Part::build("d1", "Doc", rows, 3, &an))]);
+        let have: Vec<(String, f32)> = an
+            .query("variant offered users")
+            .into_iter()
+            .map(|t| (t, 1.0))
+            .collect();
+        let extra = base.feedback_terms(&an, &[0], &have, 12, 0.3);
+        assert!(extra.iter().any(|t| t.0 == "littlebit"), "{extra:?}");
+        assert!(extra.iter().all(|t| t.1 <= 0.3 + 1e-6));
+        assert!(base.feedback_terms(&an, &[], &have, 3, 0.3).is_empty());
+        // The question shares no word with passage b; its vector is nearest to a, whose terms lead to b.
+        let q = [1.0f32, 0.0, 0.0];
+        let p = Params {
+            fusion: Fusion::Rrf { vector_weight: 0.1 },
+            ..Params::default()
+        };
+        let x = Extras {
+            bridge: Some(Bridge {
+                passages: 1,
+                terms: 12,
+                weight: 0.5,
+                below_cover: 9.0,
+            }),
+            ..Extras::OFF
+        };
+        let words_of = |hits: &[Hit], id: &str| {
+            hits.iter()
+                .find(|h| h.chunk_id == id)
+                .and_then(|h| h.lexical_score)
+        };
+        let plain = base.search_ext(
+            &an,
+            "variant offered users",
+            Some(&q),
+            SearchMode::Hybrid,
+            4,
+            &p,
+            None,
+            &Extras::OFF,
+        );
+        let with = base.search_ext(
+            &an,
+            "variant offered users",
+            Some(&q),
+            SearchMode::Hybrid,
+            4,
+            &p,
+            None,
+            &x,
+        );
+        assert!(
+            words_of(&plain, "b").is_none(),
+            "the question shares no word with b"
+        );
+        assert!(words_of(&with, "b").is_some(), "the bridge terms reach b");
+        // A question whose words the best passage already holds is left alone when the bridge is gated on cover.
+        let gated = Extras {
+            bridge: Some(Bridge {
+                passages: 1,
+                terms: 12,
+                weight: 0.5,
+                below_cover: 0.5,
+            }),
+            ..Extras::OFF
+        };
+        let kept = base.search_ext(
+            &an,
+            "variant offered users",
+            Some(&q),
+            SearchMode::Hybrid,
+            4,
+            &p,
+            None,
+            &gated,
+        );
+        assert!(words_of(&kept, "b").is_none());
+        // Rocchio: toward the mean of the seeds, unit length; no seeds or beta 0 leaves the question as it was.
+        let moved = base.moved_query(&q, &[1], 1.0);
+        assert!(moved[1] > 0.3 && (moved.iter().map(|x| x * x).sum::<f32>() - 1.0).abs() < 1e-5);
+        assert_eq!(base.moved_query(&q, &[], 1.0), q.to_vec());
+        assert_eq!(base.moved_query(&q, &[1], 0.0), q.to_vec());
     }
 
     #[test]

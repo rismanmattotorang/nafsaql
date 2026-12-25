@@ -167,3 +167,19 @@ once, the choices decoded in one batch at temperature 0.7); each candidate is
 applied to its own copy of the files and judged by the exact verifier; the
 first that passes ends the run. When none passes, the best-scoring candidate
 becomes the state and \Stwo\ continues from step two.
+
+\subsection{What current coding agents add}
+For release 0.4.0 we read the current sources of Codex CLI and OpenCode against
+this harness. Of 22 differences, ten were taken up, as designs and not as code.
+Five change nothing in an ordinary prompt and are on: an instruction file in
+the workspace read as guidance within 1{,}500 bytes (Codex allows 32\,KiB, more
+than a 4{,}096-token slot holds), checkpoints with undo of a run, rules that
+allow or deny edits and commands, a run record from which a stopped run
+continues, and masking of keys and passwords before a turn is remembered. The
+other five would alter what the model reads, end a run early or delete data
+(a plan block, a three-level shortening of the transcript before compaction, a
+guard against alternating actions, a hint for a patch that missed its target,
+and expiry of unused memories). They are implemented and tested with scripted
+replies, and they stay off: we have no measurement of them on a model. Mechanisms
+that need further model calls, such as written summaries and sub-agents, were
+rejected, because one such call takes minutes here.

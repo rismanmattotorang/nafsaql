@@ -1,0 +1,619 @@
+{
+  "what": "scripts/site_audit.py: headless Chrome, empty cache, 1366x900 (360x800 for the narrow check)",
+  "date": "2026-12-25 10:17:18",
+  "target": "remote URL(s)",
+  "load_average_1m": 149.0,
+  "note": "Timings depend on the machine and, for a remote URL, on the network; compare only runs made together. Contrast is computed from solid colours; text over pictures or gradients is counted as not judged.",
+  "pages": [
+    {
+      "url": "https://www.palantir.com/",
+      "network": {
+        "requests": 102,
+        "transfer_bytes": 52569436,
+        "transfer_bytes_without_media": 33564802,
+        "media_requests": 4,
+        "third_party_requests": 30,
+        "third_party_hosts": [
+          "ad.doubleclick.net",
+          "cdn.cookielaw.org",
+          "geolocation.onetrust.com",
+          "googleads.g.doubleclick.net",
+          "images.ctfassets.net",
+          "px.ads.linkedin.com",
+          "px4.ads.linkedin.com",
+          "snap.licdn.com",
+          "stats.g.doubleclick.net",
+          "www.google-analytics.com",
+          "www.google.co.id",
+          "www.google.com",
+          "www.googletagmanager.com"
+        ],
+        "failed_requests": [],
+        "by_type": {
+          "Document": {
+            "requests": 1,
+            "bytes": 64248
+          },
+          "Fetch": {
+            "requests": 16,
+            "bytes": 166804
+          },
+          "Font": {
+            "requests": 2,
+            "bytes": 92477
+          },
+          "Image": {
+            "requests": 20,
+            "bytes": 31191781
+          },
+          "Media": {
+            "requests": 4,
+            "bytes": 19004634
+          },
+          "Other": {
+            "requests": 7,
+            "bytes": 12558
+          },
+          "Ping": {
+            "requests": 1,
+            "bytes": 557
+          },
+          "Script": {
+            "requests": 40,
+            "bytes": 1898232
+          },
+          "Stylesheet": {
+            "requests": 6,
+            "bytes": 134699
+          },
+          "TextTrack": {
+            "requests": 2,
+            "bytes": 0
+          },
+          "XHR": {
+            "requests": 3,
+            "bytes": 3446
+          }
+        },
+        "settled": true
+      },
+      "timing": {
+        "first_paint_ms": 816,
+        "first_contentful_paint_ms": 816,
+        "dom_content_loaded_ms": 330,
+        "load_ms": 364,
+        "layout_shift": 0.0388,
+        "dom_elements": 1494
+      },
+      "structure": {
+        "h1": 1,
+        "header": 2,
+        "nav": 3,
+        "main": 1,
+        "footer": 1,
+        "skip_link": true,
+        "lang": true,
+        "images": 42,
+        "images_without_alt": 0,
+        "images_without_size": 39,
+        "images_lazy": 3,
+        "videos": 6,
+        "videos_with_captions": 1,
+        "videos_autoplay": 0,
+        "meta_description": true,
+        "open_graph": true
+      },
+      "contrast": {
+        "light": {
+          "text_nodes_judged": 221,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 2.44,
+          "failing_text_nodes": 10,
+          "failing_styles": [
+            {
+              "where": "div.ptcom-design__textContent__p8p865 rgb(102, 102, 102) on 255,255,255",
+              "ratio": 3.09,
+              "need": 4.5,
+              "sample": "ShipOS",
+              "count": 8
+            },
+            {
+              "where": "p.ptcom-design__callout__5k7blw rgb(30, 31, 43) on 255,255,255",
+              "ratio": 2.44,
+              "need": 3,
+              "sample": "Our software powers real-time,",
+              "count": 2
+            }
+          ]
+        },
+        "dark": {
+          "text_nodes_judged": 221,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 2.44,
+          "failing_text_nodes": 10,
+          "failing_styles": [
+            {
+              "where": "div.ptcom-design__textContent__p8p865 rgb(102, 102, 102) on 255,255,255",
+              "ratio": 3.11,
+              "need": 4.5,
+              "sample": "ShipOS",
+              "count": 8
+            },
+            {
+              "where": "p.ptcom-design__callout__5k7blw rgb(30, 31, 43) on 255,255,255",
+              "ratio": 2.44,
+              "need": 3,
+              "sample": "Our software powers real-time,",
+              "count": 2
+            }
+          ]
+        }
+      },
+      "keyboard": {
+        "tab_stops_tried": 60,
+        "without_visible_focus": 1,
+        "examples": [
+          {
+            "tag": "a",
+            "text": "Skip to Content",
+            "ring": false,
+            "visible": true
+          }
+        ]
+      },
+      "motion": {
+        "running_animations": 13,
+        "running_animations_when_reduced": 1,
+        "smooth_scroll_when_reduced": false
+      },
+      "narrow_360": {
+        "scroll_width": 360,
+        "viewport": 360,
+        "horizontal_scroll": false,
+        "overflowing": []
+      },
+      "without_javascript": {
+        "main_text_chars": 12,
+        "text_blocks": 0,
+        "text_blocks_hidden": 0,
+        "nav_links_visible": 0,
+        "images": 0
+      },
+      "checks": {
+        "no_third_party_requests": false,
+        "no_failed_requests": true,
+        "one_h1": true,
+        "landmarks": true,
+        "skip_link": true,
+        "images_have_alt": true,
+        "images_have_size": false,
+        "contrast_light": false,
+        "contrast_dark": false,
+        "focus_visible": false,
+        "reduced_motion_respected": false,
+        "no_horizontal_scroll_360": true,
+        "works_without_javascript": false,
+        "videos_captioned_no_autoplay": false,
+        "layout_shift_under_0.1": true
+      },
+      "passed": 7,
+      "of": 15,
+      "page": "https://www.palantir.com/",
+      "audit_seconds": 75.3
+    },
+    {
+      "url": "https://www.palantir.com/platforms/foundry/",
+      "network": {
+        "requests": 93,
+        "transfer_bytes": 10398603,
+        "transfer_bytes_without_media": 10398603,
+        "media_requests": 0,
+        "third_party_requests": 35,
+        "third_party_hosts": [
+          "120-gkj-051.mktoweb.com",
+          "cdn.cookielaw.org",
+          "csp.withgoogle.com",
+          "geolocation.onetrust.com",
+          "googleads.g.doubleclick.net",
+          "px.ads.linkedin.com",
+          "px4.ads.linkedin.com",
+          "snap.licdn.com",
+          "www.google-analytics.com",
+          "www.google.co.id",
+          "www.google.com",
+          "www.googletagmanager.com",
+          "www.gstatic.com"
+        ],
+        "failed_requests": [],
+        "by_type": {
+          "Document": {
+            "requests": 4,
+            "bytes": 90260
+          },
+          "Fetch": {
+            "requests": 16,
+            "bytes": 160680
+          },
+          "Font": {
+            "requests": 4,
+            "bytes": 189846
+          },
+          "Image": {
+            "requests": 7,
+            "bytes": 7447864
+          },
+          "Other": {
+            "requests": 7,
+            "bytes": 76512
+          },
+          "Script": {
+            "requests": 42,
+            "bytes": 2285795
+          },
+          "Stylesheet": {
+            "requests": 10,
+            "bytes": 144803
+          },
+          "XHR": {
+            "requests": 3,
+            "bytes": 2843
+          }
+        },
+        "settled": true
+      },
+      "timing": {
+        "first_paint_ms": 1244,
+        "first_contentful_paint_ms": 1256,
+        "dom_content_loaded_ms": 1192,
+        "load_ms": 1192,
+        "layout_shift": 0,
+        "dom_elements": 1354
+      },
+      "structure": {
+        "h1": 1,
+        "header": 1,
+        "nav": 4,
+        "main": 1,
+        "footer": 1,
+        "skip_link": true,
+        "lang": true,
+        "images": 24,
+        "images_without_alt": 0,
+        "images_without_size": 3,
+        "images_lazy": 21,
+        "videos": 0,
+        "videos_with_captions": 0,
+        "videos_autoplay": 0,
+        "meta_description": true,
+        "open_graph": true
+      },
+      "contrast": {
+        "light": {
+          "text_nodes_judged": 174,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 3.46,
+          "failing_text_nodes": 7,
+          "failing_styles": [
+            {
+              "where": "div.mktoAsterix rgb(255, 65, 54) on 255,255,255",
+              "ratio": 3.46,
+              "need": 4.5,
+              "sample": "*",
+              "count": 7
+            }
+          ]
+        },
+        "dark": {
+          "text_nodes_judged": 174,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 3.46,
+          "failing_text_nodes": 7,
+          "failing_styles": [
+            {
+              "where": "div.mktoAsterix rgb(255, 65, 54) on 255,255,255",
+              "ratio": 3.46,
+              "need": 4.5,
+              "sample": "*",
+              "count": 7
+            }
+          ]
+        }
+      },
+      "keyboard": {
+        "tab_stops_tried": 60,
+        "without_visible_focus": 1,
+        "examples": [
+          {
+            "tag": "a",
+            "text": "Skip to Content",
+            "ring": false,
+            "visible": true
+          }
+        ]
+      },
+      "motion": {
+        "running_animations": 4,
+        "running_animations_when_reduced": 0,
+        "smooth_scroll_when_reduced": false
+      },
+      "narrow_360": {
+        "scroll_width": 360,
+        "viewport": 360,
+        "horizontal_scroll": false,
+        "overflowing": []
+      },
+      "without_javascript": {
+        "main_text_chars": 12,
+        "text_blocks": 0,
+        "text_blocks_hidden": 0,
+        "nav_links_visible": 0,
+        "images": 0
+      },
+      "checks": {
+        "no_third_party_requests": false,
+        "no_failed_requests": true,
+        "one_h1": true,
+        "landmarks": true,
+        "skip_link": true,
+        "images_have_alt": true,
+        "images_have_size": false,
+        "contrast_light": false,
+        "contrast_dark": false,
+        "focus_visible": false,
+        "reduced_motion_respected": true,
+        "no_horizontal_scroll_360": true,
+        "works_without_javascript": false,
+        "videos_captioned_no_autoplay": true,
+        "layout_shift_under_0.1": true
+      },
+      "passed": 9,
+      "of": 15,
+      "page": "https://www.palantir.com/platforms/foundry/",
+      "audit_seconds": 39.0
+    },
+    {
+      "url": "https://www.palantir.com/platforms/aip/",
+      "network": {
+        "requests": 108,
+        "transfer_bytes": 66428652,
+        "transfer_bytes_without_media": 20597439,
+        "media_requests": 20,
+        "third_party_requests": 61,
+        "third_party_hosts": [
+          "ad.doubleclick.net",
+          "cdn.cookielaw.org",
+          "geolocation.onetrust.com",
+          "googleads.g.doubleclick.net",
+          "images.ctfassets.net",
+          "px.ads.linkedin.com",
+          "px4.ads.linkedin.com",
+          "snap.licdn.com",
+          "videos.ctfassets.net",
+          "www.google-analytics.com",
+          "www.google.co.id",
+          "www.google.com",
+          "www.googletagmanager.com"
+        ],
+        "failed_requests": [],
+        "by_type": {
+          "Document": {
+            "requests": 1,
+            "bytes": 90698
+          },
+          "Fetch": {
+            "requests": 14,
+            "bytes": 104215
+          },
+          "Font": {
+            "requests": 3,
+            "bytes": 140441
+          },
+          "Image": {
+            "requests": 20,
+            "bytes": 18223738
+          },
+          "Media": {
+            "requests": 20,
+            "bytes": 45831213
+          },
+          "Other": {
+            "requests": 6,
+            "bytes": 76486
+          },
+          "Script": {
+            "requests": 35,
+            "bytes": 1827142
+          },
+          "Stylesheet": {
+            "requests": 6,
+            "bytes": 132348
+          },
+          "XHR": {
+            "requests": 3,
+            "bytes": 2371
+          }
+        },
+        "settled": true
+      },
+      "timing": {
+        "first_paint_ms": 816,
+        "first_contentful_paint_ms": 816,
+        "dom_content_loaded_ms": 420,
+        "load_ms": 421,
+        "layout_shift": 0,
+        "dom_elements": 1123
+      },
+      "structure": {
+        "h1": 1,
+        "header": 7,
+        "nav": 4,
+        "main": 0,
+        "footer": 1,
+        "skip_link": true,
+        "lang": true,
+        "images": 18,
+        "images_without_alt": 0,
+        "images_without_size": 15,
+        "images_lazy": 3,
+        "videos": 10,
+        "videos_with_captions": 0,
+        "videos_autoplay": 9,
+        "meta_description": true,
+        "open_graph": true
+      },
+      "contrast": {
+        "light": {
+          "text_nodes_judged": 140,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 1,
+          "failing_text_nodes": 25,
+          "failing_styles": [
+            {
+              "where": "div rgb(30, 31, 43) on 239,239,239",
+              "ratio": 1.93,
+              "need": 4.5,
+              "sample": "Software",
+              "count": 4
+            },
+            {
+              "where": "a.ptcom-design__link__13ywd4e rgb(30, 31, 43) on 239,239,239",
+              "ratio": 1.93,
+              "need": 4.5,
+              "sample": "Get Started",
+              "count": 1
+            },
+            {
+              "where": "p.ptcom-design__highlighterHeaderText__q0vxpw rgb(69, 66, 86) on 31,31,45",
+              "ratio": 1.68,
+              "need": 3,
+              "sample": "Explore AIP",
+              "count": 1
+            },
+            {
+              "where": "span.ptcom-design__tabText__496b3x rgb(239, 239, 239) on 239,239,239",
+              "ratio": 1,
+              "need": 4.5,
+              "sample": "Video",
+              "count": 4
+            },
+            {
+              "where": "span rgb(69, 66, 86) on 30,31,43",
+              "ratio": 1.68,
+              "need": 3,
+              "sample": "Aerospace & Aviation",
+              "count": 13
+            },
+            {
+              "where": "p.ptcom-design__aipActionText__1wlkmrm rgb(69, 66, 86) on 30,31,43",
+              "ratio": 1.68,
+              "need": 4.5,
+              "sample": "Request access for AIP and start building. One-click install",
+              "count": 2
+            }
+          ]
+        },
+        "dark": {
+          "text_nodes_judged": 140,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 1,
+          "failing_text_nodes": 25,
+          "failing_styles": [
+            {
+              "where": "div rgb(30, 31, 43) on 239,239,239",
+              "ratio": 1.1,
+              "need": 4.5,
+              "sample": "Software",
+              "count": 4
+            },
+            {
+              "where": "a.ptcom-design__link__13ywd4e rgb(30, 31, 43) on 239,239,239",
+              "ratio": 1.1,
+              "need": 4.5,
+              "sample": "Get Started",
+              "count": 1
+            },
+            {
+              "where": "p.ptcom-design__highlighterHeaderText__q0vxpw rgb(69, 66, 86) on 31,31,45",
+              "ratio": 1.68,
+              "need": 3,
+              "sample": "Explore AIP",
+              "count": 1
+            },
+            {
+              "where": "span.ptcom-design__tabText__496b3x rgb(239, 239, 239) on 239,239,239",
+              "ratio": 1,
+              "need": 4.5,
+              "sample": "Video",
+              "count": 4
+            },
+            {
+              "where": "span rgb(69, 66, 86) on 30,31,43",
+              "ratio": 1.68,
+              "need": 3,
+              "sample": "Aerospace & Aviation",
+              "count": 13
+            },
+            {
+              "where": "p.ptcom-design__aipActionText__1wlkmrm rgb(69, 66, 86) on 30,31,43",
+              "ratio": 1.68,
+              "need": 4.5,
+              "sample": "Request access for AIP and start building. One-click install",
+              "count": 2
+            }
+          ]
+        }
+      },
+      "keyboard": {
+        "tab_stops_tried": 60,
+        "without_visible_focus": 1,
+        "examples": [
+          {
+            "tag": "a",
+            "text": "Skip to Content",
+            "ring": false,
+            "visible": true
+          }
+        ]
+      },
+      "motion": {
+        "running_animations": 3,
+        "running_animations_when_reduced": 0,
+        "smooth_scroll_when_reduced": false
+      },
+      "narrow_360": {
+        "scroll_width": 360,
+        "viewport": 360,
+        "horizontal_scroll": false,
+        "overflowing": []
+      },
+      "without_javascript": {
+        "main_text_chars": 12,
+        "text_blocks": 0,
+        "text_blocks_hidden": 0,
+        "nav_links_visible": 0,
+        "images": 0
+      },
+      "checks": {
+        "no_third_party_requests": false,
+        "no_failed_requests": true,
+        "one_h1": true,
+        "landmarks": false,
+        "skip_link": true,
+        "images_have_alt": true,
+        "images_have_size": false,
+        "contrast_light": false,
+        "contrast_dark": false,
+        "focus_visible": false,
+        "reduced_motion_respected": true,
+        "no_horizontal_scroll_360": true,
+        "works_without_javascript": false,
+        "videos_captioned_no_autoplay": false,
+        "layout_shift_under_0.1": true
+      },
+      "passed": 7,
+      "of": 15,
+      "page": "https://www.palantir.com/platforms/aip/",
+      "audit_seconds": 50.2
+    }
+  ]
+}

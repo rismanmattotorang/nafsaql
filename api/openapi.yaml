@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Nafs-Aql Gateway API
-  version: 1.11.0
+  version: 1.12.0
   summary: Dual-process (System 1 / System 2) chat gateway with verifier-gated deliberation
   description: 'External API of the Nafs-Aql Rust gateway (crate `nafs-gateway`). Every reply exposes the
 
@@ -564,6 +564,28 @@ paths:
                 $ref: '#/components/schemas/SelfModel'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /livez:
+    get:
+      tags:
+      - system
+      operationId: live
+      summary: Liveness only (the process answers); no backend is contacted
+      security: []
+      responses:
+        '200':
+          description: OK
+  /readyz:
+    get:
+      tags:
+      - system
+      operationId: ready
+      summary: Readiness (200 when a model backend answers and the gateway is not shutting down, else 503)
+      security: []
+      responses:
+        '200':
+          description: Ready
+        '503':
+          description: Not ready
   /healthz:
     get:
       tags:
@@ -2230,6 +2252,154 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/harness/runs/{run_id}/rollout:
+    get:
+      tags:
+      - harness
+      operationId: getCodeAgentRunRollout
+      summary: "Phase 47: the run's record, one item per event (meta, step, end), written as the run went"
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: "`{run_id, items}`; `items` is empty for a run made before Phase 47 or with `harness.ext.session_log` off"
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/harness/runs/{run_id}/resume:
+    post:
+      tags:
+      - harness
+      operationId: resumeCodeAgentRun
+      summary: "Phase 47: start a new run that continues this one, from the files it left, with what it already tried listed in the guidance"
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '202':
+          description: "`{run_id, resumed_from}`; follow the new run with GET /v1/harness/runs/{run_id}"
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The run passed its tests, or was stored without its request
+        '409':
+          description: Another run is going
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/harness/runs/{run_id}/undo:
+    get:
+      tags:
+      - harness
+      operationId: undoCodeAgentRun
+      summary: "Phase 47: the files as they were before the run, the names it changed, and the diff that takes its result back to them (nothing is restored by the server)"
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: "`{run_id, files, changed, diff}`"
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The run has no result yet
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/harness/ext:
+    get:
+      tags:
+      - harness
+      operationId: getHarnessExt
+      summary: "Phase 47: the `[harness.ext]` settings in force (project instructions, plan, ladder, checkpoints, permissions, cycle guard, miss hint, memory)"
+      responses:
+        '200':
+          description: "`{ext}`"
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/harness/permissions/check:
+    post:
+      tags:
+      - harness
+      operationId: checkHarnessPermission
+      summary: "Phase 47: what the permission rules say about one action on a resource, or about a command line judged part by part"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - action
+              properties:
+                action:
+                  type: string
+                  description: "`edit`, `run` or `shell`"
+                resource:
+                  type: string
+                  description: A path or a file (give this or `command`)
+                command:
+                  type: string
+                  description: A command line; split at `&&`, `||`, `;`, `|` outside quotes, and judged whole when it cannot be split safely
+                rules:
+                  type: array
+                  description: Rules to judge by; the configured `harness.ext.permissions` when absent. The last matching rule wins.
+                  items:
+                    type: object
+                    required:
+                    - action
+                    - pattern
+                    - effect
+                    properties:
+                      action:
+                        type: string
+                      pattern:
+                        type: string
+                      effect:
+                        type: string
+                        enum:
+                        - allow
+                        - ask
+                        - deny
+      responses:
+        '200':
+          description: "`{effect, matched}` for a resource; `{effect, parts: [{command, effect, always}], opaque, dangerous}` for a command"
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Neither or both of `resource` and `command`, or over the size limits
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/parse:
     post:
       tags:
@@ -4018,6 +4188,29 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/kb/{kb}/graph/themes:
+    get:
+      tags:
+      - knowledge
+      operationId: kbGraphThemes
+      summary: Themes of a knowledge base, found from its text without a model
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: max
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 12
+          minimum: 1
+          maximum: 100
+      responses:
+        '200':
+          description: Themes with their label terms and passages; `ready` is false while the base is loading
   /v1/kb/{kb}/graph/held:
     get:
       tags:

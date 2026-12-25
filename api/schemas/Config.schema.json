@@ -26,6 +26,26 @@
         "max_prompt_tokens": {
           "type": "integer",
           "minimum": 0
+        },
+        "max_inflight_requests": {
+          "type": "integer"
+        },
+        "rate_limit_burst": {
+          "type": "integer"
+        },
+        "shutdown_grace_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_connections": {
+          "type": "integer"
+        },
+        "request_body_timeout_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "metrics_require_auth": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -1102,6 +1122,48 @@
         },
         "stuck_after": {
           "type": "integer"
+        },
+        "ext": {
+          "type": "object",
+          "properties": {
+            "project_doc": {
+              "type": "boolean"
+            },
+            "project_doc_max_bytes": {
+              "type": "integer"
+            },
+            "plan": {
+              "type": "boolean"
+            },
+            "prune_ladder": {
+              "type": "boolean"
+            },
+            "checkpoints": {
+              "type": "boolean"
+            },
+            "checkpoint_max_bytes": {
+              "type": "integer"
+            },
+            "session_log": {
+              "type": "boolean"
+            },
+            "cycle_guard": {
+              "type": "boolean"
+            },
+            "cycle_stop_after": {
+              "type": "integer"
+            },
+            "miss_hint": {
+              "type": "boolean"
+            },
+            "memory_redact_secrets": {
+              "type": "boolean"
+            },
+            "memory_max_unused_days": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

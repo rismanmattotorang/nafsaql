@@ -84,10 +84,11 @@ impl Net {
         }
     }
     pub fn conn(&self) -> Conn {
-        self.conn.read().unwrap().clone()
+        // A poisoned lock still holds a whole `Conn`: read it rather than take the app down.
+        self.conn.read().unwrap_or_else(|e| e.into_inner()).clone()
     }
     pub fn set_conn(&self, c: Conn) {
-        *self.conn.write().unwrap() = c;
+        *self.conn.write().unwrap_or_else(|e| e.into_inner()) = c;
     }
     /// Run a future on the network runtime and hand its result back.
     pub fn run<T: Send + 'static, F: Future<Output = T> + Send + 'static>(
@@ -144,10 +145,30 @@ fn plain_net_error(e: &reqwest::Error) -> String {
     if e.is_connect() {
         "Nafs-Aql is not running on this computer, or the address in Settings is wrong.".into()
     } else if e.is_timeout() {
-        "The gateway took too long to answer.".into()
+        "Nafs-Aql took too long to answer. It may be busy with another request: try again in a moment.".into()
     } else {
         format!("The connection failed: {e}")
     }
+}
+
+/// How long a request may take before the app stops waiting and says so. Reading is quick; a request that makes
+/// the models work (a search, a parse, a run) gets longer. Answer streams and uploads have no limit: they are
+/// stopped by the person.
+pub fn time_limit(m: &Method) -> Duration {
+    match m {
+        Method::Get => Duration::from_secs(60),
+        _ => Duration::from_secs(300),
+    }
+}
+
+/// Is the gateway there? A short wait, so a gateway that hangs reads as "not running" within seconds.
+pub fn ping(cx: &App) -> impl Future<Output = bool> + 'static + use<> {
+    let net = cx.global::<Net>();
+    let b = net
+        .builder(Method::Get, "/healthz")
+        .timeout(Duration::from_secs(4));
+    let f = net.run(async move { b.send().await.is_ok_and(|r| r.status().is_success()) });
+    async move { f.await.unwrap_or(false) }
 }
 
 /// A JSON request to the gateway. `body` is sent as JSON when given.
@@ -158,7 +179,8 @@ pub fn call(
     body: Option<Value>,
 ) -> impl Future<Output = Result<Value>> + 'static + use<> {
     let net = cx.global::<Net>();
-    let mut b = net.builder(m, path);
+    let limit = time_limit(&m);
+    let mut b = net.builder(m, path).timeout(limit);
     if let Some(v) = body {
         b = b.json(&v);
     }
@@ -184,13 +206,19 @@ pub fn post(
 
 /// Raw bytes (Learn figures).
 pub fn get_bytes(cx: &App, path: &str) -> impl Future<Output = Result<Vec<u8>>> + 'static + use<> {
-    let b = cx.global::<Net>().builder(Method::Get, path);
+    let b = cx
+        .global::<Net>()
+        .builder(Method::Get, path)
+        .timeout(time_limit(&Method::Get));
     let f = cx.global::<Net>().run(async move {
         let r = b.send().await.map_err(|e| anyhow!(plain_net_error(&e)))?;
         if !r.status().is_success() {
             return Err(anyhow!("not found"));
         }
-        Ok(r.bytes().await?.to_vec())
+        Ok(r.bytes()
+            .await
+            .map_err(|e| anyhow!(plain_net_error(&e)))?
+            .to_vec())
     });
     async move { f.await? }
 }
@@ -379,6 +407,12 @@ mod tests {
             (e.event.as_str(), e.data["reply_id"].as_str()),
             ("done", Some("x"))
         );
+    }
+
+    #[test]
+    fn requests_have_a_time_limit() {
+        assert!(time_limit(&Method::Get) < time_limit(&Method::Post));
+        assert!(time_limit(&Method::Delete) >= Duration::from_secs(60));
     }
 
     #[test]

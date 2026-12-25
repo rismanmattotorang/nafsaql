@@ -55,6 +55,11 @@ impl FilesPage {
         me
     }
 
+    /// List the folder again (after the gateway came back, or "Try again").
+    pub fn reload(&mut self, cx: &mut Context<Self>) {
+        self.open(self.uri.clone(), cx);
+    }
+
     fn open(&mut self, uri: String, cx: &mut Context<Self>) {
         self.uri = uri.clone();
         self.hits = None;
@@ -284,7 +289,14 @@ impl Render for FilesPage {
                                 .child("↑ Up"),
                         )
                     })
-                    .when_some(self.error.clone(), |d, e| d.child(ui::notice(e, true, &t)))
+                    .when_some(self.error.clone(), |d, e| {
+                        d.child(ui::notice_retry(
+                            "files-retry",
+                            e,
+                            &t,
+                            cx.listener(|this, _, _, cx| this.reload(cx)),
+                        ))
+                    })
                     .child(
                         div()
                             .id("fs-list")

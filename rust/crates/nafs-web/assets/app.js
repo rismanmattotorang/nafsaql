@@ -1,5 +1,5 @@
 // Nafs-Aql web UI. Vanilla ES module, no build step. Served by nafs-gateway.
-import { markdown } from './render.js';
+import { markdown, stableCut } from './render.js';
 // Sections: core utilities, markdown, charts, chat, rooms, knowledge, performance, evaluation, system.
 
 // ============================== core ==============================
@@ -39,6 +39,8 @@ const icon = {
   download: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   leaf: '<svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19 13 11"/></svg>',
 };
+// Icons are decoration: each control that carries one also has words (text or a label), so a screen reader skips the drawing.
+for (const k of Object.keys(icon)) icon[k] = icon[k].replace('<svg ', '<svg aria-hidden="true" focusable="false" ');
 
 // ============================== the steps of an answer ==============================
 const STATIONS = {
@@ -137,6 +139,7 @@ function toast(msg, opts = {}) {
 function humanError(e) {
   const st = e?.status, m = String(e?.message ?? e ?? '');
   if (e?.network || /Failed to fetch|NetworkError|Load failed|network error/i.test(m)) return 'Cannot reach the service. It may be restarting; try again in a moment.';
+  if (e?.timeout) return 'The service took too long to answer. It may be busy; try again in a moment.';
   if (e?.name === 'AbortError') return 'That was stopped before it finished.';
   if (st === 401) return 'This service needs an access key: add it in Settings.';
   if (st === 403) return 'You are not allowed to do that here.';
@@ -203,6 +206,10 @@ async function closeModal() { const dlg = $('#modal'); if (!dlg.open) return;
   modal._unsaved = null; dlg.close(); }
 $('#modalClose').onclick = closeModal;
 $('#modal').addEventListener('cancel', (e) => { if (modal._unsaved?.()) { e.preventDefault(); closeModal(); } });
+// A click on the dimmed page behind a dialog closes it (asking first when something typed would be lost). The press
+// must start there too, so selecting text and letting go outside the dialog does not close it.
+for (const d of [$('#modal'), $('#modal2')]) { let down = null; d.addEventListener('mousedown', (e) => { down = e.target; });
+  d.addEventListener('click', (e) => { if (e.target !== d || down !== d) return; if (d.id === 'modal') closeModal(); else d.close(); }); }
 $('#modal').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.id === 'modalClose' || b.type === 'button' || b.closest('#modalContent form')) return; closeModal(); });
 // Segmented controls mark the chosen button with the class `on`. This mirrors it as `aria-pressed`, for every such
 // control on every page, so a screen reader says which one is chosen.
@@ -212,15 +219,41 @@ new MutationObserver((muts) => { for (const m of muts) { if (m.type === 'attribu
   .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
 segSync(document.body);
 
+const NET_DOWN = 'Cannot reach the service. It may be restarting; try again in a moment.';
 const api = {
   token: () => store.get('token', ''),
   headers() { const h = { 'Content-Type': 'application/json' }; const t = this.token(); if (t) h.Authorization = `Bearer ${t}`; return h; },
-  async req(method, path, body) {
-    let r;
-    try { r = await fetch(path, { method, headers: this.headers(), body: body === undefined ? undefined : JSON.stringify(body) }); }
-    catch (e) { const err = new Error('Cannot reach the service. It may be restarting; try again in a moment.'); err.network = true; throw err; }
+  // Every request goes through here, so each one carries the access key, has a time limit, and fails with a sentence.
+  // A read (GET) that could not connect is tried once more; anything that changes something is sent once.
+  // `opts`: body (a value sent as JSON, or FormData), as ('text', 'blob' or 'stream'), timeout in ms (0 for none),
+  // tries, signal. Returns { ok, status, headers, body } and, for a stream, the response itself as `res`.
+  async send(method, path, opts = {}) {
+    const form = typeof FormData !== 'undefined' && opts.body instanceof FormData; const headers = form ? {} : { 'Content-Type': 'application/json' }; const t = this.token(); if (t) headers.Authorization = `Bearer ${t}`;
+    const stream = opts.as === 'stream'; const limit = opts.timeout ?? (stream ? 0 : method === 'GET' ? 60000 : 600000); const tries = opts.tries ?? (method === 'GET' ? 2 : 1);
+    for (let n = 1; ; n++) {
+      const ctrl = new AbortController(); let late = false; const timer = limit ? setTimeout(() => { late = true; ctrl.abort(); }, limit) : null;
+      const stop = () => ctrl.abort(); if (opts.signal) { if (opts.signal.aborted) ctrl.abort(); else opts.signal.addEventListener('abort', stop, { once: true }); }
+      try {
+        const r = await fetch(path, { method, headers, body: opts.body === undefined ? undefined : form ? opts.body : JSON.stringify(opts.body), signal: ctrl.signal });
+        const out = { ok: r.ok, status: r.status, headers: r.headers, res: r };
+        if (stream && r.ok) return out; // the caller reads it; its own signal still stops it
+        out.body = opts.as === 'blob' && r.ok ? await r.blob() : await r.text();
+        opts.signal?.removeEventListener('abort', stop); return out;
+      } catch (e) {
+        opts.signal?.removeEventListener('abort', stop);
+        if (opts.signal?.aborted) { const a = new Error('stopped'); a.name = 'AbortError'; throw a; }
+        if (late) { const err = new Error('The service took too long to answer. It may be busy; try again in a moment.'); err.timeout = true; throw err; }
+        if (n < tries) { await new Promise((r) => setTimeout(r, 400 * n)); continue; }
+        if (method === 'GET') NET.missed = location.hash; // this page asked for something it did not get
+        const err = new Error(NET_DOWN); err.network = true; throw err;
+      } finally { clearTimeout(timer); }
+    }
+  },
+  json(text) { try { return text ? JSON.parse(text) : null; } catch { return text; } },
+  async req(method, path, body, opts) {
+    const r = await this.send(method, path, { ...opts, body });
     if (r.status === 204) return null;
-    const text = await r.text(); let data; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+    const data = this.json(r.body);
     if (!r.ok) throw this.fail(r.status, data);
     return data;
   },
@@ -231,9 +264,9 @@ const api = {
   get(p) { return this.req('GET', p); }, post(p, b) { return this.req('POST', p, b ?? {}); }, patch(p, b) { return this.req('PATCH', p, b); }, put(p, b) { return this.req('PUT', p, b); }, del(p) { return this.req('DELETE', p); },
   // POST + Server-Sent Events reader (EventSource cannot POST).
   async stream(path, body, onEvent, signal) {
-    const r = await fetch(path, { method: 'POST', headers: this.headers(), body: JSON.stringify(body), signal });
-    if (!r.ok) { let d = null; try { d = await r.json(); } catch {} throw this.fail(r.status, d); }
-    const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
+    const got = await this.send('POST', path, { body, signal, as: 'stream' });
+    if (!got.ok) throw this.fail(got.status, this.json(got.body));
+    const reader = got.res.body.getReader(); const dec = new TextDecoder(); let buf = '';
     for (;;) {
       const { value, done } = await reader.read(); if (done) break;
       buf += dec.decode(value, { stream: true });
@@ -261,11 +294,8 @@ const attachBlock = (a) => `\n\nAttached file "${a.name.replace(/["\n]/g, ' ')}"
 // A message as written: the question, and the files attached to it.
 const splitAttached = (text) => { const files = []; const q = String(text).replace(ATTACH_RE, (m, name, body) => { files.push({ name, chars: body.length, raw: m }); return ''; }); return { q: q.trim(), files, raw: files.map(f => f.raw).join('') }; };
 async function parseFile(file) {
-  const fd = new FormData(); fd.append('file', file, file.name); const hd = {}; const t = api.token(); if (t) hd.Authorization = `Bearer ${t}`;
-  let r; try { r = await fetch('/v1/parse', { method: 'POST', headers: hd, body: fd }); } catch { const e = new Error('Cannot reach the service. It may be restarting; try again in a moment.'); e.network = true; throw e; }
-  let data = null; try { data = await r.json(); } catch {}
-  if (!r.ok) throw api.fail(r.status, data);
-  return data;
+  const fd = new FormData(); fd.append('file', file, file.name);
+  return api.req('POST', '/v1/parse', fd);
 }
 const EXPORT_FORMATS = [['md', 'Markdown', 'the text as written'], ['docx', 'Word', 'a document with headings, lists and tables'], ['pdf', 'PDF', 'for printing or sending'], ['pptx', 'PowerPoint', 'a slide for each section'],
   ['html', 'Web page', 'one file that opens in a browser'], ['tex', 'LaTeX', 'an article, with the maths as written'], ['txt', 'Plain text', 'the words alone'], ['xlsx', 'Excel', 'the tables, a sheet each'], ['csv', 'CSV', 'the tables']];
@@ -273,10 +303,10 @@ const hasTable = (mdText) => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)+\|?\s*$/
 async function exportFile(markdownText, title, format, btn) {
   if (btn) { btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
   try {
-    let r; try { r = await fetch('/v1/export', { method: 'POST', headers: api.headers(), body: JSON.stringify({ markdown: markdownText, title, format }) }); } catch { const e = new Error('Cannot reach the service. It may be restarting; try again in a moment.'); e.network = true; throw e; }
-    if (!r.ok) { let data = null; try { data = await r.json(); } catch {} throw api.fail(r.status, data); }
+    const r = await api.send('POST', '/v1/export', { body: { markdown: markdownText, title, format }, as: 'blob' });
+    if (!r.ok) throw api.fail(r.status, api.json(r.body));
     const name = /filename="([^"]+)"/.exec(r.headers.get('Content-Disposition') || '')?.[1] || `nafs-aql.${format}`;
-    downloadBlob(name, await r.blob()); toast(`Saved as ${name}`);
+    downloadBlob(name, r.body); toast(`Saved as ${name}`);
     return true;
   } catch (e) { toastErr(e, 'The file was not saved.'); return false; }
   finally { if (btn) { btn.disabled = false; btn.removeAttribute('aria-busy'); } }
@@ -427,7 +457,7 @@ const chart = {
     const g = items.map((it, i) => { const v = it.v ?? 0; const bh = (v / m) * (hgt - pad.t - pad.b); const x = pad.l + i * bw + bw * .18;
       return `<rect x="${x}" y="${hgt - pad.b - bh}" width="${bw * .64}" height="${Math.max(0, bh)}" rx="4" fill="${it.color || 'var(--accent)'}"><title>${esc(it.label)}: ${esc(fmt(it.v))}</title></rect>
               <text x="${x + bw * .32}" y="${hgt - pad.b - bh - 4}" text-anchor="middle">${esc(it.v == null ? '–' : fmt(it.v))}</text><text x="${x + bw * .32}" y="${hgt - 14}" text-anchor="middle">${esc(it.label)}</text>`; }).join('');
-    return `<div class="chart"><svg viewBox="0 0 ${w} ${hgt}"><line class="axis" x1="${pad.l}" x2="${w - pad.r}" y1="${hgt - pad.b}" y2="${hgt - pad.b}"/>${g}</svg></div>`;
+    return `<div class="chart"><svg viewBox="0 0 ${w} ${hgt}" role="img" aria-label="Chart of ${points.length} measurement${points.length === 1 ? '' : 's'}${xLabel && yLabel ? `: ${esc(yLabel)} against ${esc(xLabel)}` : ''}"><line class="axis" x1="${pad.l}" x2="${w - pad.r}" y1="${hgt - pad.b}" y2="${hgt - pad.b}"/>${g}</svg></div>`;
   },
   line(series, { w = 640, hgt = 220, xLabel = '', yLabel = '', yMax = 1, yFmt = v => pct(v, 0), xLog = false } = {}) {
     const all = series.flatMap(s => s.points); if (!all.length) return '<div class="empty small">No data yet.</div>';
@@ -453,7 +483,7 @@ const chart = {
   reliability(pts, { w = 300, hgt = 260 } = {}) {
     const pad = 34; const S = (v) => pad + v * (w - pad - 10), Yv = (v) => hgt - pad - v * (hgt - pad - 10);
     const g = (pts || []).map(p => `<circle cx="${S(p.predicted)}" cy="${Yv(p.observed)}" r="${3 + Math.min(8, Math.sqrt(p.count))}" fill="var(--accent)" fill-opacity=".7"><title>pred ${num(p.predicted)} · obs ${num(p.observed)} · n=${p.count}</title></circle>`).join('');
-    return `<div class="chart"><svg viewBox="0 0 ${w} ${hgt}"><rect x="${pad}" y="10" width="${w - pad - 10}" height="${hgt - pad - 10}" fill="none" class="axis" stroke="var(--border)"/>
+    return `<div class="chart"><svg viewBox="0 0 ${w} ${hgt}" role="img" aria-label="Chart of ${pts.length} point${pts.length === 1 ? '' : 's'}"><rect x="${pad}" y="10" width="${w - pad - 10}" height="${hgt - pad - 10}" fill="none" class="axis" stroke="var(--border)"/>
       <line x1="${S(0)}" y1="${Yv(0)}" x2="${S(1)}" y2="${Yv(1)}" stroke="var(--faint)" stroke-dasharray="4 3"/>${g}
       <text x="${w / 2 + 12}" y="${hgt - 6}" text-anchor="middle">predicted chance the quick answer is wrong</text><text x="10" y="${hgt / 2}" transform="rotate(-90 10 ${hgt / 2})" text-anchor="middle">observed error</text>
       ${[0, .5, 1].map(t => `<text x="${S(t)}" y="${hgt - 20}" text-anchor="middle">${t}</text><text x="${pad - 5}" y="${Yv(t) + 3}" text-anchor="end">${t}</text>`).join('')}</svg></div>`;
@@ -609,7 +639,7 @@ async function openModels(role = 'system1') {
     const r = S.role, sel = S.have.selection[r], chosen = S.have.chosen[r];
     const active = S.dl.filter(d => d.status === 'downloading' || d.status === 'verifying');
     const dlHtml = S.dl.slice(0, 3).map(d => `<div class="mdl-dl" data-job="${esc(d.id)}"><div class="row" style="justify-content:space-between;gap:8px"><span class="small"><b>${esc(modelLabel(d.file))}</b> ${d.status === 'downloading' ? `${gbText(d.bytes)} of ${gbText(d.total)}` : d.status === 'verifying' ? 'checking the file…' : d.status === 'done' ? 'downloaded and checked' : d.status === 'cancelled' ? 'cancelled (the part is kept, so it can resume)' : `<span class="kb-err">${esc(d.error || 'failed')}</span>`}</span>
-      ${d.status === 'downloading' ? `<button class="btn ghost sm" type="button" data-cancel="${esc(d.id)}">Cancel</button>` : ''}</div>${d.status === 'downloading' || d.status === 'verifying' ? `<div class="progress"><i style="width:${d.status === 'verifying' ? 100 : d.percent}%"></i></div>` : ''}</div>`).join('');
+      ${d.status === 'downloading' ? `<button class="btn ghost sm" type="button" data-cancel="${esc(d.id)}">Cancel</button>` : ''}</div>${d.status === 'downloading' || d.status === 'verifying' ? `<div class="progress" role="progressbar" aria-label="Download of ${esc(modelLabel(d.file))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${d.status === 'verifying' ? 100 : Math.max(0, Math.min(100, Math.round(+d.percent || 0)))}"><i style="width:${d.status === 'verifying' ? 100 : Math.max(0, Math.min(100, +d.percent || 0))}%"></i></div>` : ''}</div>`).join('');
     const sug = (S.cat.entries || []).filter(e => e.role === r).map(fileRow).join('');
     const have = (S.have.files || []).map(f => { const i = f.inspect; const used = f[r];
       return `<li class="mdl"><div class="mdl-main"><div><b>${esc(modelLabel(f.file))}</b> ${f.system1 ? '<span class="tag add">Quick model</span>' : ''} ${f.system2 ? '<span class="tag add">Reasoning model</span>' : ''}</div>
@@ -718,22 +748,70 @@ $('#moreBtn').onclick = () => {
 // Engine names as the service reports them (`backend` in /healthz).
 const ENGINE_NAMES = { llama: 'llama.cpp', vllm: 'vLLM', smiley: 'Smiley Core' };
 const pillOpen = () => advanced() ? (location.hash = '#/system') : modal(`<h3 style="margin-top:0">Service status</h3><p class="small">${esc($('#backendPill').title)}</p>`);
-$('#backendPill').onclick = pillOpen; $('#backendPill').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pillOpen(); } };
-$('.brand').style.cursor = 'pointer'; $('.brand').onclick = designNotes;
+$('#backendPill').onclick = pillOpen;
+$('#brandBtn').onclick = designNotes;
+// The state of the service as last seen: 'ok', 'quick' (quick answers only), 'none' (no model ready) or 'down'
+// (cannot be reached). The pill always shows it; the banner under the top bar appears when no question can be
+// answered, says why in a sentence and offers what to do. It goes away by itself when the service is back.
+const NET = { state: 'connecting', misses: 0, timer: 0 };
+function netBanner() {
+  const bar = $('#netBar'); const st = NET.state; const show = st === 'none' || (st === 'down' && NET.misses >= 2);
+  if (!show) { if (!bar.hidden) { bar.hidden = true; bar.innerHTML = ''; } return; }
+  const html = st === 'down' ? `${icon.alert}<span><b>Cannot reach the service.</b> It may be restarting. This page keeps trying and reconnects by itself; what you typed is kept.</span><span class="sp"></span><button type="button" class="btn sm ghost" id="netRetry">Try now</button>`
+    : `${icon.alert}<span><b>No model is ready, so questions cannot be answered yet.</b> If the app has just started, the models may still be loading.</span><span class="sp"></span><button type="button" class="btn sm ghost" id="netModels">Choose or download models</button><button type="button" class="btn sm ghost" id="netRetry">Check again</button>`;
+  if (bar.dataset.h !== st) { bar.dataset.h = st; bar.innerHTML = html; bar.className = 'netbar' + (st === 'down' ? ' bad' : '');
+    $('#netRetry', bar).onclick = () => { $('#netRetry', bar).disabled = true; refreshStatus().finally(() => { const b = $('#netRetry'); if (b) b.disabled = false; }); };
+    const m = $('#netModels', bar); if (m) m.onclick = guard(() => openModels(), 'The models could not be listed.'); }
+  bar.hidden = false;
+}
 async function refreshStatus() {
-  const pill = $('#backendPill');
+  const pill = $('#backendPill'); const was = NET.state;
   try {
-    const s = await api.get('/healthz');
+    const s = await api.req('GET', '/healthz', undefined, { timeout: 10000, tries: 1 });
     const s1 = s.backends.system1 === 'ready', s2 = s.backends.system2 === 'ready';
     pill.querySelector('.dot').className = 'dot ' + (s1 && s2 ? 'ok' : s1 ? 'warn' : 'bad');
     pill.querySelector('.txt').textContent = s1 && s2 ? 'Ready' : s1 ? 'Quick answers only' : 'Unavailable';
     pill.title = s1 && s2 ? 'Everything is working.' : s1 ? 'Careful answers are unavailable right now; quick answers still work.' : 'The assistant is not available right now. Please try again shortly.';
     if (advanced()) pill.title += ` Models: ${ENGINE_NAMES[s.backend] || s.backend} · quick ${s.backends.system1} · careful ${s.backends.system2}.`;
-  } catch { pill.querySelector('.dot').className = 'dot bad'; pill.querySelector('.txt').textContent = 'Offline'; pill.title = 'Cannot reach the service. It may be restarting; this page reconnects on its own.'; }
+    NET.state = s1 && s2 ? 'ok' : s1 ? 'quick' : 'none'; NET.misses = 0;
+    // Back after an outage: say so once, and load again a page that failed to load while the service was away.
+    if (was === 'down') { toast('Connected again', { kind: 'info' });
+      const v = $('#view'); if (!$('#modal').open && ($('#routeRetry') || (NET.missed === location.hash && !/^#\/(chat|rooms)/.test(location.hash) && v.textContent.includes(NET_DOWN)))) route(); NET.missed = null; }
+  } catch { pill.querySelector('.dot').className = 'dot bad'; pill.querySelector('.txt').textContent = 'Offline'; pill.title = 'Cannot reach the service. It may be restarting; this page reconnects on its own.'; NET.state = 'down'; NET.misses++; }
+  netBanner();
 }
-// Nothing is asked of the service while the tab is in the background; coming back refreshes at once.
-setInterval(() => { if (!document.hidden) refreshStatus(); }, 10000); refreshStatus();
+// Nothing is asked of the service while the tab is in the background; coming back refreshes at once. While the
+// service cannot be reached it is asked more often, so the page is back within a few seconds of the service.
+const statusLoop = () => { clearTimeout(NET.timer); NET.timer = setTimeout(async () => { if (!document.hidden) await refreshStatus(); statusLoop(); }, NET.state === 'down' ? 3000 : 10000); };
+refreshStatus().finally(statusLoop);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshStatus(); });
+window.addEventListener('online', () => refreshStatus());
+// ---- what is open on top of the page, and the keys that belong to it ----
+// Escape closes the thing on top (a dialog, the palette, a figure opened larger, a menu, a drawer) and nothing else:
+// in particular it does not also stop the answer being written behind it. Each page asks `overlayAtKey` (what was
+// open when the key went down), since by the time its own handler runs the thing on top may already be closed.
+const drawerOpen = () => $$('.convs-open, .side-open').find(d => d.querySelector('#convsToggle, #roomsToggle')?.offsetParent != null) || null; // the lists are drawers on a phone only
+const overlayOpen = () => $('#modal').open || $('#modal2').open || !!$('#palette') || !!$('figure.fig-full') || !!citeEl || !!$('.pop.menu:not([hidden]), details.rmenu[open], #kbGraphCard.kb-full') || !!drawerOpen();
+let overlayAtKey = false;
+window.addEventListener('keydown', () => { overlayAtKey = overlayOpen(); }, true);
+const isTyping = () => { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); };
+function openShortcuts() {
+  modal(`<h3 style="margin-top:0">Keyboard shortcuts</h3><table class="t small">${shortcutRows()}${advanced() ? '<tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>I</kbd></td><td>Show or hide answer details (in Chat)</td></tr>' : ''}</table><p class="tiny faint">Escape closes whatever is open on top: a dialog, a menu, a picture opened larger. With nothing open, it stops the answer being written.</p>`);
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key === '?' && !isTyping() && !overlayAtKey && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); openShortcuts(); return; }
+  // Menus opened from a button: Escape closes and gives the focus back to the button; the arrow keys move in the menu.
+  const menu = e.target instanceof Element ? e.target.closest('.pop.menu, .rmenu-pop') : null;
+  if (menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End')) { const items = $$('button, input, a[href]', menu).filter(x => !x.disabled && x.offsetParent !== null); if (!items.length) return; e.preventDefault();
+    const i = items.indexOf(document.activeElement); items[e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); return; }
+  if (e.key !== 'Escape') return;
+  const pop = $('.pop.menu:not([hidden])'); if (pop) { pop.hidden = true; const b = pop.parentElement?.querySelector('[aria-haspopup]'); b?.setAttribute('aria-expanded', 'false'); b?.focus(); return; }
+  const dm = $('details.rmenu[open]'); if (dm) { dm.open = false; dm.querySelector('summary')?.focus(); return; }
+  if ($('#modal').open || $('#modal2').open || $('#palette') || $('figure.fig-full')) return;
+  const drawer = drawerOpen(); if (drawer) { drawer.classList.remove('convs-open', 'side-open'); const t = $('#convsToggle, #roomsToggle'); t?.setAttribute('aria-expanded', 'false'); t?.focus(); }
+});
+// A menu made with <details> closes when something else is clicked.
+document.addEventListener('click', (e) => { for (const d of $$('details.rmenu[open]')) if (!d.contains(e.target)) d.open = false; });
 // Keyboard: anything that is clickable but is not a button (table rows, cards) opens with Enter or Space.
 document.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; const t = e.target;
   if (t instanceof HTMLElement && t.matches('tr.click, .ex[tabindex], [role=button][data-kbd]')) { e.preventDefault(); t.click(); } });
@@ -753,14 +831,14 @@ function palette() {
     { t: 'Settings', k: 'Do', fn: () => $('#settingsBtn')?.click() },
     { t: 'Switch between light and dark', k: 'Do', fn: () => $('#themeBtn')?.click() },
     { t: advanced() ? 'Turn off Advanced mode' : 'Turn on Advanced mode', k: 'Do', fn: () => { setAdvanced(!advanced()); route(); } },
-    { t: 'Keyboard shortcuts', k: 'Help', fn: () => { location.hash = '#/chat'; setTimeout(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: '?' })), 80); } }];
+    { t: 'Keyboard shortcuts', k: 'Help', fn: openShortcuts }];
   const all = [...acts, ...pages];
   // Chats, knowledge bases and lessons join the list as they arrive (each source is optional).
   const more = (items) => { if (!document.body.contains(root)) return; all.push(...items); draw(); };
   api.get('/v1/conversations?limit=200').then(cs => more(cs.map(c => ({ t: c.title || 'Chat', k: c.pinned ? 'Pinned chat' : 'Chat', fn: () => { store.set('conv', c.conversation_id); if (location.hash.startsWith('#/chat')) route(); else location.hash = '#/chat'; } })))).catch(() => {});
   api.get('/v1/kb').then(r => more((r.bases || []).map(b => ({ t: `Ask about ${b.name}`, k: 'Knowledge base', fn: () => { PREFS.kb = b.id; savePrefs(); if (location.hash.startsWith('#/chat')) route(); else location.hash = '#/chat'; } })))).catch(() => {});
   api.get('/v1/learn/course').then(c => more(Object.entries(c.index || {}).map(([id, l]) => ({ t: l.title || id, k: 'Lesson', fn: go('#/learn/' + id) })))).catch(() => {});
-  const root = h(`<div id="palette" class="palette-back"><div class="palette" role="dialog" aria-modal="true" aria-label="Go to a page or do something"><input id="palQ" type="text" placeholder="Go to a page or do something…" autocomplete="off" spellcheck="false" aria-controls="palList" role="combobox" aria-expanded="true"><div id="palList" class="pal-list" role="listbox"></div><div class="pal-foot tiny faint"><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to choose · <kbd>Esc</kbd> to close</div></div></div>`);
+  const root = h(`<div id="palette" class="palette-back"><div class="palette" role="dialog" aria-modal="true" aria-label="Go to a page or do something"><input id="palQ" type="text" aria-label="Find a page, a chat, a knowledge base or a lesson" placeholder="Go to a page or do something…" autocomplete="off" spellcheck="false" aria-controls="palList" role="combobox" aria-expanded="true"><div id="palList" class="pal-list" role="listbox"></div><div class="pal-foot tiny faint"><kbd>↑</kbd> <kbd>↓</kbd> to move · <kbd>Enter</kbd> to choose · <kbd>Esc</kbd> to close</div></div></div>`);
   document.body.appendChild(root);
   const q = $('#palQ', root), list = $('#palList', root); let sel = 0, shown = all; const prev = document.activeElement;
   q.placeholder = 'Find a page, a chat, a knowledge base or a lesson…';
@@ -934,7 +1012,7 @@ routes.files = { title: 'Files', sub: 'documents, memories, skills and sessions 
   async function open(u) {
     S.uri = u; store.set('fsUri', u); S.sel = null; crumbs();
     list.innerHTML = '<div class="empty small"><span class="spin"></span> Loading…</div>';
-    let d; try { d = await api.get(`/v1/fs/ls?uri=${fsQ(u)}`); } catch (e) { list.innerHTML = `<div class="notice bad">${icon.alert}<span>${esc(humanError(e))}</span></div>`; return; }
+    let d; try { d = await api.get(`/v1/fs/ls?uri=${fsQ(u)}`); } catch (e) { list.innerHTML = `<div class="notice bad" role="alert">${icon.alert}<span>The list could not be loaded. ${esc(humanError(e))}</span><span class="sp"></span><button type="button" class="btn sm ghost" id="fsRetry">Try again</button></div>`; $('#fsRetry', list).onclick = () => open(u); return; }
     if (!alive()) return;
     S.listing = d;
     d.items.forEach(it => { if (it.title) S.titles[it.uri] = it.title; });
@@ -976,7 +1054,7 @@ routes.files = { title: 'Files', sub: 'documents, memories, skills and sessions 
     if (u === 'nafs://memory') {
       const d = await api.get('/v1/memory/diff?limit=30');
       box.innerHTML = `<div class="card"><div class="card-h"><h3>Recent changes</h3><span class="hint">Every change to your memory, and why. Undo puts a file back as it was.</span></div><div class="card-b">${
-        d.diff.length ? `<ul class="fs-diff">${d.diff.map(x => `<li><span class="tag ${x.op}">${esc({ add: 'Added', update: 'Changed', delete: 'Deleted', skip: 'Skipped' }[x.op] || x.op)}</span> <a href="#" data-u="${esc(x.uri)}">${esc(x.title || x.uri)}</a> <span class="tiny faint">${esc(x.reason)} · ${ago(x.at)}</span>${x.undone ? ' <span class="tiny faint">(undone)</span>' : x.op !== 'skip' ? ` <button class="linkbtn" type="button" data-undo="${esc(x.id)}">Undo</button>` : ''}</li>`).join('')}</ul>` : '<p class="small muted">No changes yet.</p>'}</div></div>`;
+        d.diff.length ? `<ul class="fs-diff">${d.diff.map(x => `<li><span class="tag ${esc(x.op)}">${esc({ add: 'Added', update: 'Changed', delete: 'Deleted', skip: 'Skipped' }[x.op] || x.op)}</span> <a href="#" data-u="${esc(x.uri)}">${esc(x.title || x.uri)}</a> <span class="tiny faint">${esc(x.reason)} · ${ago(x.at)}</span>${x.undone ? ' <span class="tiny faint">(undone)</span>' : x.op !== 'skip' ? ` <button class="linkbtn" type="button" data-undo="${esc(x.id)}">Undo</button>` : ''}</li>`).join('')}</ul>` : '<p class="small muted">No changes yet.</p>'}</div></div>`;
       $$('[data-u]', box).forEach(a => a.onclick = (e) => { e.preventDefault(); open(a.dataset.u.replace(/\/[^/]*$/, '')).then(() => show(a.dataset.u)); });
       $$('[data-undo]', box).forEach(b => b.onclick = guard(async () => { await api.post(`/v1/memory/diff/${b.dataset.undo}/undo`); toast('Undone'); open(u); }, 'This change could not be undone.'));
     } else if (u === 'nafs://sessions') {
@@ -1079,18 +1157,19 @@ class Turn {
     this.t0 = performance.now(); this.events = []; this.fast = ''; this.slow = ''; this.reason = ''; this.states = ['A']; this.cur = 'A'; this.label = 'Answering';
     this.verifs = []; this.decision = null; this.reply = null; this.escalated = false; this.domain = null; this.error = null; this.prompt = prompt; this.request = request; this.onSelect = onSelect; this.onRetry = onRetry;
     this.el = h(`<div class="msg bot">${AVATAR}<div class="body"><div class="meta"></div><div class="journey" aria-label="How this answer is being made"></div><div class="why"></div><div class="folds"></div><div class="tools"></div><div class="answer"></div><div class="notes"></div><div class="followups"></div>
-      <div class="actions"><button data-a="up" class="fb" title="Good answer">${icon.up}</button><button data-a="down" class="fb" title="Poor answer">${icon.down}</button><span class="sep"></span>
+      <div class="actions"><button type="button" data-a="up" class="fb" title="Good answer" aria-label="Good answer" aria-pressed="false">${icon.up}</button><button type="button" data-a="down" class="fb" title="Poor answer" aria-label="Poor answer" aria-pressed="false">${icon.down}</button><span class="sep"></span>
       <button data-a="copy" title="Copy the answer">${icon.copy}Copy</button><button data-a="saveas" title="Save this answer as Word, PDF, PowerPoint, Excel and more">${icon.download}Save as…</button><button data-a="regen" title="Write this answer again, in place of this one">${icon.retry}Regenerate</button>
       <button data-a="why" title="Why this answer took this path">${icon.book}Why?</button><button data-a="inspect" class="adv-only" title="Show how this answer was produced">${icon.search}Details</button><button data-a="compare" class="adv-only" title="Compare the first draft with the final answer" hidden>${icon.compare}Compare</button></div></div></div>`);
     this.el.querySelector('.actions').onclick = (e) => { const a = e.target.closest('button')?.dataset.a; if (!a) return;
       if (a === 'inspect') this.onSelect?.(this, true); if (a === 'copy') copyText(this.reply?.message?.content || this.answerText()).then((ok) => toast(ok ? 'Copied' : 'Could not copy: select the text and press Ctrl/Cmd+C', ok ? {} : { kind: 'error' }));
       if (a === 'saveas') { const text = this.reply?.message?.content || this.answerText(); if (text.trim()) saveAsDialog(text, splitAttached(this.prompt || '').q.slice(0, 60) || 'Answer'); else toast('There is no answer to save yet.', { kind: 'info' }); }
       if (a === 'slow' || a === 'fast') this.onRetry?.(this.prompt, a, this.request);
-      // A page that can replace the answer (Chat) takes the event; elsewhere the question is simply asked again.
-      if (a === 'regen' && this.el.dispatchEvent(new CustomEvent('nafs-regen', { bubbles: true, cancelable: true, detail: this }))) this.onRetry?.(this.prompt, this.request?.force_mode || 'auto', this.request);
+      if (a === 'regen') this.regen();
       if (a === 'compare') compareModal(this);
       if (a === 'why' && this.reply) modal(`<h3 style="margin-top:0">Why this answer</h3><p class="small">${esc(whyText(this.reply))}</p>`);
       if (a === 'up' || a === 'down') this.rate(a === 'up' ? 1 : -1); };
+    // "Try again" beside an answer that failed does what Regenerate does.
+    this.el.querySelector('.notes').addEventListener('click', (e) => { if (e.target.closest('[data-a=regen]')) this.regen(); });
     this.el.querySelector('.body').addEventListener('dblclick', () => advanced() && this.onSelect?.(this, true));
     // A citation in the answer opens the passage it points to.
     this.el.querySelector('.answer').addEventListener('click', (e) => { const b = e.target.closest('.cite'); if (!b) return;
@@ -1103,6 +1182,8 @@ class Turn {
     container.appendChild(this.el); this.timer = null; this.dirty = false; this.stopped = false; this.render(); this.tick();
   }
   isLive() { return !this.reply && !this.error && !this.stopped; }
+  // A page that can replace the answer (Chat) takes the event; elsewhere the question is simply asked again.
+  regen() { if (this.el.dispatchEvent(new CustomEvent('nafs-regen', { bubbles: true, cancelable: true, detail: this }))) this.onRetry?.(this.prompt, this.request?.force_mode || 'auto', this.request); }
   // The elapsed time keeps counting while the answer is on screen; off screen (another page) nothing is drawn.
   tick() { clearInterval(this.ticker); this.ticker = setInterval(() => { if (!this.isLive()) clearInterval(this.ticker); else if (this.el.isConnected) this.schedule(); }, 500); }
   dispose() { clearInterval(this.ticker); clearTimeout(this.timer); this.timer = null; this.onUpdate = null; }
@@ -1174,22 +1255,35 @@ class Turn {
     }
     const ans = el.querySelector('.answer');
     const cites = r ? new Set((r.sources || []).filter(x => x.chunk_id).map(x => +x.n)) : null;
-    const ahtml = !text && live ? (this.escalated ? `<span class="muted small"><span class="spin"></span> Thinking it through. Careful answers can take a minute or two.</span>` : '<span class="caret"></span>')
-      : md(text, cites && cites.size ? cites : null) + (live ? '<span class="caret"></span>' : '');
-    if (this._ans !== ahtml) { this._ans = ahtml; ans.innerHTML = ahtml; closeCite(false, this); }
+    if (live && text) {
+      // While it is written, the answer is two parts: the blocks that are finished (drawn once, then left alone, so a
+      // selection, an opened table or a drawn chart in them is not disturbed) and the block in progress, which is the
+      // only part parsed and redrawn as words arrive. The finished answer is drawn whole, below, when it ends.
+      let inc = this._inc; const cut = stableCut(text);
+      if (!inc || !text.startsWith(inc.src) || !inc.done.isConnected) { ans.innerHTML = '<div class="ans-done"></div><div class="ans-tail"></div>'; inc = this._inc = { src: '', tail: null, done: ans.firstElementChild, tailEl: ans.lastElementChild }; }
+      if (cut > inc.src.length) { inc.done.insertAdjacentHTML('beforeend', md(text.slice(inc.src.length, cut), cites && cites.size ? cites : null)); inc.src = text.slice(0, cut); }
+      const thtml = md(text.slice(cut), cites && cites.size ? cites : null) + '<span class="caret"></span>';
+      if (inc.tail !== thtml) { inc.tail = thtml; inc.tailEl.innerHTML = thtml; }
+      this._ans = null;
+    } else {
+      this._inc = null;
+      const ahtml = !text && live ? (this.escalated ? `<span class="muted small"><span class="spin"></span> Thinking it through. Careful answers can take a minute or two.</span>` : '<span class="caret"></span>')
+        : md(text, cites && cites.size ? cites : null);
+      if (this._ans !== ahtml) { this._ans = ahtml; ans.innerHTML = ahtml; closeCite(false, this); }
+    }
     let notes = '';
     if (r?.retrieved?.length) notes += `<div class="sources">${icon.book}<span>Drew on ${r.retrieved.length} earlier checked answer${r.retrieved.length > 1 ? 's' : ''}: ${r.retrieved.map(x => `<span class="src" title="${esc(x.question || '')}">${esc((x.question || '').slice(0, 60))}${(x.question || '').length > 60 ? '…' : ''} <span class="faint">(${pct(x.score, 0)} match)</span></span>`).join(' · ')}</span></div>`;
     if (r?.sources?.length) notes += kbSourcesHTML(r.sources);
     else if (r && this.request?.knowledge?.kb) notes += kbWeakNote('Nothing in the knowledge base is about this question, so this answer does not come from your documents.');
     if (r?.uncertainty_notice) notes += `<div class="notice ${r.assurance === 'abstained' ? 'bad' : ''}">${icon.alert}<span>${esc(r.uncertainty_notice)}</span></div>`;
-    if (this.error) notes += `<div class="notice bad">${icon.alert}<span>${esc(this.error)}</span></div>`;
+    if (this.error) notes += `<div class="notice bad" role="alert">${icon.alert}<span>${esc(this.error)}</span>${this.prompt ? '<span class="sp"></span><button type="button" class="btn sm ghost" data-a="regen">Try again</button>' : ''}</div>`;
     if (this.stopped) notes += `<div class="notice info stopnote">${icon.stop}<span><b>Stopped.</b> ${text ? 'What was written so far is kept above.' : 'Nothing had been written yet.'} Choose Regenerate to ask again.</span></div>`;
     // Redrawn only when it changes, so an opened source stays open.
     if (this._notes !== notes) { this._notes = notes; el.querySelector('.notes').innerHTML = notes; }
     { const fu = el.querySelector('.followups'); const html = r && !this.error ? followupsHTML(this) : ''; if (fu.dataset.h !== html) { fu.dataset.h = html; fu.innerHTML = html; } }
     el.querySelector('.actions').style.display = live ? 'none' : '';
     const acts = el.querySelector('.actions'); acts.querySelector('[data-a=compare]').hidden = !(r && r.draft); acts.querySelector('[data-a=why]').hidden = !r;
-    acts.querySelector('[data-a=up]').classList.toggle('on', this.feedback === 1); acts.querySelector('[data-a=down]').classList.toggle('on', this.feedback === -1);
+    for (const [k, v] of [['up', 1], ['down', -1]]) { const b = acts.querySelector(`[data-a=${k}]`); b.classList.toggle('on', this.feedback === v); b.setAttribute('aria-pressed', String(this.feedback === v)); }
     acts.querySelectorAll('.fb').forEach(b => { b.hidden = !r?.reply_id || !!r?.conversation_id === false; });
     this.onUpdate?.(this);
   }
@@ -1212,8 +1306,8 @@ function judgeBars(d) {
 }
 document.addEventListener('click', async (e) => {
   const dl = e.target.closest('a[data-dl]');
-  if (dl) { e.preventDefault(); try { const r = await fetch(dl.getAttribute('href'), { headers: api.headers() }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const name = (r.headers.get('content-disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'export'; const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = name; a.click(); } catch (err) { toastErr(err); } return; }
+  if (dl) { e.preventDefault(); try { const r = await api.send('GET', dl.getAttribute('href'), { as: 'blob' }); if (!r.ok) throw api.fail(r.status, api.json(r.body));
+      downloadBlob((r.headers.get('content-disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'export', r.body); } catch (err) { toastErr(err, 'The file was not downloaded.'); } return; }
   const b = e.target.closest('[data-decision]'); if (!b) return; e.preventDefault();
   try { const d = await api.get('/v1/decisions/' + b.dataset.decision); modal(`<h3 style="margin-top:0">Decision record</h3><div class="codebox" style="max-height:60vh;overflow:auto">${esc(JSON.stringify(d, null, 2))}</div>`); } catch (err) { toastErr(err); }
 });
@@ -1274,7 +1368,7 @@ async function kbPassageModal(kbId, d, { offset = 0, ord = null, chunkId = null,
   if (p) p.onclick = () => go(Math.max(0, offset - 50)); if (n) n.onclick = () => go(offset + 50);
   const hit = $('#kbPassHit'); if (hit) { hit.scrollIntoView({ block: 'center' }); hit.focus({ preventScroll: true }); } else $('.kb-passages')?.scrollTo?.(0, 0);
 }
-const streamError = (e) => /network|fetch|load failed|suspended|terminated/i.test(String(e?.message || e)) ? 'The connection dropped, so this answer stopped. Press Regenerate to ask again.' : humanError(e);
+const streamError = (e) => e?.network ? 'The service could not be reached, so this question was not answered.' : /network|fetch|load failed|suspended|terminated/i.test(String(e?.message || e)) ? 'The connection dropped, so this answer stopped.' : humanError(e);
 function inspectorHTML(t) {
   if (!t) return `<div class="sec"><h3>Answer details</h3><p class="muted small">Send a message, or choose <b>Details</b> on an answer, to see how it was routed, what each check found and where the time went.</p>
     <dl class="kv small">${Object.entries(STATIONS).map(([k, v]) => `<dt>${v.en}</dt><dd>${esc(v.tip.replace(/^[^:]*\(Q [^)]*\):\s*/, ''))}</dd>`).join('')}</dl></div>`;
@@ -1353,8 +1447,8 @@ routes.chat = { title: 'Chat', async render(view, alive) {
   view.innerHTML = `<div class="chat noinspect" id="chatGrid">
     <aside class="convs"><div class="head" style="flex-direction:column;align-items:stretch;gap:8px"><button class="btn" id="newConv" style="justify-content:center" title="New chat (Ctrl/Cmd+Shift+O)">${icon.plus}New chat</button>
       <input id="convSearch" type="search" placeholder="Search chats" aria-label="Search chats"></div><nav class="list" id="convList" aria-label="Your chats"></nav></aside>
-    <div class="thread"><div class="mbar"><button class="btn sm ghost" id="convsToggle" type="button" aria-label="Show conversations"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Chats</button><span class="sp"></span><button class="btn sm" id="mbNew" type="button">${icon.plus}New chat</button></div><div class="threadbar" id="threadBar" hidden><b id="tbTitle" class="t1"></b><span class="sp"></span>
-        <div class="menu-wrap"><button class="btn sm ghost icon-only" id="tbMenu" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Chat options" title="Chat options"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+    <div class="thread"><div class="mbar"><button class="btn sm ghost" id="convsToggle" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Chats</button><span class="sp"></span><button class="btn sm" id="mbNew" type="button">${icon.plus}New chat</button></div><div class="threadbar" id="threadBar" hidden><b id="tbTitle" class="t1"></b><span class="sp"></span>
+        <div class="menu-wrap"><button class="btn sm ghost icon-only" id="tbMenu" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Chat options" title="Chat options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
           <div class="pop menu" id="tbPop" hidden><button type="button" id="tbSaveAs">${icon.download}Save chat as a file…</button><button type="button" id="tbRename">Rename chat…</button><button type="button" id="tbExport">${icon.download}Download as data (JSON)</button>
             <label class="toggle"><input type="checkbox" id="tbOptOut"> Don't use to improve answers</label></div></div></div>
       <div class="msgs" id="msgs" role="region" aria-label="Conversation" tabindex="0"><div class="inner" id="inner"></div><div id="chatSay" class="sr-only" role="status" aria-live="polite"></div><div class="tolatest-wrap"><button type="button" class="tolatest" id="toLatest" hidden aria-label="Jump to the latest message">Latest <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10l6 6 6-6"/></svg></button></div></div>
@@ -1369,10 +1463,10 @@ routes.chat = { title: 'Chat', async render(view, alive) {
         <div class="slashpop" id="slashPop" role="listbox" aria-label="Commands" hidden></div>
         <div class="box"><button class="btn ghost icon-only attach-b" id="attachBtn" type="button" aria-label="Attach a file to this question" title="Attach a file (PDF, Word, PowerPoint, Excel, CSV, LaTeX, text)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5 12.2 19.3a5 5 0 0 1-7.1-7.1l8.5-8.5a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4l7.8-7.8"/></svg></button><input type="file" id="attachFile" accept="${DOC_ACCEPT}" multiple hidden>
           <textarea id="input" rows="1" placeholder="Ask anything — / for commands, @ for a knowledge base" aria-label="Message"></textarea>
-          <button class="btn send" id="sendBtn" title="Send (Enter)">${icon.send}</button></div>
+          <button type="button" class="btn send" id="sendBtn" title="Send (Enter)" aria-label="Send">${icon.send}</button></div>
         <div class="controls">
           <div class="seg" id="modeSeg" role="group" aria-label="Answer mode"><button data-m="auto" title="Auto: answers quickly, and thinks it through when the question needs it">${icon.shield}Auto</button><button data-m="fast" title="Quick: always answer at once">${icon.bolt}Quick</button><button data-m="slow" title="Thorough: always think it through first (slower)">${icon.brain}Thorough</button><button data-m="both" class="adv-only" title="Compare: see a quick and a thorough answer side by side and pick the better one">${icon.compare}Compare</button></div>
-          <span class="chip" id="verifyChip" role="button" tabindex="0" title="Give the expected answer, tests or a format, so the reply can be checked">${icon.shield}<span>Add a check</span></span>
+          <span class="chip" id="verifyChip" role="button" tabindex="0" aria-expanded="false" aria-controls="verifyPanel" title="Give the expected answer, tests or a format, so the reply can be checked">${icon.shield}<span>Add a check</span></span>
           <label class="chip kb-pick" id="kbChip" hidden title="Answer from the passages of one of your knowledge bases">${icon.book}<select id="kbSel" aria-label="Answer from a knowledge base"><option value="">No knowledge base</option></select><select id="kbMode" aria-label="How to use the knowledge base" hidden><option value="auto">Choose for me</option><option value="rag">Passages</option><option value="graph">Passages and graph</option><option value="memory" hidden>Memory (experimental)</option><option value="hybrid" hidden>Memory and passages (experimental)</option></select></label>
           <button type="button" class="chip queued" id="queueChip" hidden title="Questions typed while an answer is written are sent one after another. Click to drop them."></button>
           <span class="sp"></span><button class="btn ghost sm adv-only" id="inspBtn" title="Show how each answer was produced (Ctrl/Cmd+I)">${icon.search}Details</button>
@@ -1391,8 +1485,8 @@ routes.chat = { title: 'Chat', async render(view, alive) {
   const select = (t, explicit = false) => { selected = t; turns.forEach(x => x.el.classList.toggle('selected', x === t && advanced())); insp.innerHTML = inspectorHTML(t); if (explicit && narrow()) showInspector(true, false); };
   $('#inspBtn').onclick = () => showInspector(grid.classList.contains('noinspect'));
   // Phones: the conversation list is a drawer behind the "Chats" button; picking a conversation closes it.
-  const closeConvs = () => grid.classList.remove('convs-open');
-  $('#convsToggle').onclick = () => grid.classList.toggle('convs-open');
+  const closeConvs = () => { grid.classList.remove('convs-open'); $s('#convsToggle').setAttribute('aria-expanded', 'false'); };
+  $('#convsToggle').onclick = () => { const on = grid.classList.toggle('convs-open'); $('#convsToggle').setAttribute('aria-expanded', String(on)); if (on) $('#newConv')?.focus({ preventScroll: true }); };
   $('#mbNew').onclick = () => { closeConvs(); newConv(); };
   grid.addEventListener('click', (e) => { if (e.target === grid || e.target.closest('#convList .conv, #newConv')) setTimeout(closeConvs, 0); });
   // settings
@@ -1420,7 +1514,7 @@ routes.chat = { title: 'Chat', async render(view, alive) {
     ms.title = 'Choose for me: the best way this knowledge base can answer.';
     sel.onchange = () => { PREFS.kb = sel.value || null; savePrefs(); $('#kbChip').classList.toggle('on', !!PREFS.kb); syncMode(); input.placeholder = PREFS.kb ? `Ask about ${sel.selectedOptions[0].text}` : 'Ask anything'; };
     if (PREFS.kb) input.placeholder = `Ask about ${sel.selectedOptions[0].text}`; } catch {} })();
-  const tbPop = $('#tbPop'); $('#tbMenu').onclick = (e) => { e.stopPropagation(); tbPop.hidden = !tbPop.hidden; $('#tbMenu').setAttribute('aria-expanded', String(!tbPop.hidden)); };
+  const tbPop = $('#tbPop'); $('#tbMenu').onclick = (e) => { e.stopPropagation(); tbPop.hidden = !tbPop.hidden; $('#tbMenu').setAttribute('aria-expanded', String(!tbPop.hidden)); if (!tbPop.hidden) tbPop.querySelector('button')?.focus(); };
   tbPop.onclick = (e) => e.stopPropagation(); const closePop = () => { tbPop.hidden = true; $('#tbMenu')?.setAttribute('aria-expanded', 'false'); }; document.addEventListener('click', closePop);
   $('#privBtn').onclick = () => modal(`<h3 style="margin-top:0">Privacy</h3><p class="small">Chats may be used to improve answers, after personal details are removed and a person has reviewed them. To keep a chat out, open its menu (the three dots above the chat) and choose <b>Don't use to improve answers</b>.</p><p class="small muted">Your chats are kept for 90 days unless you delete them.</p>`);
   // verification panel
@@ -1434,7 +1528,10 @@ routes.chat = { title: 'Chat', async render(view, alive) {
     if (raw) { try { const o = JSON.parse(raw); if (o === null || typeof o !== 'object' || Array.isArray(o)) bad = 'The format must be a JSON object, like {"type":"object"}.'; } catch (e) { bad = `This is not valid JSON yet: ${String(e.message || e).replace(/^JSON\.parse: /, '')}`; } }
     err.textContent = bad; el.setAttribute('aria-invalid', bad ? 'true' : 'false'); return !bad; };
   const updateChip = () => { let v = null; try { v = verification(); } catch {} checkSchema(); const c = $('#verifyChip'); c.classList.toggle('on', !!v); c.querySelector('span').textContent = v ? `Check: ${Object.keys(v).map(k => ({ reference_answer: 'expected answer', tests: 'tests', json_schema: 'format' }[k])).join(' + ')}` : 'Add a check'; };
-  $('#verifyChip').onclick = () => { vp.hidden = !vp.hidden; }; $('#verifyChip').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vp.hidden = !vp.hidden; } }; ['vRef', 'vTests', 'vSchema'].forEach(id => $('#' + id).addEventListener('input', updateChip));
+  // The panel says whether it is open on the chip that opens it, whoever opened or closed it.
+  new MutationObserver(() => $s('#verifyChip').setAttribute('aria-expanded', String(!vp.hidden))).observe(vp, { attributes: true, attributeFilter: ['hidden'] });
+  const toggleVp = () => { vp.hidden = !vp.hidden; if (!vp.hidden) (vtab === 'ref' ? $('#vRef') : vtab === 'tests' ? $('#vTests') : $('#vSchema')).focus(); };
+  $('#verifyChip').onclick = toggleVp; $('#verifyChip').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleVp(); } }; ['vRef', 'vTests', 'vSchema'].forEach(id => $('#' + id).addEventListener('input', updateChip));
   $('#vClear').onclick = () => { $('#vRef').value = ''; $('#vTests').value = ''; $('#vSchema').value = ''; updateChip(); };
   const fillVerification = (v) => { $('#vRef').value = v?.reference_answer || ''; $('#vTests').value = (v?.tests || []).join('\n'); $('#vSchema').value = v?.json_schema ? JSON.stringify(v.json_schema, null, 1) : '';
     if (v) { vp.hidden = false; setTab(v.reference_answer ? 'ref' : v.tests ? 'tests' : 'schema'); } updateChip(); };
@@ -1704,13 +1801,14 @@ routes.chat = { title: 'Chat', async render(view, alive) {
   // Follow-up "check with a reference or tests": open the verification panel with the question ready to resend.
   function onVerify(t) { vp.hidden = false; input.value = t.prompt || ''; autosize(); setTab(t.reply?.domain === 'code' ? 'tests' : t.reply?.domain === 'structured' ? 'schema' : 'ref'); (t.reply?.domain === 'code' ? $('#vTests') : t.reply?.domain === 'structured' ? $('#vSchema') : $('#vRef')).focus(); toast('Add what the answer must match, then press Enter'); }
   const keys = (e) => {
-    const mod = e.metaKey || e.ctrlKey; const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
+    const mod = e.metaKey || e.ctrlKey; const typing = isTyping();
+    // Keys that belong to the page are left alone while something is open on top of it (the `?` sheet is global).
+    if (overlayAtKey) return;
     if (mod && e.key.toLowerCase() === 'i' && advanced()) { e.preventDefault(); showInspector(grid.classList.contains('noinspect')); }
     else if (mod && e.shiftKey && e.key.toLowerCase() === 'o') { e.preventDefault(); newConv(); }
-    else if (mod && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); grid.classList.add('convs-open'); $('#convSearch')?.focus(); }
-    else if (e.key === 'Escape' && busy) { busy.abort(); }
+    else if (mod && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); grid.classList.add('convs-open'); $s('#convsToggle').setAttribute('aria-expanded', 'true'); $('#convSearch')?.focus(); }
+    else if (e.key === 'Escape' && busy && !e.defaultPrevented) { busy.abort(); }
     else if (!typing && e.key === '/') { e.preventDefault(); input.focus(); }
-    else if (!typing && e.key === '?') { modal(`<h3 style="margin-top:0">Keyboard shortcuts</h3><table class="t small">${shortcutRows()}${advanced() ? '<tr><td><kbd>Ctrl/Cmd</kbd>+<kbd>I</kbd></td><td>Show or hide answer details</td></tr>' : ''}</table>`); }
   };
   document.addEventListener('keydown', keys);
   liveMark();
@@ -1844,7 +1942,7 @@ routes.rooms = { title: 'Rooms', async render(view, alive) {
     if (!room) { bar.innerHTML = `<button class="btn ghost sm rooms-toggle" id="roomsToggle" type="button">${icon.users}Rooms</button><b>Rooms</b>`; $('#roomsToggle').onclick = () => root.classList.toggle('side-open'); return; }
     if ($('#renameInput')) { const st = $('#rstate'); if (st) st.innerHTML = chips(); bindBar(); return; }
     bar.innerHTML = `<button class="btn ghost sm rooms-toggle" id="roomsToggle" type="button">${icon.users}Rooms</button>
-      <div class="rtitle"><h2 id="rtitle" title="${esc(room.name)}">${esc(room.name)}</h2><button class="ibtn" id="renameBtn" type="button" title="Rename room" aria-label="Rename room"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
+      <div class="rtitle"><h2 id="rtitle" title="${esc(room.name)}">${esc(room.name)}</h2><button class="ibtn" id="renameBtn" type="button" title="Rename room" aria-label="Rename room"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button></div>
       <div class="rstate" id="rstate">${chips()}</div>
       <div class="ractions"><button class="btn ghost sm" id="linkBtn" type="button" title="Copy a link to this room" aria-label="Copy a link to this room">${icon.copy}<span class="lbl">Link</span></button>
         <details class="rmenu" id="exportMenu"><summary class="btn ghost sm" aria-label="Export the transcript" title="Export the transcript">${icon.download}<span class="lbl">Export</span></summary><div class="rmenu-pop"><button type="button" data-x="md">Markdown transcript</button><button type="button" data-x="json">JSON (full records)</button></div></details>
@@ -1941,7 +2039,7 @@ routes.rooms = { title: 'Rooms', async render(view, alive) {
   function connect(gen) {
     if (gen !== S.gen || S.dead) return; S.conn = S.attempt ? 'reconnecting' : 'connecting'; renderBar(); updateComposer();
     const proto = location.protocol === 'https:' ? 'wss' : 'ws'; const tok = api.token(); let ws;
-    try { ws = new WebSocket(`${proto}://${location.host}/ws/rooms/${S.room.room_id}?user=${encodeURIComponent(store.get('user', 'guest'))}${tok ? '&token=' + encodeURIComponent(tok) : ''}`); } catch { return scheduleReconnect(gen); }
+    try { ws = new WebSocket(`${proto}://${location.host}/ws/rooms/${S.room.room_id}?user=${encodeURIComponent(store.get('user', 'guest'))}`, tok ? ['nafs.v1', 'nafs.token.' + btoa(String.fromCharCode(...new TextEncoder().encode(tok))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')] : ['nafs.v1']); } catch { return scheduleReconnect(gen); }
     S.ws = ws; let lastRx = Date.now(); const watchdog = setInterval(() => { if (Date.now() - lastRx > 75000) { try { ws.close(); } catch {} } }, 10000);
     ws.onmessage = (e) => { if (gen !== S.gen) return; lastRx = Date.now(); let f; try { f = JSON.parse(e.data); } catch { return; } onFrame(f, gen); };
     ws.onclose = (ev) => { clearInterval(watchdog); if (gen !== S.gen) return; S.ws = null; if (ev.code === 4004) return handleDeleted(); scheduleReconnect(gen); };
@@ -2062,7 +2160,7 @@ function kbUpload(kbId, file, onProgress) {
     x.onload = () => { let d = null; try { d = JSON.parse(x.responseText); } catch {}
       if (x.status >= 200 && x.status < 300 || x.status === 422) resolve(d || { documents: [], refused: [] });
       else reject(api.fail(x.status, d)); };
-    x.onerror = () => { const e = new Error('Cannot reach the service. It may be restarting; try again in a moment.'); e.network = true; reject(e); };
+    x.onerror = () => { const e = new Error(NET_DOWN); e.network = true; reject(e); };
     x.onabort = () => { const e = new Error('cancelled'); e.name = 'AbortError'; reject(e); };
     x.send(fd);
   });
@@ -2939,7 +3037,7 @@ routes.gate = { title: 'Quality', sub: 'how reliable the answers are', adv: true
     $('#gPref').innerHTML = `<div class="card-h"><h3>What people prefer</h3><span class="hint">From <b>Compare</b> in Chat: how often people pick the thorough answer.</span></div><div class="card-b" style="padding:0">${P.length ? `<table class="t"><tr><th>Topic</th><th>Comparisons</th><th>Prefer thorough</th><th>95% interval</th><th>Prefer quick</th><th>Same / both poor</th><th>Extra wait</th></tr>${P.map(d => `<tr><td>${esc(d.domain)}</td><td>${d.n}</td><td><b>${pct(d.slow_preferred_rate, 0)}</b></td><td class="small">${d.ci95 ? `${pct(d.ci95[0], 0)}–${pct(d.ci95[1], 0)}` : '–'}</td><td>${d.fast}</td><td>${d.tie} / ${d.both_bad}</td><td>${d.mean_extra_ms == null ? '–' : '+' + fmtMs(d.mean_extra_ms)}</td></tr>`).join('')}</table>` : '<div class="empty small">No comparisons yet. In Chat, choose <b>Compare</b> and pick the better answer.</div>'}</div>`;
     const DD = drift?.domains || []; const spark = (a, b) => { const v = [...(a || []), ...(b || [])]; const m = Math.max(drift?.params?.h || 10, ...v); const W = 160, H = 32;
       const line = (xs, c) => xs?.length ? `<polyline fill="none" stroke="${c}" stroke-width="1.5" points="${xs.map((y, i) => `${(i / Math.max(1, xs.length - 1)) * W},${H - (y / m) * H}`).join(' ')}"/>` : '';
-      return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="spark"><line x1="0" x2="${W}" y1="${H - ((drift?.params?.h || 10) / m) * H}" y2="${H - ((drift?.params?.h || 10) / m) * H}" stroke="var(--bad)" stroke-dasharray="3 2"/>${line(a, 'var(--slow)')}${line(b, 'var(--fast)')}</svg>`; };
+      return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="spark" aria-hidden="true"><line x1="0" x2="${W}" y1="${H - ((drift?.params?.h || 10) / m) * H}" y2="${H - ((drift?.params?.h || 10) / m) * H}" stroke="var(--bad)" stroke-dasharray="3 2"/>${line(a, 'var(--slow)')}${line(b, 'var(--fast)')}</svg>`; };
     const dcell = (c) => c.n == null || c.alarm == null ? `<span class="faint small">${esc(plain(c.note || 'no data').replace(/needs >= (\d+) labelled observations \(has (\d+)\)/, 'needs $1 checked answers (has $2)'))}</span>` : `${spark(c.s_hi, c.s_lo)} ${c.alarm ? `<span class="badge b-abstained">changed${c.direction === 'up' ? ' (worse)' : c.direction === 'down' ? ' (lower)' : ''}</span>` : '<span class="badge b-verified">steady</span>'}${c.negative_control_alarm ? ' <span class="badge b-consensus" title="The same alarm also appears with the order shuffled, so it may be noise">may be noise</span>' : ''}`;
     $('#gDrift').innerHTML = `<div class="card-h"><h3>Is quality changing?</h3><span class="hint">Flags a lasting change, not a single bad answer.</span></div><div class="card-b" style="padding:0">${DD.length ? `<table class="t small"><tr><th>Topic</th><th>Answers</th><th>Mistake prediction</th><th>Quick answers right</th></tr>${DD.map(d => `<tr><td>${esc(d.domain)}</td><td>${d.calibration_error.n}</td><td>${dcell(d.calibration_error)}</td><td>${dcell(d.accuracy)}</td></tr>`).join('')}</table>` : '<div class="empty small">No checked answers yet.</div>'}</div>`;
     const A = au?.audits || [];

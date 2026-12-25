@@ -361,6 +361,8 @@ pub async fn room_socket(
     }
     let user = sanitize_user(q.user.as_deref().unwrap_or(""));
     Ok(ws
+        // Phase 47: selected when the client offers it (it then also carries the token, see `auth`).
+        .protocols(["nafs.v1"])
         .max_message_size(64 * 1024)
         .on_upgrade(move |socket| room_session(s, room, user, socket)))
 }
@@ -460,8 +462,11 @@ async fn room_session(s: AppState, room: nafs_memory::Room, wanted: String, sock
     let alive = Arc::new(AtomicBool::new(true));
     let (mut tokens, mut last) = (WS_BURST, Instant::now());
     let mut last_typing: Option<Instant> = None;
+    // Phase 47 (NFR-473): a server that is stopping ends the session; an open socket no longer keeps it alive.
+    let stopped = s.limits.stopped();
+    tokio::pin!(stopped);
     loop {
-        let next = tokio::select! { m = stream.next() => m, _ = &mut fwd => break };
+        let next = tokio::select! { m = stream.next() => m, _ = &mut fwd => break, _ = &mut stopped => break };
         let Some(Ok(msg)) = next else { break };
         let WsMessage::Text(raw) = msg else { continue };
         let Ok(frame) = serde_json::from_str::<Value>(raw.as_str()) else {

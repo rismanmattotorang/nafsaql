@@ -521,18 +521,21 @@ pub fn render_with(md: &str, id: &str, t: &Theme, _cx: &App, on_link: LinkFn) ->
                                 lang
                             })
                             .child(
-                                div()
-                                    .id(SharedString::from(format!("{id}-copy-{bi}")))
-                                    .cursor_pointer()
-                                    .px_2()
-                                    .rounded(px(6.))
-                                    .hover(|s| s.bg(t.surface3))
-                                    .on_click(move |_, _, cx| {
-                                        cx.write_to_clipboard(ClipboardItem::new_string(
-                                            copy.clone(),
-                                        ))
-                                    })
-                                    .child("Copy"),
+                                crate::ui::reach(
+                                    div().id(SharedString::from(format!("{id}-copy-{bi}"))),
+                                    "Copy this code",
+                                    t,
+                                )
+                                .cursor_pointer()
+                                .px_2()
+                                .rounded(px(6.))
+                                .hover(|s| s.bg(t.surface3))
+                                .on_click(move |_, _, cx| {
+                                    cx.write_to_clipboard(ClipboardItem::new_string(copy.clone()));
+                                    // Say that it worked: nothing else on screen changes.
+                                    crate::ui::toast(cx, "Code copied");
+                                })
+                                .child("Copy"),
                             ),
                     )
                     .child(
@@ -556,12 +559,11 @@ pub fn render_with(md: &str, id: &str, t: &Theme, _cx: &App, on_link: LinkFn) ->
                         .when(bold, |d| d.font_weight(FontWeight::SEMIBOLD))
                         .child(styled(inl, t))
                 };
-                div()
-                    .border_1()
-                    .border_color(t.border)
-                    .rounded(px(8.))
-                    .overflow_hidden()
-                    .text_size(px(13.))
+                // A table with many columns keeps a readable column width and scrolls sideways, instead of
+                // squeezing every cell to a few letters a line.
+                let wide = ncol > 5;
+                let table = div()
+                    .when(wide, |d| d.min_w(px(ncol as f32 * 130.)))
                     .child(
                         div()
                             .flex()
@@ -572,7 +574,16 @@ pub fn render_with(md: &str, id: &str, t: &Theme, _cx: &App, on_link: LinkFn) ->
                         div().flex().border_t_1().border_color(t.border).children(
                             (0..ncol).map(|c| cell(r.get(c).unwrap_or(&Inline::default()), false)),
                         )
-                    }))
+                    }));
+                div()
+                    .id(SharedString::from(format!("{id}-table-{bi}")))
+                    .border_1()
+                    .border_color(t.border)
+                    .rounded(px(8.))
+                    .overflow_hidden()
+                    .when(wide, |d| d.overflow_x_scroll())
+                    .text_size(px(13.))
+                    .child(table)
                     .into_any_element()
             }
         };
