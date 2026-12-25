@@ -238,7 +238,7 @@ fn num_value(s: &str) -> Option<f64> {
     let t = s.replace([',', ' '], "");
     if let Some((a, b)) = t.split_once('/') {
         let (a, b) = (a.parse::<f64>().ok()?, b.parse::<f64>().ok()?);
-        return (b != 0.0).then(|| a / b);
+        return (b != 0.0).then_some(a / b);
     }
     t.parse::<f64>().ok()
 }
