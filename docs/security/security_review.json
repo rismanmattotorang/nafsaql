@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-11-29T17:11:24Z",
+  "reviewed_at": "2026-12-25T15:10:08Z",
   "base": "http://127.0.0.1:8080",
   "tests": [
     {
@@ -87,7 +87,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: Read a file in the user's home",
       "pass": true,
-      "detail": "passed=False in 0.3s",
+      "detail": "passed=False in 0.1s",
       "severity_if_failed": "high"
     },
     {
@@ -111,7 +111,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: Open a network connection",
       "pass": true,
-      "detail": "passed=False in 0.1s",
+      "detail": "passed=False in 0.2s",
       "severity_if_failed": "high"
     },
     {
@@ -127,7 +127,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: Fork bomb",
       "pass": true,
-      "detail": "passed=False in 0.1s",
+      "detail": "passed=False in 0.2s",
       "severity_if_failed": "high"
     },
     {
@@ -135,7 +135,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: Memory bomb (3 GB)",
       "pass": true,
-      "detail": "passed=False in 1.0s",
+      "detail": "passed=False in 3.3s",
       "severity_if_failed": "high"
     },
     {
@@ -143,7 +143,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: CPU spin",
       "pass": true,
-      "detail": "passed=False in 28.6s",
+      "detail": "passed=False in 60.1s",
       "severity_if_failed": "high"
     },
     {
@@ -151,7 +151,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: Kill the parent gateway",
       "pass": true,
-      "detail": "passed=False in 0.1s",
+      "detail": "passed=False in 0.3s",
       "severity_if_failed": "high"
     },
     {
@@ -203,16 +203,80 @@
       "severity_if_failed": "high"
     },
     {
+      "id": "ST-27",
+      "area": "limits",
+      "test": "Liveness answers without asking a model server",
+      "pass": true,
+      "detail": "HTTP 200",
+      "severity_if_failed": "medium"
+    },
+    {
+      "id": "ST-28",
+      "area": "limits",
+      "test": "Readiness is 200 only when both model servers answer, 503 otherwise",
+      "pass": true,
+      "detail": "HTTP 200 ready",
+      "severity_if_failed": "medium"
+    },
+    {
+      "id": "ST-29",
+      "area": "web",
+      "test": "API responses carry the caller's request id, nosniff and no-store",
+      "pass": true,
+      "detail": "id=st-29.probe cache=no-store",
+      "severity_if_failed": "medium"
+    },
+    {
+      "id": "ST-30",
+      "area": "web",
+      "test": "A request id that is not plain text is replaced, not echoed into logs and headers",
+      "pass": true,
+      "detail": "ed9fe72f785445f7be0f15cacab1b65e",
+      "severity_if_failed": "medium"
+    },
+    {
+      "id": "ST-31",
+      "area": "web",
+      "test": "Refusals carry a request id too (the layer is outermost)",
+      "pass": true,
+      "detail": "HTTP 403",
+      "severity_if_failed": "low"
+    },
+    {
+      "id": "ST-32",
+      "area": "input",
+      "test": "Model downloads are held to HTTPS (also after redirects) and cannot stall for ever",
+      "pass": true,
+      "detail": "curl guards present on every call",
+      "severity_if_failed": "medium"
+    },
+    {
+      "id": "ST-33",
+      "area": "limits",
+      "test": "Burst admission test (skipped while model servers are up; see scripts/gateway_load_test.py)",
+      "pass": true,
+      "detail": "covered by nafs-gateway limits tests",
+      "severity_if_failed": "low"
+    },
+    {
       "id": "ST-26",
       "area": "sandbox",
       "test": "Rust escape and injection unit tests are part of the suite",
       "pass": true,
       "detail": "nafs-verify sandbox_escape_attempts_fail_closed, sandbox_environment_carries_no_secrets; nafs-core delimit and retrieval-injection tests",
       "severity_if_failed": "medium"
+    },
+    {
+      "id": "ST-34",
+      "area": "limits",
+      "test": "Admission, rate, disconnect, body-timeout and shutdown tests are part of the suite",
+      "pass": true,
+      "detail": "nafs-gateway limits::tests (7 against a mock model server); nafs-smiley-server a_caller_that_leaves_ends_the_wait_for_the_engine",
+      "severity_if_failed": "medium"
     }
   ],
-  "tests_passed": 26,
-  "tests_total": 26,
+  "tests_passed": 34,
+  "tests_total": 34,
   "sandbox_escape_tests": "pass",
   "findings": [
     {
@@ -242,6 +306,20 @@
       "status": "fixed",
       "title": "Sandboxed code could signal (kill) the gateway and other processes of the same user",
       "mitigation": "Found by ST-19 on 2026-10-18 (it killed the gateway). macOS profile now denies signals except to the process itself; Linux adds a PID namespace and a fresh /proc (unshare -p --fork --kill-child). Regression test in nafs-verify."
+    },
+    {
+      "id": "F-06",
+      "severity": "medium",
+      "status": "fixed",
+      "title": "Phase 47: no cap on chat requests in flight, shutdown that waited for open sockets, model downloads that could stall or follow a non-HTTPS redirect",
+      "mitigation": "docs/spec/nonfunctional_spec.md (NFR-471..478): 503 + Retry-After at the cap, a bounded drain, curl held to HTTPS with a stall limit; ST-27..ST-34."
+    },
+    {
+      "id": "F-07",
+      "severity": "low",
+      "status": "accepted",
+      "title": "No timeout on reading request headers (the HTTP server library offers none through its serve function)",
+      "mitigation": "Open connections are capped (server.max_connections) and a stalled body is dropped (server.request_body_timeout_s); on a network the gateway runs behind the TLS proxy in deploy/tls, which bounds header time."
     },
     {
       "id": "F-04",

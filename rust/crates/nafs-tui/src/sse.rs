@@ -241,7 +241,7 @@ impl Reply {
     pub fn tokens_per_s(&self) -> Option<f64> {
         let tokens = self.completion_tokens + self.reasoning_tokens;
         let ms = self.wall_ms.saturating_sub(self.ttft_ms.unwrap_or(0));
-        (tokens > 0 && ms > 0).then(|| tokens as f64 * 1000.0 / ms as f64)
+        (tokens > 0 && ms > 0).then_some(tokens as f64 * 1000.0 / ms as f64)
     }
 }
 
