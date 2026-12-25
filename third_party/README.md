@@ -8,8 +8,6 @@ Checkouts that Nafs-Aql still needs at run or build time. They are excluded from
 | `memorilla/` | github.com/snap-stanford/memorilla (commit d8f1889, 2026-11) | reference for the Knowledge Base's Memorilla port (Phase 20): parity tests and the GPU pre-training recipe use its PyTorch code |
 | `peregrine/` | github.com/RantAI-dev/peregrine (commit 194bfb7, v0.3.0, 2026-11), RantAI's Apache-2.0 CPU engine | the second inference engine (Phase 39): `scripts/serve_peregrine.sh build` runs `cargo build --release -p peregrine` here and starts `target/release/peregrine serve` per model (System 1 :8211, System 2 :8212, embeddings :8213) |
 | `vllm/` | github.com/vllm-project/vllm (tag v0.32.0 plus main of 2026-10-18) | the Docker profile: `deploy/docker/docker-compose.yml` builds from it |
-| `ontology-anything/` | github.com/gogoymh/ontology-anything (commit e8d4632, 2026-12-12), Apache-2.0 | reference for the ontology upgrade (Phase 41, `docs/research/ontology_anything_assessment.md`); nothing builds or runs it. Adapted code is in `rust/crates/nafs-kb/src/ground.rs` (see `NOTICE`), and its domain benchmark is copied to `benchmarks/ontology_phase41/domains/` |
-| `hyperharness-code/` | github.com/TamSiuhin/hyperharness-code (commit 4b0e3bf, 2026-11-20), the code of HyperHarness (arXiv 2611.29062); the checkout has no licence file | reference for the personal harness (Phase 40, `docs/research/hyperharness_assessment.md`); nothing builds or runs it, and no code was copied (its learned generators and sandbox rules were read) |
 
 The Smiley Core engine is not here: it is vendored into the workspace as `rust/crates/smiley-core` (Phase 15) and builds with `cargo build`.
 
@@ -25,6 +23,19 @@ in the code and the research notes; to read the source again, clone it at the re
 | `OpenHarness/` | github.com/HKUDS/OpenHarness @ `9b2efd7` | a harness reference read during Phase 10 |
 | `DeepInfer/` | github.com/deepseek-ai/DeepInfer @ `9bd9cf2` | the assessment in `docs/research/deepinfer_assessment.md` |
 | `smiley-core/` | a copy of the owner's Smiley project, `smiley/src-tauri/crates/smiley-core` @ `7cb6028` | redundant: the workspace crate is the one that builds; the original is in `~/Downloads/Smiley` |
+
+## Removed on 2026-12-25
+
+Unmodified clones with nothing unpushed (checked before removal). Nothing in the build, the tests or the deployment
+reads them; clone and check out the revision to read the source again.
+
+| Was | Source and revision | What it was for |
+|-----|---------------------|-----------------|
+| `gpui/` | github.com/zed-industries/gpui @ `b3503fc` | reference for the desktop app (Phase 42) |
+| `openbot/` | github.com/CopilotKit/OpenBot @ `7395217` | the chat ideas of Phase 43 (`docs/research/openbot_assessment.md`) |
+| `ontology-anything/` | github.com/gogoymh/ontology-anything @ `e8d4632` | the ontology upgrade of Phase 41; adapted code and its benchmark are in this repository (see `NOTICE`) |
+| `hyperharness-code/` | github.com/TamSiuhin/hyperharness-code @ `4b0e3bf` | the personal harness of Phase 40; no code was copied |
+| `smiley-learn/` | gitlab.com/risman.adnan/smiley (the owner's, private) @ `60cb890` | the source of the Learn course; the converted course is committed in `learn/`. To convert or capture figures again (`tools/learn/`), clone it back to this path |
 
 ## Removed on 2026-11-22
 
