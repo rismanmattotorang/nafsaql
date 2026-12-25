@@ -1,62 +1,62 @@
 {
   "base": "http://127.0.0.1:8080",
-  "at": "2026-12-25T22:09:01+0700",
+  "at": "2026-12-25T22:58:42+0700",
   "results": [
     {
       "id": "MVP-A1",
       "name": "Fast reply",
-      "pass": true,
-      "detail": "mode=fast assurance=unverified ttft=334ms rule=fixed",
-      "seconds": 5.7
+      "pass": false,
+      "detail": "mode=fast assurance=unverified ttft=4816ms rule=fixed",
+      "seconds": 12.1
     },
     {
       "id": "MVP-A2",
       "name": "Verified code + forced escalation",
       "pass": true,
       "detail": "verified=verified via fast; impossible test -> rule=forced_failed_verification escalate=True final=abstained",
-      "seconds": 251.9
+      "seconds": 271.5
     },
     {
       "id": "MVP-A3",
       "name": "Slow path within budget",
-      "pass": false,
-      "detail": "mode=slow reasoning=338/1024 wall=245s assurance=verified",
-      "seconds": 245.5
+      "pass": true,
+      "detail": "mode=slow reasoning=338/1024 wall=231s assurance=verified",
+      "seconds": 230.6
     },
     {
       "id": "MVP-A4",
       "name": "Abstention with notice",
       "pass": true,
       "detail": "assurance=abstained state=X notice=yes answer_nonempty=True",
-      "seconds": 506.1
+      "seconds": 438.6
     },
     {
       "id": "MVP-A5",
       "name": "Bounded loop (Lemma 1)",
       "pass": true,
       "detail": "model_calls=4 <= 1 + k + N(R+1) = 10 (k=2, rescue=4, N=1, R=2)",
-      "seconds": 285.9
+      "seconds": 237.3
     },
     {
       "id": "MVP-A6",
       "name": "SSE event order",
       "pass": true,
       "detail": "order: start phase token decision done",
-      "seconds": 2.4
+      "seconds": 5.2
     },
     {
       "id": "MVP-A7",
       "name": "Rooms over WebSocket",
       "pass": true,
       "detail": "bob saw alice's message=True, saw streamed answer=True, members=2",
-      "seconds": 4.9
+      "seconds": 9.8
     },
     {
       "id": "MVP-A8",
       "name": "Records and schemas",
       "pass": true,
       "detail": "decision retrievable=True, conversation messages=2, schemas: CONTRACT TESTS PASSED",
-      "seconds": 5.3
+      "seconds": 12.4
     },
     {
       "id": "MVP-A9",
