@@ -61,7 +61,11 @@ On 25 December 2026, on the four-core development machine, shared with other hea
 | End-to-end sweep against the real models (API and Web pages) | 114 of 114 |
 | MCP conformance against the live gateway | 40 passed, 0 failed, 3 skipped (they need the stand-in gateway) |
 | Contract and rooms sweeps | passed |
-| Harness, knowledge base, acceptance, security and load sweeps | still running when this was written |
+| Harness sweep | 53 of 53 |
+| Security suite | 34 of 34, no open high-severity finding |
+| Gateway load test | 7 of 7 |
+| Knowledge base sweep | 76 passed, 1 failed, 2 skipped: a Word file was still being indexed when the check read it |
+| Acceptance tests | 8 of 9: one fast reply took 12 s on the loaded machine; the slow-path time limit failed once (245 s against 240) and passed on the rerun |
 
 ## Known limits
 
