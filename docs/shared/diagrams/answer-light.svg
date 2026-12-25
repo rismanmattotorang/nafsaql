@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-label="A small model drafts every question. A checker or the gate decides whether a reasoning model is worth the wait. The answer is labelled, or the assistant says it is not sure." font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="0.5" y="0.5" width="959" height="399" rx="14" fill="#ffffff" stroke="#d8dee4"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7d8793"/></marker></defs>
+<rect x="28" y="120" width="138" height="76" rx="10" fill="#f6f8fa" stroke="#c9d1d9" stroke-width="1.4"/>
+<text x="97.0" y="154.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#1f2328">Your question</text>
+<text x="97.0" y="173.5" font-size="13" font-weight="400" text-anchor="middle" fill="#57606a">+ documents, memory</text>
+<rect x="208" y="120" width="168" height="76" rx="10" fill="#e6f6f4" stroke="#0f766e" stroke-width="1.4"/>
+<text x="292.0" y="146.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#0b4f4a">System 1</text>
+<text x="292.0" y="165.0" font-size="13" font-weight="400" text-anchor="middle" fill="#0f6b63">small model</text>
+<text x="292.0" y="182.0" font-size="13" font-weight="400" text-anchor="middle" fill="#0f6b63">answers at once</text>
+<rect x="424" y="120" width="160" height="76" rx="10" fill="#f6f8fa" stroke="#c9d1d9" stroke-width="1.4"/>
+<text x="504.0" y="146.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#1f2328">Checker + gate</text>
+<text x="504.0" y="165.0" font-size="13" font-weight="400" text-anchor="middle" fill="#57606a">is it good enough?</text>
+<text x="504.0" y="182.0" font-size="13" font-weight="400" text-anchor="middle" fill="#57606a">worth the wait?</text>
+<rect x="640" y="40" width="292" height="68" rx="10" fill="#e9f7ec" stroke="#1a7f37" stroke-width="1.4"/>
+<text x="786.0" y="70.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#0f5323">Answer, labelled</text>
+<text x="786.0" y="89.5" font-size="13" font-weight="400" text-anchor="middle" fill="#1a7f37">Checked · Cross-checked · Not checked</text>
+<rect x="424" y="270" width="160" height="76" rx="10" fill="#eef0ff" stroke="#4f46e5" stroke-width="1.4"/>
+<text x="504.0" y="296.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#312e81">System 2</text>
+<text x="504.0" y="315.0" font-size="13" font-weight="400" text-anchor="middle" fill="#4338ca">reasoning model</text>
+<text x="504.0" y="332.0" font-size="13" font-weight="400" text-anchor="middle" fill="#4338ca">thinks it through</text>
+<rect x="640" y="270" width="130" height="76" rx="10" fill="#f6f8fa" stroke="#c9d1d9" stroke-width="1.4"/>
+<text x="705.0" y="304.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#1f2328">Checker</text>
+<text x="705.0" y="323.5" font-size="13" font-weight="400" text-anchor="middle" fill="#57606a">or judge</text>
+<rect x="806" y="270" width="126" height="76" rx="10" fill="#fff6e0" stroke="#bf8700" stroke-width="1.4"/>
+<text x="869.0" y="304.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#6b4a00">“Not sure”</text>
+<text x="869.0" y="323.5" font-size="13" font-weight="400" text-anchor="middle" fill="#8a6100">says so</text>
+<path d="M166 158 L206 158" fill="none" stroke="#7d8793" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M376 158 L422 158" fill="none" stroke="#7d8793" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M504 120 L504 74 L638 74" fill="none" stroke="#7d8793" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="566" y="64" font-size="13" font-weight="400" text-anchor="middle" fill="#57606a">yes</text>
+<path d="M504 196 L504 268" fill="none" stroke="#7d8793" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="514" y="238" font-size="13" font-weight="400" text-anchor="start" fill="#57606a">no, and worth it</text>
+<path d="M584 308 L638 308" fill="none" stroke="#7d8793" stroke-width="1.5" marker-end="url(#a)"/>
+<path d="M705 270 L705 110" fill="none" stroke="#7d8793" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="715" y="196" font-size="13" font-weight="400" text-anchor="start" fill="#57606a">passes</text>
+<path d="M770 308 L804 308" fill="none" stroke="#7d8793" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="787" y="362" font-size="13" font-weight="400" text-anchor="middle" fill="#57606a">nothing passes</text>
+<text x="28" y="366" font-size="13" font-weight="400" text-anchor="start" fill="#57606a">Where an answer can be checked (maths, code against tests, data against a schema),</text>
+<text x="28" y="384" font-size="13" font-weight="400" text-anchor="start" fill="#57606a">the checker decides, not the model.</text>
+</svg>

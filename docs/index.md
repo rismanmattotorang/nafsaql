@@ -1,5 +1,7 @@
 # Documentation index
 
+[Product tour](product_tour.md): what the product does, the measured evidence, what each release added, and every screen.
+
 ## All documents
 
 | | |
