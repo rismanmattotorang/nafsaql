@@ -391,6 +391,32 @@ def save_registry(reg):
         json.dump(reg, f, indent=2)
     os.replace(tmp, REGISTRY)
 
+def read_choices():
+    """The files chosen in Settings (selection.json in the models folder). A choice comes before the registry when a
+    model starts (scripts/active_model.sh), so promote and rollback set it aside: the last decision is the one served."""
+    path = os.path.join(ROOT, os.environ.get("NAFS_MODELS_DIR", "models"), "selection.json")
+    try:
+        with open(path) as f:
+            sel = json.load(f)
+    except (OSError, ValueError):
+        sel = {}
+    return path, sel if isinstance(sel, dict) else {}
+
+def set_choice(role, file):
+    path, sel = read_choices()
+    if sel.get(role) == file:
+        return
+    sel.pop(role, None)
+    if file:
+        sel[role] = file
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(sel, f, indent=2)
+    os.replace(tmp, path)
+
+def restart_hint(role):
+    return f"scripts/serve_smiley.sh stop-one {role} && scripts/serve_smiley.sh start"
+
 def get_json(url, token=None):
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"} if token else {})
     return json.load(urllib.request.urlopen(req, timeout=120))
@@ -420,6 +446,9 @@ def gate_decision(base_items, cand_items, system, min_gain=0.02, floor=-0.01):
     return {"pass": not reasons, "reasons": reasons, "n": len(diffs), "gain": gain, "ci95": [lo, hi], "domains": per}
 
 def promote(args):
+    gguf = os.path.join(ROOT, args.gguf)   # the start scripts read the registry's path from here too
+    if not os.path.isfile(gguf):
+        print(f"{args.gguf} is not on this computer: copy the candidate's file there first (RUNBOOK.md, section 3)"); return 2
     base = get_json(f"{args.gateway}/v1/eval/runs/{args.baseline_run}", args.token)
     cand = get_json(f"{args.gateway}/v1/eval/runs/{args.candidate_run}", args.token)
     for r in (base, cand):
@@ -441,13 +470,15 @@ def promote(args):
         print("NOT PROMOTED"); return 1
     reg = load_registry()
     prev = reg["active"][args.role]
-    new = {"gguf": args.gguf, "adapter_hash": args.adapter_hash or (sha256_file(args.gguf)[:16] if os.path.exists(args.gguf) else "unknown"),
+    new = {"gguf": args.gguf, "adapter_hash": args.adapter_hash or sha256_file(gguf)[:16],
            "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     reg["history"].append({"at": new["since"], "role": args.role, "action": "promote", "from": prev, "to": new, "gguf": args.gguf, "adapter_hash": new["adapter_hash"],
-                           "signed_off_by": args.sign_off, "evidence": {"baseline_run": args.baseline_run, "candidate_run": args.candidate_run, "gain": d["gain"], "ci95": d["ci95"], "n": d["n"]}})
+                           "signed_off_by": args.sign_off, "evidence": {"baseline_run": args.baseline_run, "candidate_run": args.candidate_run, "gain": d["gain"], "ci95": d["ci95"], "n": d["n"]},
+                           "settings_choice": read_choices()[1].get(args.role)})
     reg["active"][args.role] = new
     save_registry(reg)
-    print(f"PROMOTED {args.role} -> {args.gguf}. Restart serving to load it: scripts/serve_llama.sh stop && scripts/serve_llama.sh start")
+    set_choice(args.role, None)
+    print(f"PROMOTED {args.role} -> {args.gguf}. Restart it to load the model: {restart_hint(args.role)}")
     return 0
 
 def rollback(args):
@@ -461,7 +492,10 @@ def rollback(args):
     reg["history"].append({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "role": args.role, "action": "rollback", "from": cur, "to": last["from"],
                            "gguf": last["from"].get("gguf"), "adapter_hash": last["from"].get("adapter_hash"), "signed_off_by": args.sign_off or "operator"})
     save_registry(reg)
-    print(f"ROLLED BACK {args.role} -> {last['from'].get('gguf')}. Restart serving: scripts/serve_llama.sh stop && scripts/serve_llama.sh start")
+    choice = last.get("settings_choice")   # what Settings had chosen when the promotion set it aside
+    set_choice(args.role, choice)
+    back = f"{choice}, the file chosen in Settings before the promotion" if choice else last["from"].get("gguf")
+    print(f"ROLLED BACK {args.role} -> {back}. Restart it to load the model: {restart_hint(args.role)}")
     return 0
 
 def status(args):

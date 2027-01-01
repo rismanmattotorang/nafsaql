@@ -1,5 +1,6 @@
 """Unit tests for the Tazkiya pipeline: python3 -m unittest training/test_tazkiya.py"""
-import os, sys, unittest
+import contextlib, io, json, os, shutil, subprocess, sys, tempfile, unittest
+from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tazkiya as T
 
@@ -58,6 +59,65 @@ class Registry(unittest.TestCase):
         self.assertEqual(T.rollback(A()), 0)
         self.assertEqual(json.load(open(T.REGISTRY))["active"]["system1"]["gguf"], first)
         self.assertEqual(T.rollback(A()), 1, "a second rollback has nothing to undo")
+
+class Serving(unittest.TestCase):
+    """What the start scripts serve (scripts/active_model.sh) follows promote and rollback (OR-005)."""
+    def setUp(self):
+        src = os.path.join(T.ROOT, "scripts", "active_model.sh")
+        self.root = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, self.root)
+        for d in ("scripts", "config", "models"):
+            os.mkdir(os.path.join(self.root, d))
+        shutil.copy(src, os.path.join(self.root, "scripts"))
+        for f in ("new.gguf", "mine.gguf", "later.gguf"):
+            open(os.path.join(self.root, "models", f), "w").close()
+        runs = {"base": [i % 2 == 0 for i in range(400)], "cand": [True] * 400}
+        def get_json(url, token=None):
+            if url.endswith("/v1/gate"):
+                return {}
+            items = [{"task_id": f"t{i}", "system": "fast_only", "domain": "math", "correct": c} for i, c in enumerate(runs[url.rsplit("/", 1)[1]])]
+            return {"request": {"benchmark": "regression_500"}, "items": items}
+        for name, v in (("ROOT", self.root), ("REGISTRY", os.path.join(self.root, "config", "models.registry.json")), ("get_json", get_json)):
+            p = mock.patch.object(T, name, v); p.start(); self.addCleanup(p.stop)
+        p = mock.patch.dict(os.environ); p.start(); self.addCleanup(p.stop)
+        for v in ("S1_MODEL", "S2_MODEL", "NAFS_MODELS_DIR"):
+            os.environ.pop(v, None)
+    def run_tool(self, *args):
+        with contextlib.redirect_stdout(io.StringIO()):
+            return T.main(list(args))
+    def promote(self, gguf="models/new.gguf"):
+        return self.run_tool("promote", "--baseline-run", "base", "--candidate-run", "cand", "--gguf", gguf, "--adapter-hash", "abc", "--sign-off", "tester")
+    def served(self, role="system1", **env):
+        p = subprocess.run([os.path.join(self.root, "scripts", "active_model.sh"), role], capture_output=True, text=True, env={**os.environ, **env})
+        return p.stdout.strip() if p.returncode == 0 else None
+    def choose(self, **sel):
+        with open(os.path.join(self.root, "models", "selection.json"), "w") as f:
+            json.dump(sel, f, indent=2)
+    def test_promote_and_rollback_change_what_is_served(self):
+        default = self.served()
+        self.assertEqual(default, "models/Qwen3-1.7B-Q4_K_M.gguf")
+        self.assertEqual(self.promote(), 0)
+        self.assertEqual(self.served(), "models/new.gguf")
+        self.assertEqual(self.served("system2"), "models/Qwen3-4B-Thinking-2507-Q4_K_M.gguf")
+        self.assertEqual(self.served(S1_MODEL="models/candidate.gguf"), "models/candidate.gguf")
+        self.assertEqual(self.run_tool("rollback"), 0)
+        self.assertEqual(self.served(), default)
+    def test_the_last_decision_wins_over_settings(self):
+        self.choose(system1="mine.gguf", system2="later.gguf")
+        self.assertEqual(self.served(), "models/mine.gguf")
+        self.assertEqual(self.promote(), 0)
+        self.assertEqual(self.served(), "models/new.gguf")
+        self.assertEqual(self.served("system2"), "models/later.gguf", "the other role's choice stays")
+        self.choose(system1="later.gguf")
+        self.assertEqual(self.served(), "models/later.gguf")
+        self.assertEqual(self.run_tool("rollback"), 0)
+        self.assertEqual(self.served(), "models/mine.gguf", "a rollback restores what the promotion replaced")
+    def test_a_missing_file_is_not_promoted(self):
+        self.assertEqual(self.promote("models/absent.gguf"), 2)
+        self.assertFalse(os.path.exists(T.REGISTRY))
+    def test_an_unreadable_registry_is_an_error(self):
+        with open(T.REGISTRY, "w") as f:
+            f.write("{")
+        self.assertIsNone(self.served())
 
 class Pilot(unittest.TestCase):
     """Decision 034 (proposed): the default rules are unchanged; --pilot waives three of them and says so."""

@@ -700,13 +700,55 @@ fn default_file(role: &str) -> String {
         .to_string()
 }
 
-/// The file a role uses now (what the next start of the models loads): the recorded choice, else the default.
+/// `storage.registry_file`: the artefacts `training/tazkiya.py promote` and `rollback` made active (OR-005).
+static REGISTRY: OnceLock<PathBuf> = OnceLock::new();
+
+pub fn use_registry(file: &str) {
+    let _ = REGISTRY.set(PathBuf::from(file));
+}
+
+fn read_registry() -> Value {
+    REGISTRY
+        .get()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or(Value::Null)
+}
+
+/// The file name of an artefact in the registry, which gives a path.
+fn artefact_file(a: &Value) -> Option<String> {
+    let name = std::path::Path::new(a["gguf"].as_str()?).file_name()?;
+    Some(name.to_string_lossy().to_string())
+}
+
+/// The registry's active file for a role.
+fn active_file(reg: &Value, role: &str) -> Option<String> {
+    artefact_file(&reg["active"][role])
+}
+
+/// True for a file the registry serves or that a rollback would bring back: it must stay on disk (OR-005).
+fn kept_for_rollback(reg: &Value, file: &str) -> bool {
+    let is = |f: Option<String>| f.as_deref() == Some(file);
+    let active = ["system1", "system2"]
+        .iter()
+        .any(|r| is(active_file(reg, r)));
+    active
+        || reg["history"].as_array().into_iter().flatten().any(|h| {
+            h["action"] == "promote"
+                && h["rolled_back"] != true
+                && (is(artefact_file(&h["from"])) || h["settings_choice"] == file)
+        })
+}
+
+/// The file a role uses now (what the next start of the models loads, as in `scripts/active_model.sh`): the recorded
+/// choice, else the promoted artefact, else the default.
 fn in_use(role: &str) -> String {
     read_selection()
         .get(role)
         .and_then(Value::as_str)
         .map(String::from)
         .filter(|f| !f.is_empty())
+        .or_else(|| active_file(&read_registry(), role))
         .unwrap_or_else(|| default_file(role))
 }
 
@@ -893,6 +935,9 @@ async fn installed() -> ApiResult<Json<Value>> {
             "system1": sel.get("system1").cloned().unwrap_or(Value::Null),
             "system2": sel.get("system2").cloned().unwrap_or(Value::Null),
         });
+        // Neither chosen here nor the default: the promotion tool put it in use.
+        let promoted = |role: &str| !sel.contains_key(role) && in_use(role) != default_file(role);
+        m["promoted"] = json!({"system1": promoted("system1"), "system2": promoted("system2")});
         Json(m)
     })
     .await
@@ -961,6 +1006,11 @@ async fn remove_file(Path(file): Path<String>) -> ApiResult<Json<Value>> {
         if in_use("system1") == file || in_use("system2") == file {
             return Err(bad_req(
                 "That file is in use by the quick or the reasoning model. Choose another first.",
+            ));
+        }
+        if kept_for_rollback(&read_registry(), &file) {
+            return Err(bad_req(
+                "That file is kept so that a model replacement can be undone (python3 training/tazkiya.py rollback).",
             ));
         }
         let p = models_dir().join(&file);
@@ -1393,6 +1443,28 @@ mod tests {
         let mut v = synthetic("qwen3", &[12]);
         v.truncate(60);
         assert!(inspect_reader(std::io::Cursor::new(v)).is_err());
+    }
+
+    #[test]
+    fn the_registry_names_the_active_file_and_keeps_what_a_rollback_needs() {
+        let mut reg = json!({
+            "active": {"system1": {"gguf": "models/new.gguf"}, "system2": {"gguf": "models/big.gguf"}},
+            "history": [{"action": "promote", "role": "system1", "from": {"gguf": "models/old.gguf"},
+                         "to": {"gguf": "models/new.gguf"}, "settings_choice": "mine.gguf"}]
+        });
+        assert_eq!(active_file(&reg, "system1").as_deref(), Some("new.gguf"));
+        assert_eq!(active_file(&Value::Null, "system1"), None);
+        assert_eq!(active_file(&reg, "embedding"), None);
+        for f in ["new.gguf", "big.gguf", "old.gguf", "mine.gguf"] {
+            assert!(kept_for_rollback(&reg, f), "{f}");
+        }
+        assert!(!kept_for_rollback(&reg, "other.gguf"));
+        // Once rolled back, the promoted file is free to go and the restored one is active.
+        reg["active"]["system1"] = json!({"gguf": "models/old.gguf"});
+        reg["history"][0]["rolled_back"] = json!(true);
+        assert!(!kept_for_rollback(&reg, "new.gguf"));
+        assert!(kept_for_rollback(&reg, "old.gguf"));
+        assert!(!kept_for_rollback(&Value::Null, "old.gguf"));
     }
 
     #[test]
