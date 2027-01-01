@@ -31,7 +31,8 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Plain HTTP to the local gateway: no TLS stack is needed for 127.0.0.1.
 reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "multipart"] }
-eventsource-stream = "0.2"
+# Event streams, read through the crate that works around RUSTSEC-2026-0733.
+nafs-sse = { path = "../rust/crates/nafs-sse" }
 tokio = { version = "1", features = ["rt-multi-thread", "time", "process", "macros"] }
 unicode-segmentation = "1"
 regex = "1"

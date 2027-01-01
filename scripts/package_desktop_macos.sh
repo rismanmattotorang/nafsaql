@@ -5,7 +5,8 @@
 # The app starts its bundled gateway when nothing answers on 127.0.0.1:8080, and the models it finds in
 # ~/Library/Application Support/Nafs-Aql/models (desktop/src/local.rs). Models are not bundled (several GB):
 # `Nafs-Aql.app/Contents/Resources/scripts/fetch_models.sh` downloads them there.
-# The bundle is signed ad hoc (codesign -s -), not notarised: the first launch needs right-click > Open.
+# The bundle is signed ad hoc (codesign -s -), not notarised: the first launch is refused, and is then allowed in System
+# Settings > Privacy & Security > Open Anyway (on macOS 14 and earlier, right-click > Open also works).
 # Usage: scripts/package_desktop_macos.sh [--skip-build]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -44,11 +45,12 @@ cat > "$C/Info.plist" <<PLIST
   <key>NSHumanReadableCopyright</key><string>Dirac R&amp;D Team, Apache-2.0</string>
 </dict></plist>
 PLIST
-codesign --force --deep -s - "$APP" >/dev/null 2>&1 || echo "note: ad hoc signing failed; the app still runs after right-click > Open"
+codesign --force --deep -s - "$APP" >/dev/null 2>&1 || echo "note: ad hoc signing failed; the first launch must be allowed in System Settings > Privacy & Security"
 "$C/MacOS/Nafs-Aql" --version
 mkdir -p dist; DMG="dist/Nafs-Aql-${VER}-macos-${ARCH}.dmg"; rm -f "$DMG"
 STAGE=$(mktemp -d); cp -R "$APP" "$STAGE/"; ln -s /Applications "$STAGE/Applications"
 hdiutil create -volname "Nafs-Aql ${VER}" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$STAGE"
-shasum -a 256 "$DMG" | tee "$DMG.sha256"
+# The name without its folder, so `shasum -a 256 -c` works beside the downloaded file.
+(cd dist && shasum -a 256 "$(basename "$DMG")") | tee "$DMG.sha256"
 echo "installer: $DMG ($(du -h "$DMG" | cut -f1))"

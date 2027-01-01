@@ -254,7 +254,6 @@ pub fn upload(
 /// POST a JSON body and read the reply as server-sent events. The stream ends after `done` or
 /// `error`, or when the receiver is dropped (which also cancels the request on the gateway side).
 pub fn stream(cx: &App, path: &str, body: Value) -> mpsc::UnboundedReceiver<Result<Sse, String>> {
-    use eventsource_stream::Eventsource;
     let (tx, rx) = mpsc::unbounded();
     let net = cx.global::<Net>();
     let b = net.builder(Method::Post, path).json(&body);
@@ -274,7 +273,7 @@ pub fn stream(cx: &App, path: &str, body: Value) -> mpsc::UnboundedReceiver<Resu
             let _ = tx.unbounded_send(Err(msg));
             return;
         }
-        let mut events = r.bytes_stream().eventsource();
+        let mut events = nafs_sse::events(r.bytes_stream());
         loop {
             tokio::select! {
                 _ = tx_closed(&tx) => return,
