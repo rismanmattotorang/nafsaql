@@ -824,7 +824,7 @@ let routeGen = 0, routeSeen = false;
 function palette() {
   if ($('#palette')) return;
   const go = (hash) => () => { location.hash = hash; };
-  const pages = [['Chat', '#/chat'], ['Rooms', '#/rooms'], ['Knowledge', '#/knowledge'], ['Code', '#/code'], ['Files', '#/files'], ['Learn', '#/learn'], ['Quality', '#/gate', 1], ['Learning', '#/tazkiya', 1], ['Reasoning cache', '#/cache', 1], ['Experiments', '#/eval', 1], ['Speed', '#/bench', 1], ['Status', '#/system', 1]]
+  const pages = [['Chat', '#/chat'], ['Rooms', '#/rooms'], ['Knowledge', '#/knowledge'], ['Code', '#/code'], ['Files', '#/files'], ['Learn', '#/learn'], ['Quality', '#/gate', 1], ['Learning', '#/tazkiya', 1], ['Reasoning cache', '#/cache', 1], ['Experiments', '#/eval', 1], ['Decide', '#/decide', 1], ['Speed', '#/bench', 1], ['Status', '#/system', 1]]
     .filter(x => !x[2] || advanced()).map(([t, hash]) => ({ t, k: 'Go to', fn: go(hash) }));
   const acts = [
     { t: 'New chat', k: 'Do', fn: () => { location.hash = '#/chat'; setTimeout(() => $('#newConv')?.click(), 60); } },
@@ -1312,7 +1312,7 @@ document.addEventListener('click', async (e) => {
   try { const d = await api.get('/v1/decisions/' + b.dataset.decision); modal(`<h3 style="margin-top:0">Decision record</h3><div class="codebox" style="max-height:60vh;overflow:auto">${esc(JSON.stringify(d, null, 2))}</div>`); } catch (err) { toastErr(err); }
 });
 // P7-T01: where the time went. Stage colours and a stacked bar (samples drawn with the draft overlap it, so they are listed, not stacked; samples drawn after it, sample_after, and the rescue tries before escalating, are stacked).
-const STAGE = { retrieval: ['Looking up earlier answers', 'var(--faint)'], draft: ['Quick draft', 'var(--fast)'], sample: ['Quick samples', 'var(--leaf)'], sample_after: ['Quick samples', 'var(--leaf)'], verify_draft: ['Checking the draft', 'var(--navy)'], rescue: ['Extra quick tries', 'var(--leaf)'], deliberate_overlap: ['Other tries at the same time', 'var(--slate)'], probe_overlap: ['Progress checks of those tries', 'var(--slate)'], probe: ['Progress check', 'var(--violet)'],
+const STAGE = { retrieval: ['Looking up earlier answers', 'var(--faint)'], rerank: ['Ordering the passages', 'var(--slate)'], draft: ['Quick draft', 'var(--fast)'], sample: ['Quick samples', 'var(--leaf)'], sample_after: ['Quick samples', 'var(--leaf)'], verify_draft: ['Checking the draft', 'var(--navy)'], rescue: ['Extra quick tries', 'var(--leaf)'], deliberate_overlap: ['Other tries at the same time', 'var(--slate)'], probe_overlap: ['Progress checks of those tries', 'var(--slate)'], probe: ['Progress check', 'var(--violet)'],
   deliberate: ['Thinking', 'var(--slow)'], verify: ['Checking', 'var(--navy)'], judge: ['Review', 'var(--amber)'], overhead: ['Other', 'var(--surface-3)'] };
 const stageBar = (parts) => { const tot = parts.reduce((a, p) => a + p.v, 0) || 1;
   return `<div class="stagebar">${parts.filter(p => p.v > 0).map(p => `<i style="width:${(p.v / tot * 100).toFixed(2)}%;background:${STAGE[p.k]?.[1] || 'var(--slate)'}" title="${esc(STAGE[p.k]?.[0] || p.k)} · ${p.label}"></i>`).join('')}</div>`; };
@@ -2138,7 +2138,7 @@ routes.rooms = { title: 'Rooms', async render(view, alive) {
 const KB_KINDS = { pdf: 'PDF', docx: 'Word', pptx: 'Slides', xlsx: 'Excel', csv: 'CSV', tex: 'LaTeX', html: 'Web page', md: 'Markdown', txt: 'Text' };
 const KB_ACCEPT = DOC_ACCEPT;
 const KB_STATE = { queued: ['Waiting', 'warn'], parsing: ['Reading', 'warn'], chunking: ['Reading', 'warn'], storing: ['Saving', 'warn'], embedding: ['Indexing', 'warn'], extracting: ['Reading for the graph', 'warn'], ready: ['Ready', 'ok'], failed: ['Failed', 'bad'] };
-const fmtBytes = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+const fmtBytes = (n) => n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(1)} GB`;
 const fmtCount = (n) => Number(n || 0).toLocaleString();
 // Escape first, then mark the query's words, so nothing from a document is ever rendered as HTML.
 function kbHighlight(text, query) {
@@ -2698,12 +2698,104 @@ routes.knowledge = { title: 'Knowledge', sub: 'your documents, ready for questio
   return () => { S.dead = true; clearTimeout(S.timer); clearTimeout(S.gtimer); clearTimeout(S.mtimer); };
 } };
 
+// ============================== decisions ==============================
+// Phase 49 (FR-E71): questions about one text, answered with the probability of each option; nothing is written.
+routes.decide = { title: 'Decide', sub: 'questions about a text, answered with probabilities', adv: true, async render(view, alive) {
+  let asking = false;
+  view.innerHTML = `<div class="page grid" style="gap:16px">
+    ${pageIntro({ ico: 'check', title: 'What does this text say?', lead: 'Give a text and ask about it. The model reads the text once and shows how likely it finds each option, instead of writing an answer. The probabilities are the model\'s own belief, not proof.', steps: ['Paste a text', 'Ask questions', 'Compare the options'] })}
+    <form class="card" id="dcForm" novalidate autocomplete="off"><div class="card-b grid" style="gap:14px">
+      <label class="f"><span>The text</span><textarea id="dcText" rows="6" aria-describedby="dcErr" placeholder="Paste the message, review or passage to judge."></textarea></label>
+      <div class="grid" id="dcQs" style="gap:10px"></div>
+      <div class="row" style="gap:10px;flex-wrap:wrap"><button class="btn sm ghost" type="button" id="dcAdd">${icon.plus}Add a question</button><span class="sp"></span>
+        <label class="small">Model <select id="dcModel"><option value="system1">Quick</option><option value="system2">Thorough</option></select></label>
+        <button class="btn" type="submit" id="dcGo">Decide</button></div>
+      <span class="rerr" id="dcErr" role="alert"></span></div></form>
+    <div class="card" id="dcOut" hidden aria-live="polite"></div></div>`;
+  const rows = () => $$('#dcQs .dcq'); const part = (r, k) => $(`[data-k=${k}]`, r);
+  const shape = () => { rows().forEach(r => { const k = part(r, 'type').value; $('[data-opt]', r).hidden = k !== 'choice'; $('[data-lvl]', r).hidden = k !== 'score'; $('[data-rm]', r).hidden = rows().length < 2; }); $('#dcAdd').disabled = rows().length >= 64; };
+  const add = () => { const r = document.createElement('div'); r.className = 'dcq row'; r.style.cssText = 'gap:10px;align-items:flex-end;flex-wrap:wrap';
+    r.innerHTML = `<label class="f" style="flex:3 1 260px"><span>Question</span><input type="text" data-k="question" placeholder="Is the writer unhappy?"></label>
+      <label class="f"><span>Answer with</span><select data-k="type"><option value="yes_no">Yes or no</option><option value="choice">One of a list</option><option value="score">A score</option></select></label>
+      <label class="f" data-opt hidden style="flex:2 1 200px"><span>The list, with commas</span><input type="text" data-k="options" placeholder="praise, question, complaint"></label>
+      <label class="f" data-lvl hidden><span>From 1 to</span><input type="number" data-k="levels" value="5" min="2" max="26" style="width:80px"></label>
+      <button class="btn sm ghost" type="button" data-rm aria-label="Remove this question">${icon.x}</button>`;
+    $('#dcQs').appendChild(r); part(r, 'type').onchange = shape;
+    $('[data-rm]', r).onclick = () => { const next = r.nextElementSibling || r.previousElementSibling; r.remove(); shape(); if (next) part(next, 'question').focus(); }; shape(); return r; };
+  add(); $('#dcAdd').onclick = () => part(add(), 'question').focus();
+  // The request, or [the field that is wrong, what is wrong with it].
+  const read = () => { const input = $('#dcText').value, questions = []; if (!input.trim()) return { bad: [$('#dcText'), 'Paste a text first.'] };
+    for (const [i, r] of rows().entries()) { const v = (k) => part(r, k).value.trim(); const q = { question: v('question'), type: v('type') };
+      if (!q.question) return { bad: [part(r, 'question'), `Write question ${i + 1}, or remove it.`] };
+      if (q.type === 'choice') { q.options = v('options').split(',').map(x => x.trim()).filter(Boolean); if (q.options.length < 2 || q.options.length > 26) return { bad: [part(r, 'options'), `Question ${i + 1} needs 2 to 26 options, separated by commas.`] }; }
+      if (q.type === 'score') { q.levels = +v('levels'); if (!Number.isInteger(q.levels) || q.levels < 2 || q.levels > 26) return { bad: [part(r, 'levels'), `Question ${i + 1} needs 2 to 26 levels.`] }; }
+      questions.push(q); }
+    return { body: { input, model: $('#dcModel').value, questions } }; };
+  const bar = (x) => `<div class="row small" style="gap:10px;flex-wrap:nowrap;margin-top:4px"><span style="flex:0 0 30%;overflow-wrap:anywhere">${esc(x.option)}</span><span class="progress" style="flex:1" aria-hidden="true"><i style="width:${x.probability * 100}%"></i></span><span style="flex:0 0 3.5em;text-align:right">${pct(x.probability, 0)}</span></div>`;
+  const draw = (b, v) => { const o = $('#dcOut'); o.hidden = false;
+    o.innerHTML = `<div class="card-h"><h2>Answers</h2><span class="hint">${v.calibrated ? 'The probabilities were fitted on questions with known answers.' : 'The probabilities are not fitted for this model yet, so they can be too sure.'}</span></div><div class="card-b grid" style="gap:18px">
+      ${v.results.map((r, i) => `<section aria-label="Question ${i + 1}"><h3>${esc(b.questions[i].question)}</h3><p class="small"><b>${esc(r.answer)}</b>, ${pct(r.probability, 0)} likely${r.score != null ? ` · average ${num(r.score, 1)} of ${r.options.length}` : ''}</p>${r.options.map(bar).join('')}</section>`).join('')}
+      <p class="tiny faint">${plural(v.usage.prompt_tokens, 'token')} read, none written. What you ask here is not kept.</p></div>`; };
+  $('#dcForm').onsubmit = async (e) => { e.preventDefault(); if (asking) return; const err = $('#dcErr'); err.textContent = ''; $$('#dcForm [aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
+    const { body, bad } = read(); if (bad) { bad[0].setAttribute('aria-invalid', 'true'); bad[0].focus(); err.textContent = bad[1]; return; }
+    asking = true; const go = $('#dcGo'); go.disabled = true; go.textContent = 'Reading…';
+    try { const v = await api.post('/v1/decide', body); if (alive()) draw(body, v); } catch (x) { if (alive()) err.textContent = humanError(x); }
+    finally { asking = false; if (alive()) { go.disabled = false; go.textContent = 'Decide'; } } };
+} };
+
 // ============================== performance console ==============================
 const REF_BENCH = [['Qwen3-1.7B (quick model)', 131.0, 22.9], ['Qwen3.5-2B (tested, not used)', 112.8, 18.2], ['Qwen3-4B-Thinking (thorough model)', 51.7, 10.3], ['Qwen3.5-4B (tested, not used)', 44.9, 8.2], ['Qwen3-1.7B on the alternative server', null, 3.2]];
+// Phase 49: this computer, as the engines report it: kernels, cores, guessing ahead, saved conversations, calibration.
+const SPEED_WHAT = { 'threads that write': 'Cores that write', 'threads that read': 'Cores that read', 'drafts on copied text': 'Guessing ahead, repeated text', 'drafts on new text': 'Guessing ahead, new text' };
+function speedCard(alive) {
+  let timer = null, busy = false, gone = false;
+  const role = (r) => r === 'system1' ? 'Quick model' : 'Thorough model';
+  const what = (w) => SPEED_WHAT[w] || w || '';
+  const setting = (x, w) => w.startsWith('drafts') ? (x.speculate ? 'on' : 'off') : plural(w.endsWith('write') ? x.threads : x.prefill_threads, 'core');
+  const timed = (r, k) => !r ? '' : `<details style="margin-top:8px"><summary class="small" id="spWas-${k}">What was timed ${ago(new Date(r.at * 1000).toISOString())}</summary>
+    <table class="t small"><tr><th>What</th><th>Before</th><th>Tried</th><th title="Milliseconds for each token with the setting before">Before, ms</th><th title="Milliseconds for each token with the setting tried">Tried, ms</th><th>Result</th></tr>
+    ${r.measured.map(m => `<tr><td>${esc(what(m.what))}</td><td>${esc(setting(m.from, m.what))}</td><td>${esc(setting(m.to, m.what))}</td><td>${num(m.ms_per_token_before, 1)}</td><td>${num(m.ms_per_token_after, 1)}</td><td>${m.kept ? '<span class="badge b-verified">kept</span>' : m.faster ? 'faster' : 'no clear gain'}</td></tr>`).join('')}</table></details>`;
+  const one = (m, timing) => {
+    if (!m.supported) return `<div><h3>${role(m.role)}</h3><p class="small muted">Runs on ${esc(ENGINE_NAME(m.engine))}, which does not report this.</p></div>`;
+    if (!m.ok) return `<div><h3>${role(m.role)}</h3><p class="small muted">${esc(plain(m.error || 'Not reachable'))}</p></div>`;
+    const sp = m.speculation, sv = m.saved, c = m.calibration || {};
+    return `<div><h3>${role(m.role)}</h3><dl class="kv small"><dt>Processor</dt><dd>${esc(m.cpu)}</dd>
+      <dt>Instructions in use</dt><dd><span class="mono">${esc(m.kernels)}</span>${m.kernels_note ? `<div class="tiny" style="color:var(--bad)">${esc(m.kernels_note)}</div>` : ''}</dd>
+      <dt>Cores</dt><dd>${m.threads} to write and ${m.prefill_threads} to read, of ${m.cores}${m.calibrated ? ' <span class="badge b-verified">calibrated</span>' : ''}</dd>
+      <dt>Guessing ahead</dt><dd>${!sp.enabled ? 'off' : sp.drafting ? 'on' : 'on, but paused because it was not helping'}${sp.drafted ? ` <span class="faint">· ${pct(sp.accepted / sp.drafted, 0)} of ${fmtCount(sp.drafted)} guesses right</span>` : ''}</dd>
+      <dt>Saved conversations</dt><dd>${sv ? `${fmtCount(sv.conversations)}, ${fmtBytes(sv.bytes)} of ${fmtBytes(sv.budget_bytes)}${sv.restored ? ` <span class="faint">· used ${plural(sv.restored, 'time')}</span>` : ''}` : 'off'}</dd></dl>
+      ${timing && c.state === 'running' ? `<div class="progress" role="progressbar" aria-label="Calibration of the ${role(m.role).toLowerCase()}" aria-valuemin="0" aria-valuemax="${c.of}" aria-valuenow="${c.done}" style="margin-top:8px"><i style="width:${c.of ? c.done / c.of * 100 : 0}%"></i></div><p class="tiny muted">Timing: ${esc(what(c.timing).toLowerCase() || 'starting')}</p>` : ''}${timed(c.result, m.role)}</div>`; };
+  const draw = (v) => {
+    const M = v.models, can = M.some(m => m.ok), run = v.calibration.running, on = M.some(m => m.ok && m.speculation.enabled), sv = M.filter(m => m.ok && m.saved);
+    const open = $$('#spCard details[open] summary').map(x => x.id), focus = $('#spCard').contains(document.activeElement) ? document.activeElement.id : '';
+    $('#spCard').innerHTML = `<div class="card-h"><h2>This computer</h2><span class="hint">What the models run on, and the settings that make them fast here.</span><span class="sp"></span>${!can ? '' : run ? '<button class="btn ghost" id="spStop" type="button">Stop</button>' : `<button class="btn" id="spCal" type="button">${icon.play}Calibrate</button>`}</div>
+      <div class="card-b"><div class="grid g2">${M.map(m => one(m, run && v.calibration.role === m.role)).join('')}</div>
+      ${v.calibration.error && !run ? `<p class="small" role="status">The last calibration ended early: ${esc(plain(v.calibration.error))}</p>` : ''}
+      ${can ? `<div class="row" style="margin-top:12px"><label class="toggle"><input type="checkbox" id="spGuess" ${on ? 'checked' : ''} ${run ? 'disabled' : ''}> Guess ahead</label><span class="small muted">Writes repeated text faster. Answers stay the same, and it pauses itself when it does not help.</span><span class="sp"></span>${sv.length ? `<button class="btn sm ghost" id="spClear" type="button" ${sv.some(m => m.saved.conversations) ? '' : 'disabled'}>Clear saved conversations</button>` : ''}</div>` : ''}</div>`;
+    open.forEach(id => { const x = document.getElementById(id); if (x) x.parentElement.open = true; });
+    if (focus) document.getElementById(focus)?.focus({ preventScroll: true });
+    const on_ = (id, ev, f) => { const x = $(id); if (x) x[ev] = f; };
+    on_('#spCal', 'onclick', async () => { if (await confirmDialog({ title: 'Calibrate this computer?', ok: 'Calibrate', danger: false, body: '<p>Each model is timed with different settings, one model after the other. A setting changes only when it is clearly faster. This takes several minutes, and answers are slower meanwhile.</p>' })) act(() => api.post('/v1/system/speed/calibrate')); });
+    on_('#spStop', 'onclick', () => act(() => api.post('/v1/system/speed/calibrate/stop')));
+    on_('#spGuess', 'onchange', (e) => { const speculate = e.target.checked; act(() => api.post('/v1/system/speed', { speculate })); });
+    on_('#spClear', 'onclick', async () => { if (await confirmDialog({ title: 'Clear saved conversations?', ok: 'Clear', body: '<p>Your chats stay. The models read a conversation again the next time you continue it.</p>' })) act(async () => { const r = await api.del('/v1/cache/disk'); toast(`${plural(r?.deleted ?? 0, 'saved conversation')} cleared`); }); }); };
+  const again = (v) => { clearTimeout(timer); if (!gone) timer = setTimeout(load, v?.calibration?.running ? 1000 : 15000); };
+  const load = async () => {
+    if (gone || !alive() || busy) return; if (document.hidden) return again();
+    const v = await api.get('/v1/system/speed').catch(() => null); if (gone || !alive() || busy) return;
+    if (v) draw(v); else $('#spCard').innerHTML = '<div class="card-b empty small">The models could not be asked. Trying again shortly.</div>';
+    again(v); };
+  const act = async (f) => {
+    busy = true; clearTimeout(timer); $$('#spCard button, #spCard input').forEach(b => { b.disabled = true; });
+    const v = await Promise.resolve().then(f).catch(e => { toastErr(e); return null; });
+    busy = false; if (gone || !alive()) return; if (v?.models) { draw(v); again(v); } else load(); };
+  load(); return () => { gone = true; clearTimeout(timer); };
+}
 routes.bench = { title: 'Speed', sub: 'response times and load', adv: true, async render(view, alive) {
   const sets = await api.get('/v1/bench/prompt-sets').catch(() => ({}));
   view.innerHTML = `<div class="page grid" style="gap:16px">
     ${pageIntro({ ico: 'bolt', title: 'How fast are answers?', lead: 'Where the time of each answer goes, and how response times hold up when several people ask at once. Times measured while other programs share this computer are upper bounds.', steps: ['See where the time goes', 'Run a load test', 'Run the standard load test', 'Compare with raw model speed'], actions: `<button class="btn" data-scroll="pStart" type="button">${icon.play}Run standard load test</button>` })}
+    <div class="card" id="spCard"><div class="card-b small"><span class="spin"></span> Asking the models what they run on…</div></div>
     <div class="card"><div class="card-h"><h2>Load test</h2><span class="hint">Simulated users send questions one after another through the full service, so the times include routing, checks and both models.</span></div>
       <div class="card-b"><div class="row" style="align-items:flex-end;gap:14px">
         <label class="f">Questions<select id="bSet">${Object.entries(sets).map(([k, v]) => `<option value="${k}">${esc(SET_NAME[k] || v.label)}</option>`).join('')}</select></label>
@@ -2735,6 +2827,7 @@ routes.bench = { title: 'Speed', sub: 'response times and load', adv: true, asyn
         : '<div class="empty small">No answers to measure yet. Ask something in Chat or run a load test.</div>'}</div>`;
     $s('#stLab').onchange = (e) => { store.set('stagesLab', e.target.checked); loadStages(); }; };
   loadStages();
+  const stopSpeed = speedCard(alive);
   let poll = null, current = null;
   const tiles = (r) => { const x = r?.results || {}; const T = (k, v, s) => `<div class="card tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s || ''}</div></div>`;
     $('#bTiles').innerHTML = T('Answered', `${x.ok ?? 0}<span class="small muted"> / ${x.requests ?? 0}</span>`, `${pct(x.error_rate ?? 0)} failed`) + T('Answers per minute', `${num((x.throughput_rps || 0) * 60, 1)}`, `${num(x.tokens_per_s, 1)} tokens written per second`)
@@ -2781,7 +2874,7 @@ routes.bench = { title: 'Speed', sub: 'response times and load', adv: true, asyn
   { const prev = runs.find(r => r.kind === 'engines'); if (prev) watchEng(prev.run_id); }
   tiles(null); history();
   const lastBench = runs.find(r => r.kind !== 'protocol' && r.kind !== 'engines'); if (lastBench) watch(lastBench.run_id);
-  return () => { clearInterval(poll); clearInterval(pPoll); clearInterval(ePoll); };
+  return () => { stopSpeed(); clearInterval(poll); clearInterval(pPoll); clearInterval(ePoll); };
 } };
 
 // ============================== evaluation dashboard ==============================
