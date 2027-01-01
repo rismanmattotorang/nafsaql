@@ -79,7 +79,7 @@ impl SpecGate {
     pub fn costs(&self) -> (Option<f64>, Option<f64>) {
         (
             (self.plain.n > 0).then_some(self.plain.v),
-            (self.secs.n > 0).then(|| self.secs.v / self.tokens.v),
+            (self.secs.n > 0).then_some(self.secs.v / self.tokens.v),
         )
     }
 
