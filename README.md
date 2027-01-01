@@ -127,7 +127,7 @@ Then open **http://127.0.0.1:8080**.
 
 | Also | How |
 |---|---|
-| Desktop app | `cd desktop && cargo run --release` (Rust 1.100), or an installer from [releases](https://github.com/rismanmattotorang/nafsaql/releases) |
+| Desktop app | `cd desktop && cargo run --release` (Rust 1.100), or an installer for macOS (Apple silicon or Intel) or Windows from [releases](https://github.com/rismanmattotorang/nafsaql/releases) ([first start](docs/release/RELEASE-0.4.0.md#install)) |
 | Terminal client | `cargo build --release -p nafs-tui` in `rust/`, then `nafs` or `nafs ask "What is 17 * 23?"` ([guide](docs/operations/tui.md)) |
 | MCP server | `cargo build --release -p nafs-mcp` in `rust/`, then, from there, `claude mcp add nafs-aql -- "$PWD/target/release/nafs-mcp" --stdio` ([guide](docs/operations/mcp.md)) |
 | Other ways to serve | [Serving and operations](docs/serving_and_operations.md) |

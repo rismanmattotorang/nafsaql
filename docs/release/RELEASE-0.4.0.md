@@ -1,8 +1,31 @@
 # Nafs-Aql 0.4.0
 
-Released 2026-12-25 from `main` (Phase 47). A research preview, as 0.3.0 was. This release adds a terminal client and
+Finished on 2026-12-25 (Phase 47) and the first release with installers to download. A research preview, as 0.3.0 was. This release adds a terminal client and
 an MCP server, takes harness and memory ideas from the current Codex CLI and OpenCode, hardens the gateway, reworks the
 knowledge base's vector and graph retrieval, and fixes the user-interface problems found by an audit of each app.
+
+0.3.0 and 0.2.0 had no release page of their own. Coming from 0.1.0, this release also brings the native desktop app,
+the Learn course and models from Hugging Face (`docs/release/RELEASE-0.3.0.md`), and the faster engine and documents in
+and out (`docs/release/RELEASE-0.2.0.md`).
+
+## Install
+
+| Your computer | File | What is in it |
+|---|---|---|
+| Mac with Apple silicon (M1 or later) | `Nafs-Aql-0.4.0-macos-arm64.dmg` | The app, the gateway, the Smiley Core engine and the course |
+| Mac with an Intel processor | `Nafs-Aql-0.4.0-macos-x86_64.dmg` | The same |
+| Windows, 64-bit | `Nafs-Aql-0.4.0-windows-x64-setup.exe` | The app only: it needs a gateway on a Mac, on Linux or in Docker |
+
+Each file has a `.sha256` beside it: `shasum -a 256 -c <file>.sha256` on a Mac; on Windows compare it with
+`Get-FileHash <file>`.
+
+- **First start on a Mac.** The app is not notarised by Apple, so macOS refuses it the first time. Drag it to
+  Applications, open it once, then choose **System Settings > Privacy & Security > Open Anyway**.
+- **First start on Windows.** The installer is not signed, so SmartScreen may warn: **More info > Run anyway**. It
+  installs for the current user, without administrator rights. Name your gateway in **Settings > Connection**.
+- **Models are not in the installers** (the two chat models are about 3.8 GB). On a Mac, choose and download them in
+  **Settings > Models**, then quit and open the app again. Until then Learn and Files work and chat does not.
+- **Linux, or from source:** see the quick start in the README.
 
 ## What is new
 
@@ -51,9 +74,25 @@ LightRAG or HippoRAG is claimed (`docs/research/rag_sota_assessment.md`).
 introduction film built from code (`tools/intro-video/`, `docs/research/website_assessment.md`).
 
 
+## Packaging fixes since 25 December
+
+Only packaging changed after the checks below; the gateway, the engine, the Web app and the course are the same code.
+
+- A disk image for Intel Macs. Only the Apple silicon one was built before, and it does not run on an Intel Mac.
+- The Windows app carries its C runtime, so it no longer needs the Visual C++ redistributable, and no longer opens a
+  console window beside itself.
+- The `.sha256` files can be checked as downloaded; the Mac one named a folder that only existed on the build machine.
+- `fetch_models.sh` inside the Mac app puts models where the app looks for them, not inside the app.
+
 ## How it was checked
 
-On 25 December 2026, on the four-core development machine, shared with other heavy jobs:
+**The installers**, by CI on every change (`.github/workflows/desktop.yml`). On an Apple silicon and an Intel Mac
+runner (macOS 15): checksum, signature, the app copied out of the image and started, its own gateway answering with the
+right version, the course and the Web app served. On a Windows Server 2022 runner: checksum, silent install, the
+window opening, uninstall leaving nothing behind. **Not checked:** the first-start warnings on a real Mac or Windows
+computer, Windows 10 and 11, older macOS versions, and an answer from a real model through an installed app.
+
+**The product.** On 25 December 2026, on the four-core development machine, shared with other heavy jobs:
 
 | Check | Result |
 |---|---|
@@ -69,6 +108,9 @@ On 25 December 2026, on the four-core development machine, shared with other hea
 
 ## Known limits
 
+- The installers are not signed with an Apple or Microsoft certificate, hence the first-start steps above.
+- The Windows installer has no gateway or engine inside.
+- The app draws on the GPU: with no working GPU driver it does not start (the Web app does).
 - Text in the desktop app's answers cannot be selected: GPUI has no selectable text element.
 - The terminal client and the MCP server reach the gateway over `http://` only; put a TLS proxy or an SSH tunnel in
   between for a remote one.
