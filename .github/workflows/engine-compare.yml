@@ -1,0 +1,31 @@
+# Nafs-Aql's engine and LiteRT-LM on the same quiet machine, taking turns. Runs when the comparison itself changes, or by hand.
+name: engine-compare
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/**"]
+    paths: ["benchmarks/engines/compare.py", ".github/workflows/engine-compare.yml"]
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-24.04, ubuntu-24.04-arm] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with: { python-version: "3.12" }
+      - run: pip install litert-lm-api==0.21.0
+      - run: cargo build --release --locked -p smiley-core --example speed
+        working-directory: rust
+      - name: Fetch the two model files
+        run: |
+          curl -sSfL --retry 4 -o /tmp/ours.gguf https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf
+          curl -sSfL --retry 4 -o /tmp/theirs.litertlm https://huggingface.co/litert-community/Qwen3-1.7B/resolve/main/Qwen3-1.7B_dynamic_wi4b32_afp32.litertlm
+          echo "2a72330b504a6596d53a2c00923c57173b10f1b83e6a541213ffec08d1fc5de8  /tmp/theirs.litertlm" | sha256sum -c
+      - run: lscpu | head -30
+      - run: python benchmarks/engines/compare.py --speed rust/target/release/examples/speed --gguf /tmp/ours.gguf --litert /tmp/theirs.litertlm --out /tmp/compare.json
