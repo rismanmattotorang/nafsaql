@@ -69,6 +69,7 @@ def main():
                 if who == "nafs_aql":
                     r = ours(n, w)
                     out["kernels"] = r["kernels"]
+                    print("phases", n, r.get("read_ms"), flush=True)
                     rows[who]["read"].append(r["read_tps"][0]), rows[who]["write"].append(r["write_tps"][0])
                 else:
                     r = theirs(n, w)

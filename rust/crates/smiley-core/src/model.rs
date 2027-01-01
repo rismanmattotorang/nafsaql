@@ -24,6 +24,7 @@ use crate::attn;
 use crate::gguf::{f16, Format, Gguf, TensorInfo};
 use crate::kv::KvCache;
 use crate::lbq::Slb;
+use crate::panel;
 use crate::pool::{share, Claims, Pool};
 use crate::quant::{dot_batch, row_bytes, QuantAct};
 use crate::tokenizer::Tokenizer;
@@ -468,6 +469,11 @@ fn claim_rows(nb: usize) -> usize {
         4..=15 => 16,
         _ => 8,
     }
+}
+
+thread_local! {
+    /// The calling thread's packed activations, kept between products so that they are allocated once.
+    static PANEL: std::cell::Cell<panel::Panel> = std::cell::Cell::default();
 }
 
 /// One matrix of a fused matmul group, and where its output goes.
@@ -996,6 +1002,14 @@ impl Model {
         // the system has descheduled does not hold the whole pass back (`pool::Claims`). A block is a few tens of
         // microseconds of work: 64 rows against one activation, fewer as the batch widens.
         let claims = Claims::new(total, pool.width(), claim_rows(nb));
+        // nafs-aql (Phase 49): a prompt chunk's activations are packed once for all the jobs, which share them.
+        let n_in = jobs[0].w.dims[0] as usize;
+        let packed = jobs.iter().any(|j| panel::applies(j.w.kind, n_in, nb));
+        let mut store = PANEL.take();
+        if packed {
+            store.fill(acts);
+        }
+        let panel = &store;
         pool.run(|wk, _| {
             let mut tmp = [0.0f32; MAX_BATCH];
             claims.drain(wk, |lo, hi| {
@@ -1007,6 +1021,24 @@ impl Model {
                     if a < z {
                         let rb = row_bytes(j.w.kind, n);
                         let bytes = self.g.bytes(j.w);
+                        if packed && panel::applies(j.w.kind, n, nb) {
+                            let mut tmp = [0.0f32; panel::ROWS * panel::ACTS];
+                            for r0 in ((a - off)..(z - off)).step_by(panel::ROWS) {
+                                let r1 = (r0 + panel::ROWS).min(z - off);
+                                for g in 0..panel.groups() {
+                                    let (b0, width) = (g * panel::ACTS, panel.width(g));
+                                    let w = &bytes[r0 * rb..r1 * rb];
+                                    panel.dot_rows(j.w.kind, w, rb, g, &mut tmp);
+                                    for (i, &v) in tmp[..(r1 - r0) * width].iter().enumerate() {
+                                        let (r, b) = (r0 + i / width, b0 + i % width);
+                                        // SAFETY: as below.
+                                        unsafe { j.out.set(b * rows + r, v) };
+                                    }
+                                }
+                            }
+                            off += rows;
+                            continue;
+                        }
                         for r in (a - off)..(z - off) {
                             dot_batch(j.w.kind, &bytes[r * rb..(r + 1) * rb], acts, &mut tmp[..nb]);
                             for (b, &v) in tmp[..nb].iter().enumerate() {
@@ -1023,6 +1055,7 @@ impl Model {
                 }
             });
         });
+        PANEL.set(store);
         // Counted once per matrix: the bytes crossed the memory interface once,
         // however many activations reused them.
         for j in jobs {

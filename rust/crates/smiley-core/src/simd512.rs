@@ -9,9 +9,11 @@
 
 #![cfg(target_arch = "x86_64")]
 
+use crate::panel::Acts;
 use crate::quant::QuantAct;
 use crate::simd::{
-    f16_at, hsum_ps, prefetch_ahead, prefetch_distance, q4k_fold, q4k_mins16, MAX_WIDE, TILE,
+    f16_at, hsum_ps, prefetch_ahead, prefetch_distance, q4k_fold, q4k_mins16, row_prefetch,
+    tile_of, TILE,
 };
 use std::arch::x86_64::*;
 
@@ -43,14 +45,13 @@ static Q6K_INDEX: [[u16; 32]; 4] = scale_index(8);
 unsafe fn block<const T: usize>(
     codes: &[__m512i; 4],
     scales: &[__m512i; 4],
-    acts: &[QuantAct],
-    sb: usize,
+    q: &[*const i8; TILE],
 ) -> [__m512i; 4] {
     let mut sum = [_mm512_setzero_si512(); 4];
     for j in 0..4 {
         for t in 0..T {
-            let q = acts.get_unchecked(t).qk.as_ptr().add(sb * 256 + j * 64);
-            let p = _mm512_maddubs_epi16(codes[j], _mm512_loadu_si512(q as *const __m512i));
+            let q = _mm512_loadu_si512(q[t].add(j * 64) as *const __m512i);
+            let p = _mm512_maddubs_epi16(codes[j], q);
             sum[t] = _mm512_dpwssd_epi32(sum[t], p, scales[j]);
         }
     }
@@ -58,20 +59,22 @@ unsafe fn block<const T: usize>(
 }
 
 macro_rules! tiles {
-    ($codes:expr, $scales:expr, $acts:expr, $sb:expr, |$t:ident, $sum:ident| $fold:expr) => {{
-        let n = $acts.len();
+    ($codes:expr, $scales:expr, $acts:expr, $n:expr, $sb:expr, |$t:ident, $sum:ident, $bs:ident, $dk:ident| $fold:expr) => {{
+        let n = $n;
         let mut at = 0;
         while at < n {
             let w = (n - at).min(TILE);
+            let (q, bs, dk) = tile_of($acts, at, w, $sb);
             let sums = match w {
-                4 => block::<4>($codes, $scales, &$acts[at..], $sb),
-                3 => block::<3>($codes, $scales, &$acts[at..], $sb),
-                2 => block::<2>($codes, $scales, &$acts[at..], $sb),
-                _ => block::<1>($codes, $scales, &$acts[at..], $sb),
+                4 => block::<4>($codes, $scales, &q),
+                3 => block::<3>($codes, $scales, &q),
+                2 => block::<2>($codes, $scales, &q),
+                _ => block::<1>($codes, $scales, &q),
             };
             for u in 0..w {
                 let $t = at + u;
                 let $sum = halves(sums[u]);
+                let ($bs, $dk) = (bs[u], dk[u]);
                 $fold;
             }
             at += w;
@@ -82,16 +85,25 @@ macro_rules! tiles {
 /// Q4_K: one weight row against up to `CAP` activations, decoded once for all of them.
 ///
 /// # Safety
-/// The AVX-512 tier must be active; `acts.len() <= CAP`; `w` is `row_bytes(Q4_K, a.n)` long for every activation.
+/// The AVX-512 tier must be active, and as `simd::k_quant_rows`.
 #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512bw,avx512vl,avx512vnni")]
-pub unsafe fn q4_k<const CAP: usize>(w: &[u8], acts: &[QuantAct], out: &mut [f32]) {
-    debug_assert!(acts.len() <= CAP && CAP <= MAX_WIDE);
-    let pf = prefetch_distance();
+pub unsafe fn q4_k<A: Acts + ?Sized, const CAP: usize>(
+    w: &[u8],
+    rb: usize,
+    rows: usize,
+    acts: &A,
+    n: usize,
+    out: &mut [f32],
+) {
+    let pf = row_prefetch(rows, rb);
     let low = _mm512_set1_epi8(0x0F);
     let shift = _mm512_setr_epi64(0, 0, 0, 0, 4, 4, 4, 4);
     let idx = Q4K_INDEX.as_ptr() as *const __m512i;
     let mut acc = [_mm256_setzero_ps(); CAP];
-    for (sb, blk) in w.chunks_exact(144).enumerate() {
+    for i in 0..rb / 144 * rows {
+        let (sb, r) = (i / rows, i % rows);
+        let blk = &w[r * rb + sb * 144..][..144];
+        let acc = &mut acc[r * n..(r + 1) * n];
         prefetch_ahead(blk.as_ptr(), pf, 3);
         let dv = _mm256_set1_ps(f16_at(blk, 0));
         let dminv = _mm256_set1_ps(f16_at(blk, 2));
@@ -110,13 +122,11 @@ pub unsafe fn q4_k<const CAP: usize>(w: &[u8], acts: &[QuantAct], out: &mut [f32
         let s = |j: usize| _mm512_permutexvar_epi16(_mm512_loadu_si512(idx.add(j)), sc);
         let codes = [c(0), c(1), c(2), c(3)];
         let scales = [s(0), s(1), s(2), s(3)];
-        tiles!(&codes, &scales, acts, sb, |t, sum| {
-            let a = &acts[t];
-            let bs = a.bsums.as_ptr().add(sb * 16);
-            acc[t] = q4k_fold(acc[t], sum, mins16, bs, dv, dminv, a.dk[sb])
+        tiles!(&codes, &scales, acts, n, sb, |t, sum, bs, dk| {
+            acc[t] = q4k_fold(acc[t], sum, mins16, bs, dv, dminv, dk)
         });
     }
-    for (o, a) in out.iter_mut().zip(&acc).take(acts.len()) {
+    for (o, a) in out.iter_mut().zip(&acc).take(rows * n) {
         *o = hsum_ps(*a);
     }
 }
@@ -126,15 +136,24 @@ pub unsafe fn q4_k<const CAP: usize>(w: &[u8], acts: &[QuantAct], out: &mut [f32
 /// # Safety
 /// As [`q4_k`], for Q6_K rows.
 #[target_feature(enable = "avx2,fma,f16c,avx512f,avx512bw,avx512vl,avx512vnni")]
-pub unsafe fn q6_k<const CAP: usize>(w: &[u8], acts: &[QuantAct], out: &mut [f32]) {
-    debug_assert!(acts.len() <= CAP && CAP <= MAX_WIDE);
-    let pf = prefetch_distance();
+pub unsafe fn q6_k<A: Acts + ?Sized, const CAP: usize>(
+    w: &[u8],
+    rb: usize,
+    rows: usize,
+    acts: &A,
+    n: usize,
+    out: &mut [f32],
+) {
+    let pf = row_prefetch(rows, rb);
     let (low, two) = (_mm512_set1_epi8(0x0F), _mm512_set1_epi8(0x03));
     let first = _mm512_setr_epi64(0, 0, 0, 0, 2, 2, 2, 2);
     let second = _mm512_setr_epi64(4, 4, 4, 4, 6, 6, 6, 6);
     let idx = Q6K_INDEX.as_ptr() as *const __m512i;
     let mut acc = [_mm256_setzero_ps(); CAP];
-    for (sb, blk) in w.chunks_exact(210).enumerate() {
+    for i in 0..rb / 210 * rows {
+        let (sb, r) = (i / rows, i % rows);
+        let blk = &w[r * rb + sb * 210..][..210];
+        let acc = &mut acc[r * n..(r + 1) * n];
         prefetch_ahead(blk.as_ptr(), pf, 4);
         let d = f16_at(blk, 208);
         let sc16 = _mm256_cvtepi8_epi16(_mm_loadu_si128(blk.as_ptr().add(192) as *const __m128i));
@@ -157,15 +176,14 @@ pub unsafe fn q6_k<const CAP: usize>(w: &[u8], acts: &[QuantAct], out: &mut [f32
         let s = |i: usize| _mm512_permutexvar_epi16(_mm512_loadu_si512(idx.add(i)), sc);
         let codes = [c(0), c(1), c(2), c(3)];
         let scales = [s(0), s(1), s(2), s(3)];
-        tiles!(&codes, &scales, acts, sb, |t, sum| {
-            let a = &acts[t];
-            let bs = _mm256_loadu_si256(a.bsums.as_ptr().add(sb * 16) as *const __m256i);
+        tiles!(&codes, &scales, acts, n, sb, |t, sum, bs, dk| {
+            let bs = _mm256_loadu_si256(bs as *const __m256i);
             let off = _mm256_slli_epi32::<5>(_mm256_madd_epi16(sc16, bs));
             let v = _mm256_cvtepi32_ps(_mm256_sub_epi32(sum, off));
-            acc[t] = _mm256_fmadd_ps(v, _mm256_set1_ps(d * a.dk[sb]), acc[t])
+            acc[t] = _mm256_fmadd_ps(v, _mm256_set1_ps(d * dk), acc[t])
         });
     }
-    for (o, a) in out.iter_mut().zip(&acc).take(acts.len()) {
+    for (o, a) in out.iter_mut().zip(&acc).take(rows * n) {
         *o = hsum_ps(*a);
     }
 }

@@ -15,6 +15,8 @@ fn main() {
     let model = smiley_core::model::keep::open(std::path::Path::new(path)).expect("open model");
     model.read_ahead();
     let (mut read, mut write) = (vec![], vec![]);
+    // Milliseconds of the prompt passes: weight products, output head, attention, everything else.
+    let mut phases = [0.0f64; 4];
     for round in 0..rounds {
         let ctx = prompt + written + 8;
         // No prefix store: every round reads its whole prompt.
@@ -28,7 +30,14 @@ fn main() {
         };
         e.admit(ids, cfg).expect("admit");
         while e.active() > 0 {
-            for em in e.step() {
+            let before = e.phases_ms();
+            let out = e.step();
+            if e.decode_steps == 0 {
+                for (i, p) in phases.iter_mut().enumerate() {
+                    *p += e.phases_ms()[i] - before[i];
+                }
+            }
+            for em in out {
                 if let Some(c) = em.cost {
                     read.push(c.prefilled as f64 / c.prefill_s);
                     write.push(c.produced as f64 / c.decode_s);
@@ -43,9 +52,13 @@ fn main() {
             .join(", ")
     };
     println!(
-        "{{\"engine\": \"nafs-aql\", \"kernels\": \"{}\", \"threads\": {threads}, \"prompt\": {prompt}, \"written\": {written}, \"read_tps\": [{}], \"write_tps\": [{}]}}",
+        "{{\"engine\": \"nafs-aql\", \"kernels\": \"{}\", \"threads\": {threads}, \"prompt\": {prompt}, \"written\": {written}, \"read_tps\": [{}], \"write_tps\": [{}], \"read_ms\": {{\"weights\": {:.0}, \"head\": {:.0}, \"attention\": {:.0}, \"other\": {:.0}}}}}",
         smiley_core::simd_name(),
         list(&read),
-        list(&write)
+        list(&write),
+        phases[0] / rounds as f64,
+        phases[1] / rounds as f64,
+        phases[2] / rounds as f64,
+        phases[3] / rounds as f64
     );
 }

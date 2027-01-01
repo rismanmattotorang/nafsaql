@@ -32,6 +32,7 @@
 #![cfg(target_arch = "x86_64")]
 
 use crate::gguf::{f16, Format};
+use crate::panel::Acts;
 use crate::quant::{unpack_q4k_scales, QuantAct};
 use std::arch::x86_64::*;
 
@@ -584,6 +585,56 @@ fn wide_enabled() -> bool {
 /// Widest batch the wide kernels take in one call; `model::MAX_BATCH` must not exceed it.
 pub const MAX_WIDE: usize = 128;
 
+/// Where the blocks `sb` of activations `t..t + tw` are: codes, run sums, scales.
+#[inline(always)]
+pub(crate) unsafe fn tile_of<A: Acts + ?Sized>(
+    acts: &A,
+    t: usize,
+    tw: usize,
+    sb: usize,
+) -> ([*const i8; TILE], [*const i16; TILE], [f32; TILE]) {
+    let (mut q, mut bs) = ([std::ptr::null(); TILE], [std::ptr::null(); TILE]);
+    let mut dk = [0.0f32; TILE];
+    for u in 0..tw {
+        (q[u], bs[u], dk[u]) = acts.block(t + u, sb);
+    }
+    (q, bs, dk)
+}
+
+/// How far ahead to fetch weights: along the row when it is alone, else the same block of the next group of rows.
+pub(crate) fn row_prefetch(rows: usize, rb: usize) -> usize {
+    match prefetch_distance() {
+        0 => 0,
+        d if rows == 1 => d,
+        _ => rows * rb,
+    }
+}
+
+/// Q4_K or Q6_K: `rows` weight rows of `rb` bytes, one after another in `w`, against `n` activations;
+/// `out[r * n + t]`.
+///
+/// # Safety
+/// `have_batched()` holds, `w` is `rows * rb` bytes of whole rows, `acts` has `n` activations over the rows' blocks,
+/// and `rows * n <= CAP`, `out.len()`.
+pub(crate) unsafe fn k_quant_rows<A: Acts + ?Sized, const CAP: usize>(
+    fmt: Format,
+    w: &[u8],
+    rb: usize,
+    rows: usize,
+    acts: &A,
+    n: usize,
+    out: &mut [f32],
+) {
+    debug_assert!(rows * n <= CAP && out.len() >= rows * n);
+    let wide = crate::isa::active() == crate::isa::Tier::Avx512;
+    match (fmt, wide) {
+        (Format::Q4_K, true) => crate::simd512::q4_k::<A, CAP>(w, rb, rows, acts, n, out),
+        (Format::Q4_K, false) => wide_q4_k::<A, CAP>(w, rb, rows, acts, n, out),
+        (Format::Q6_K, true) => crate::simd512::q6_k::<A, CAP>(w, rb, rows, acts, n, out),
+        _ => wide_q6_k::<A, CAP>(w, rb, rows, acts, n, out),
+    }
+}
+
 /// The per-activation half of a Q4_K super-block: `sumi[u] += Σ_j (q4l_j·a_{2j})·sc_{2j} + (q4h_j·a_{2j+1})·sc_{2j+1}`
 /// for `T` activations against codes already unpacked by the caller.
 #[inline(always)]
@@ -591,15 +642,14 @@ unsafe fn q4k_acts<const T: usize>(
     q4l: &[__m256i; 4],
     q4h: &[__m256i; 4],
     sc: &[u8; 8],
-    acts: &[QuantAct],
-    sb: usize,
+    q: &[*const i8; TILE],
     sumi: &mut [__m256i; 4],
 ) {
     for j in 0..4 {
         let scl = _mm256_set1_epi16(sc[2 * j] as i16);
         let sch = _mm256_set1_epi16(sc[2 * j + 1] as i16);
         for t in 0..T {
-            let base = acts[t].qk.as_ptr().add(sb * 256 + j * 64);
+            let base = q[t].add(j * 64);
             let q8l = _mm256_loadu_si256(base as *const __m256i);
             let q8h = _mm256_loadu_si256(base.add(32) as *const __m256i);
             let pl = _mm256_madd_epi16(_mm256_maddubs_epi16(q4l[j], q8l), scl);
@@ -617,13 +667,22 @@ unsafe fn q4k_acts<const T: usize>(
 /// accumulators live in a stack array (`MAX_WIDE` vectors), touched once per
 /// super-block, so register pressure is the tile's, not the batch's.
 #[target_feature(enable = "avx2,fma,f16c")]
-unsafe fn wide_q4_k(w: &[u8], acts: &[QuantAct], out: &mut [f32]) {
-    let pf = prefetch_distance();
-    let n = acts.len();
-    debug_assert!(n <= MAX_WIDE && acts.iter().all(|a| !a.qk.is_empty()));
+unsafe fn wide_q4_k<A: Acts + ?Sized, const CAP: usize>(
+    w: &[u8],
+    rb: usize,
+    rows: usize,
+    acts: &A,
+    n: usize,
+    out: &mut [f32],
+) {
+    let pf = row_prefetch(rows, rb);
+    debug_assert!(rows * n <= CAP);
     let lownib = _mm256_set1_epi8(0x0F);
-    let mut acc = [_mm256_setzero_ps(); MAX_WIDE];
-    for (sb, blk) in w.chunks_exact(144).enumerate() {
+    let mut acc = [_mm256_setzero_ps(); CAP];
+    for i in 0..rb / 144 * rows {
+        let (sb, r) = (i / rows, i % rows);
+        let blk = &w[r * rb + sb * 144..][..144];
+        let acc = &mut acc[r * n..(r + 1) * n];
         prefetch_ahead(blk.as_ptr(), pf, 3);
         let dv = _mm256_set1_ps(f16_at(blk, 0));
         let dminv = _mm256_set1_ps(f16_at(blk, 2));
@@ -642,29 +701,21 @@ unsafe fn wide_q4_k(w: &[u8], acts: &[QuantAct], out: &mut [f32]) {
         let mut t = 0;
         while t < n {
             let tw = (n - t).min(TILE);
+            let (q, bs, dk) = tile_of(acts, t, tw, sb);
             let mut sumi = [_mm256_setzero_si256(); 4];
             match tw {
-                4 => q4k_acts::<4>(&q4l, &q4h, &sc, &acts[t..], sb, &mut sumi),
-                3 => q4k_acts::<3>(&q4l, &q4h, &sc, &acts[t..], sb, &mut sumi),
-                2 => q4k_acts::<2>(&q4l, &q4h, &sc, &acts[t..], sb, &mut sumi),
-                _ => q4k_acts::<1>(&q4l, &q4h, &sc, &acts[t..], sb, &mut sumi),
+                4 => q4k_acts::<4>(&q4l, &q4h, &sc, &q, &mut sumi),
+                3 => q4k_acts::<3>(&q4l, &q4h, &sc, &q, &mut sumi),
+                2 => q4k_acts::<2>(&q4l, &q4h, &sc, &q, &mut sumi),
+                _ => q4k_acts::<1>(&q4l, &q4h, &sc, &q, &mut sumi),
             }
             for u in 0..tw {
-                let a = &acts[t + u];
-                acc[t + u] = q4k_fold(
-                    acc[t + u],
-                    sumi[u],
-                    mins16,
-                    a.bsums.as_ptr().add(sb * 16),
-                    dv,
-                    dminv,
-                    a.dk[sb],
-                );
+                acc[t + u] = q4k_fold(acc[t + u], sumi[u], mins16, bs[u], dv, dminv, dk[u]);
             }
             t += tw;
         }
     }
-    for b in 0..n {
+    for b in 0..rows * n {
         out[b] = hsum_ps(acc[b]);
     }
 }
@@ -675,16 +726,15 @@ unsafe fn wide_q4_k(w: &[u8], acts: &[QuantAct], out: &mut [f32]) {
 unsafe fn q6k_acts<const T: usize>(
     codes: &[__m256i; 8],
     scales: &[__m256i; 8],
-    acts: &[QuantAct],
-    sb: usize,
+    q: &[*const i8; TILE],
     sumi: &mut [__m256i; 4],
 ) {
     for c in 0..2 {
         for g in 0..4 {
             let scale = scales[c * 4 + g];
-            let o = sb * 256 + c * 128 + g * 32;
+            let o = c * 128 + g * 32;
             for t in 0..T {
-                let q8 = _mm256_loadu_si256(acts[t].qk.as_ptr().add(o) as *const __m256i);
+                let q8 = _mm256_loadu_si256(q[t].add(o) as *const __m256i);
                 let p = _mm256_madd_epi16(_mm256_maddubs_epi16(codes[c * 4 + g], q8), scale);
                 sumi[t] = _mm256_add_epi32(sumi[t], p);
             }
@@ -694,14 +744,23 @@ unsafe fn q6k_acts<const T: usize>(
 
 /// Q6_K against a wide batch; see `wide_q4_k`.
 #[target_feature(enable = "avx2,fma,f16c")]
-unsafe fn wide_q6_k(w: &[u8], acts: &[QuantAct], out: &mut [f32]) {
-    let pf = prefetch_distance();
-    let n = acts.len();
-    debug_assert!(n <= MAX_WIDE && acts.iter().all(|a| !a.qk.is_empty()));
+unsafe fn wide_q6_k<A: Acts + ?Sized, const CAP: usize>(
+    w: &[u8],
+    rb: usize,
+    rows: usize,
+    acts: &A,
+    n: usize,
+    out: &mut [f32],
+) {
+    let pf = row_prefetch(rows, rb);
+    debug_assert!(rows * n <= CAP);
     let lownib = _mm256_set1_epi8(0x0F);
     let two = _mm256_set1_epi8(0x03);
-    let mut acc = [_mm256_setzero_ps(); MAX_WIDE];
-    for (sb, blk) in w.chunks_exact(210).enumerate() {
+    let mut acc = [_mm256_setzero_ps(); CAP];
+    for i in 0..rb / 210 * rows {
+        let (sb, r) = (i / rows, i % rows);
+        let blk = &w[r * rb + sb * 210..][..210];
+        let acc = &mut acc[r * n..(r + 1) * n];
         prefetch_ahead(blk.as_ptr(), pf, 4);
         let d = f16_at(blk, 208);
         let sc16 = _mm256_cvtepi8_epi16(_mm_loadu_si128(blk.as_ptr().add(192) as *const __m128i));
@@ -731,28 +790,25 @@ unsafe fn wide_q6_k(w: &[u8], acts: &[QuantAct], out: &mut [f32]) {
         let mut t = 0;
         while t < n {
             let tw = (n - t).min(TILE);
+            let (q, bs, dk) = tile_of(acts, t, tw, sb);
             let mut sumi = [_mm256_setzero_si256(); 4];
             match tw {
-                4 => q6k_acts::<4>(&codes, &scales, &acts[t..], sb, &mut sumi),
-                3 => q6k_acts::<3>(&codes, &scales, &acts[t..], sb, &mut sumi),
-                2 => q6k_acts::<2>(&codes, &scales, &acts[t..], sb, &mut sumi),
-                _ => q6k_acts::<1>(&codes, &scales, &acts[t..], sb, &mut sumi),
+                4 => q6k_acts::<4>(&codes, &scales, &q, &mut sumi),
+                3 => q6k_acts::<3>(&codes, &scales, &q, &mut sumi),
+                2 => q6k_acts::<2>(&codes, &scales, &q, &mut sumi),
+                _ => q6k_acts::<1>(&codes, &scales, &q, &mut sumi),
             }
             for u in 0..tw {
-                let a = &acts[t + u];
-                let bs = _mm256_loadu_si256(a.bsums.as_ptr().add(sb * 16) as *const __m256i);
+                let bs = _mm256_loadu_si256(bs[u] as *const __m256i);
                 let off = _mm256_slli_epi32(_mm256_madd_epi16(sc16, bs), 5);
                 let v = _mm256_sub_epi32(sumi[u], off);
-                acc[t + u] = _mm256_fmadd_ps(
-                    _mm256_cvtepi32_ps(v),
-                    _mm256_set1_ps(d * a.dk[sb]),
-                    acc[t + u],
-                );
+                acc[t + u] =
+                    _mm256_fmadd_ps(_mm256_cvtepi32_ps(v), _mm256_set1_ps(d * dk[u]), acc[t + u]);
             }
             t += tw;
         }
     }
-    for b in 0..n {
+    for b in 0..rows * n {
         out[b] = hsum_ps(acc[b]);
     }
 }
@@ -780,12 +836,15 @@ pub unsafe fn dot_batch(fmt: Format, w: &[u8], acts: &[QuantAct], out: &mut [f32
     }
     // nafs-aql: the AVX-512 tier, with the same results (`simd512.rs`).
     if crate::isa::active() == crate::isa::Tier::Avx512 && acts.len() <= MAX_WIDE {
-        use crate::simd512::{q4_k, q6_k, q8_0};
+        use crate::simd512::q8_0;
+        let n = acts.len();
         match fmt {
-            Format::Q4_K if acts.len() <= TILE => return q4_k::<TILE>(w, acts, out),
-            Format::Q4_K => return q4_k::<MAX_WIDE>(w, acts, out),
-            Format::Q6_K if acts.len() <= TILE => return q6_k::<TILE>(w, acts, out),
-            Format::Q6_K => return q6_k::<MAX_WIDE>(w, acts, out),
+            Format::Q4_K | Format::Q6_K if n <= TILE => {
+                return k_quant_rows::<_, TILE>(fmt, w, w.len(), 1, acts, n, out)
+            }
+            Format::Q4_K | Format::Q6_K => {
+                return k_quant_rows::<_, MAX_WIDE>(fmt, w, w.len(), 1, acts, n, out)
+            }
             Format::Q8_0 => return run!(q8_0),
             _ => {}
         }
@@ -795,11 +854,10 @@ pub unsafe fn dot_batch(fmt: Format, w: &[u8], acts: &[QuantAct], out: &mut [f32
         Format::Q5_0 => run!(tile_q5_0),
         // A prompt-sized batch decodes the row once for all of it; decode and the
         // speculative block (≤ 4) keep the tiled kernels, so their figures are unchanged.
-        Format::Q4_K if acts.len() > TILE && acts.len() <= MAX_WIDE && wide_enabled() => {
-            wide_q4_k(w, acts, out)
-        }
-        Format::Q6_K if acts.len() > TILE && acts.len() <= MAX_WIDE && wide_enabled() => {
-            wide_q6_k(w, acts, out)
+        Format::Q4_K | Format::Q6_K
+            if acts.len() > TILE && acts.len() <= MAX_WIDE && wide_enabled() =>
+        {
+            k_quant_rows::<_, MAX_WIDE>(fmt, w, w.len(), 1, acts, acts.len(), out)
         }
         Format::Q4_K => run!(tile_q4_k),
         Format::Q6_K => run!(tile_q6_k),

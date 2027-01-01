@@ -39,6 +39,9 @@ fastrand = "2"
 libc = "0.2"
 sha2 = "0.10"
 memmap2 = "0.9"
+# Phase 49: token masks for replies held to a JSON schema, a list of choices or a regular expression (MIT).
+llguidance = { version = "1.11.0", default-features = false, features = ["lark", "ahash"] }
+toktrie = "1.11.0"
 
 [profile.release]
 opt-level = 3

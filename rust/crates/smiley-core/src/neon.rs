@@ -10,6 +10,7 @@
 #![cfg(target_arch = "aarch64")]
 
 use crate::gguf::{f16, Format};
+use crate::panel::Acts;
 use crate::quant::QuantAct;
 use std::arch::aarch64::*;
 
@@ -47,11 +48,21 @@ macro_rules! kernels {
             use super::*;
 
             #[target_feature(enable = $feat)]
-            pub unsafe fn q4_k(w: &[u8], acts: &[QuantAct], out: &mut [f32]) {
+            pub unsafe fn q4_k<A: Acts + ?Sized, const CAP: usize>(
+                w: &[u8],
+                rb: usize,
+                rows: usize,
+                acts: &A,
+                n: usize,
+                out: &mut [f32],
+            ) {
                 let m = vdupq_n_u8(0x0F);
-                let mut acc = [0.0f32; MAX_WIDE];
+                let mut acc = [0.0f32; CAP];
                 let z8 = vdupq_n_s8(0);
-                for (sb, blk) in w.chunks_exact(144).enumerate() {
+                for i in 0..rb / 144 * rows {
+                    let (sb, r) = (i / rows, i % rows);
+                    let blk = &w[r * rb + sb * 144..][..144];
+                    let acc = &mut acc[r * n..(r + 1) * n];
                     let (d, dmin) = (half(blk, 0), half(blk, 2));
                     let sm = crate::quant::unpack_q4k_scales(&blk[4..16]);
                     let mins = vreinterpretq_s16_u16(vmovl_u8(vld1_u8(sm.as_ptr().add(8))));
@@ -67,8 +78,8 @@ macro_rules! kernels {
                         c[2] = vreinterpretq_s8_u8(vshrq_n_u8::<4>(r0));
                         c[3] = vreinterpretq_s8_u8(vshrq_n_u8::<4>(r1));
                     }
-                    for (t, a) in acts.iter().enumerate() {
-                        let q = a.qk.as_ptr().add(sb * 256);
+                    for (t, acc) in acc.iter_mut().enumerate() {
+                        let (q, bs, dk) = acts.block(t, sb);
                         let z = vdupq_n_s32(0);
                         let mut sum = z;
                         for (j, c) in c.iter().enumerate() {
@@ -82,7 +93,6 @@ macro_rules! kernels {
                             sum = vmlaq_n_s32(sum, lo, sm[2 * j] as i32);
                             sum = vmlaq_n_s32(sum, hi, sm[2 * j + 1] as i32);
                         }
-                        let bs = a.bsums.as_ptr().add(sb * 16);
                         // Two run sums make one 32-weight sum, at most 32·127: no overflow in 16 bits.
                         let pairs = vpaddq_s16(vld1q_s16(bs), vld1q_s16(bs.add(8)));
                         let min = vmlal_high_s16(
@@ -90,19 +100,28 @@ macro_rules! kernels {
                             pairs,
                             mins,
                         );
-                        acc[t] +=
-                            a.dk[sb] * (d * vaddvq_s32(sum) as f32 - dmin * vaddvq_s32(min) as f32);
+                        *acc += dk * (d * vaddvq_s32(sum) as f32 - dmin * vaddvq_s32(min) as f32);
                     }
                 }
-                out[..acts.len()].copy_from_slice(&acc[..acts.len()]);
+                out[..rows * n].copy_from_slice(&acc[..rows * n]);
             }
 
             #[target_feature(enable = $feat)]
-            pub unsafe fn q6_k(w: &[u8], acts: &[QuantAct], out: &mut [f32]) {
+            pub unsafe fn q6_k<A: Acts + ?Sized, const CAP: usize>(
+                w: &[u8],
+                rb: usize,
+                rows: usize,
+                acts: &A,
+                n: usize,
+                out: &mut [f32],
+            ) {
                 let (m4, m2) = (vdupq_n_u8(0x0F), vdupq_n_u8(3));
-                let mut acc = [0.0f32; MAX_WIDE];
+                let mut acc = [0.0f32; CAP];
                 let z8 = vdupq_n_s8(0);
-                for (sb, blk) in w.chunks_exact(210).enumerate() {
+                for i in 0..rb / 210 * rows {
+                    let (sb, r) = (i / rows, i % rows);
+                    let blk = &w[r * rb + sb * 210..][..210];
+                    let acc = &mut acc[r * n..(r + 1) * n];
                     let d = half(blk, 208);
                     let p = blk.as_ptr();
                     let sc8 = vld1q_s8(p.add(192) as *const i8);
@@ -134,25 +153,24 @@ macro_rules! kernels {
                             ));
                         }
                     }
-                    for (t, a) in acts.iter().enumerate() {
-                        let q = a.qk.as_ptr().add(sb * 256);
+                    for (t, acc) in acc.iter_mut().enumerate() {
+                        let (q, bs, dk) = acts.block(t, sb);
                         let mut sum = vdupq_n_s32(0);
                         for r in 0..16 {
                             let x = $dot(vdupq_n_s32(0), codes[r], vld1q_s8(q.add(16 * r)));
                             sum = vmlaq_n_s32(sum, x, scale[r] as i32);
                         }
                         // The offset of 32 on every code, taken off as 32·Σ scale·(run sum).
-                        let bs = a.bsums.as_ptr().add(sb * 16);
                         let (b0, b1) = (vld1q_s16(bs), vld1q_s16(bs.add(8)));
                         let mut off = vmull_s16(vget_low_s16(b0), vget_low_s16(sc_lo));
                         off = vmlal_high_s16(off, b0, sc_lo);
                         off = vmlal_s16(off, vget_low_s16(b1), vget_low_s16(sc_hi));
                         off = vmlal_high_s16(off, b1, sc_hi);
                         let sum = vsubq_s32(sum, vshlq_n_s32::<5>(off));
-                        acc[t] += d * a.dk[sb] * vaddvq_s32(sum) as f32;
+                        *acc += d * dk * vaddvq_s32(sum) as f32;
                     }
                 }
-                out[..acts.len()].copy_from_slice(&acc[..acts.len()]);
+                out[..rows * n].copy_from_slice(&acc[..rows * n]);
             }
 
             #[target_feature(enable = $feat)]
@@ -210,6 +228,43 @@ macro_rules! kernels {
 kernels!(dp, "neon,dotprod", sdot);
 kernels!(wide, "neon", widening_dot);
 
+/// As `simd::k_quant_rows`, with the tier in use.
+///
+/// # Safety
+/// As `simd::k_quant_rows`.
+pub(crate) unsafe fn k_quant_rows<A: Acts + ?Sized, const CAP: usize>(
+    fmt: Format,
+    w: &[u8],
+    rb: usize,
+    rows: usize,
+    acts: &A,
+    n: usize,
+    out: &mut [f32],
+) {
+    let dotprod = crate::isa::active() == crate::isa::Tier::NeonDotprod;
+    k_quant_rows_in::<A, CAP>(dotprod, fmt, w, rb, rows, acts, n, out)
+}
+
+#[allow(clippy::too_many_arguments)]
+unsafe fn k_quant_rows_in<A: Acts + ?Sized, const CAP: usize>(
+    dotprod: bool,
+    fmt: Format,
+    w: &[u8],
+    rb: usize,
+    rows: usize,
+    acts: &A,
+    n: usize,
+    out: &mut [f32],
+) {
+    debug_assert!(rows * n <= CAP && out.len() >= rows * n);
+    match (fmt, dotprod) {
+        (Format::Q4_K, true) => dp::q4_k::<A, CAP>(w, rb, rows, acts, n, out),
+        (Format::Q4_K, false) => wide::q4_k::<A, CAP>(w, rb, rows, acts, n, out),
+        (_, true) => dp::q6_k::<A, CAP>(w, rb, rows, acts, n, out),
+        (_, false) => wide::q6_k::<A, CAP>(w, rb, rows, acts, n, out),
+    }
+}
+
 /// One weight row against `acts.len()` activations, writing `out[t]` for each.
 ///
 /// # Safety
@@ -225,10 +280,9 @@ pub unsafe fn dot_batch(dotprod: bool, fmt: Format, w: &[u8], acts: &[QuantAct],
     }
     for (acts, out) in acts.chunks(MAX_WIDE).zip(out.chunks_mut(MAX_WIDE)) {
         match (fmt, dotprod) {
-            (Format::Q4_K, true) => dp::q4_k(w, acts, out),
-            (Format::Q4_K, false) => wide::q4_k(w, acts, out),
-            (Format::Q6_K, true) => dp::q6_k(w, acts, out),
-            (Format::Q6_K, false) => wide::q6_k(w, acts, out),
+            (Format::Q4_K | Format::Q6_K, _) => {
+                k_quant_rows_in::<_, MAX_WIDE>(dotprod, fmt, w, w.len(), 1, acts, acts.len(), out)
+            }
             (Format::Q5_0, true) => dp::q5_0(w, acts, out),
             (Format::Q5_0, false) => wide::q5_0(w, acts, out),
             (Format::Q8_0, true) => dp::q8_0(w, acts, out),

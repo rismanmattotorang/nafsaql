@@ -271,6 +271,57 @@ impl KvCache {
         true
     }
 
+    // nafs-aql (Phase 49): the cache's shape, and one layer at a time in and out as bytes (`store.rs`).
+    /// (layers, key-value heads, head width).
+    pub fn shape(&self) -> (usize, usize, usize) {
+        (self.n_layer, self.n_kv_head, self.head_dim)
+    }
+
+    /// Bytes one layer takes for `len` positions: keys, values and the int8 scales of both.
+    pub fn layer_bytes(&self, len: usize) -> usize {
+        self.bytes_per_position_per_layer() as usize * len
+    }
+
+    /// Append the first `len` positions of `layer`: each head's keys, then values, then the scales in that order.
+    pub fn export_layer(&self, layer: usize, len: usize, out: &mut Vec<u8>) {
+        assert!(len <= self.len && layer < self.n_layer);
+        let elem = self.head_dim * self.prec.elem();
+        for (codes, scales) in [(&self.k, &self.ks), (&self.v, &self.vs)] {
+            for h in 0..self.n_kv_head {
+                let at = (layer * self.n_kv_head + h) * self.max_ctx;
+                out.extend_from_slice(&codes[at * elem..(at + len) * elem]);
+                if self.prec == KvPrec::I8 {
+                    for s in &scales[at..at + len] {
+                        out.extend_from_slice(&s.to_le_bytes());
+                    }
+                }
+            }
+        }
+    }
+
+    /// The first `n` positions of a layer `export_layer` wrote for `len`. The caller advances the cache when every
+    /// layer is in.
+    pub fn import_layer(&mut self, layer: usize, data: &[u8], len: usize, n: usize) {
+        assert!(n <= len && n <= self.max_ctx && layer < self.n_layer);
+        assert_eq!(data.len(), self.layer_bytes(len));
+        let elem = self.head_dim * self.prec.elem();
+        let i8s = self.prec == KvPrec::I8;
+        let mut rest = data;
+        for (codes, scales) in [(&mut self.k, &mut self.ks), (&mut self.v, &mut self.vs)] {
+            for h in 0..self.n_kv_head {
+                let at = (layer * self.n_kv_head + h) * self.max_ctx;
+                codes[at * elem..(at + n) * elem].copy_from_slice(&rest[..n * elem]);
+                rest = &rest[len * elem..];
+                if i8s {
+                    for (s, b) in scales[at..at + n].iter_mut().zip(rest.chunks_exact(4)) {
+                        *s = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+                    }
+                    rest = &rest[len * 4..];
+                }
+            }
+        }
+    }
+
     pub fn prec(&self) -> KvPrec {
         self.prec
     }

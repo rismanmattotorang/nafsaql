@@ -23,6 +23,8 @@ pub mod attn;
 pub mod dspark;
 // nafs-aql: last-token-pooled embeddings (Qwen3-Embedding), Phase 20.
 pub mod embed;
+// nafs-aql: whether guessing ahead pays (Phase 49).
+pub mod gate;
 pub mod gguf;
 // nafs-aql: which kernels run, decided once (Phase 49).
 pub mod isa;
@@ -31,6 +33,8 @@ pub mod lbq;
 pub mod model;
 #[cfg(target_arch = "aarch64")]
 pub mod neon;
+// nafs-aql: a prompt's activations packed for the cache (Phase 49).
+pub mod panel;
 pub mod pool;
 pub mod prefix;
 pub mod quant;
@@ -42,6 +46,8 @@ pub mod session;
 pub mod simd;
 #[cfg(target_arch = "x86_64")]
 pub mod simd512;
+// nafs-aql: conversations' caches on disk (Phase 49).
+pub mod store;
 pub mod suffix;
 pub mod telem;
 pub mod template;
