@@ -9,7 +9,7 @@ on:
     tags: ["v*"]
     paths: ["desktop/**", "learn/**", "rust/**", "config/**", "scripts/package_desktop_macos.sh", "scripts/check_desktop_*", "scripts/fetch_models.sh", ".github/workflows/desktop.yml"]
   pull_request:
-    paths: ["desktop/**", "scripts/package_desktop_macos.sh", "scripts/check_desktop_*", "scripts/fetch_models.sh", ".github/workflows/desktop.yml"]
+    paths: ["desktop/**", "rust/crates/nafs-sse/**", "scripts/package_desktop_macos.sh", "scripts/check_desktop_*", "scripts/fetch_models.sh", ".github/workflows/desktop.yml"]
 permissions:
   contents: read
 concurrency:

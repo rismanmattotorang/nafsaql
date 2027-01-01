@@ -74,10 +74,13 @@ LightRAG or HippoRAG is claimed (`docs/research/rag_sota_assessment.md`).
 introduction film built from code (`tools/intro-video/`, `docs/research/website_assessment.md`).
 
 
-## Packaging fixes since 25 December
+## Changes since 25 December
 
-Only packaging changed after the checks below; the gateway, the engine, the Web app and the course are the same code.
+One fix in the code, and packaging. The product checks below were not repeated for them; CI ran the full test suite.
 
+- An event stream that starts with a byte order mark no longer crashes the task that reads it (RUSTSEC-2026-0733, in a
+  parser the gateway, the MCP server and the desktop app use; no fixed release of it exists, so the mark is removed
+  first, in `rust/crates/nafs-sse`).
 - A disk image for Intel Macs. Only the Apple silicon one was built before, and it does not run on an Intel Mac.
 - The Windows app carries its C runtime, so it no longer needs the Visual C++ redistributable, and no longer opens a
   console window beside itself.
