@@ -41,7 +41,7 @@ One at a time. After each merge, bring the next branch up to date with `main` an
 | 3 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, checks pass, unfinished | the list below |
 | 4 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written, checks pass | measurements on real models |
 | 5 | [22](https://github.com/rismanmattotorang/nafsaql/pull/22) CPU engine | `claude/project-thread-gqtbyc` | checks pass; waits for 24, 25 and 26 | catching up with `main` |
-| any time | [8](https://github.com/rismanmattotorang/nafsaql/pull/8) Rooms test | `fix/rooms-join-count-deterministic` | conflicts resolved | merge `main` in, then its checks |
+| done | [8](https://github.com/rismanmattotorang/nafsaql/pull/8) Rooms test | `fix/rooms-join-count-deterministic` (branch kept) | **merged**, commit `30b3d65` | nothing |
 | not merged | [3](https://github.com/rismanmattotorang/nafsaql/pull/3) live latency cost | `claude/live-delta-c` | conflicts with `main` | stays open until it is tested; see below |
 
 **Commit `01f5096`, the merge of PR 23, is the one to tag as 0.4.0**, so that the release has none of the later work.
@@ -109,7 +109,7 @@ all recorded figures were measured.
 
 ### PR 8: unreliable Rooms test
 
-- **Done:** the fix, with 200 of 200 repeated runs passing after the conflicts were resolved.
+- **Merged** as `30b3d65`. The fix had 200 of 200 repeated runs passing after the conflicts were resolved.
 - **Test:** `cargo test -p nafs-gateway --release rooms` in `rust/`.
 
 ### PR 3: live latency cost
@@ -207,7 +207,7 @@ it is on the branch claude/project-thread-0skgol), then the current state of the
 GitHub is the source of truth where the file is out of date.
 
 Finish all specifications and the roadmap, and land everything on main in this order: PR 23, PR 24, PR 25, then PR 26 into
-PR 22, and PR 22. PR 23 is already merged. PR 8 and the handoff can go in at any time. Use one thread for each pull request, continue on its existing
+PR 22, and PR 22. PR 23 and PR 8 are already merged. The handoff can go in at any time. Use one thread for each pull request, continue on its existing
 branch, push often, and merge it when its work is complete and its checks pass. Ask me before publishing a release or
 pushing a version tag, merging or closing PR 3, spending money, or deleting anything, and bring me the decisions the file lists as mine. Work in the cloud first, and tell me when a step can only be done on my iMac. Don't put personal details or secrets in the repository; it
 is public. Update docs/HANDOFF.md whenever a pull request lands or its remaining work changes.
