@@ -25,7 +25,7 @@ python3 training/tazkiya.py synthesize --n 200
 
 Code tasks that an evaluation or calibration set also holds are skipped.
 
-**These rules cannot be met from synthetic data alone.** Synthetic examples are limited to the number of live ones, and maths and code cannot both stay within 30%. [Decision 033](../docs/decisions/033-first-adapter-pilot-data.md) proposes a pilot set for the first adapter. Use it only once the owner has accepted that decision:
+**These rules cannot be met from synthetic data alone.** Synthetic examples are limited to the number of live ones, and maths and code cannot both stay within 30%. [Decision 034](../docs/decisions/034-first-adapter-pilot-data.md) proposes a pilot set for the first adapter. Use it only once the owner has accepted that decision:
 
 ```bash
 python3 training/tazkiya.py synthesize --pilot            # 1,327 prompts no other set holds; about 66 hours on the reference machine

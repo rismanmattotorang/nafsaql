@@ -60,7 +60,7 @@ class Registry(unittest.TestCase):
         self.assertEqual(T.rollback(A()), 1, "a second rollback has nothing to undo")
 
 class Pilot(unittest.TestCase):
-    """Decision 033 (proposed): the default rules are unchanged; --pilot waives three of them and says so."""
+    """Decision 034 (proposed): the default rules are unchanged; --pilot waives three of them and says so."""
     def build(self, pilot, n=1100):
         import contextlib, io, json, sqlite3, tempfile
         d = tempfile.mkdtemp(); db = os.path.join(d, "l.sqlite"); c = sqlite3.connect(db)

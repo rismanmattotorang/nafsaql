@@ -23,7 +23,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 DB = os.path.join(ROOT, "data", "runtime", "nafs.sqlite")
 REGISTRY = os.path.join(ROOT, "config", "models.registry.json")
 BENCH = os.path.join(ROOT, "data", "bench")
-PILOT_MIN_EXAMPLES = 1000     # decision 033 (proposed)
+PILOT_MIN_EXAMPLES = 1000     # decision 034 (proposed)
 PILOT_GSM8K_START = 6400      # rows before this feed calibration and the G0 baseline (scripts/build_item_set.py)
 SCHEMA_VERSION = "1.0"
 
@@ -192,7 +192,7 @@ def build(args):
     if os.path.exists(args.synthetic):
         synth = [json.loads(l) for l in open(args.synthetic) if l.strip()]
     examples = [to_example(r) for r in core]
-    # Synthetic examples may make up at most 50% of the verified part (spec Section 6). A pilot set (decision 033,
+    # Synthetic examples may make up at most 50% of the verified part (spec Section 6). A pilot set (decision 034,
     # proposed; off unless --pilot is given) waives that cap and the domain cap, and the manifest says so.
     pilot = getattr(args, "pilot", False)
     if pilot:
@@ -474,7 +474,7 @@ def main(argv=None):
     b.add_argument("--synthetic", default=os.path.join(ROOT, "data", "tazkiya", "synthetic.jsonl")); b.add_argument("--replay", default=os.path.join(ROOT, "data", "tazkiya", "replay.jsonl"))
     b.add_argument("--domain-cap", type=float, default=0.30); b.add_argument("--min-examples", type=int, default=5000); b.add_argument("--seed", type=int, default=17)
     b.add_argument("--strict", action="store_true", help="exit 2 if the set is not ready for training")
-    b.add_argument("--pilot", action="store_true", help="first adapter only (decision 033, proposed): waive the synthetic, domain and 5,000-example rules; recorded in the manifest")
+    b.add_argument("--pilot", action="store_true", help="first adapter only (decision 034, proposed): waive the synthetic, domain and 5,000-example rules; recorded in the manifest")
     s = sub.add_parser("synthesize"); s.add_argument("--n", type=int, default=50); s.add_argument("--offset", type=int, default=0)
     s.add_argument("--pilot", action="store_true", help="every training prompt that no evaluation, baseline or calibration set holds; --n is ignored, --offset resumes")
     s.add_argument("--gateway", default="http://127.0.0.1:8080"); s.add_argument("--token", default=os.environ.get("NAFS_TOKEN"))

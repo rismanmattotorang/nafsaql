@@ -1,4 +1,4 @@
-# Decision 033: Data rules for the first Tazkiya adapter (gate G3)
+# Decision 034: Data rules for the first Tazkiya adapter (gate G3)
 
 Date 2027-01-01. Status: **proposed; waits for the owner.** The code is in `training/tazkiya.py` behind `--pilot`, which
 is off by default. Gate criteria (`gates.rs`, TR-007, OR-005) are not changed.

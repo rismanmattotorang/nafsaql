@@ -10,7 +10,7 @@ read from `GET /v1/gates`. This replaces the November table below.
 | G0 Phase-0 exit | pending | 647 quick-only and 155 careful-only scored items of 4,600 each | the rest of `core_set`, then `baseline_set` (below) |
 | G1 acceptance and latency | **fail** | 8 of 9 on 2026-12-25; first token 4.8 s against 2 s on a loaded machine | `make acceptance` on a quiet machine |
 | G2 calibrated gate | pending | calibration **met** (n 9,641, held-out ECE 0.007); routing **met** (73 % on 105); 133 of 700 pairs; 1 adopted of 45 wrong drafts, 200 needed | the remaining 1,273 `core_set` items |
-| G3 adapter and rollback | pending | no adapter, no registry | [decision 033](../decisions/033-first-adapter-pilot-data.md), then a GPU run |
+| G3 adapter and rollback | pending | no adapter, no registry | [decision 034](../decisions/034-first-adapter-pilot-data.md), then a GPU run |
 | G4 evaluation suite and load tests | pass | load tests from October, on the previous default engine | |
 | G5 security and deployment | pass | 0 open high-severity findings in the review record | |
 | G6 release | pending | regression baseline met; 133 of 6,200 pairs; no scholar's decision | the fallback to the 3-point result (owner), and the [review packet](scholar_review_packet.md) |
@@ -23,7 +23,7 @@ reach 4,600; running items twice would raise the count without adding evidence. 
 with ER-001's "at least five domains", which the dashboard does not check. After the `core_set` run:
 
 ```bash
-python3 -I scripts/build_item_set.py --baseline
+python3 -I scripts/build_item_set.py --no-fetch
 curl -s -X POST localhost:8080/v1/eval/runs -H 'Content-Type: application/json' \
   -d '{"benchmark":"baseline_set","systems":["fast_only","slow_only"],"max_items":3200,"offset":0,"shuffle":false,"seed":2026}'
 ```
