@@ -338,6 +338,11 @@ impl State {
     pub fn logits_row(&self, i: usize, n_vocab: usize) -> &[f32] {
         &self.logits[i * n_vocab..(i + 1) * n_vocab]
     }
+
+    /// The same row, to be masked before it is sampled.
+    pub fn logits_row_mut(&mut self, i: usize, n_vocab: usize) -> &mut [f32] {
+        &mut self.logits[i * n_vocab..(i + 1) * n_vocab]
+    }
 }
 
 /// RMSNorm of one attention head in place, against its `head_dim` weights (Qwen3's

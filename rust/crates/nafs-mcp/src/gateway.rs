@@ -234,7 +234,7 @@ impl Gateway {
         if !resp.status().is_success() {
             return Err(self.api_error(resp).await);
         }
-        let mut events = resp.bytes_stream().eventsource();
+        let mut events = nafs_types::sse::without_bom(resp.bytes_stream()).eventsource();
         while let Some(ev) = events.next().await {
             let ev = match ev {
                 Ok(ev) => ev,

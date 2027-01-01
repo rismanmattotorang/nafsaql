@@ -33,11 +33,13 @@
 // and one pass over the anchor and the drafts keeps the longest run equal to what the slot samples itself, row by row
 // with the position-keyed draw: the tokens plain decoding would write. After Peregrine's `verify_step`.
 
+use crate::gate::SpecGate;
 use crate::kv::{KvCache, KvPrec};
 use crate::model::{Caches, Model, State, StepStats};
 use crate::pool::Pool;
 use crate::prefix::{common_prefix, supersedes, CacheStore, MIN_PREFIX};
 use crate::session::{choose_k, VerifyCost};
+use crate::store::DiskStore;
 use crate::suffix::SuffixIndex;
 use crate::tokenizer::Utf8Stream;
 use std::sync::Arc;
@@ -88,6 +90,33 @@ pub struct SlotCfg {
     // priority: its chunks run only when no other prompt is waiting, it is never decoded, and a real request that
     // shares its beginning takes over what it has read so far.
     pub shadow: bool,
+    // nafs-aql (Phase 49): the conversation this belongs to, as the caller names it. Its cache may be written to disk
+    // (`Engine::disk`) and is found again by this name when the conversation is deleted. 0: never written.
+    pub owner: u64,
+    /// Report the logits of these tokens with the first emission (a decision: the caller turns them into
+    /// probabilities instead of reading text).
+    pub labels: Vec<u32>,
+}
+
+/// What may come next in a reply that is held to a format (Phase 49). The engine asks before it samples and tells it
+/// what it sampled; the grammar itself lives with the caller, so that this crate does not depend on a parser.
+pub trait Constraint: Send {
+    /// Set the logits of every token that may not come next to minus infinity.
+    fn mask(&mut self, logits: &mut [f32]) -> Result<(), String>;
+    /// `token` was sampled.
+    fn accept(&mut self, token: u32) -> Result<(), String>;
+    /// The tokens that must come next, when there is only one way on (empty: there is a choice).
+    fn forced(&mut self) -> Vec<u32>;
+}
+
+/// What a request may bring besides its prompt.
+#[derive(Default)]
+pub struct Extras {
+    /// Input vectors by prompt position (Memorilla, Phase 20); see `Engine::admit_with`.
+    pub inputs: Vec<(usize, Vec<f32>)>,
+    pub constraint: Option<Box<dyn Constraint>>,
+    /// The constraint begins after this token is sampled (the end of the reasoning); `None`: at once.
+    pub after: Option<u32>,
 }
 
 impl Default for SlotCfg {
@@ -102,6 +131,8 @@ impl Default for SlotCfg {
             stop: vec![],
             logprobs: false,
             shadow: false,
+            owner: 0,
+            labels: vec![],
         }
     }
 }
@@ -130,6 +161,23 @@ pub struct Emission {
     pub finish: Option<Finish>,
     /// Set with `finish`: what the request cost.
     pub cost: Option<SlotCost>,
+    /// The logits asked for with `SlotCfg::labels`, in that order; only on the first emission.
+    pub labels: Vec<f32>,
+}
+
+impl Emission {
+    /// The end of a request without a token.
+    pub fn end(slot: SlotId, finish: Finish, cost: Option<SlotCost>) -> Emission {
+        Emission {
+            slot,
+            token: 0,
+            text: String::new(),
+            logprob: 0.0,
+            finish: Some(finish),
+            cost,
+            labels: vec![],
+        }
+    }
 }
 
 /// A request's handle while it is being served.
@@ -161,9 +209,19 @@ struct Slot {
     // nafs-aql: input vectors for prompt positions (Memorilla's memory tokens), sorted by position. The cache
     // beyond the first of them depends on the vectors, so prefixes are neither restored nor kept past it.
     inputs: Vec<(usize, Vec<f32>)>,
+    constraint: Option<Box<dyn Constraint>>,
+    after: Option<u32>,
 }
 
 impl Slot {
+    /// The format this reply is held to, once it applies.
+    fn constraint(&mut self) -> Option<&mut Box<dyn Constraint>> {
+        match self.after {
+            None => self.constraint.as_mut(),
+            Some(_) => None,
+        }
+    }
+
     /// The prompt is in the cache and the slot is ready to decode.
     fn ready(&self) -> bool {
         self.fed + 1 >= self.prompt.len()
@@ -263,6 +321,11 @@ pub struct Engine {
     pub spec_rounds: u64,
     pub spec_drafted: u64,
     pub spec_accepted: u64,
+    // nafs-aql (Phase 49): whether drafting pays on this machine and this text; tokens written without a pass of
+    // their own because a format left no choice; conversations' caches on disk.
+    pub gate: SpecGate,
+    pub forced_tokens: u64,
+    pub disk: Option<DiskStore>,
 }
 
 impl Engine {
@@ -348,6 +411,9 @@ impl Engine {
             spec_rounds: 0,
             spec_drafted: 0,
             spec_accepted: 0,
+            gate: SpecGate::default(),
+            forced_tokens: 0,
+            disk: None,
         }
     }
 
@@ -382,8 +448,27 @@ impl Engine {
         &mut self,
         prompt: Vec<u32>,
         cfg: SlotCfg,
-        mut inputs: Vec<(usize, Vec<f32>)>,
+        inputs: Vec<(usize, Vec<f32>)>,
     ) -> Result<SlotId, (Vec<u32>, String)> {
+        let extras = Extras {
+            inputs,
+            ..Extras::default()
+        };
+        self.admit_with(prompt, cfg, extras)
+    }
+
+    /// `admit`, with supplied input vectors and a format the reply is held to.
+    pub fn admit_with(
+        &mut self,
+        prompt: Vec<u32>,
+        cfg: SlotCfg,
+        extras: Extras,
+    ) -> Result<SlotId, (Vec<u32>, String)> {
+        let Extras {
+            mut inputs,
+            constraint,
+            after,
+        } = extras;
         inputs.sort_by_key(|x| x.0);
         let d = self.model.cfg.d_model;
         if let Some((p, v)) = inputs
@@ -460,7 +545,24 @@ impl Engine {
             .map(|(i, s)| (i, common_prefix(&s.held(), &prompt).min(cap)))
             .max_by_key(|&(_, l)| l)
             .filter(|&(_, l)| l >= MIN_PREFIX);
+        // nafs-aql (Phase 49): a conversation on disk, when it holds clearly more of this prompt than memory does.
+        let held = kept.map_or(0, |k| k.1).max(live.map_or(0, |l| l.1));
+        let from_disk = match &mut self.disk {
+            Some(d) if d.longest(&prompt, cap) >= held + crate::store::MIN_TOKENS => {
+                let mut kv = KvCache::new(
+                    self.kv_prec,
+                    c.n_layer,
+                    c.n_kv_head,
+                    c.head_dim,
+                    self.max_ctx,
+                );
+                let n = d.load(&prompt, cap, &mut kv);
+                (n > held).then_some((kv, n))
+            }
+            _ => None,
+        };
         let (kv, fed) = match (kept, live) {
+            _ if from_disk.is_some() => from_disk.unwrap_or_else(|| (fresh(self), 0)),
             (Some((i, l)), live) if live.is_none_or(|(_, ll)| l >= ll) => {
                 // A prompt with supplied vectors never takes a cache: its own stops at the first vector.
                 if inputs.is_empty()
@@ -516,6 +618,8 @@ impl Engine {
             prefill_s: 0.0,
             decode_s: 0.0,
             inputs,
+            constraint,
+            after,
         });
         Ok(id)
     }
@@ -538,7 +642,46 @@ impl Engine {
         }
         let mut kv = s.kv;
         kv.truncate(tokens.len());
-        self.prefixes.insert(tokens, kv);
+        self.prefixes.insert(tokens, kv, s.cfg.owner);
+        self.write_displaced();
+    }
+
+    /// Hand the named conversations that memory had no room for to the disk.
+    fn write_displaced(&mut self) {
+        for h in self.prefixes.displaced() {
+            if let Some(d) = &self.disk {
+                d.save(h.tokens, h.cache, h.owner);
+            }
+        }
+    }
+
+    // nafs-aql (Phase 49): the server is stopping: write every named conversation that is still in memory, and wait for
+    // the disk at most `limit`. Whether everything was written.
+    pub fn persist(&mut self, limit: std::time::Duration) -> bool {
+        for s in std::mem::take(&mut self.slots) {
+            self.keep_prefix(s);
+        }
+        let owned = self.prefixes.drain_owned();
+        let Some(d) = &self.disk else { return true };
+        for h in owned {
+            d.save(h.tokens, h.cache, h.owner);
+        }
+        d.sync(limit)
+    }
+
+    /// Forget a deleted conversation (`Some`) or every one: in memory, on disk, and in what is being served now. The
+    /// number of files deleted.
+    pub fn forget(&mut self, owner: Option<u64>) -> usize {
+        for s in &mut self.slots {
+            if owner.is_none_or(|o| o == s.cfg.owner) {
+                s.cfg.owner = 0;
+            }
+        }
+        match owner {
+            Some(o) => self.prefixes.forget(o),
+            None => self.prefixes.clear(),
+        }
+        self.disk.as_ref().map_or(0, |d| d.clear(owner))
     }
 
     // nafs-aql (Phase 34): how reuses were served: requests that took a kept cache, requests that copied from one,
@@ -561,6 +704,7 @@ impl Engine {
     // their own caches and are not touched. Shrinking evicts at once, least recently used first.
     pub fn set_prefix_budget(&mut self, bytes: usize) {
         self.prefixes.set_budget(bytes);
+        self.write_displaced();
     }
 
     /// Drop every kept cache (the memory goes back to the system); requests being served are not touched.
@@ -596,20 +740,14 @@ impl Engine {
             let s = self.slots.remove(i);
             self.shadow_done += 1;
             self.shadow_positions += s.prefilled as u64;
-            let done = Emission {
-                slot: s.id,
-                token: 0,
-                text: String::new(),
-                logprob: 0.0,
-                finish: Some(Finish::Stop),
-                cost: Some(SlotCost {
-                    prompt_tokens: s.prompt_tokens,
-                    prefilled: s.prefilled,
-                    produced: 0,
-                    prefill_s: s.prefill_s,
-                    decode_s: 0.0,
-                }),
+            let cost = SlotCost {
+                prompt_tokens: s.prompt_tokens,
+                prefilled: s.prefilled,
+                produced: 0,
+                prefill_s: s.prefill_s,
+                decode_s: 0.0,
             };
+            let done = Emission::end(s.id, Finish::Stop, Some(cost));
             self.keep_prefix(s);
             return vec![done];
         }
@@ -639,14 +777,7 @@ impl Engine {
                     let s = self.slots.remove(i);
                     let id = s.id;
                     self.keep_prefix(s);
-                    vec![Emission {
-                        slot: id,
-                        token: 0,
-                        text: String::new(),
-                        logprob: 0.0,
-                        finish: Some(Finish::Error(e)),
-                        cost: None,
-                    }]
+                    vec![Emission::end(id, Finish::Error(e), None)]
                 }
                 Ok(None) => vec![],
                 // The chunk reached the end of the prompt and carried the first token with it.
@@ -740,7 +871,17 @@ impl Engine {
     fn emit(&mut self, i: usize, row: usize, fed: u32, share: f64) -> Emission {
         let n_vocab = self.model.cfg.n_vocab;
         let s = &mut self.slots[i];
-        let logits = self.state.logits_row(row, n_vocab);
+        let logits = self.state.logits_row_mut(row, n_vocab);
+        let labels: Vec<f32> = match s.produced {
+            0 => s.cfg.labels.iter().map(|&t| logits[t as usize]).collect(),
+            _ => vec![],
+        };
+        // nafs-aql (Phase 49): a reply held to a format is sampled from what the format allows. Masking this row is
+        // all it takes: the rows beside it, and the draw, are untouched.
+        let mut broken: Option<String> = None;
+        if let Some(c) = s.constraint() {
+            broken = c.mask(logits).err();
+        }
         let id = crate::sample::sample_filtered(
             logits,
             s.cfg.temperature,
@@ -765,13 +906,20 @@ impl Engine {
         s.produced += 1;
         s.decode_s += share;
         let stop = s.cfg.stop.contains(&id);
+        if s.after == Some(id) {
+            s.after = None;
+        } else if let Some(c) = s.constraint().filter(|_| !stop && broken.is_none()) {
+            broken = c.accept(id).err();
+        }
         // The stop token itself is not part of the answer.
         let text = if stop {
             String::new()
         } else {
             s.utf8.push(&self.model.tk.token_bytes(id))
         };
-        let finish = if stop {
+        let finish = if let Some(e) = broken {
+            Some(Finish::Error(format!("the reply's format: {e}")))
+        } else if stop {
             Some(Finish::Stop)
         } else if s.produced >= s.cfg.max_tokens {
             Some(Finish::Length)
@@ -794,13 +942,16 @@ impl Engine {
             logprob,
             finish,
             cost,
+            labels,
         }
     }
 
     /// One token for every ready slot, in one pass over the weights.
     fn decode(&mut self) -> Vec<Emission> {
         // nafs-aql (Phase 44): a user served alone may have its next tokens drafted and verified in one pass.
-        let alone = self.speculate && self.slots.len() == 1;
+        // So may a reply whose format leaves no choice: those tokens are fed together and sampled as always.
+        let alone =
+            self.slots.len() == 1 && (self.speculate || self.slots[0].constraint().is_some());
         if alone {
             if let Some(out) = self.verify_step() {
                 return out;
@@ -826,14 +977,7 @@ impl Engine {
             let out = self
                 .slots
                 .iter()
-                .map(|s| Emission {
-                    slot: s.id,
-                    token: 0,
-                    text: String::new(),
-                    logprob: 0.0,
-                    finish: Some(Finish::Error(e.clone())),
-                    cost: None,
-                })
+                .map(|s| Emission::end(s.id, Finish::Error(e.clone()), None))
                 .collect();
             // Their caches go back to the store (see `step`): a request that took a conversation's cache must not
             // lose it to an error.
@@ -846,7 +990,9 @@ impl Engine {
         self.decode_rows += n as u64;
         if alone {
             // The plain step is what every verification width is priced against.
-            self.vcost.observe(1, t0.elapsed().as_secs_f64());
+            let secs = t0.elapsed().as_secs_f64();
+            self.vcost.observe(1, secs);
+            self.gate.plain(secs);
         }
         let share = t0.elapsed().as_secs_f64() / n as f64;
         let out: Vec<Emission> = (0..n).map(|b| self.emit(b, b, tokens[b], share)).collect();
@@ -890,26 +1036,43 @@ impl Engine {
             .max_ctx
             .saturating_sub(pos + 2)
             .min(s.cfg.max_tokens.saturating_sub(s.produced + 1));
-        if self.suffix_slot != id {
-            self.suffix.clear();
-            self.suffix_slot = id;
-        }
-        self.suffix.sync(&ctx, MIN_ORDER);
-        self.spec_steps += 1;
-        let d = self.suffix.propose(&ctx, next, DRAFT_LEN, MIN_ORDER);
-        let conf: Vec<f32> = d.cells.iter().map(|&c| self.suffix.conf(c)).collect();
-        let vcost = &self.vcost;
-        let mut k = choose_k(&conf, |w| vcost.cost(w));
-        if k == 0 && !d.toks.is_empty() && self.spec_steps.is_multiple_of(PROBE_EVERY) {
-            k = d.toks.len().min(2);
-        }
-        let k = k.min(room).min(d.toks.len());
+        let forced = match self.slots[0].constraint() {
+            Some(c) => c.forced(),
+            None => vec![],
+        };
+        let forced_run = !forced.is_empty();
+        let (draft, cells, k) = if forced_run {
+            // The sampler can only differ from these by spelling the same text with other tokens.
+            let n = forced.len().min(DRAFT_LEN);
+            let k = choose_k(&vec![0.95; n], |w| self.vcost.cost(w));
+            (forced, vec![], k.min(room))
+        } else {
+            if !self.speculate || !self.gate.allow() {
+                return None;
+            }
+            if self.suffix_slot != id {
+                self.suffix.clear();
+                self.suffix_slot = id;
+            }
+            self.suffix.sync(&ctx, MIN_ORDER);
+            self.spec_steps += 1;
+            let d = self.suffix.propose(&ctx, next, DRAFT_LEN, MIN_ORDER);
+            let conf: Vec<f32> = d.cells.iter().map(|&c| self.suffix.conf(c)).collect();
+            let mut k = choose_k(&conf, |w| self.vcost.cost(w));
+            if k == 0 && !d.toks.is_empty() && self.spec_steps.is_multiple_of(PROBE_EVERY) {
+                k = d.toks.len().min(2);
+            }
+            let k = k.min(room).min(d.toks.len());
+            if k == 0 {
+                self.suffix.cool();
+            }
+            (d.toks, d.cells, k)
+        };
         if k == 0 {
-            self.suffix.cool();
             return None;
         }
         let toks: Vec<u32> = std::iter::once(next)
-            .chain(d.toks[..k].iter().copied())
+            .chain(draft[..k].iter().copied())
             .collect();
         let want: Vec<usize> = (0..=k).collect();
         let t0 = std::time::Instant::now();
@@ -927,21 +1090,16 @@ impl Engine {
             // the slot says it holds; `keep_prefix` cuts it to that).
             let s = self.slots.remove(0);
             self.keep_prefix(s);
-            return Some(vec![Emission {
-                slot: id,
-                token: 0,
-                text: String::new(),
-                logprob: 0.0,
-                finish: Some(Finish::Error(e)),
-                cost: None,
-            }]);
+            return Some(vec![Emission::end(id, Finish::Error(e), None)]);
         }
         let secs = t0.elapsed().as_secs_f64();
         self.vcost.observe(k + 1, secs);
         self.decode_steps += 1;
         self.decode_rows += 1;
-        self.spec_rounds += 1;
-        self.spec_drafted += k as u64;
+        if !forced_run {
+            self.spec_rounds += 1;
+            self.spec_drafted += k as u64;
+        }
         // Row `j` was fed `toks[j]` at `pos + j`. It is emitted (sampled, booked, its fed token kept) when `toks[j]` is
         // what the slot sampled from row `j - 1`; the run ends at the first row whose sample differs from the next
         // draft, or that ends the request (its sample is then never fed, as in plain decoding).
@@ -962,8 +1120,13 @@ impl Engine {
         if let Some(c) = out.last_mut().and_then(|em| em.cost.as_mut()) {
             c.decode_s = self.slots[0].decode_s;
         }
-        self.spec_accepted += matched as u64;
-        self.suffix.observe(&d.cells[..k], matched);
+        if forced_run {
+            self.forced_tokens += matched as u64;
+        } else {
+            self.spec_accepted += matched as u64;
+            self.suffix.observe(&cells[..k], matched);
+            self.gate.round(secs, out.len());
+        }
         // The cache keeps the rows that were emitted (their fed tokens); the rest of the pass is taken back.
         let keep = self.slots[0].pos;
         self.slots[0].kv.truncate(keep);
@@ -1003,6 +1166,136 @@ mod tests {
                 .join("../../../models/Qwen3-1.7B-Q4_K_M.gguf"),
         };
         p.exists().then(|| crate::model::keep::open(&p).ok())?
+    }
+
+    /// Only the tokens of `text`, in order, then any token.
+    struct Script {
+        text: Vec<u32>,
+        at: usize,
+    }
+
+    impl Constraint for Script {
+        fn mask(&mut self, logits: &mut [f32]) -> Result<(), String> {
+            if let Some(&t) = self.text.get(self.at) {
+                let keep = logits[t as usize];
+                logits.fill(f32::NEG_INFINITY);
+                logits[t as usize] = keep;
+            }
+            Ok(())
+        }
+        fn accept(&mut self, token: u32) -> Result<(), String> {
+            if self.text.get(self.at).is_some_and(|&t| t != token) {
+                return Err("another token".into());
+            }
+            self.at += 1;
+            Ok(())
+        }
+        fn forced(&mut self) -> Vec<u32> {
+            self.text.get(self.at..).map_or(vec![], <[u32]>::to_vec)
+        }
+    }
+
+    fn tokens_of(e: &mut Engine, id: SlotId) -> Vec<u32> {
+        let mut out = vec![];
+        while e.active() > 0 {
+            for em in e.step() {
+                assert!(
+                    !matches!(em.finish, Some(Finish::Error(_))),
+                    "{:?}",
+                    em.finish
+                );
+                if em.slot == id {
+                    out.push(em.token);
+                }
+            }
+        }
+        out
+    }
+
+    /// A format holds its own reply and nobody else's, and its forced tokens do not each take a pass.
+    #[test]
+    fn a_format_holds_one_reply_and_leaves_its_neighbour_alone() {
+        let Some(m) = model() else {
+            eprintln!("skipped: set SMILEY_CORE_MODEL");
+            return;
+        };
+        let (p, q) = (vec![1u32, 450, 29871, 13, 5618], vec![1u32, 910, 338, 263]);
+        let text: Vec<u32> = (0..14).map(|i| 400 + 7 * i).collect();
+        let script = || Extras {
+            constraint: Some(Box::new(Script {
+                text: text.clone(),
+                at: 0,
+            })),
+            ..Extras::default()
+        };
+        let mut e = Engine::new(m.clone(), 3, 256, 2, KvPrec::F16, 0);
+        let a = e.admit(q.clone(), cfg(10)).unwrap();
+        let alone = tokens_of(&mut e, a);
+        let b = e.admit_with(p.clone(), cfg(18), script()).unwrap();
+        let held = tokens_of(&mut e, b);
+        assert_eq!(held[..14], text[..]);
+        assert_eq!(held.len(), 18);
+        assert!(e.forced_tokens > 0, "no forced token was fed with others");
+        let a = e.admit(q, cfg(10)).unwrap();
+        let b = e.admit_with(p, cfg(18), script()).unwrap();
+        let mut got = (vec![], vec![]);
+        while e.active() > 0 {
+            for em in e.step() {
+                if em.slot == a {
+                    got.0.push(em.token);
+                } else if em.slot == b {
+                    got.1.push(em.token);
+                }
+            }
+        }
+        assert_eq!(got.0, alone);
+        assert_eq!(got.1, held);
+    }
+
+    /// A conversation written at a stop is read back by the next engine, which continues with the same tokens.
+    #[test]
+    fn a_conversation_survives_a_restart() {
+        let Some(m) = model() else {
+            eprintln!("skipped: set SMILEY_CORE_MODEL");
+            return;
+        };
+        let dir = std::env::temp_dir().join(format!("nafs-serve-kv-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let open = || {
+            let mut e = Engine::new(m.clone(), 3, 512, 1, KvPrec::F16, 1 << 30);
+            let c = m.cfg;
+            let like = KvCache::new(KvPrec::F16, c.n_layer, c.n_kv_head, c.head_dim, 1);
+            let id = crate::store::Identity::of(m.gguf().file_bytes(), &like);
+            e.disk = Some(DiskStore::open(&dir, id, 1 << 30, |_| true).unwrap());
+            e
+        };
+        let first: Vec<u32> = (0..300u32).map(|i| (i * 37) % 1000 + 5).collect();
+        let named = |owner| SlotCfg { owner, ..cfg(6) };
+        let limit = std::time::Duration::from_secs(20);
+        let mut e = open();
+        let a = e.admit(first.clone(), named(9)).unwrap();
+        let mut next = first.clone();
+        next.extend(tokens_of(&mut e, a));
+        next.extend([77, 88, 99]);
+        // What the second turn gives without a restart; an unnamed conversation is not written.
+        let b = e.admit(next.clone(), cfg(6)).unwrap();
+        let want = tokens_of(&mut e, b);
+        assert!(e.persist(limit));
+        assert_eq!(e.disk.as_ref().unwrap().stats().files, 0);
+        let mut e = open();
+        let a = e.admit(first, named(9)).unwrap();
+        tokens_of(&mut e, a);
+        assert!(e.persist(limit));
+        drop(e);
+        let mut e = open();
+        let b = e.admit(next.clone(), named(9)).unwrap();
+        assert_eq!(tokens_of(&mut e, b), want);
+        let d = e.disk.as_ref().unwrap().stats();
+        assert_eq!((d.restored, d.files), (1, 1));
+        assert!(d.positions_restored >= 300);
+        assert_eq!(e.forget(Some(9)), 1);
+        assert_eq!(e.prefix_stats().0, 0);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     /// Two users served together must each get exactly the text they would get alone.

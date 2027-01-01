@@ -18,6 +18,7 @@ name = "nafs-mcp"
 path = "src/main.rs"
 
 [dependencies]
+nafs-types = { path = "../nafs-types" }
 tokio = { workspace = true }
 axum = { workspace = true }
 reqwest = { workspace = true }

@@ -13,8 +13,11 @@
 //!   a Nafs-Aql addition), so the answer follows as llama-server's budget forcing does.
 //! - `logprobs` -> each content token's log-probability (`Emitted::logprob`, a Nafs-Aql addition), which the gate's
 //!   fixed rule reads.
-//! - `n > 1` and `grammar` are refused (400): the engine decodes one stream and has no constrained sampler; the
-//!   gateway already treats a backend without them as it treats vLLM.
+//! - `response_format`, `guided_choice`, `guided_regex` (Phase 49) -> a format the reply is held to token by token
+//!   (`format.rs`), from the end of the reasoning on.
+//! - `conversation` (Phase 49) -> names the chat, so that its cache may be kept on disk (`--kv-dir`) and is deleted
+//!   with it. A request without it is never written.
+//! - `n > 1` and `grammar` (llama.cpp's own notation) are refused (400).
 //!
 //! - `memory_embeds` (Phase 20) -> Memorilla's memory tokens: the vectors replace the embeddings of the placeholder
 //!   token's positions in the prompt (`Engine::admit_with_inputs`).
@@ -22,8 +25,13 @@
 //! - `GET /v1/cache`, `POST /v1/cache` (Phase 34): the prefix store's size and budget, and changing them while the
 //!   server runs (`{"prefix_cache_mb": 256}`, `{"flush": true}`), applied by the engine thread between steps.
 //!
+//! - `POST /v1/decide` (Phase 49): questions about a text, answered with probabilities (`decide.rs`).
+//! - `GET`/`DELETE /v1/cache/disk`: the saved conversations, and clearing them (`?conversation=` for one).
+//!
 //! One session per process (one stream at a time; requests queue): run one process per model, as with llama-server.
+mod decide;
 mod embed;
+mod format;
 
 use axum::{
     extract::State,
@@ -35,7 +43,7 @@ use axum::{
 use clap::Parser;
 use serde_json::{json, Value};
 use smiley_core::model::Model;
-use smiley_core::serve::{Emission, Engine, Finish, SlotCfg, SlotId};
+use smiley_core::serve::{Emission, Engine, Extras, Finish, SlotCfg, SlotId};
 use smiley_core::template::Template;
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -108,6 +116,16 @@ struct Args {
     /// (Phase 47). The default keeps the old total of 8 with the default 4 slots.
     #[arg(long = "max-waiting", default_value_t = 4)]
     max_waiting: usize,
+    /// Directory for conversations' caches (Phase 49): one pushed out of memory, and every one at a clean stop, is
+    /// written there and read back when the conversation goes on. Not set: nothing is written.
+    #[arg(long = "kv-dir")]
+    kv_dir: Option<std::path::PathBuf>,
+    /// Most the directory may hold (MB); the conversations unused for longest go first.
+    #[arg(long = "kv-dir-mb", default_value_t = 2048)]
+    kv_dir_mb: u64,
+    /// Divides the logits of a decision's options before they become probabilities (fitted per model).
+    #[arg(long = "decide-temperature", default_value_t = 1.0)]
+    decide_temperature: f32,
     /// Longest text embedded, in tokens (embedding mode); longer texts are truncated.
     #[arg(long = "embed-max-tokens", default_value_t = 1024)]
     embed_max_tokens: usize,
@@ -135,6 +153,10 @@ struct App {
     tokens: AtomicU64,
     started: Instant,
     simd: &'static str,
+    formats: format::Formats,
+    /// The option letters as single tokens; empty when the vocabulary lacks one, and then decisions are refused.
+    letters: Vec<u32>,
+    decide_temperature: f32,
     /// "dense" or "littlebit", reported in every response's timings.
     weights: &'static str,
 }
@@ -210,6 +232,9 @@ async fn main() {
     // (whose cache the next request takes) from another conversation or another sample (copied from).
     engine.turn_starts = model.tk.id_of(template.turn_start()).into_iter().collect();
     let cache_mb = engine.cache_bytes_per_slot() >> 20;
+    if let Some(dir) = &a.kv_dir {
+        engine.disk = open_disk(dir, a.kv_dir_mb << 20, &model, kv_prec);
+    }
     if !a.no_read_ahead {
         let m = model.clone();
         let _ = std::thread::Builder::new()
@@ -238,10 +263,14 @@ async fn main() {
             })
             .expect("spawn the engine thread");
     }
+    let stop = template.stop_ids(&model.tk);
     let app = Arc::new(App {
+        formats: format::Formats::new(model.clone(), stop.first().copied().unwrap_or(model.tk.eos)),
+        letters: letters(&model),
+        decide_temperature: a.decide_temperature.clamp(0.05, 20.0),
         think_open: model.tk.id_of("<think>"),
         think_close: model.tk.id_of("</think>"),
-        stop: template.stop_ids(&model.tk),
+        stop,
         default_system: template.default_system(model.name()),
         template,
         max_ctx,
@@ -285,8 +314,10 @@ async fn main() {
         .route("/v1/models", get(models))
         .route("/metrics", get(metrics))
         .route("/v1/cache", get(cache_get).post(cache_post))
+        .route("/v1/cache/disk", get(disk_get).delete(disk_delete))
+        .route("/v1/decide", post(decide_route))
         .route("/v1/chat/completions", post(chat))
-        .with_state(app);
+        .with_state(app.clone());
     let addr = format!("{}:{}", a.host, a.port);
     let listener = tokio::net::TcpListener::bind(&addr).await.expect("bind");
     tracing::info!("listening on http://{addr}");
@@ -315,10 +346,218 @@ async fn main() {
             }
         } => tracing::warn!("requests were still in flight after {} s; exiting", SHUTDOWN_GRACE.as_secs()),
     }
+    // Phase 49: named conversations still in memory go to disk before the process ends.
+    let (reply, done) = tokio::sync::oneshot::channel();
+    if app.jobs.send(EngineMsg::Persist { reply }).is_ok() {
+        let whole = tokio::time::timeout(PERSIST_GRACE + SHUTDOWN_GRACE, done).await;
+        if !matches!(whole, Ok(Ok(true))) {
+            tracing::warn!("not every conversation was saved");
+        }
+    }
+}
+
+/// How long the disk may take to save conversations at a stop.
+const PERSIST_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
+
+/// The option letters A to Z as tokens, when each is one.
+fn letters(model: &Model) -> Vec<u32> {
+    let one = |i| match model.tk.encode(&decide::letter(i).to_string())[..] {
+        [t] => Some(t),
+        _ => None,
+    };
+    (0..decide::MAX_OPTIONS)
+        .map(one)
+        .collect::<Option<_>>()
+        .unwrap_or_default()
+}
+
+/// The disk store, or `None` with the reason in the log: the engine serves without it.
+fn open_disk(
+    dir: &std::path::Path,
+    budget: u64,
+    model: &Model,
+    prec: smiley_core::kv::KvPrec,
+) -> Option<smiley_core::store::DiskStore> {
+    use smiley_core::store::{DiskStore, Identity};
+    let c = model.cfg;
+    let like = smiley_core::kv::KvCache::new(prec, c.n_layer, c.n_kv_head, c.head_dim, 1);
+    let id = Identity::of(model.gguf().file_bytes(), &like);
+    let at = dir.to_path_buf();
+    match DiskStore::open(dir, id, budget, move |need| room_for(&at, need)) {
+        Ok(d) => {
+            let s = d.stats();
+            tracing::info!(
+                "saved conversations: {} files, {} MB in {}",
+                s.files,
+                s.bytes >> 20,
+                dir.display()
+            );
+            Some(d)
+        }
+        Err(e) => {
+            tracing::warn!("conversations will not be saved: {}: {e}", dir.display());
+            None
+        }
+    }
+}
+
+/// Free space a saved conversation must leave on the disk.
+const KEEP_FREE: u64 = 5 << 30;
+
+fn room_for(dir: &std::path::Path, need: u64) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::ffi::OsStrExt;
+        let Ok(path) = std::ffi::CString::new(dir.as_os_str().as_bytes()) else {
+            return false;
+        };
+        // SAFETY: `path` is a terminated string and `st` is written by the call before it is read.
+        let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
+        if unsafe { libc::statvfs(path.as_ptr(), &mut st) } != 0 {
+            return false;
+        }
+        #[allow(clippy::unnecessary_cast)]
+        let free = st.f_bavail as u64 * st.f_frsize as u64;
+        free >= need.saturating_add(KEEP_FREE)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = (dir, need);
+        true
+    }
+}
+
+/// A conversation's name as the engine keeps it (FNV-1a; never 0, which means unnamed).
+fn owner_of(name: &str) -> u64 {
+    let mut h = 0xcbf2_9ce4_8422_2325u64;
+    for b in name.bytes() {
+        h = (h ^ b as u64).wrapping_mul(0x100_0000_01b3);
+    }
+    h.max(1)
 }
 
 /// How long requests in flight may finish after a stop signal.
 const SHUTDOWN_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
+
+async fn disk_get(State(s): State<Arc<App>>) -> Response {
+    let d = *s.engine.disk.lock().unwrap_or_else(|e| e.into_inner());
+    Json(disk_json(d)).into_response()
+}
+
+fn disk_json(d: Option<smiley_core::store::DiskStats>) -> Value {
+    match d {
+        None => json!({"enabled": false}),
+        Some(d) => {
+            json!({"enabled": true, "conversations": d.files, "mb": d.bytes >> 20, "bytes": d.bytes,
+            "budget_mb": d.budget >> 20, "written": d.written, "restored": d.restored,
+            "positions_restored": d.positions_restored, "rejected": d.rejected, "refused": d.refused})
+        }
+    }
+}
+
+async fn disk_delete(
+    State(s): State<Arc<App>>,
+    axum::extract::Query(q): axum::extract::Query<HashMap<String, String>>,
+) -> Response {
+    let owner = match q.get("conversation").map(String::as_str) {
+        Some("") => return bad("conversation is empty"),
+        name => name.map(owner_of),
+    };
+    let (reply, done) = tokio::sync::oneshot::channel();
+    let sent = s.jobs.send(EngineMsg::Forget { owner, reply }).is_ok();
+    match tokio::time::timeout(std::time::Duration::from_secs(60), done).await {
+        Ok(Ok(n)) if sent => Json(json!({"deleted": n})).into_response(),
+        _ => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({"error": {"message": "the engine did not answer", "type": "server_error", "code": 503}})),
+        )
+            .into_response(),
+    }
+}
+
+/// `POST /v1/decide`: see `decide.rs`.
+async fn decide_route(State(app): State<Arc<App>>, Json(body): Json<Value>) -> Response {
+    let d = match decide::of_request(&body, app.decide_temperature) {
+        Ok(d) => d,
+        Err(e) => return bad(e),
+    };
+    if app.letters.is_empty() {
+        return bad("this model's vocabulary has no single token for each letter");
+    }
+    if !try_reserve(&app.busy, app.max_busy) {
+        return overloaded();
+    }
+    let _busy = BusyGuard(app.clone());
+    app.requests.fetch_add(1, Ordering::SeqCst);
+    let t0 = Instant::now();
+    let (mut answers, mut read, mut reused) = (Vec::with_capacity(d.questions.len()), 0, 0);
+    for q in &d.questions {
+        let text = smiley_core::serve::chat_prompt(
+            app.template,
+            Some(decide::SYSTEM),
+            &[],
+            &decide::message(&d, q),
+            false,
+            None,
+        );
+        let prompt = app.model.tk.encode(&text);
+        if prompt.len() + 1 >= app.max_ctx {
+            return bad(format!(
+                "the text and a question are {} tokens; this model is served with {} positions",
+                prompt.len(),
+                app.max_ctx
+            ));
+        }
+        let (out, mut rx) = tokio::sync::mpsc::unbounded_channel::<Emission>();
+        let job = Job {
+            prompt,
+            cfg: SlotCfg {
+                max_tokens: 1,
+                stop: app.stop.clone(),
+                labels: app.letters[..q.options.len()].to_vec(),
+                ..SlotCfg::default()
+            },
+            extras: Extras::default(),
+            out,
+            duty: 1.0,
+        };
+        let sent = app.jobs.send(EngineMsg::Run(Box::new(job))).is_ok();
+        let em = match rx.recv().await {
+            Some(em) if sent && em.labels.len() == q.options.len() => em,
+            Some(Emission {
+                finish: Some(Finish::Error(e)),
+                ..
+            }) => return server_error(e),
+            _ => return server_error("the engine did not answer".into()),
+        };
+        if let Some(c) = &em.cost {
+            read += c.prefilled + 1;
+            reused += c.prompt_tokens - c.prefilled - 1;
+        }
+        answers.push(decide::answer(q, &em.labels, d.temperature));
+    }
+    Json(json!({"object": "decision", "model": app.alias, "temperature": d.temperature, "answers": answers,
+        "usage": {"prompt_tokens": read, "reused_tokens": reused, "completion_tokens": 0},
+        "ms": t0.elapsed().as_secs_f64() * 1e3}))
+    .into_response()
+}
+
+fn overloaded() -> Response {
+    (
+        StatusCode::SERVICE_UNAVAILABLE,
+        [(axum::http::header::RETRY_AFTER, "2")],
+        Json(json!({"error": {"message": "too many requests are waiting for this model", "type": "overloaded_error", "code": 503}})),
+    )
+        .into_response()
+}
+
+fn server_error(message: String) -> Response {
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        Json(json!({"error": {"message": message, "type": "server_error", "code": 500}})),
+    )
+        .into_response()
+}
 
 async fn health(State(s): State<Arc<App>>) -> Response {
     if s.engine.dead.load(Ordering::SeqCst) {
@@ -328,7 +567,8 @@ async fn health(State(s): State<Arc<App>>) -> Response {
         )
             .into_response();
     }
-    Json(json!({"status": "ok"})).into_response()
+    Json(json!({"status": "ok", "kernels": s.simd, "kernels_note": smiley_core::isa::note()}))
+        .into_response()
 }
 
 /// Marks the engine as stopped when the engine thread ends, also by a panic (Phase 47).
@@ -383,7 +623,7 @@ async fn metrics(State(s): State<Arc<App>>) -> String {
 fn cache_json(c: &CacheState) -> Value {
     json!({"prefix_store": {"entries": c.entries, "mb": c.bytes >> 20, "bytes": c.bytes,
         "budget_mb": c.budget >> 20, "reuses": c.hits, "positions_saved": c.saved,
-        "taken": c.taken, "copied": c.copied, "evicted": c.evicted}})
+        "taken": c.taken, "copied": c.copied, "evicted": c.evicted}, "disk": disk_json(c.disk)})
 }
 
 async fn cache_get(State(s): State<Arc<App>>) -> Response {
@@ -482,6 +722,9 @@ struct Plan {
     duty: f32,
     /// The messages end with the assistant's turn (shadow only).
     open_end: bool,
+    /// The format the answer is held to (Phase 49), and the conversation it belongs to (0: not named).
+    format: Option<llguidance::api::TopLevelGrammar>,
+    owner: u64,
 }
 
 /// `memory_embeds: {"vectors": [[f32; d_model]; K], "placeholder"?: "<|fim_pad|>"}`: K vectors for the K places
@@ -550,11 +793,7 @@ fn plan(b: &Value) -> Result<Plan, String> {
     if b["n"].as_u64().unwrap_or(1) > 1 {
         return Err("n > 1 is not supported: the engine decodes one stream".into());
     }
-    if b.get("grammar").is_some_and(|g| !g.is_null())
-        || b.get("json_schema").is_some_and(|g| !g.is_null())
-    {
-        return Err("grammar-constrained sampling is not supported by this backend".into());
-    }
+    let format = format::of_request(b)?;
     let Some(msgs) = b["messages"].as_array() else {
         return Err("messages must be an array".into());
     };
@@ -620,6 +859,11 @@ fn plan(b: &Value) -> Result<Plan, String> {
         shadow,
         duty,
         open_end,
+        format,
+        owner: b["conversation"]
+            .as_str()
+            .filter(|c| !c.is_empty())
+            .map_or(0, owner_of),
     })
 }
 
@@ -669,8 +913,7 @@ fn continuation_prefix(saw_open: bool, reasoning: &str, closing: &str) -> String
 struct Job {
     prompt: Vec<u32>,
     cfg: SlotCfg,
-    /// Memory vectors by prompt position (Memorilla, Phase 20).
-    inputs: Vec<(usize, Vec<f32>)>,
+    extras: Extras,
     out: tokio::sync::mpsc::UnboundedSender<Emission>,
     /// ShadowPrefill: the share of time a shadow may compute when it is the only work.
     duty: f32,
@@ -685,6 +928,15 @@ enum EngineMsg {
         flush: bool,
         reply: tokio::sync::oneshot::Sender<CacheState>,
     },
+    /// Phase 49: delete one conversation's caches, or all, in memory and on disk; how many files went.
+    Forget {
+        owner: Option<u64>,
+        reply: tokio::sync::oneshot::Sender<usize>,
+    },
+    /// Phase 49: the server is stopping; write the named conversations. Whether all were.
+    Persist {
+        reply: tokio::sync::oneshot::Sender<bool>,
+    },
 }
 
 /// The prefix store, as `/v1/cache` reports it.
@@ -698,6 +950,7 @@ struct CacheState {
     taken: u64,
     copied: u64,
     evicted: u64,
+    disk: Option<smiley_core::store::DiskStats>,
 }
 
 fn cache_state(engine: &Engine) -> CacheState {
@@ -712,6 +965,7 @@ fn cache_state(engine: &Engine) -> CacheState {
         taken,
         copied,
         evicted,
+        disk: engine.disk.as_ref().map(|d| d.stats()),
     }
 }
 
@@ -722,6 +976,8 @@ fn publish_cache(engine: &Engine, shared: &EngineShared) {
     *shared.prefix_full.lock().unwrap_or_else(|e| e.into_inner()) =
         (c.entries, c.bytes, c.hits, c.saved);
     *shared.handoff.lock().unwrap_or_else(|e| e.into_inner()) = (c.taken, c.copied, c.evicted);
+    *shared.disk.lock().unwrap_or_else(|e| e.into_inner()) =
+        engine.disk.as_ref().map(|d| d.stats());
 }
 
 /// The engine thread: it owns the model and serves every request, several at a time in one pass over the weights.
@@ -764,6 +1020,14 @@ fn engine_thread(
             publish_cache(engine, &shared_take);
             let _ = reply.send(cache_state(engine));
         }
+        EngineMsg::Forget { owner, reply } => {
+            let n = engine.forget(owner);
+            publish_cache(engine, &shared_take);
+            let _ = reply.send(n);
+        }
+        EngineMsg::Persist { reply } => {
+            let _ = reply.send(engine.persist(PERSIST_GRACE));
+        }
     };
     loop {
         loop {
@@ -780,7 +1044,7 @@ fn engine_thread(
                 continue;
             }
             let (shadow, duty) = (j.cfg.shadow, j.duty);
-            match engine.admit_with_inputs(j.prompt, j.cfg, j.inputs) {
+            match engine.admit_with(j.prompt, j.cfg, j.extras) {
                 Ok(id) => {
                     routes.insert(id, j.out);
                     if shadow {
@@ -788,14 +1052,7 @@ fn engine_thread(
                     }
                 }
                 Err((_, why)) => {
-                    let _ = j.out.send(Emission {
-                        slot: 0,
-                        token: 0,
-                        text: String::new(),
-                        logprob: 0.0,
-                        finish: Some(Finish::Error(why)),
-                        cost: None,
-                    });
+                    let _ = j.out.send(Emission::end(0, Finish::Error(why), None));
                 }
             }
         }
@@ -862,6 +1119,16 @@ fn engine_thread(
             engine.spec_drafted,
             engine.spec_accepted,
         );
+        let (plain, drafted) = engine.gate.costs();
+        *shared.gate.lock().unwrap_or_else(|e| e.into_inner()) = GateState {
+            on: engine.speculate,
+            drafting: engine.speculate && engine.gate.allow(),
+            closed: engine.gate.closed,
+            opened: engine.gate.opened,
+            plain_ms: plain.map(|s| s * 1e3),
+            drafted_ms: drafted.map(|s| s * 1e3),
+            forced: engine.forced_tokens,
+        };
     }
 }
 
@@ -881,8 +1148,32 @@ struct EngineShared {
     shadow: Mutex<(u64, u64, u64)>,
     /// Phase 44: verification passes that carried a draft, drafted tokens verified, drafted tokens accepted.
     spec: Mutex<(u64, u64, u64)>,
+    /// Phase 49: the speculation gate, and the disk store when there is one.
+    gate: Mutex<GateState>,
+    disk: Mutex<Option<smiley_core::store::DiskStats>>,
     /// Phase 47: set when the engine thread has ended (it never does in normal service).
     dead: AtomicBool,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+struct GateState {
+    /// Speculation is switched on, and the gate lets it draft now.
+    on: bool,
+    drafting: bool,
+    closed: u64,
+    opened: u64,
+    /// Milliseconds per token of plain steps and of drafted ones, as measured while serving.
+    plain_ms: Option<f64>,
+    drafted_ms: Option<f64>,
+    /// Tokens a format forced, read together with others.
+    forced: u64,
+}
+
+impl GateState {
+    fn json(&self) -> Value {
+        json!({"on": self.on, "drafting": self.drafting, "closed": self.closed, "opened": self.opened,
+            "plain_ms": self.plain_ms, "drafted_ms": self.drafted_ms, "forced_tokens": self.forced})
+    }
 }
 
 impl EngineShared {
@@ -954,13 +1245,31 @@ async fn generate(app: &App, p: &Plan, tx: tokio::sync::mpsc::UnboundedSender<Ms
             stop: app.stop.clone(),
             logprobs: p.logprobs,
             shadow: p.shadow,
+            owner: p.owner,
+            labels: vec![],
+        };
+        // The format is for the answer: with reasoning on it begins after the closing tag.
+        let constraint = match p.format.as_ref().filter(|_| !p.shadow) {
+            Some(g) => match app.formats.compile(g) {
+                Ok(c) => Some(c),
+                Err(e) => {
+                    let _ = tx.send(Msg::Err(e));
+                    return;
+                }
+            },
+            None => None,
+        };
+        let extras = Extras {
+            inputs,
+            constraint,
+            after: app.think_close.filter(|_| thinking),
         };
         if app
             .jobs
             .send(EngineMsg::Run(Box::new(Job {
                 prompt,
                 cfg,
-                inputs,
+                extras,
                 out: etx,
                 duty: p.duty,
             })))
@@ -1067,6 +1376,7 @@ async fn generate(app: &App, p: &Plan, tx: tokio::sync::mpsc::UnboundedSender<Ms
     }
     let wall_ms = t0.elapsed().as_secs_f64() * 1e3;
     let shadow = *app.engine.shadow.lock().unwrap_or_else(|e| e.into_inner());
+    let gate = *app.engine.gate.lock().unwrap_or_else(|e| e.into_inner());
     let spec = *app.engine.spec.lock().unwrap_or_else(|e| e.into_inner());
     let (taken, copied, evicted) = *app.engine.handoff.lock().unwrap_or_else(|e| e.into_inner());
     let _ = tx.send(Msg::Done {
@@ -1082,7 +1392,7 @@ async fn generate(app: &App, p: &Plan, tx: tokio::sync::mpsc::UnboundedSender<Ms
                 "prefix_store": {"entries": entries, "mb": bytes >> 20, "restores": hits, "positions_saved": saved,
                     "taken": taken, "copied": copied, "evicted": evicted},
                 "shadow": {"done": shadow.0, "taken_over": shadow.1, "positions": shadow.2},
-                "speculation": {"rounds": spec.0, "drafted": spec.1, "accepted": spec.2}}}),
+                "speculation": {"rounds": spec.0, "drafted": spec.1, "accepted": spec.2, "gate": gate.json()}}}),
     });
 }
 
@@ -1112,15 +1422,14 @@ async fn chat(State(app): State<Arc<App>>, Json(body): Json<Value>) -> Response 
         Ok(p) => p,
         Err(e) => return bad(e),
     };
+    // A format that cannot be compiled is the caller's mistake, said before anything is read.
+    if let Some(Err(e)) = p.format.as_ref().map(|g| app.formats.compile(g)) {
+        return bad(e);
+    }
     // One session decodes one request at a time; the others wait. A bounded wait queue keeps a burst of (possibly
     // abandoned) long prompts from piling up blocking threads and CPU-hours of prefill.
     if !try_reserve(&app.busy, app.max_busy) {
-        return (
-            StatusCode::SERVICE_UNAVAILABLE,
-            [(axum::http::header::RETRY_AFTER, "2")],
-            Json(json!({"error": {"message": "too many requests are waiting for this model", "type": "overloaded_error", "code": 503}})),
-        )
-            .into_response();
+        return overloaded();
     }
     let busy = BusyGuard(app.clone());
     app.requests.fetch_add(1, Ordering::SeqCst);
@@ -1164,15 +1473,11 @@ async fn chat(State(app): State<Arc<App>>, Json(body): Json<Value>) -> Response 
                 return Json(json!({"id": id, "object": "chat.completion", "model": model, "choices": [choice], "usage": usage, "timings": timings})).into_response();
             }
             Msg::Err(e) => {
-                return (
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    Json(json!({"error": {"message": e, "type": "server_error", "code": 500}})),
-                )
-                    .into_response()
+                return server_error(e);
             }
         }
     }
-    (StatusCode::INTERNAL_SERVER_ERROR, Json(json!({"error": {"message": "the generation ended without a result", "type": "server_error", "code": 500}}))).into_response()
+    server_error("the generation ended without a result".into())
 }
 
 fn async_stream(

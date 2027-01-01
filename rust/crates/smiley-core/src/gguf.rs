@@ -305,6 +305,11 @@ impl Gguf {
         Ok(g)
     }
 
+    /// The whole file, for an identity of it (`store::Identity`).
+    pub fn file_bytes(&self) -> &[u8] {
+        &self.map
+    }
+
     /// The raw block bytes of a tensor, straight out of the map. No copy.
     pub fn bytes(&self, t: &TensorInfo) -> &[u8] {
         let s = self.data_start + t.offset as usize;

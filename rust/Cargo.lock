@@ -2640,6 +2640,7 @@ dependencies = [
  "eventsource-stream",
  "futures",
  "jsonschema",
+ "nafs-types",
  "reqwest",
  "serde",
  "serde_json",
@@ -2691,6 +2692,7 @@ dependencies = [
  "axum",
  "clap",
  "futures",
+ "libc",
  "llguidance",
  "serde",
  "serde_json",
@@ -2723,6 +2725,7 @@ dependencies = [
 name = "nafs-types"
 version = "0.4.0"
 dependencies = [
+ "futures",
  "serde",
  "serde_json",
  "thiserror 2.0.21",

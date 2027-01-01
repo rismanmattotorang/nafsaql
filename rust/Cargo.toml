@@ -19,7 +19,9 @@ tower-http = { version = "0.7.1", features = ["limit"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "stream"] }
 eventsource-stream = "0.2.3"
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+# `preserve_order`: llguidance turns it on for everything it is built with, and an object whose order depended on which
+# crates were built together would be worse than either. A schema's own order is also the order a held reply follows.
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
 toml = "1.1.8"
 jsonschema = { version = "0.59.0", default-features = false }
 rusqlite = { version = "0.41.1", features = ["bundled"] }

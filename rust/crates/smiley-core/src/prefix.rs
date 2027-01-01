@@ -137,9 +137,12 @@ impl PrefixStore {
 // In every other case (another conversation that shares a system prompt, a second sample of the same prompt) the kept
 // cache stays and the shared positions are copied, as before.
 
-struct Held {
-    tokens: Vec<u32>,
-    cache: crate::kv::KvCache,
+pub struct Held {
+    pub tokens: Vec<u32>,
+    pub cache: crate::kv::KvCache,
+    // nafs-aql (Phase 49): the conversation the cache belongs to, as the caller names it. 0: unnamed, and then the
+    // cache is never written to disk.
+    pub owner: u64,
     used: u64,
 }
 
@@ -172,6 +175,8 @@ pub struct CacheStore {
     pub copied: u64,
     /// Caches dropped to stay within the budget.
     pub evicted: u64,
+    /// Those with an owner, until the engine hands them to the disk store (`displaced`).
+    out: Vec<Held>,
 }
 
 impl CacheStore {
@@ -185,6 +190,7 @@ impl CacheStore {
             taken: 0,
             copied: 0,
             evicted: 0,
+            out: Vec::new(),
         }
     }
 
@@ -239,7 +245,7 @@ impl CacheStore {
 
     /// Keep `cache`, which holds exactly `tokens`. An entry that is only the beginning of `tokens` is dropped (this
     /// one carries all of it); the least recently used entries go until the rest fits the budget.
-    pub fn insert(&mut self, tokens: Vec<u32>, cache: crate::kv::KvCache) {
+    pub fn insert(&mut self, tokens: Vec<u32>, cache: crate::kv::KvCache, owner: u64) {
         debug_assert_eq!(tokens.len(), cache.filled());
         if self.budget == 0 || tokens.len() < MIN_PREFIX {
             return;
@@ -250,6 +256,7 @@ impl CacheStore {
         self.entries.push(Held {
             tokens,
             cache,
+            owner,
             used: self.tick,
         });
         self.fit();
@@ -261,7 +268,10 @@ impl CacheStore {
             let oldest = (0..self.entries.len())
                 .min_by_key(|&j| self.entries[j].used)
                 .unwrap_or(0);
-            self.entries.swap_remove(oldest);
+            let gone = self.entries.swap_remove(oldest);
+            if gone.owner != 0 {
+                self.out.push(gone);
+            }
             self.evicted += 1;
         }
     }
@@ -276,6 +286,25 @@ impl CacheStore {
         } else {
             self.fit();
         }
+    }
+
+    /// The owned caches evicted since the last call.
+    pub fn displaced(&mut self) -> Vec<Held> {
+        std::mem::take(&mut self.out)
+    }
+
+    /// Every owned cache, taken out of the store (the server is stopping).
+    pub fn drain_owned(&mut self) -> Vec<Held> {
+        let (owned, rest) = std::mem::take(&mut self.entries)
+            .into_iter()
+            .partition(|e| e.owner != 0);
+        self.entries = rest;
+        owned
+    }
+
+    /// Drop the caches of one conversation.
+    pub fn forget(&mut self, owner: u64) {
+        self.entries.retain(|e| e.owner != owner);
     }
 
     /// Drop every kept cache.
@@ -431,8 +460,8 @@ mod tests {
         let one = cache_of(&toks(0, 20)).occupied_bytes();
         let mut s = CacheStore::new(one * 2 + one / 2);
         let (a, b, c) = (toks(1000, 20), toks(2000, 20), toks(3000, 20));
-        s.insert(a.clone(), cache_of(&a));
-        s.insert(b.clone(), cache_of(&b));
+        s.insert(a.clone(), cache_of(&a), 0);
+        s.insert(b.clone(), cache_of(&b), 0);
         assert_eq!(s.bytes(), 2 * one);
         // The longest shared beginning wins, capped at the limit.
         let mut prompt = a[..18].to_vec();
@@ -443,7 +472,7 @@ mod tests {
         assert!(s.find(&toks(7000, 40), 39).is_none());
         // Using a makes b the oldest, so b goes when c does not fit.
         let _ = s.cache(i);
-        s.insert(c.clone(), cache_of(&c));
+        s.insert(c.clone(), cache_of(&c), 0);
         assert_eq!(s.entries(), 2);
         assert!(s.covers(&a) && s.covers(&c) && !s.covers(&b));
         assert_eq!(s.evicted, 1);
@@ -453,7 +482,7 @@ mod tests {
         assert_eq!(cache.filled(), 20);
         assert!(!s.covers(&a));
         let longer = toks(3000, 50);
-        s.insert(longer.clone(), cache_of(&longer));
+        s.insert(longer.clone(), cache_of(&longer), 0);
         assert_eq!(s.entries(), 1);
         assert!(s.covers(&c) && s.covers(&longer));
     }
@@ -464,28 +493,28 @@ mod tests {
         // Smaller than one conversation: the newest is kept anyway, alone.
         let mut s = CacheStore::new(one / 2);
         let (a, b) = (toks(1000, 20), toks(2000, 20));
-        s.insert(a.clone(), cache_of(&a));
+        s.insert(a.clone(), cache_of(&a), 0);
         assert_eq!(s.entries(), 1);
-        s.insert(b.clone(), cache_of(&b));
+        s.insert(b.clone(), cache_of(&b), 0);
         assert_eq!(s.entries(), 1);
         assert!(s.covers(&b) && !s.covers(&a));
         // Growing the budget lets more stay; shrinking evicts at once; zero keeps nothing.
         s.set_budget(one * 3);
-        s.insert(a.clone(), cache_of(&a));
+        s.insert(a.clone(), cache_of(&a), 0);
         assert_eq!(s.entries(), 2);
         s.set_budget(one);
         assert_eq!(s.entries(), 1);
         assert!(s.covers(&a), "the most recently used stays");
         s.set_budget(0);
         assert_eq!((s.entries(), s.bytes()), (0, 0));
-        s.insert(a.clone(), cache_of(&a));
+        s.insert(a.clone(), cache_of(&a), 0);
         assert_eq!(s.entries(), 0, "a store with no budget keeps nothing");
         // A conversation shorter than MIN_PREFIX is not worth keeping.
         let mut t = CacheStore::new(one * 4);
         let short = toks(1, MIN_PREFIX - 1);
-        t.insert(short.clone(), cache_of(&short));
+        t.insert(short.clone(), cache_of(&short), 0);
         assert_eq!(t.entries(), 0);
-        t.insert(a.clone(), cache_of(&a));
+        t.insert(a.clone(), cache_of(&a), 0);
         t.clear();
         assert_eq!(t.entries(), 0);
     }

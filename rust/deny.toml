@@ -26,6 +26,9 @@ ignore = [
     # unchanged). The one remaining instance is transitive, through `pdf_oxide` (our PDF reader, which already has the
     # `ttf-parser` exception above): `cargo tree -i chrono` shows no path except pdf_oxide -> nafs-kb. Revisit when
     # pdf_oxide drops it or a maintained chrono successor is adopted upstream.
+    # `eventsource-stream` panics on a stream that starts with a byte order mark; no release has the fix. Every stream
+    # goes through `nafs_types::sse::without_bom`, the workaround the advisory gives.
+    { id = "RUSTSEC-2026-0733", reason = "leading byte order mark removed before the parser (nafs_types::sse)" },
     { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained notice; only reached transitively via pdf_oxide now; our own crates use time 0.3 (Phase 38)" },
 ]
 

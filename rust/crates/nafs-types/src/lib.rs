@@ -1,5 +1,7 @@
 //! nafs-types: shared types and wire contracts (IF-005) for Nafs-Aql.
 //! The JSON shapes mirror `api/openapi.yaml` and `api/schemas/*.schema.json`.
+pub mod sse;
+
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 pub use time::OffsetDateTime;
