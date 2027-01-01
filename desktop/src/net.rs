@@ -223,7 +223,7 @@ pub fn get_bytes(cx: &App, path: &str) -> impl Future<Output = Result<Vec<u8>>> 
     async move { f.await? }
 }
 
-/// Upload files to a knowledge base (multipart, field name `file`).
+/// Upload files to a knowledge pack (multipart, field name `file`).
 pub fn upload(
     cx: &App,
     path: &str,

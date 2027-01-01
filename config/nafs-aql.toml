@@ -323,6 +323,16 @@ memory_gguf = "models/Qwen3-1.7B-Q4_K_M.gguf"  # its tokenizer and chat template
 hybrid_k = 2                                 # Phase 7: passages put beside the memory tokens in "hybrid" mode
 auto_order = ["rag"]                         # Phase 7: the modes "auto" tries in order; graph measured no better
 
+[crawl]                                # Phase 48 (SPECS.md): web addresses read into knowledge packs; nothing is fetched unless a person adds an address or sets a schedule
+enabled = true
+user_agent = "KnowledgePackReader/1.0" # what sites see: no person and no installation. Some sites ask for a contact address, which you may add
+delay_ms = 1000                        # pause between two requests to one site
+max_pages = 500                        # the most pages one source may ask for
+max_page_mb = 10
+max_file_mb = 50
+timeout_s = 30                         # time one request may take
+allow_private_hosts = []               # exact host names on your own network that may be read; every other private address is refused
+
 [storage]
 sqlite_path = "data/runtime/nafs.sqlite"
 trace_path = "data/runtime/traces/trace.jsonl"

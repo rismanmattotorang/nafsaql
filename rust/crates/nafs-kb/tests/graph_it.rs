@@ -134,6 +134,7 @@ async fn graph_build_search_and_prune() {
         graph_decay: 0.6,
         index: Default::default(),
         limits: nafs_kb::Limits::default(),
+        crawl: None,
     });
     match kb.ready().await {
         Err(KbError::Unavailable(e)) => {
@@ -242,7 +243,7 @@ async fn graph_build_search_and_prune() {
 
     // Graph search: entities by name, their facts, passages mentioning them first.
     let (facts, r) = kb
-        .graph_search(&base.id, "What does vLLM use?", 3)
+        .graph_search(&base.id, "What does vLLM use?", 3, None)
         .await
         .unwrap();
     assert!(

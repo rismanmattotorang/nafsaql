@@ -38,6 +38,8 @@ const MAX_BYTES: u64 = 20_000_000_000;
 /// Models above this many parameters are not listed from a search (a CPU-only machine cannot carry them usefully).
 const MAX_PARAMS_B: f64 = 14.0;
 
+const ROLES: [&str; 3] = ["system1", "system2", "embedding"];
+
 const SMILEY_ARCHS: &[&str] = &["llama", "qwen2", "qwen3"];
 const PEREGRINE_ARCHS: &[&str] = &[
     "llama", "qwen2", "qwen3", "qwen35", "gemma3", "phi3", "qwen3moe", "gpt-oss",
@@ -53,6 +55,7 @@ pub fn routes() -> Router<AppState> {
         .route("/v1/models/search", get(search))
         .route("/v1/models/repo", get(repo_files))
         .route("/v1/models/installed", get(installed))
+        .route("/v1/models/updates", get(updates))
         .route("/v1/models/download", post(start_download))
         .route("/v1/models/downloads", get(downloads))
         .route("/v1/models/downloads/{id}", delete(cancel_download))
@@ -723,6 +726,155 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> 
         .map_err(|e| internal(format!("worker failed: {e}")))
 }
 
+// ---------------------------------------------------------------------------------------------- where files came from
+
+fn origins_path() -> PathBuf {
+    models_dir().join("origins.json")
+}
+
+/// What is known of each file: `repo`, and the `sha256` read from it with the size and time it was read at.
+fn read_origins() -> serde_json::Map<String, Value> {
+    std::fs::read_to_string(origins_path())
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v.as_object().cloned())
+        .unwrap_or_default()
+}
+
+fn write_origin(file: &str, v: Option<Value>) {
+    static LOCK: Mutex<()> = Mutex::new(());
+    let _one = LOCK.lock();
+    let mut all = read_origins();
+    match v {
+        Some(v) => all.insert(file.to_string(), v),
+        None => all.remove(file),
+    };
+    let tmp = models_dir().join(".origins.json.tmp");
+    let _ = std::fs::write(
+        &tmp,
+        serde_json::to_vec_pretty(&Value::Object(all)).unwrap_or_default(),
+    )
+    .and_then(|_| std::fs::rename(&tmp, origins_path()));
+}
+
+fn stamp(p: &std::path::Path) -> Option<(u64, u64)> {
+    let m = std::fs::metadata(p).ok()?;
+    let t = m.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
+    Some((m.len(), t.as_secs()))
+}
+
+fn origin_entry(repo: &str, sha: &str, path: &std::path::Path) -> Value {
+    let (bytes, modified) = stamp(path).unwrap_or_default();
+    json!({ "repo": repo, "sha256": sha, "bytes": bytes, "modified": modified })
+}
+
+/// The repository an installed file is from: recorded when it was downloaded, else the suggested list's.
+fn repo_of(file: &str, origins: &serde_json::Map<String, Value>) -> Option<String> {
+    origins
+        .get(file)
+        .and_then(|o| o["repo"].as_str())
+        .map(String::from)
+        .or_else(|| {
+            catalog_doc()["entries"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|e| e["file"] == file)
+                .and_then(|e| e["repo"].as_str())
+                .map(String::from)
+        })
+}
+
+/// The SHA-256 of an installed file; read once (about three seconds a gigabyte) and remembered until the file changes.
+fn local_sha(
+    file: &str,
+    repo: &str,
+    origins: &serde_json::Map<String, Value>,
+) -> std::io::Result<String> {
+    let path = models_dir().join(file);
+    let now = stamp(&path);
+    if let Some(o) = origins.get(file) {
+        let known = (
+            o["bytes"].as_u64().unwrap_or(0),
+            o["modified"].as_u64().unwrap_or(0),
+        );
+        if let (true, Some(s)) = (now == Some(known), o["sha256"].as_str()) {
+            return Ok(s.to_string());
+        }
+    }
+    let sha = sha256_file(&path)?;
+    write_origin(file, Some(origin_entry(repo, &sha, &path)));
+    Ok(sha)
+}
+
+/// FR-P60: whether Hugging Face now has another file under the name of each installed one.
+async fn updates() -> ApiResult<Json<Value>> {
+    blocking(|| {
+        let mut repos: HashMap<String, Result<Vec<(String, u64, String)>, String>> = HashMap::new();
+        let mut out = vec![];
+        let mut names: Vec<String> = std::fs::read_dir(models_dir())
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().to_string())
+            .filter(|n| safe_file(n))
+            .collect();
+        names.sort();
+        for file in names {
+            let origins = read_origins();
+            let Some(repo) = repo_of(&file, &origins).filter(|r| safe_repo(r)) else {
+                out.push(json!({ "file": file, "status": "unknown",
+                    "note": "This file was not downloaded here, so its source is not known." }));
+                continue;
+            };
+            let listed = repos.entry(repo.clone()).or_insert_with(|| repo_ggufs(&repo));
+            let mut row = json!({ "file": file, "repo": repo });
+            match listed {
+                Err(e) => {
+                    row["status"] = json!("unreachable");
+                    row["note"] = json!(e);
+                }
+                Ok(files) => match files.iter().find(|f| f.0 == file) {
+                    None => {
+                        row["status"] = json!("gone");
+                        row["note"] = json!("Its repository no longer lists this file. The one you have keeps working.");
+                    }
+                    Some((_, bytes, sha)) => match local_sha(&file, &repo, &origins) {
+                        Ok(have) if sha.len() == 64 && have != *sha => {
+                            row["status"] = json!("newer");
+                            row["bytes"] = json!(bytes);
+                        }
+                        Ok(_) => row["status"] = json!("current"),
+                        Err(e) => {
+                            row["status"] = json!("unreadable");
+                            row["note"] = json!(e.to_string());
+                        }
+                    },
+                },
+            }
+            out.push(row);
+        }
+        Json(json!({ "files": out }))
+    })
+    .await
+}
+
+/// The suggested file of each role that suits this machine best: the largest that fits comfortably, among those the
+/// project measured as defaults or smaller steps down from them.
+fn best_for(role: &str, entries: &[Value], ram: Option<u64>) -> Option<String> {
+    let of_role = || entries.iter().filter(|e| e["role"] == role);
+    let bytes = |e: &Value| e["bytes"].as_u64().unwrap_or(0);
+    let name = |e: &Value| e["id"].as_str().map(String::from);
+    let default = of_role().find(|e| e["default"] == true)?;
+    if fit(bytes(default), ram) != "no" {
+        return name(default);
+    }
+    of_role()
+        .filter(|e| bytes(e) < bytes(default) && fit(bytes(e), ram) != "no")
+        .max_by_key(|e| bytes(e))
+        .and_then(name)
+}
+
 // ---------------------------------------------------------------------------------------------- routes
 
 #[derive(Deserialize, Default)]
@@ -772,6 +924,12 @@ async fn catalog() -> ApiResult<Json<Value>> {
             };
             o.insert("engines".into(), engines);
             entries.push(Value::Object(o));
+        }
+        for role in ROLES {
+            let best = best_for(role, &entries, ram);
+            for e in entries.iter_mut().filter(|e| e["role"] == role) {
+                e["best"] = json!(best.as_deref() == e["id"].as_str());
+            }
         }
         let mut m = machine();
         m["entries"] = Value::Array(entries);
@@ -871,6 +1029,7 @@ async fn installed() -> ApiResult<Json<Value>> {
     blocking(|| {
         let dir = models_dir();
         let used = [in_use("system1"), in_use("system2")];
+        let origins = read_origins();
         let mut files = vec![];
         for e in std::fs::read_dir(&dir).into_iter().flatten().flatten() {
             let name = e.file_name().to_string_lossy().to_string();
@@ -881,7 +1040,8 @@ async fn installed() -> ApiResult<Json<Value>> {
             let insp = inspect_cached(&e.path());
             files.push(json!({
                 "file": name, "bytes": bytes, "inspect": insp,
-                "system1": used[0] == name, "system2": used[1] == name,
+                "system1": used[0] == name, "system2": used[1] == name, "embedding": in_use("embedding") == name,
+                "repo": repo_of(&name, &origins),
             }));
         }
         files.sort_by(|a, b| a["file"].as_str().cmp(&b["file"].as_str()));
@@ -963,11 +1123,17 @@ async fn remove_file(Path(file): Path<String>) -> ApiResult<Json<Value>> {
                 "That file is in use by the quick or the reasoning model. Choose another first.",
             ));
         }
+        if in_use("embedding") == file {
+            return Err(bad_req(
+                "That file makes the vectors your knowledge packs are searched with. Without it a search finds words only, so it stays.",
+            ));
+        }
         let p = models_dir().join(&file);
         if !p.is_file() {
             return Err(ApiError(NafsError::NotFound(file.clone())));
         }
         std::fs::remove_file(&p).map_err(|e| internal(e.to_string()))?;
+        write_origin(&file, None);
         Ok(json!({"deleted": file}))
     })
     .await?
@@ -1120,9 +1286,14 @@ fn run_download(id: String, repo: String, file: String, total: u64, sha: String)
             "The file is not a readable GGUF model ({e}). It was removed."
         ));
     }
+    let _ = std::fs::remove_file(dir.join(format!("{file}.part.sha")));
     if let Err(e) = std::fs::rename(&part, &fin) {
         return fail(e.to_string());
     }
+    write_origin(
+        &file,
+        (sha.len() == 64).then(|| origin_entry(&repo, &sha, &fin)),
+    );
     update(&id, |j| {
         j.status = "done";
         j.finished = Some(Instant::now());
@@ -1149,8 +1320,8 @@ async fn start_download(Json(b): Json<DownloadBody>) -> ApiResult<Json<Value>> {
         ));
     }
     if let Some(r) = &b.role {
-        if r != "system1" && r != "system2" {
-            return Err(bad_req("role must be system1 or system2"));
+        if !ROLES.contains(&r.as_str()) {
+            return Err(bad_req("role must be system1, system2 or embedding"));
         }
     }
     let r = blocking(move || -> Result<Value, ApiError> {
@@ -1180,9 +1351,17 @@ async fn start_download(Json(b): Json<DownloadBody>) -> ApiResult<Json<Value>> {
         let dir = models_dir();
         std::fs::create_dir_all(&dir).map_err(|e| internal(e.to_string()))?;
         let have = std::fs::metadata(dir.join(&b.file)).map(|m| m.len()).unwrap_or(0);
-        if have == total && total > 0 {
+        // The same size can still be another file: an update is compared by its checksum.
+        if have > 0 && (sha.len() != 64 || local_sha(&b.file, &b.repo, &read_origins()).is_ok_and(|h| h == sha)) {
             return Err(bad_req("That file is already downloaded."));
         }
+        // What is left of a download of an older version cannot be continued with the bytes of a newer one.
+        let part_of = dir.join(format!("{}.part", b.file));
+        let tag = dir.join(format!("{}.part.sha", b.file));
+        if std::fs::read_to_string(&tag).is_ok_and(|t| t != sha) {
+            let _ = std::fs::remove_file(&part_of);
+        }
+        let _ = std::fs::write(&tag, &sha);
         let part = std::fs::metadata(dir.join(format!("{}.part", b.file))).map(|m| m.len()).unwrap_or(0);
         if let Some(free) = free_disk(&dir) {
             let need = total.saturating_sub(part) + 1_000_000_000;
@@ -1430,5 +1609,35 @@ mod tests {
         assert_eq!(fit(8_700_000_000, ram), "tight");
         assert_eq!(fit(14_000_000_000, ram), "no");
         assert_eq!(fit(1, None), "unknown");
+    }
+
+    #[test]
+    fn the_best_model_steps_down_with_memory() {
+        let d = catalog_doc();
+        let e = d["entries"].as_array().unwrap();
+        let gib = |n: u64| Some(n << 30);
+        assert_eq!(
+            best_for("system2", e, gib(16)).as_deref(),
+            Some("s2-qwen3-4b-think-q4km")
+        );
+        assert_eq!(
+            best_for("system2", e, gib(3)).as_deref(),
+            Some("s2-r1-distill-1.5b-q4km")
+        );
+        assert_eq!(
+            best_for("system1", e, None).as_deref(),
+            Some("s1-qwen3-1.7b-q4km")
+        );
+        assert!(best_for("system2", e, gib(1)).is_none());
+        // Every role has one default, and the embedding model is one of the roles.
+        for r in ROLES {
+            assert_eq!(
+                e.iter()
+                    .filter(|x| x["role"] == r && x["default"] == true)
+                    .count(),
+                1,
+                "{r}"
+            );
+        }
     }
 }

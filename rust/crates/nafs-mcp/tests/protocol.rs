@@ -15,7 +15,9 @@ use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::sync::mpsc;
 
-const WRITE_TOOLS: [&str; 5] = [
+const WRITE_TOOLS: [&str; 7] = [
+    "kb_unit_add",
+    "kb_unit_refresh",
     "fs_write",
     "memory_add",
     "memory_forget",
@@ -274,7 +276,7 @@ async fn tools_list_is_read_only_by_default_and_complete_with_write() {
     let r = rpc(&s, &c, "tools/list", json!({})).await;
     let tools = r["result"]["tools"].as_array().unwrap().clone();
     let names: Vec<&str> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
-    assert_eq!(names.len(), 18);
+    assert_eq!(names.len(), 19);
     for w in WRITE_TOOLS {
         assert!(!names.contains(&w), "{w} is offered without --allow-write");
     }
@@ -301,7 +303,7 @@ async fn tools_list_is_read_only_by_default_and_complete_with_write() {
     let c = legacy(&s).await;
     let r = rpc(&s, &c, "tools/list", json!({})).await;
     let all = r["result"]["tools"].as_array().unwrap();
-    assert_eq!(all.len(), 23);
+    assert_eq!(all.len(), 26);
     let destructive: Vec<&str> = all
         .iter()
         .filter(|t| t["annotations"]["destructiveHint"] == true)
@@ -319,7 +321,13 @@ async fn toolsets_narrow_what_is_offered() {
     .await;
     assert_eq!(
         s.tool_names(),
-        ["kb_list", "kb_search", "system_status", "models_list"]
+        [
+            "kb_list",
+            "kb_search",
+            "kb_units",
+            "system_status",
+            "models_list"
+        ]
     );
     let c = legacy(&s).await;
     let r = rpc(
@@ -360,11 +368,11 @@ async fn lists_are_paged_with_opaque_cursors() {
         }
     }
     assert_eq!(pages, 4);
-    assert_eq!(names.len(), 18);
+    assert_eq!(names.len(), 19);
     let mut unique = names.clone();
     unique.sort();
     unique.dedup();
-    assert_eq!(unique.len(), 18);
+    assert_eq!(unique.len(), 19);
     for bad in [json!("zzz"), json!(7), json!(encode_cursor(10_000))] {
         let r = rpc(&s, &c, "tools/list", json!({"cursor": bad})).await;
         assert_eq!(r["error"]["code"], INVALID_PARAMS);
@@ -399,6 +407,7 @@ async fn every_read_tool_answers_and_matches_its_output_schema() {
             "kb_search",
             json!({"kb": "papers", "query": "dual process", "k": 3}),
         ),
+        ("kb_units", json!({"kb": "papers"})),
         ("fs_ls", json!({})),
         ("fs_tree", json!({"uri": "nafs://kb", "depth": 2})),
         ("fs_read", json!({"uri": "nafs://memory/profile/name"})),
@@ -561,7 +570,7 @@ async fn a_gateway_that_is_down_is_reported_plainly() {
             .as_array()
             .unwrap()
             .len(),
-        18
+        19
     );
     let r = rpc(&s, &c, "resources/list", json!({})).await;
     assert_eq!(r["result"]["resources"].as_array().unwrap().len(), 2);

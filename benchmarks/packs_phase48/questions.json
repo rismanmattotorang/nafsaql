@@ -1,0 +1,202 @@
+[
+ {
+  "q": "Who formally described the western barn owl, and in which year?",
+  "page": "Western barn owl",
+  "answer": "1769"
+ },
+ {
+  "q": "What do western barn owls mostly eat?",
+  "page": "Western barn owl",
+  "answer": "small mammals|rodents|voles"
+ },
+ {
+  "q": "What is the wingspan of a western barn owl?",
+  "page": "Western barn owl",
+  "answer": "80"
+ },
+ {
+  "q": "About how many eggs does a western barn owl lay on average?",
+  "page": "Western barn owl",
+  "answer": "four"
+ },
+ {
+  "q": "In which year was the western barn owl reintroduced to Montjuïc hill in Barcelona?",
+  "page": "Western barn owl",
+  "answer": "2025"
+ },
+ {
+  "q": "Which naturalist introduced the genus Tyto in 1828?",
+  "page": "Western barn owl",
+  "answer": "Billberg"
+ },
+ {
+  "q": "Up to what elevation does the western barn owl live?",
+  "page": "Western barn owl",
+  "answer": "4,000|4000"
+ },
+ {
+  "q": "Where is the barn owl subspecies detorta found?",
+  "page": "Western barn owl",
+  "answer": "Cape Verde"
+ },
+ {
+  "q": "Into which two families are owls divided?",
+  "page": "Owl",
+  "answer": "Strigidae"
+ },
+ {
+  "q": "Which barn owl species lived in Cuba and is extinct?",
+  "page": "Barn owl",
+  "answer": "riveroi|Rivero"
+ },
+ {
+  "q": "On what date was Alan Turing born?",
+  "page": "Alan Turing",
+  "answer": "23 June 1912"
+ },
+ {
+  "q": "Who supervised Alan Turing's PhD at Princeton?",
+  "page": "Alan Turing",
+  "answer": "Church"
+ },
+ {
+  "q": "In which hut did Turing lead work on German naval cryptanalysis?",
+  "page": "Alan Turing",
+  "answer": "Hut 8"
+ },
+ {
+  "q": "Which machine did Turing design at Bletchley Park to find Enigma settings?",
+  "page": "Alan Turing",
+  "answer": "bombe"
+ },
+ {
+  "q": "In which year was Alan Turing elected a Fellow of the Royal Society?",
+  "page": "Alan Turing",
+  "answer": "1951"
+ },
+ {
+  "q": "Who wrote the biography Alan Turing: The Enigma?",
+  "page": "Alan Turing: The Enigma",
+  "answer": "Hodges"
+ },
+ {
+  "q": "When did the Alan Turing law receive Royal Assent?",
+  "page": "Alan Turing law",
+  "answer": "31 January 2017|2017"
+ },
+ {
+  "q": "In which English county or city area is Bletchley Park?",
+  "page": "Bletchley Park",
+  "answer": "Milton Keynes|Buckinghamshire"
+ },
+ {
+  "q": "Who were the codebreakers' wartime machines Colossus designed by?",
+  "page": "Bletchley Park",
+  "answer": "Flowers"
+ },
+ {
+  "q": "In which journal was Turing's proof on computable numbers published?",
+  "page": "Turing's proof",
+  "answer": "London Mathematical Society"
+ },
+ {
+  "q": "What are the three rules of ownership in Rust about the number of owners at a time?",
+  "page": "What is Ownership?",
+  "answer": "one owner"
+ },
+ {
+  "q": "What happens to a value in Rust when its owner goes out of scope?",
+  "page": "What is Ownership?",
+  "answer": "dropped"
+ },
+ {
+  "q": "How many mutable references to a value can exist at the same time in Rust?",
+  "page": "References and Borrowing",
+  "answer": "one"
+ },
+ {
+  "q": "What does Rust call the action of creating a reference?",
+  "page": "References and Borrowing",
+  "answer": "borrowing"
+ },
+ {
+  "q": "What is the default integer type in Rust?",
+  "page": "Data Types",
+  "answer": "i32"
+ },
+ {
+  "q": "What is the default floating-point type in Rust?",
+  "page": "Data Types",
+  "answer": "f64"
+ },
+ {
+  "q": "How many bytes does Rust's char type take?",
+  "page": "Data Types",
+  "answer": "four|4"
+ },
+ {
+  "q": "Which method appends a string slice to a String in Rust?",
+  "page": "Storing UTF-8",
+  "answer": "push_str"
+ },
+ {
+  "q": "What is the first parameter of a method in Rust?",
+  "page": "Methods",
+  "answer": "self"
+ },
+ {
+  "q": "Which keyword begins an absolute path to code in the current crate?",
+  "page": "Paths for Referring",
+  "answer": "crate"
+ },
+ {
+  "q": "How many parallel attention heads does the Transformer use?",
+  "page": "Attention Is All You Need",
+  "answer": "8|eight"
+ },
+ {
+  "q": "What is the model dimension d_model of the base Transformer?",
+  "page": "Attention Is All You Need",
+  "answer": "512"
+ },
+ {
+  "q": "What BLEU score did the Transformer reach on WMT 2014 English-to-German?",
+  "page": "Attention Is All You Need",
+  "answer": "28.4"
+ },
+ {
+  "q": "Which optimizer was used to train the Transformer?",
+  "page": "Attention Is All You Need",
+  "answer": "Adam"
+ },
+ {
+  "q": "How many identical layers does the Transformer encoder have?",
+  "page": "Attention Is All You Need",
+  "answer": "6|six"
+ },
+ {
+  "q": "What dropout rate did the base Transformer use?",
+  "page": "Attention Is All You Need",
+  "answer": "0.1"
+ },
+ {
+  "q": "What is the capital of Mongolia?",
+  "page": "",
+  "answer": ""
+ },
+ {
+  "q": "How many strings does a violin have?",
+  "page": "",
+  "answer": ""
+ },
+ {
+  "q": "Who won the 2014 FIFA World Cup?",
+  "page": "",
+  "answer": ""
+ },
+ {
+  "q": "What is the boiling point of ethanol?",
+  "page": "",
+  "answer": ""
+ }
+]

@@ -45,6 +45,7 @@ fn config(db: &str, dir: &std::path::Path) -> Option<KbConfig> {
         graph_decay: 0.6,
         index: Default::default(),
         limits: nafs_kb::Limits::default(),
+        crawl: None,
     })
 }
 

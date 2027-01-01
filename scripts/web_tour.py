@@ -135,6 +135,53 @@ def ask(tab, text, secs):
     return done, answer(tab), time.time() - t
 
 
+PACK_URL = "https://en.wikipedia.org/wiki/Western_barn_owl"  # the page both tours read (desktop/src/tour.rs)
+
+
+def packs(tab):
+    """Knowledge packs (Phase 48): look at a web page, add it, study it, search and ask within it."""
+    kb = api("POST", "/v1/kb", {"name": "Tour pack", "description": "Made by the tour; deleted at its end"})["id"]
+    q = lambda s: f"document.querySelector({json.dumps(s)})"
+    tab.go("#/")
+    tab.go("#/knowledge")
+    tab.until(f"[...document.querySelectorAll('#kbList .kb-item')].some(x => x.innerText.includes('Tour pack'))", 20)
+    tab.js("[...document.querySelectorAll('#kbList .kb-item')].find(x => x.innerText.includes('Tour pack')).click()")
+    tab.until(q("#pkUrl"), 20)
+    tab.js(f"{q('#pkUrl')}.value = {json.dumps(PACK_URL)}; {q('#pkLook')}.click()")
+    ok = tab.until(q("#pkAdd"), 90)
+    title = tab.js(f"{q('#pkPlan h4')}?.innerText || {q('#pkPlan')}?.innerText || ''")
+    check(tab, "packs-look", ok, f"a web address was read and a plan suggested: {short(title)}")
+    tab.js(q("[data-scope=page]") + ".click()")
+    tab.js(q("#pkAdd") + ".click()")
+    ok = tab.until("/Ready|Indexing/.test(document.querySelector('#pkUnits .kb-state')?.innerText || '')", 120)
+    unit = api("GET", f"/v1/kb/{kb}/units")["units"][0]
+    tab.js(q("#pkUnits [data-a=open]") + ".click()")
+    time.sleep(1.2)
+    check(tab, "packs-add", ok and unit["pages"] > 0, f"the source is ready with {unit['pages']} page(s)")
+    tab.js(q("#pkUnits [data-a=study]") + ".click()")
+    ok = tab.until("document.querySelectorAll('.pk-terms .rchip').length > 4", 30)
+    k = tab.js("document.querySelectorAll('.pk-terms .rchip').length")
+    check(tab, "packs-study", ok, f"the source shows its outline and {k} key terms")
+    tab.js(q("#modal") + ".close()")
+    tab.js(f"(() => {{ const w = {q('#kbWithin')}; w.value = {json.dumps(unit['id'])}; w.dispatchEvent(new Event('change', {{bubbles: true}})); const i = {q('#kbQ')}; i.value = 'what do barn owls eat'; i.closest('form').requestSubmit(); }})()")
+    ok = tab.until("document.querySelectorAll('#kbResults .kb-hit').length > 0", 60)
+    k = tab.js("document.querySelectorAll('#kbResults .kb-hit').length")
+    check(tab, "packs-search", ok, f"a search within that source found {k} passages")
+    tab.js(q("#kbCriteria") + ".click()")
+    ok = tab.until(q("#crAbout"), 20)
+    check(tab, "packs-rules", ok, "the rules for what belongs in the pack")
+    tab.js(q("#modal") + ".close()")
+    tab.js(q("#pkUnits [data-a=ask]") + ".click()")
+    time.sleep(1.5)
+    done, a, secs = ask(tab, "What do barn owls mostly eat?", 240)
+    k = tab.js("(() => { const m = [...document.querySelectorAll('#inner .msg.bot')].pop(); return m ? m.querySelectorAll('a[href*=\"wikipedia.org\"]').length : 0; })()")
+    check(tab, "packs-ask", done and k > 0 and has(a, ["rodent", "mammal", "vole", "mice", "mouse"]), f"{secs:.0f} s, {k} passages with their web page: {short(a)}")
+    api("DELETE", f"/v1/kb/{kb}")
+    tab.go("#/knowledge")
+    ok = tab.until("document.querySelector('#kbList') && ![...document.querySelectorAll('#kbList .kb-item')].some(x => x.innerText.includes('Tour pack'))", 20)
+    check(tab, "packs-delete", ok, "the pack was deleted again")
+
+
 def run(tab):
     ok = tab.until("document.querySelector('#backendPill')?.textContent.includes('Ready')", 60)
     check(tab, "start", ok, "the page opened and the gateway answered its health check" if ok else "not ready in 60 s")
@@ -277,7 +324,9 @@ def run(tab):
     tab.js("(() => { const a = [...document.querySelectorAll('#kbList .kb-item')]; const b = a.find(x => /nafs/i.test(x.innerText)) || a[0]; if (b && !b.classList.contains('on')) b.click(); })()")
     tab.until("document.querySelectorAll('#kbDocs tr, #kbDocs .doc, #kbDocs li, #kbDocs [data-doc]').length > 0", 30)
     nd = tab.js("document.querySelectorAll('#kbDocs tbody tr, #kbDocs .doc, #kbDocs li, #kbDocs [data-doc]').length")
-    check(tab, "knowledge", ok and nd > 0, f"{nb} knowledge bases; the one opened lists {nd} documents")
+    check(tab, "knowledge", ok and nd > 0, f"{nb} knowledge packs; the one opened lists {nd} documents")
+
+    packs(tab)
 
     tab.go("#/files")
     tab.until("document.querySelectorAll('#fsList [data-u]').length > 0", 20)
@@ -338,13 +387,17 @@ def run(tab):
     tab.js("document.querySelector('#mdlRole [data-r=system2]').click()")
     time.sleep(0.5)
     n2 = tab.js("document.querySelectorAll('#mdlRoot h4 + .mdl-list .mdl').length") or 0
-    defaults = tab.js("document.querySelectorAll('#mdlRoot .tag').length && [...document.querySelectorAll('#mdlRoot .tag')].filter(x => x.textContent === 'Default').length")
+    defaults = tab.js("document.querySelectorAll('#mdlRoot .tag').length && [...document.querySelectorAll('#mdlRoot .tag')].filter(x => /^(Default|Best fit)/.test(x.textContent)).length")
     check(tab, "models-catalog", ok and n2 >= 4 and defaults == 1, f"Settings lists models for the reasoning model ({n2}); one default shown per role")
     tab.js("document.querySelector('#mdlRole [data-r=system1]').click()")
     time.sleep(0.4)
     tab.js("document.querySelector('#mdlQ').value = 'qwen3 gguf'; document.querySelector('#mdlGo').click()")
     found = tab.until("document.querySelectorAll('#mdlRoot [data-repo]').length > 0", 40)
     check(tab, "models-search", found, "a Hugging Face search lists models a processor can run, with each engine's verdict")
+    tab.js("document.querySelector('#mdlUpd').click()")
+    time.sleep(0.5)
+    ok = tab.until("!document.querySelector('#mdlUpd').disabled && /Up to date|Update \\(|Could not be checked|No longer listed|Source not known/.test(document.querySelector('#mdlRoot').textContent)", 90)
+    check(tab, "models-updates", ok, "each model on this computer was compared with the file Hugging Face lists now")
     tab.js(f"document.querySelector('[data-dl][data-file=\"{TEST_FILE}\"]').click()")
     time.sleep(6)
     prog = tab.js("!!document.querySelector('#mdlRoot .mdl-dl .progress') || /downloaded and checked/.test(document.querySelector('#mdlRoot')?.textContent || '')")

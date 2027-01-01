@@ -1,0 +1,25 @@
+[package]
+name = "nafs-crawl"
+description = "Knowledge packs (Phase 48): polite, bounded web reading - URL rules, robots.txt, a fetcher that refuses private addresses, main-text extraction, a plan, and a best-first crawl"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+regex = { workspace = true }
+tracing = { workspace = true }
+sha2 = { workspace = true }
+# All five are already in the lock file (through reqwest, htmd and axum).
+url = "2.5.9"
+percent-encoding = "2.3.2"
+encoding_rs = "0.8.44"
+html5ever = "0.38.0"
+markup5ever_rcdom = "0.38.0"

@@ -10,8 +10,12 @@ use crate::chat::{ChatEvent, ChatPage, shortcut};
 use crate::input::{InputEvent, TextInput};
 use crate::learn::LearnPage;
 use crate::pages::{
-    code::CodePage, files::FilesPage, knowledge::KnowledgePage, rooms::RoomsPage,
-    settings::SettingsPage, status::StatusPage,
+    code::CodePage,
+    files::FilesPage,
+    knowledge::{KnowledgeEvent, KnowledgePage},
+    rooms::RoomsPage,
+    settings::SettingsPage,
+    status::StatusPage,
 };
 use crate::prefs::Prefs;
 use crate::theme::{Theme, ThemePref, alpha, theme};
@@ -317,7 +321,21 @@ impl Workspace {
                 self.rooms = Some(cx.new(|cx| RoomsPage::new(window, cx)))
             }
             Page::Knowledge if self.knowledge.is_none() => {
-                self.knowledge = Some(cx.new(|cx| KnowledgePage::new(window, cx)))
+                let page = cx.new(|cx| KnowledgePage::new(window, cx));
+                // "Ask" on the page: Chat opens with the pack and the chosen sources.
+                self._subs.push(cx.subscribe_in(
+                    &page,
+                    window,
+                    |this, _, e: &KnowledgeEvent, window, cx| {
+                        let KnowledgeEvent::Ask { kb, units, draft } = e;
+                        this.go(Page::Chat, window, cx);
+                        this.chat.update(cx, |c, cx| {
+                            c.ask_pack(kb.clone(), units.clone(), draft.clone(), cx);
+                            c.focus_composer(window, cx);
+                        });
+                    },
+                ));
+                self.knowledge = Some(page)
             }
             Page::Code if self.code.is_none() => {
                 self.code = Some(cx.new(|cx| CodePage::new(window, cx)))
@@ -561,7 +579,7 @@ impl Workspace {
         }
         self.shortcuts = false;
         let input = cx.new(|cx| {
-            TextInput::new(cx, "Type a command, a page, a chat or a knowledge base")
+            TextInput::new(cx, "Type a command, a page, a chat or a knowledge pack")
                 .single_line()
                 .list_nav()
         });

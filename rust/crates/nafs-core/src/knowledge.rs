@@ -12,7 +12,7 @@ use crate::orchestrator::delimit;
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// One passage handed to the model.
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, PartialEq)]
 pub struct Passage {
     pub chunk_id: String,
     pub doc_id: String,
@@ -24,6 +24,9 @@ pub struct Passage {
     pub score: f64,
     pub lexical_score: Option<f64>,
     pub vector_score: Option<f64>,
+    /// The web page the passage is from and when it was read; `None` for an uploaded file.
+    pub url: Option<String>,
+    pub fetched_at: Option<String>,
 }
 
 /// What a knowledge search returned for one question.
@@ -68,13 +71,15 @@ pub struct Fact {
 
 pub trait Knowledge: Send + Sync {
     /// The passages of knowledge base `kb` that best answer `query`, at most `k`, already filtered for relevance; in
-    /// `graph` mode also the facts around the question's entities.
+    /// `graph` mode also the facts around the question's entities. `units` limits the search to those units or
+    /// documents of the base; empty means all of it.
     fn retrieve<'a>(
         &'a self,
         kb: &'a str,
         query: &'a str,
         k: usize,
         mode: &'a str,
+        units: &'a [String],
     ) -> BoxFuture<'a, Result<Retrieved, String>>;
 
     /// FR-K24 (Phase 7): the mode `auto` becomes for this knowledge base, from what the base can serve (a trained
@@ -600,6 +605,8 @@ mod tests {
             score: 0.03,
             lexical_score: None,
             vector_score: Some(0.6),
+            url: None,
+            fetched_at: None,
         }
     }
 

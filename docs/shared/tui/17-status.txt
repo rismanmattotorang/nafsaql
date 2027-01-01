@@ -10,7 +10,7 @@
  System 2     Qwen/Qwen3-4B-Thinking-2507
               running · answers in 4 ms · busy 0/1
  Knowledge    on
- This chat    mode auto · knowledge base: none
+ This chat    mode auto · knowledge pack: none
 
 
 

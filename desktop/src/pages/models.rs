@@ -23,6 +23,9 @@ pub struct ModelsPanel {
     err: Option<String>,
     searching: bool,
     watching: bool,
+    /// What Hugging Face has for each file, once asked.
+    updates: Vec<Value>,
+    checking: bool,
     query: Entity<TextInput>,
     _subs: Vec<Subscription>,
 }
@@ -64,6 +67,8 @@ impl ModelsPanel {
             err: None,
             searching: false,
             watching: false,
+            updates: vec![],
+            checking: false,
             query,
             _subs: subs,
         };
@@ -133,6 +138,7 @@ impl ModelsPanel {
                 if done {
                     let _ = this.update(cx, |this, cx| {
                         this.watching = false;
+                        this.updates.clear();
                         this.load(cx);
                     });
                     return;
@@ -173,6 +179,40 @@ impl ModelsPanel {
             });
         })
         .detach();
+    }
+
+    /// Ask Hugging Face whether any file here has a newer version.
+    fn check_updates(&mut self, cx: &mut Context<Self>) {
+        if self.checking {
+            return;
+        }
+        self.checking = true;
+        let f = net::get(cx, "/v1/models/updates");
+        cx.spawn(async move |this, cx| {
+            let r = f.await;
+            let _ = this.update(cx, |this, cx| {
+                this.checking = false;
+                match r {
+                    Ok(v) => {
+                        this.updates = v["files"].as_array().cloned().unwrap_or_default();
+                        let n = this
+                            .updates
+                            .iter()
+                            .filter(|x| s(x, "status") == "newer")
+                            .count();
+                        this.say = match n {
+                            0 => "No newer files were found.".into(),
+                            1 => "One model has a newer file.".into(),
+                            n => format!("{n} models have a newer file."),
+                        };
+                    }
+                    Err(e) => ui::toast_err(cx, e.to_string()),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
     }
 
     fn search(&mut self, cx: &mut Context<Self>) {
@@ -302,6 +342,13 @@ impl ModelsPanel {
             })
             .unwrap_or_default()
     }
+    pub fn tour_updates(&mut self, cx: &mut Context<Self>) {
+        self.check_updates(cx);
+    }
+    /// (files checked, still checking)
+    pub fn tour_checked(&self) -> (usize, bool) {
+        (self.updates.len(), self.checking)
+    }
     pub fn tour_reload(&mut self, cx: &mut Context<Self>) {
         self.load(cx);
     }
@@ -351,10 +398,19 @@ impl Render for ModelsPanel {
         };
         let words = if role == "system1" {
             "The quick model answers at once and handles most questions. Small and fast is best."
+        } else if role == "embedding" {
+            "The search model turns passages of your knowledge packs into vectors, so that they are found by meaning. It is small, and every pack was indexed with it, so there is one to use."
         } else {
             "The reasoning model thinks before it answers and is used for questions that are worth the wait. It can be larger, and slower."
         };
-        let now = have["selection"][role].as_str().unwrap_or("").to_string();
+        let now = have["selection"][role]
+            .as_str()
+            .or_else(|| {
+                let used = have["files"].as_array()?.iter().find(|f| f[role] == true)?;
+                used["file"].as_str()
+            })
+            .unwrap_or("none")
+            .to_string();
         let default_mark = if have["chosen"][role].is_null() {
             " (default)"
         } else {
@@ -377,30 +433,34 @@ impl Render for ModelsPanel {
                             .rounded(px(9.))
                             .bg(t.surface2)
                             .children(
-                                [("system1", "Quick model"), ("system2", "Reasoning model")]
-                                    .into_iter()
-                                    .map(|(id, name)| {
-                                        div()
-                                            .id(id)
-                                            .px_3()
-                                            .py_1()
-                                            .rounded(px(7.))
-                                            .text_size(px(13.))
-                                            .cursor_pointer()
-                                            .when(role == id, |d| {
-                                                d.bg(t.surface)
-                                                    .shadow_sm()
-                                                    .font_weight(FontWeight::MEDIUM)
-                                            })
-                                            .when(role != id, |d| d.text_color(t.muted))
-                                            .on_click(cx.listener(move |this, _, _, cx| {
-                                                this.role = id;
-                                                this.found = None;
-                                                this.repo = None;
-                                                cx.notify();
-                                            }))
-                                            .child(name)
-                                    }),
+                                [
+                                    ("system1", "Quick model"),
+                                    ("system2", "Reasoning model"),
+                                    ("embedding", "Search model"),
+                                ]
+                                .into_iter()
+                                .map(|(id, name)| {
+                                    div()
+                                        .id(id)
+                                        .px_3()
+                                        .py_1()
+                                        .rounded(px(7.))
+                                        .text_size(px(13.))
+                                        .cursor_pointer()
+                                        .when(role == id, |d| {
+                                            d.bg(t.surface)
+                                                .shadow_sm()
+                                                .font_weight(FontWeight::MEDIUM)
+                                        })
+                                        .when(role != id, |d| d.text_color(t.muted))
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.role = id;
+                                            this.found = None;
+                                            this.repo = None;
+                                            cx.notify();
+                                        }))
+                                        .child(name)
+                                }),
                             ),
                     )
                     .child(
@@ -540,7 +600,10 @@ impl Render for ModelsPanel {
                                     .gap_2()
                                     .items_center()
                                     .child(div().font_weight(FontWeight::MEDIUM).child(name))
-                                    .when(o["default"] == true, |d| {
+                                    .when(o["best"] == true, |d| {
+                                        d.child(chip("Best fit for this computer", t.ok, t.ok_bg))
+                                    })
+                                    .when(o["default"] == true && o["best"] != true, |d| {
                                         d.child(chip("Default", t.muted, t.surface2))
                                     })
                                     .when(o["in_use"] == true, |d| {
@@ -595,129 +658,156 @@ impl Render for ModelsPanel {
         root = root.child(ui::section_title("SUGGESTED", &t)).child(sug);
 
         // Search.
-        root = root
-            .child(ui::section_title("SEARCH HUGGING FACE", &t))
-            .child(
-                div()
-                    .flex()
-                    .gap_2()
-                    .items_center()
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .px_2()
-                            .h(px(32.))
-                            .flex()
-                            .items_center()
-                            .rounded(px(8.))
-                            .border_1()
-                            .border_color(t.border)
-                            .child(self.query.clone()),
-                    )
-                    .child(
-                        button(
-                            "mdl-go",
-                            if self.searching {
-                                "Searching…"
-                            } else {
-                                "Search"
-                            },
-                            Kind::Primary,
-                            &t,
-                        )
-                        .on_click(cx.listener(|this, _, _, cx| this.search(cx))),
-                    ),
-            );
-        if let Some(f) = &self.found {
-            let results = f["results"].as_array().cloned().unwrap_or_default();
-            if results.is_empty() {
-                root = root.child(div().text_size(px(13.)).text_color(t.muted).child(format!(
-                    "Nothing a processor can run was found for “{}”.",
-                    s(f, "query")
-                )));
-            }
-            for (i, x) in results.iter().enumerate() {
-                let repo = s(x, "repo").to_string();
-                let meta = format!(
-                    "{}{} · {} downloads{}",
-                    if x["params_b"].as_f64().unwrap_or(0.0) > 0.0 {
-                        format!("{} billion numbers · ", x["params_b"])
-                    } else {
-                        String::new()
-                    },
-                    s(x, "arch"),
-                    x["downloads"].as_u64().unwrap_or(0),
-                    if x["gated"] == true {
-                        " · needs a Hugging Face sign-in"
-                    } else {
-                        ""
-                    }
-                );
-                root = root.child(
+        if role != "embedding" {
+            root = root
+                .child(ui::section_title("SEARCH HUGGING FACE", &t))
+                .child(
                     div()
                         .flex()
-                        .gap_3()
-                        .justify_between()
-                        .items_start()
-                        .p_3()
-                        .rounded(px(12.))
-                        .border_1()
-                        .border_color(t.border)
+                        .gap_2()
+                        .items_center()
                         .child(
                             div()
                                 .flex_1()
                                 .min_w_0()
+                                .px_2()
+                                .h(px(32.))
                                 .flex()
-                                .flex_col()
-                                .gap_1()
-                                .child(div().font_weight(FontWeight::MEDIUM).child(repo.clone()))
-                                .child(div().text_size(px(12.)).text_color(t.muted).child(meta))
-                                .child(badges(&x["engines"], &t)),
+                                .items_center()
+                                .rounded(px(8.))
+                                .border_1()
+                                .border_color(t.border)
+                                .child(self.query.clone()),
                         )
-                        .child(button(("repo", i), "Show files", Kind::Plain, &t).on_click(
-                            cx.listener(move |this, _, _, cx| this.show_repo(repo.clone(), cx)),
-                        )),
+                        .child(
+                            button(
+                                "mdl-go",
+                                if self.searching {
+                                    "Searching…"
+                                } else {
+                                    "Search"
+                                },
+                                Kind::Primary,
+                                &t,
+                            )
+                            .on_click(cx.listener(|this, _, _, cx| this.search(cx))),
+                        ),
                 );
+            if let Some(f) = &self.found {
+                let results = f["results"].as_array().cloned().unwrap_or_default();
+                if results.is_empty() {
+                    root = root.child(div().text_size(px(13.)).text_color(t.muted).child(format!(
+                        "Nothing a processor can run was found for “{}”.",
+                        s(f, "query")
+                    )));
+                }
+                for (i, x) in results.iter().enumerate() {
+                    let repo = s(x, "repo").to_string();
+                    let meta = format!(
+                        "{}{} · {} downloads{}",
+                        if x["params_b"].as_f64().unwrap_or(0.0) > 0.0 {
+                            format!("{} billion numbers · ", x["params_b"])
+                        } else {
+                            String::new()
+                        },
+                        s(x, "arch"),
+                        x["downloads"].as_u64().unwrap_or(0),
+                        if x["gated"] == true {
+                            " · needs a Hugging Face sign-in"
+                        } else {
+                            ""
+                        }
+                    );
+                    root = root.child(
+                        div()
+                            .flex()
+                            .gap_3()
+                            .justify_between()
+                            .items_start()
+                            .p_3()
+                            .rounded(px(12.))
+                            .border_1()
+                            .border_color(t.border)
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .flex()
+                                    .flex_col()
+                                    .gap_1()
+                                    .child(
+                                        div().font_weight(FontWeight::MEDIUM).child(repo.clone()),
+                                    )
+                                    .child(div().text_size(px(12.)).text_color(t.muted).child(meta))
+                                    .child(badges(&x["engines"], &t)),
+                            )
+                            .child(button(("repo", i), "Show files", Kind::Plain, &t).on_click(
+                                cx.listener(move |this, _, _, cx| this.show_repo(repo.clone(), cx)),
+                            )),
+                    );
+                }
+                if f["hidden"].as_u64().unwrap_or(0) > 0 {
+                    root = root.child(div().text_size(px(12.)).text_color(t.muted).child(format!("{} other results hidden: not a text model, too large for a processor, or an architecture neither engine runs.", f["hidden"])));
+                }
             }
-            if f["hidden"].as_u64().unwrap_or(0) > 0 {
-                root = root.child(div().text_size(px(12.)).text_color(t.muted).child(format!("{} other results hidden: not a text model, too large for a processor, or an architecture neither engine runs.", f["hidden"])));
-            }
-        }
-        if let Some(r) = self.repo.clone() {
-            let repo = s(&r, "repo").to_string();
-            let mut b = div().flex().flex_col().gap_2().p_3().rounded(px(12.)).bg(t.surface2)
+            if let Some(r) = self.repo.clone() {
+                let repo = s(&r, "repo").to_string();
+                let mut b = div().flex().flex_col().gap_2().p_3().rounded(px(12.)).bg(t.surface2)
                 .child(div().flex().justify_between().items_center()
                     .child(div().font_weight(FontWeight::SEMIBOLD).child(repo.clone()))
                     .child(button("repo-close", "Close", Kind::Ghost, &t).on_click(cx.listener(|this, _, _, cx| { this.repo = None; cx.notify() }))))
                 .child(div().text_size(px(12.)).text_color(t.muted).child(format!("{} · {} billion numbers. A smaller number in the file name (Q4) is smaller and faster; a larger one (Q8) is more exact.", s(&r, "arch"), r["params_b"])));
-            let mut any = false;
-            for (i, f) in r["files"]
-                .as_array()
-                .cloned()
-                .unwrap_or_default()
-                .iter()
-                .enumerate()
-            {
-                any = true;
-                let mut f = f.clone();
-                f["arch"] = r["arch"].clone();
-                b = b.child(file_row(100 + i, &repo, &f, cx));
+                let mut any = false;
+                for (i, f) in r["files"]
+                    .as_array()
+                    .cloned()
+                    .unwrap_or_default()
+                    .iter()
+                    .enumerate()
+                {
+                    any = true;
+                    let mut f = f.clone();
+                    f["arch"] = r["arch"].clone();
+                    b = b.child(file_row(100 + i, &repo, &f, cx));
+                }
+                if !any {
+                    b = b.child(
+                        div()
+                            .text_size(px(13.))
+                            .text_color(t.muted)
+                            .child("No single-file GGUF models here."),
+                    );
+                }
+                root = root.child(b);
             }
-            if !any {
-                b = b.child(
-                    div()
-                        .text_size(px(13.))
-                        .text_color(t.muted)
-                        .child("No single-file GGUF models here."),
-                );
-            }
-            root = root.child(b);
         }
 
         // Files on this computer.
-        root = root.child(ui::section_title("ON THIS COMPUTER", &t));
         let files: Vec<Value> = have["files"].as_array().cloned().unwrap_or_default();
+        let size: u64 = files.iter().filter_map(|f| f["bytes"].as_u64()).sum();
+        root = root.child(
+            div()
+                .flex()
+                .justify_between()
+                .items_center()
+                .child(ui::section_title(
+                    &format!("ON THIS COMPUTER · {}", gb(size)),
+                    &t,
+                ))
+                .child(
+                    button(
+                        "mdl-upd",
+                        if self.checking {
+                            "Checking…"
+                        } else {
+                            "Check for updates"
+                        },
+                        Kind::Ghost,
+                        &t,
+                    )
+                    .on_click(cx.listener(|this, _, _, cx| this.check_updates(cx))),
+                ),
+        );
         if files.is_empty() {
             root = root.child(
                 div()
@@ -754,13 +844,26 @@ impl Render for ModelsPanel {
             };
             let used = f[role] == true;
             let embedding = insp["embedding"] == true;
-            let usable = !embedding
+            let update = self.updates.iter().find(|u| s(u, "file") == file);
+            let newer = update
+                .filter(|u| s(u, "status") == "newer")
+                .map(|u| (s(u, "repo").to_string(), u["bytes"].as_u64().unwrap_or(0)));
+            let checked = match update.map(|u| s(u, "status")) {
+                Some("current") => "Up to date",
+                Some("gone") => "No longer listed",
+                Some("unknown") => "Source not known",
+                Some("unreachable") => "Could not be checked",
+                Some("unreadable") => "Could not be read",
+                _ => "",
+            };
+            let usable = role != "embedding"
+                && !embedding
                 && !insp.is_null()
                 && ["smiley", "peregrine"]
                     .iter()
                     .any(|k| s(&insp["engines"][*k], "status") == "yes");
-            let in_any = f["system1"] == true || f["system2"] == true || embedding;
-            let (f1, f2) = (file.clone(), file.clone());
+            let in_any = f["system1"] == true || f["system2"] == true || f["embedding"] == true;
+            let (f1, f2, f3) = (file.clone(), file.clone(), file.clone());
             let r = role;
             root = root.child(
                 div()
@@ -793,6 +896,12 @@ impl Render for ModelsPanel {
                                     })
                                     .when(f["system2"] == true, |d| {
                                         d.child(chip("Reasoning model", t.ok, t.ok_bg))
+                                    })
+                                    .when(f["embedding"] == true, |d| {
+                                        d.child(chip("Search model", t.ok, t.ok_bg))
+                                    })
+                                    .when(!checked.is_empty(), |d| {
+                                        d.child(chip(checked, t.muted, t.surface2))
                                     }),
                             )
                             .child(div().text_size(px(12.)).text_color(t.muted).child(meta))
@@ -802,6 +911,14 @@ impl Render for ModelsPanel {
                         div()
                             .flex()
                             .gap_2()
+                            .when_some(newer, |d, (repo, bytes)| {
+                                d.child(
+                                    button(("upd", i), format!("Update ({})", gb(bytes)), Kind::Primary, &t)
+                                        .on_click(cx.listener(move |this, _, _, cx| {
+                                            this.download(repo.clone(), f3.clone(), cx)
+                                        })),
+                                )
+                            })
                             .when(!used && usable, |d| {
                                 d.child(
                                     button(

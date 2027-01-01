@@ -13,6 +13,10 @@ pub enum Kind {
     Pdf,
     Docx,
     Pptx,
+    /// PowerPoint 97-2003 (Phase 48).
+    Ppt,
+    /// E-books (Phase 48).
+    Epub,
     /// Excel workbooks (Phase 35): each sheet becomes a heading and Markdown tables.
     Xlsx,
     /// Comma-, semicolon- or tab-separated values (Phase 35).
@@ -24,10 +28,12 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub const ALL: [Kind; 9] = [
+    pub const ALL: [Kind; 11] = [
         Kind::Pdf,
         Kind::Docx,
         Kind::Pptx,
+        Kind::Ppt,
+        Kind::Epub,
         Kind::Xlsx,
         Kind::Csv,
         Kind::Tex,
@@ -43,6 +49,8 @@ impl Kind {
             "pdf" => Kind::Pdf,
             "docx" => Kind::Docx,
             "pptx" => Kind::Pptx,
+            "ppt" | "pps" => Kind::Ppt,
+            "epub" => Kind::Epub,
             "xlsx" | "xlsm" => Kind::Xlsx,
             "csv" | "tsv" => Kind::Csv,
             "tex" | "latex" => Kind::Tex,
@@ -58,6 +66,8 @@ impl Kind {
             Kind::Pdf => "pdf",
             Kind::Docx => "docx",
             Kind::Pptx => "pptx",
+            Kind::Ppt => "ppt",
+            Kind::Epub => "epub",
             Kind::Xlsx => "xlsx",
             Kind::Csv => "csv",
             Kind::Tex => "tex",
@@ -80,7 +90,10 @@ impl Kind {
         let zip = bytes.starts_with(b"PK\x03\x04");
         match self {
             Kind::Pdf if !bytes.starts_with(b"%PDF-") => Err("the file is not a PDF".into()),
-            Kind::Docx | Kind::Pptx | Kind::Xlsx if !zip => Err(format!(
+            Kind::Ppt if !bytes.starts_with(crate::ppt::MAGIC) => {
+                Err("the file is not a PowerPoint 97-2003 presentation".into())
+            }
+            Kind::Docx | Kind::Pptx | Kind::Xlsx | Kind::Epub if !zip => Err(format!(
                 "the file is not a {} document",
                 self.as_str().to_uppercase()
             )),
@@ -132,6 +145,8 @@ pub fn parse(kind: Kind, bytes: &[u8]) -> Result<Parsed, String> {
             .map_err(|_| "the PDF could not be read (the reader failed on it)".to_string())??,
         Kind::Docx => parse_docx(bytes)?,
         Kind::Pptx => parse_pptx(bytes)?,
+        Kind::Ppt => crate::ppt::parse(bytes)?,
+        Kind::Epub => parse_epub(bytes)?,
         Kind::Xlsx => parse_xlsx(bytes)?,
         Kind::Csv => parse_csv(&String::from_utf8_lossy(bytes)),
         Kind::Tex => parse_tex(&String::from_utf8_lossy(bytes)),
@@ -1195,6 +1210,133 @@ fn drawing_paragraphs(xml: &str) -> Vec<String> {
     out
 }
 
+// ---------------------------------------------------------------- EPUB
+
+/// An e-book (FR-P25): the chapters in the order of the book's spine, each read like a web page.
+fn parse_epub(bytes: &[u8]) -> Result<Parsed, String> {
+    let mut zip = Zip::open(bytes)?;
+    if zip.names().iter().any(|n| n == "META-INF/encryption.xml")
+        && zip
+            .read("META-INF/encryption.xml")
+            .is_some_and(|x| !x.contains("font") && x.contains("EncryptedData"))
+    {
+        return Err("the e-book is protected and cannot be read".into());
+    }
+    let container = zip
+        .read("META-INF/container.xml")
+        .ok_or("not an e-book (META-INF/container.xml is missing)")?;
+    let attr = |tag: &str, name: &str| -> Option<String> {
+        let re = regex::Regex::new(&format!(r#"\b{name}\s*=\s*["']([^"']*)["']"#)).ok()?;
+        re.captures(tag).map(|c| html_unescape(&c[1]))
+    };
+    let tags = |xml: &str, name: &str| -> Vec<String> {
+        regex::Regex::new(&format!(r"(?s)<(?:\w+:)?{name}\b[^>]*>"))
+            .map(|re| re.find_iter(xml).map(|m| m.as_str().to_string()).collect())
+            .unwrap_or_default()
+    };
+    let opf_path = tags(&container, "rootfile")
+        .iter()
+        .find_map(|t| attr(t, "full-path"))
+        .ok_or("the e-book has no table of its parts")?;
+    let opf = zip
+        .read(&opf_path)
+        .ok_or("the e-book has no table of its parts")?;
+    let title = regex::Regex::new(r"(?s)<dc:title[^>]*>(.*?)</dc:title>")
+        .ok()
+        .and_then(|re| re.captures(&opf).map(|c| html_unescape(c[1].trim())))
+        .filter(|t| !t.is_empty());
+    let items: std::collections::HashMap<String, String> = tags(&opf, "item")
+        .iter()
+        .filter(|t| attr(t, "media-type").is_some_and(|m| m.contains("html")))
+        .filter(|t| !attr(t, "properties").is_some_and(|p| p.split(' ').any(|x| x == "nav")))
+        .filter_map(|t| Some((attr(t, "id")?, attr(t, "href")?)))
+        .collect();
+    let dir = opf_path
+        .rsplit_once('/')
+        .map(|x| x.0)
+        .unwrap_or("")
+        .to_string();
+    let base = url::Url::parse("http://book.invalid/").expect("a fixed address");
+    let mut out = title
+        .as_ref()
+        .map(|t| format!("# {t}\n\n"))
+        .unwrap_or_default();
+    for id in tags(&opf, "itemref")
+        .iter()
+        .filter_map(|t| attr(t, "idref"))
+    {
+        let Some(href) = items.get(&id) else { continue };
+        // Archive names are plain; the address in the table of parts is percent-encoded and relative to it.
+        let Some(path) = base
+            .join(&format!("{dir}/"))
+            .and_then(|b| b.join(href.split('#').next().unwrap_or("")))
+            .ok()
+            .map(|u| percent_decoded(u.path().trim_start_matches('/')))
+        else {
+            continue;
+        };
+        let Some(html) = zip.read(&path) else {
+            continue;
+        };
+        let p = nafs_crawl::extract(&html, &base);
+        let body = p.markdown.split_once("\n\n").map(|x| x.1).unwrap_or("");
+        if body.trim().is_empty() {
+            continue;
+        }
+        // A chapter without a heading of its own takes the page's host name as its title, which says nothing.
+        if p.title != "book.invalid" && title.as_deref() != Some(&p.title) {
+            out.push_str(&format!("## {}\n\n", p.title));
+        }
+        for line in body.lines() {
+            // The chapter's title is level 2, so its sections go one deeper.
+            if line.starts_with("##") && !line.starts_with("######") {
+                out.push('#');
+            }
+            out.push_str(line);
+            out.push('\n');
+        }
+        out.push('\n');
+    }
+    if !zip.within_budget() {
+        return Err("the archive expands to more than 200 MB".into());
+    }
+    if title
+        .as_ref()
+        .is_some_and(|t| out.trim() == format!("# {t}"))
+    {
+        out.clear();
+    }
+    Ok(Parsed {
+        title,
+        text: out,
+        ..Default::default()
+    })
+}
+
+fn percent_decoded(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        match (
+            b[i],
+            b.get(i + 1..i + 3)
+                .and_then(|h| std::str::from_utf8(h).ok())
+                .and_then(|h| u8::from_str_radix(h, 16).ok()),
+        ) {
+            (b'%', Some(x)) => {
+                out.push(x);
+                i += 3;
+            }
+            (c, _) => {
+                out.push(c);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
 // ---------------------------------------------------------------- HTML
 
 fn parse_html(html: &str) -> Result<Parsed, String> {
@@ -1631,6 +1773,39 @@ mod tests {
 
     /// A cell that refers to a shared string costs a few bytes in the file. One long string referred to by every
     /// cell of a full sheet must not be held once per cell.
+    #[test]
+    fn epub_chapters_follow_the_spine() {
+        let opf = r#"<package xmlns:dc="x"><metadata><dc:title>Owls &amp; Voles</dc:title></metadata><manifest>
+            <item id="n" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
+            <item id="two" href="text/ch%202.xhtml" media-type="application/xhtml+xml"/>
+            <item id="one" href="text/ch1.xhtml" media-type="application/xhtml+xml"/></manifest>
+            <spine><itemref idref="n"/><itemref idref="one"/><itemref idref="two"/></spine></package>"#;
+        let ch = |h: &str, t: &str| {
+            format!("<html><body><h1>{h}</h1><p>{t}</p><h2>More</h2><p>Words under a section.</p></body></html>")
+        };
+        let (one, two) = (ch("First", "Owls hunt."), ch("Second", "Voles hide."));
+        let z = zip_of(&[
+            (
+                "META-INF/container.xml",
+                r#"<container><rootfiles><rootfile full-path="OEBPS/b.opf"/></rootfiles></container>"#,
+            ),
+            ("OEBPS/b.opf", opf),
+            (
+                "OEBPS/nav.xhtml",
+                "<html><body><p>Contents list here</p></body></html>",
+            ),
+            ("OEBPS/text/ch1.xhtml", &one),
+            ("OEBPS/text/ch 2.xhtml", &two),
+        ]);
+        let p = parse(Kind::Epub, &z).unwrap();
+        assert_eq!(p.title.as_deref(), Some("Owls & Voles"));
+        assert_eq!(
+            p.text,
+            "# Owls & Voles\n\n## First\n\nOwls hunt.\n\n### More\n\nWords under a section.\n\n## Second\n\nVoles hide.\n\n### More\n\nWords under a section."
+        );
+        assert!(parse(Kind::Epub, &zip_of(&[("a", "b")])).is_err());
+    }
+
     #[test]
     fn a_shared_string_referred_to_everywhere_is_bounded() {
         let long = "x".repeat(200_000);

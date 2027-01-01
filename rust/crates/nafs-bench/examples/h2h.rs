@@ -111,6 +111,8 @@ fn main() {
                 score: 1.0,
                 lexical_score: None,
                 vector_score: None,
+                url: None,
+                fetched_at: None,
             }],
             ..Default::default()
         };

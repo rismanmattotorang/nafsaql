@@ -170,6 +170,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         graph_decay: 0.6,
         index: IndexConfig::default(),
         limits: Limits::default(),
+        crawl: None,
     });
     let base: Arc<Base> = loop {
         if let Some(b) = kb.index_of(&kb_id).await? {
@@ -252,6 +253,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                                 score: h.score,
                                 lexical_score: h.lexical_score,
                                 vector_score: h.vector_score,
+                                url: None,
+                                fetched_at: None,
                             })
                             .collect(),
                         mode: "hybrid".into(),

@@ -213,7 +213,7 @@ fn other_screens_at_80x24() {
     has(
         &s,
         &[
-            "Knowledge bases",
+            "Knowledge packs",
             "Papers",
             "14 documents",
             "Product notes",
@@ -251,7 +251,7 @@ fn other_screens_at_80x24() {
             "nafs://",
             "▸ kb/",
             "▸ memory/",
-            "Knowledge bases and their documents",
+            "Knowledge packs and their documents",
         ],
     );
     let s = screen("16-file", 80, 24);
