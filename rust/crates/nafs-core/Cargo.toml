@@ -20,7 +20,7 @@ nafs-persona = { path = "../nafs-persona" }
 rust-stemmers = "1.2.0"
 tokio = { workspace = true }
 reqwest = { workspace = true }
-eventsource-stream = { workspace = true }
+nafs-sse = { path = "../nafs-sse" }
 futures = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
