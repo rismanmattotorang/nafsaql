@@ -1,6 +1,6 @@
 # Handoff: where development stands and how to continue
 
-For a session, or a person, that has only this repository. Snapshot of 1 January 2027, 11:45 UTC. Pull requests move faster
+For a session, or a person, that has only this repository. Snapshot of 1 January 2027, 11:25 UTC. Pull requests move faster
 than this file: **read their current state on GitHub first, and where the two differ, GitHub wins.**
 
 ## The goal
@@ -14,7 +14,7 @@ These still need the owner's explicit yes:
 - paying for a GPU
 - accepting decision 034
 - recording a scholar's decision
-- cleaning up the owner's local folder
+- deleting branches or data, or cleaning up the owner's local folder
 
 ## Merge order
 
@@ -152,11 +152,11 @@ Paste this into a new project that has this repository:
 ```text
 Continue development of https://github.com/rismanmattotorang/nafsaql. Read docs/HANDOFF.md first (if it is not on main,
 it is on the branch claude/project-thread-p4v0bl), then the current state of the open pull requests and their checks.
-GitHub is right where the file is out of date.
+GitHub is the source of truth where the file is out of date.
 
-Finish all specifications and the roadmap, and land everything on main in the order that file gives. Continue on the
-existing pull request branches, push often, and merge each pull request when its work is complete and its checks pass.
-Ask me before publishing a release or pushing a version tag, closing PR 3, or spending money, and bring me the decisions
-the file lists as mine. Tell me when a step needs my iMac. Don't put personal details or secrets in the repository; it
+Finish all specifications and the roadmap, and land everything on main in this order: PR 23, PR 24, PR 25, then PR 26 into
+PR 22, and PR 22. PR 8 and the handoff go in after PR 23. Use one thread for each pull request, continue on its existing
+branch, push often, and merge it when its work is complete and its checks pass. Ask me before publishing a release or
+pushing a version tag, closing PR 3, spending money, or deleting anything, and bring me the decisions the file lists as mine. Tell me when a step needs my iMac. Don't put personal details or secrets in the repository; it
 is public. Update docs/HANDOFF.md whenever a pull request lands or its remaining work changes.
 ```
