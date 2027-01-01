@@ -23,6 +23,8 @@ const MAGIC: &[u8; 8] = b"NAFSKV01";
 pub const MIN_TOKENS: usize = 256;
 /// The header is the shape and the tokens; a model's context bounds it far below this.
 const MAX_HEADER: usize = 64 << 20;
+/// Caches that may wait for the writer. Each holds its memory until it is written, so a slow disk must not collect them.
+const MAX_WAITING: usize = 8;
 
 /// What a cache must share with the model that wants to use it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -98,6 +100,7 @@ struct Shared {
     dropped: Vec<u64>,
     written: u64,
     refused: u64,
+    waiting: usize,
 }
 
 /// Totals for the server's report.
@@ -185,7 +188,10 @@ impl DiskStore {
                 .spawn(move || {
                     for (n, m) in rx.iter().enumerate() {
                         match m {
-                            Msg::Write(j) => write_one(&dir, &id, budget, &shared, &room, *j, n),
+                            Msg::Write(j) => {
+                                write_one(&dir, &id, budget, &shared, &room, *j, n);
+                                lock(&shared).waiting -= 1;
+                            }
                             Msg::Sync(done) => {
                                 let _ = done.send(());
                             }
@@ -209,6 +215,14 @@ impl DiskStore {
     pub fn save(&self, tokens: Vec<u32>, cache: KvCache, tag: u64) {
         if tokens.len() < MIN_TOKENS || tokens.len() != cache.filled() {
             return;
+        }
+        {
+            let mut s = lock(&self.shared);
+            if s.waiting >= MAX_WAITING {
+                s.refused += 1;
+                return;
+            }
+            s.waiting += 1;
         }
         let job = Job { tokens, cache, tag };
         let _ = self.tx.send(Msg::Write(Box::new(job)));

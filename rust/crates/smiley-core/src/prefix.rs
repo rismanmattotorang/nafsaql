@@ -141,6 +141,24 @@ struct Held {
     tokens: Vec<u32>,
     cache: crate::kv::KvCache,
     used: u64,
+    owner: Owner,
+}
+
+// nafs-aql (Phase 49): whose conversation a cache holds, and whether it may be written to disk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Owner {
+    /// The chat it belongs to, as the caller names it (0: unnamed).
+    pub tag: u64,
+    pub store: bool,
+}
+
+impl Default for Owner {
+    fn default() -> Self {
+        Owner {
+            tag: 0,
+            store: true,
+        }
+    }
 }
 
 /// Whether a request for `prompt` leaves nothing worth keeping in a kept cache of `held`: see the note above.
@@ -172,6 +190,9 @@ pub struct CacheStore {
     pub copied: u64,
     /// Caches dropped to stay within the budget.
     pub evicted: u64,
+    /// Hand evicted caches to the caller (`spilled`) instead of freeing them, when there is somewhere to put them.
+    pub spill: bool,
+    out: Vec<(Vec<u32>, crate::kv::KvCache, Owner)>,
 }
 
 impl CacheStore {
@@ -185,6 +206,35 @@ impl CacheStore {
             taken: 0,
             copied: 0,
             evicted: 0,
+            spill: false,
+            out: Vec::new(),
+        }
+    }
+
+    /// The caches evicted since the last call that may be written to disk.
+    pub fn spilled(&mut self) -> Vec<(Vec<u32>, crate::kv::KvCache, Owner)> {
+        std::mem::take(&mut self.out)
+    }
+
+    /// Take every kept cache that may be written to disk, and drop the others (a clean stop).
+    pub fn drain(&mut self) -> Vec<(Vec<u32>, crate::kv::KvCache, Owner)> {
+        self.entries
+            .drain(..)
+            .filter(|e| e.owner.store)
+            .map(|e| (e.tokens, e.cache, e.owner))
+            .collect()
+    }
+
+    /// Drop the caches of one chat (it was deleted).
+    pub fn forget(&mut self, tag: u64) {
+        self.entries.retain(|e| e.owner.tag != tag);
+        self.out.retain(|e| e.2.tag != tag);
+    }
+
+    fn evict(&mut self, e: Held) {
+        self.evicted += 1;
+        if self.spill && e.owner.store {
+            self.out.push((e.tokens, e.cache, e.owner));
         }
     }
 
@@ -240,8 +290,19 @@ impl CacheStore {
     /// Keep `cache`, which holds exactly `tokens`. An entry that is only the beginning of `tokens` is dropped (this
     /// one carries all of it); the least recently used entries go until the rest fits the budget.
     pub fn insert(&mut self, tokens: Vec<u32>, cache: crate::kv::KvCache) {
+        self.insert_for(tokens, cache, Owner::default());
+    }
+
+    /// `insert`, for a conversation of `owner`. With no budget the cache goes straight to the evicted ones.
+    pub fn insert_for(&mut self, tokens: Vec<u32>, cache: crate::kv::KvCache, owner: Owner) {
         debug_assert_eq!(tokens.len(), cache.filled());
-        if self.budget == 0 || tokens.len() < MIN_PREFIX {
+        if tokens.len() < MIN_PREFIX {
+            return;
+        }
+        if self.budget == 0 {
+            if self.spill && owner.store {
+                self.out.push((tokens, cache, owner));
+            }
             return;
         }
         self.entries
@@ -251,6 +312,7 @@ impl CacheStore {
             tokens,
             cache,
             used: self.tick,
+            owner,
         });
         self.fit();
     }
@@ -261,8 +323,8 @@ impl CacheStore {
             let oldest = (0..self.entries.len())
                 .min_by_key(|&j| self.entries[j].used)
                 .unwrap_or(0);
-            self.entries.swap_remove(oldest);
-            self.evicted += 1;
+            let e = self.entries.swap_remove(oldest);
+            self.evict(e);
         }
     }
 
@@ -271,8 +333,9 @@ impl CacheStore {
     pub fn set_budget(&mut self, budget_bytes: usize) {
         self.budget = budget_bytes;
         if budget_bytes == 0 {
-            self.evicted += self.entries.len() as u64;
-            self.entries.clear();
+            for e in std::mem::take(&mut self.entries) {
+                self.evict(e);
+            }
         } else {
             self.fit();
         }

@@ -51,6 +51,9 @@ pub mod store;
 pub mod suffix;
 pub mod telem;
 pub mod template;
+// nafs-aql: a small random model for tests (Phase 49).
+#[doc(hidden)]
+pub mod tiny;
 pub mod tokenizer;
 pub mod vmath;
 
