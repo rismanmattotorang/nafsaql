@@ -3439,11 +3439,11 @@ name = "nafs-desktop"
 version = "0.5.0"
 dependencies = [
  "anyhow",
- "eventsource-stream",
  "futures",
  "gpui",
  "gpui_platform",
  "image",
+ "nafs-sse",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
@@ -3455,6 +3455,14 @@ dependencies = [
  "tokio-tungstenite",
  "unicode-segmentation",
  "winresource",
+]
+
+[[package]]
+name = "nafs-sse"
+version = "0.4.0"
+dependencies = [
+ "eventsource-stream",
+ "futures",
 ]
 
 [[package]]

@@ -27,6 +27,11 @@ ignore = [
     # `ttf-parser` exception above): `cargo tree -i chrono` shows no path except pdf_oxide -> nafs-kb. Revisit when
     # pdf_oxide drops it or a maintained chrono successor is adopted upstream.
     { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained notice; only reached transitively via pdf_oxide now; our own crates use time 0.3 (Phase 38)" },
+    # `eventsource-stream`: a vulnerability, not a notice. 0.2.3 (the latest) panics on a stream that starts with a byte
+    # order mark, and no release has the fix (upstream pull request 10). Worked around in code: `nafs-sse` removes the
+    # mark before the parser sees it, and it is the only crate that may depend on the parser (see [bans] below). Remove
+    # this entry and the workaround when a fixed version is released.
+    { id = "RUSTSEC-2026-0733", reason = "no fixed release; nafs-sse strips the byte order mark before the parser" },
 ]
 
 [licenses]
@@ -49,6 +54,10 @@ allow = [
 multiple-versions = "warn"
 wildcards = "deny"
 allow-wildcard-paths = true
+deny = [
+    # RUSTSEC-2026-0733: only through nafs-sse, which removes the byte order mark the parser panics on.
+    { crate = "eventsource-stream", wrappers = ["nafs-sse"] },
+]
 
 [sources]
 unknown-registry = "deny"
