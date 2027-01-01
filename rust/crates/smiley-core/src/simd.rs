@@ -32,14 +32,14 @@
 #![cfg(target_arch = "x86_64")]
 
 use crate::gguf::{f16, Format};
-use crate::quant::QuantAct;
+use crate::quant::{unpack_q4k_scales, QuantAct};
 use std::arch::x86_64::*;
 
-/// Whether the AVX2 path may run. `is_x86_feature_detected!` caches internally, so
-/// this is a load of a relaxed atomic after the first call.
+/// Whether the AVX2 path may run: a load of a relaxed atomic after the first call.
+// nafs-aql: answered by the tier the process chose (`isa.rs`), so an override or a failed check reaches every kernel.
 #[inline]
 pub fn have_avx2() -> bool {
-    is_x86_feature_detected!("avx2")
+    crate::isa::active() >= crate::isa::Tier::Avx2
 }
 
 #[inline(always)]
@@ -141,29 +141,6 @@ fn scale_min_k4(j: usize, q: &[u8]) -> (u8, u8) {
     }
 }
 
-/// All eight Q4_K scales and mins of a super-block at once: `get_scale_min_k4` for
-/// `j = 0..8`, done as four 32-bit word operations (ggml's `kmask` unpacking) instead
-/// of eight branchy byte extractions. Bytes 0..8 of the result are the scales, 8..16
-/// the mins.
-#[inline(always)]
-fn unpack_q4k_scales(q: &[u8]) -> [u8; 16] {
-    const KMASK1: u32 = 0x3f3f_3f3f;
-    const KMASK2: u32 = 0x0f0f_0f0f;
-    const KMASK3: u32 = 0x0303_0303;
-    let w = |i: usize| u32::from_le_bytes([q[i], q[i + 1], q[i + 2], q[i + 3]]);
-    let (u0, u1, u2) = (w(0), w(4), w(8));
-    let m_hi = ((u2 >> 4) & KMASK2) | (((u1 >> 6) & KMASK3) << 4);
-    let m_lo = u1 & KMASK1;
-    let s_hi = (u2 & KMASK2) | (((u0 >> 6) & KMASK3) << 4);
-    let s_lo = u0 & KMASK1;
-    let mut out = [0u8; 16];
-    out[0..4].copy_from_slice(&s_lo.to_le_bytes());
-    out[4..8].copy_from_slice(&s_hi.to_le_bytes());
-    out[8..12].copy_from_slice(&m_lo.to_le_bytes());
-    out[12..16].copy_from_slice(&m_hi.to_le_bytes());
-    out
-}
-
 /// The eight Q4_K scales as broadcast 16-bit vectors — `_mm256_set1_epi16(sc[k])`
 /// for `k = 0..8` — from one widening load and one byte shuffle each, instead of a
 /// byte extract, a GPR→vector move and a broadcast (two port-5 µops) per scale.
@@ -221,7 +198,7 @@ static Q6K_SPLIT16: [[u8; 32]; 4] = {
 /// run sums yields the min term as eight i32 partial sums with no `hadd`.
 /// Built once per super-block and shared by every activation.
 #[inline(always)]
-unsafe fn q4k_mins16(mins: &[u8]) -> __m256i {
+pub(crate) unsafe fn q4k_mins16(mins: &[u8]) -> __m256i {
     let m = _mm_loadl_epi64(mins.as_ptr() as *const __m128i);
     _mm256_cvtepu8_epi16(_mm_unpacklo_epi8(m, m))
 }
@@ -233,7 +210,7 @@ unsafe fn q4k_mins16(mins: &[u8]) -> __m256i {
 /// itself costs — and kept a second accumulator for it. Here both stay as eight lanes
 /// and the one horizontal reduction happens once per row.
 #[inline(always)]
-unsafe fn q4k_fold(
+pub(crate) unsafe fn q4k_fold(
     acc: __m256,
     sumi: __m256i,
     mins16: __m256i,
@@ -311,9 +288,7 @@ pub const TILE: usize = 4;
 /// scale conversion (every AVX2 CPU since Haswell has both).
 #[inline]
 pub fn have_batched() -> bool {
-    is_x86_feature_detected!("avx2")
-        && is_x86_feature_detected!("fma")
-        && is_x86_feature_detected!("f16c")
+    crate::isa::active() >= crate::isa::Tier::Avx2Fma
 }
 
 #[inline(always)]
@@ -360,7 +335,7 @@ unsafe fn f16c_one(h: u16) -> f32 {
 /// The conversion is exact either way (every f16 is an f32), so the result is the
 /// same bits — `f16c_matches_the_reference_conversion` checks every one of the 65,536.
 #[inline(always)]
-unsafe fn f16_at(b: &[u8], at: usize) -> f32 {
+pub(crate) unsafe fn f16_at(b: &[u8], at: usize) -> f32 {
     debug_assert!(at + 2 <= b.len());
     let h = u16::from_le_bytes([*b.get_unchecked(at), *b.get_unchecked(at + 1)]);
     _mm_cvtss_f32(_mm_cvtph_ps(_mm_cvtsi32_si128(h as i32)))
@@ -383,7 +358,7 @@ unsafe fn f16_at4(p: *const u8) -> f32 {
 /// DRAM round trip that the core spends waiting (round 13: the hot instructions in a
 /// profile were the loads, and one core streamed 7.4 GB/s against llama.cpp's 10.7).
 /// `SMILEY_CORE_PF` (bytes, 0 = off) is the A/B switch it was tuned with.
-fn prefetch_distance() -> usize {
+pub(crate) fn prefetch_distance() -> usize {
     static PF: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *PF.get_or_init(|| {
         std::env::var("SMILEY_CORE_PF")
@@ -398,7 +373,7 @@ const PF_DEFAULT: usize = 1024;
 /// running past the end of the tensor is harmless; `wrapping_add` keeps the pointer
 /// arithmetic defined there.
 #[inline(always)]
-unsafe fn prefetch_ahead(p: *const u8, pf: usize, lines: usize) {
+pub(crate) unsafe fn prefetch_ahead(p: *const u8, pf: usize, lines: usize) {
     if pf == 0 {
         return;
     }
@@ -802,6 +777,18 @@ pub unsafe fn dot_batch(fmt: Format, w: &[u8], acts: &[QuantAct], out: &mut [f32
                 _ => {}
             }
         }};
+    }
+    // nafs-aql: the AVX-512 tier, with the same results (`simd512.rs`).
+    if crate::isa::active() == crate::isa::Tier::Avx512 && acts.len() <= MAX_WIDE {
+        use crate::simd512::{q4_k, q6_k, q8_0};
+        match fmt {
+            Format::Q4_K if acts.len() <= TILE => return q4_k::<TILE>(w, acts, out),
+            Format::Q4_K => return q4_k::<MAX_WIDE>(w, acts, out),
+            Format::Q6_K if acts.len() <= TILE => return q6_k::<TILE>(w, acts, out),
+            Format::Q6_K => return q6_k::<MAX_WIDE>(w, acts, out),
+            Format::Q8_0 => return run!(q8_0),
+            _ => {}
+        }
     }
     match fmt {
         Format::Q8_0 => run!(tile_q8_0),

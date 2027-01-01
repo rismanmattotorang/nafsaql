@@ -61,6 +61,7 @@ fn main() {
     let k: usize = args.first().and_then(|s| s.parse().ok()).unwrap_or(2048);
     let rows: usize = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(2048);
     let reps: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(5);
+    println!("kernels: {}", smiley_core::simd_name());
     println!(
         "{:<6} {:>6} {:>12} {:>10} {:>12} {:>10} {:>12} {:>12}",
         "format", "acts", "ns/row", "GB/s", "ns/row×4", "GB/s×4", "ns/row×32", "ns/act×32"

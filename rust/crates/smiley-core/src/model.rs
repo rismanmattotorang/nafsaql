@@ -1390,7 +1390,11 @@ impl Model {
             // element by element), then quantised once, vectorised, on this thread.
             let g = SharedBuf(st8.hb.as_mut_ptr());
             pool.run(|wk, nw| {
-                let (lo, hi) = share(f, wk, nw);
+                // nafs-aql: whole vectors only (`f` is a multiple of 32, which `fill` asserts). With a ragged split the
+                // ends went through the scalar `exp`, so a row's last bits, and after activation quantising its
+                // logits, depended on the thread count and on whether another row shared the step.
+                let (lo, hi) = share(f / 32, wk, nw);
+                let (lo, hi) = (lo * 32, hi * 32);
                 // SAFETY: `share` gives each worker a disjoint range of the row.
                 let gs = unsafe { g.slice(lo, hi - lo) };
                 crate::vmath::swiglu(gs, &up[lo..hi]);

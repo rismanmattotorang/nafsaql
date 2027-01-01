@@ -278,12 +278,16 @@ pub fn combine_row(parts: &[(&[f32], f32, f64)], rotated: bool, out: &mut [f32])
 fn scores(q: &[f32], kf: &[f32], vis: usize, hd: usize, scale: f32, s: &mut [f32]) {
     #[cfg(target_arch = "x86_64")]
     {
-        if hd.is_multiple_of(8)
-            && is_x86_feature_detected!("avx2")
-            && is_x86_feature_detected!("fma")
-        {
+        if hd.is_multiple_of(8) && crate::simd::have_batched() {
             // SAFETY: features checked; `kf` holds at least `vis · hd` floats.
             return unsafe { scores_avx2(q, kf, vis, hd, scale, s) };
+        }
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        if hd.is_multiple_of(8) && crate::isa::active() >= crate::isa::Tier::Neon {
+            // SAFETY: as above.
+            return unsafe { crate::neon::scores(q, kf, vis, hd, scale, s) };
         }
     }
     for (j, sj) in s.iter_mut().enumerate().take(vis) {
@@ -296,12 +300,16 @@ fn scores(q: &[f32], kf: &[f32], vis: usize, hd: usize, scale: f32, s: &mut [f32
 fn mix(o: &mut [f32], alpha: f32, p: &[f32], vf: &[f32], hd: usize) {
     #[cfg(target_arch = "x86_64")]
     {
-        if hd.is_multiple_of(8)
-            && is_x86_feature_detected!("avx2")
-            && is_x86_feature_detected!("fma")
-        {
+        if hd.is_multiple_of(8) && crate::simd::have_batched() {
             // SAFETY: features checked; `vf` holds at least `p.len() · hd` floats.
             return unsafe { mix_avx2(o, alpha, p, vf, hd) };
+        }
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        if hd.is_multiple_of(8) && crate::isa::active() >= crate::isa::Tier::Neon {
+            // SAFETY: as above.
+            return unsafe { crate::neon::mix(o, alpha, p, vf, hd) };
         }
     }
     if alpha != 1.0 {
@@ -312,6 +320,57 @@ fn mix(o: &mut [f32], alpha: f32, p: &[f32], vf: &[f32], hd: usize) {
             *x += w * v;
         }
     }
+}
+
+// nafs-aql: the start-up check of the cache codecs and the attention kernels: one head over 70 positions against the
+// definition written out. The tolerance is the cache's own precision.
+pub(crate) fn self_check(prec: crate::kv::KvPrec) -> bool {
+    const HD: usize = 32;
+    const N: usize = 70;
+    let x = |p: usize, i: usize, k: usize| ((p * 37 + i * 11 + k * 5) % 64) as f32 / 32.0 - 1.0;
+    let row = |p: usize, k: usize| (0..HD).map(|i| x(p, i, k)).collect::<Vec<f32>>();
+    let mut kv = KvCache::new(prec, 1, 1, HD, N);
+    for p in 0..N {
+        kv.put(0, 0, p, &row(p, 1), &row(p, 2));
+    }
+    kv.advance(N);
+    let (sh, q) = (
+        Shape {
+            n_head: 1,
+            n_kv_head: 1,
+            head_dim: HD,
+            nb: 1,
+            start_pos: N - 1,
+            scale: 0.2,
+        },
+        row(3, 3),
+    );
+    let whole = Task {
+        kh: 0,
+        b0: 0,
+        b1: 1,
+        p0: 0,
+        p1: N,
+    };
+    let mut sc = Scratch::new(1, HD);
+    run(&kv, 0, &sh, &q, &whole, &mut sc);
+    let mut got = [0.0f32; HD];
+    finish_row(&sc.o, sc.l[0], kv.rotated(), &mut got);
+    let s: Vec<f32> = (0..N)
+        .map(|p| (0..HD).map(|i| q[i] * x(p, i, 1)).sum::<f32>() * sh.scale)
+        .collect();
+    let top = s.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+    let e: Vec<f32> = s.iter().map(|v| (v - top).exp()).collect();
+    let z: f32 = e.iter().sum();
+    let tol = if prec == crate::kv::KvPrec::F16 {
+        2e-3
+    } else {
+        3e-2
+    };
+    (0..HD).all(|i| {
+        let want = (0..N).map(|p| e[p] * x(p, i, 2)).sum::<f32>() / z;
+        (got[i] - want).abs() <= tol
+    })
 }
 
 #[cfg(target_arch = "x86_64")]

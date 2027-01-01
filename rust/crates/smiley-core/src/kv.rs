@@ -76,9 +76,12 @@ unsafe fn encode_f16_avx(x: &[f32], out: &mut [u8]) {
 #[cfg(target_arch = "x86_64")]
 #[inline]
 fn vector_path() -> bool {
-    is_x86_feature_detected!("avx2")
-        && is_x86_feature_detected!("fma")
-        && is_x86_feature_detected!("f16c")
+    crate::simd::have_batched()
+}
+#[cfg(target_arch = "aarch64")]
+#[inline]
+fn vector_path() -> bool {
+    crate::isa::active() >= crate::isa::Tier::Neon
 }
 
 // nafs-aql: the first `len` positions of a cache, packed (no gaps between the per-head regions).
@@ -328,6 +331,17 @@ impl KvCache {
                         return;
                     }
                 }
+                #[cfg(target_arch = "aarch64")]
+                {
+                    if hd.is_multiple_of(8) && vector_path() {
+                        let buf = if is_k { &mut self.k } else { &mut self.v };
+                        let out = &mut buf[off * 2..(off + hd) * 2];
+                        assert_eq!(x.len(), hd);
+                        // SAFETY: features checked; both slices hold `hd` values.
+                        unsafe { crate::neon::encode_f16(x.as_ptr(), hd, out.as_mut_ptr()) };
+                        return;
+                    }
+                }
                 let buf = if is_k { &mut self.k } else { &mut self.v };
                 for (i, &val) in x.iter().enumerate() {
                     let h = to_f16(val).to_le_bytes();
@@ -425,6 +439,30 @@ impl KvCache {
                 // SAFETY: features checked; `vec_index` and `p0 + n <= max_ctx` keep
                 // every read inside this head's run of positions.
                 unsafe { return self.decode_block_avx2(is_k, idx0, n, out) };
+            }
+        }
+        #[cfg(target_arch = "aarch64")]
+        {
+            if hd.is_multiple_of(8) && vector_path() {
+                let buf = if is_k { &self.k } else { &self.v };
+                let scales = if is_k { &self.ks } else { &self.vs };
+                let op = out.as_mut_ptr();
+                // SAFETY: as above.
+                unsafe {
+                    match self.prec {
+                        KvPrec::F16 => {
+                            crate::neon::decode_f16(buf.as_ptr().add(idx0 * hd * 2), n * hd, op)
+                        }
+                        KvPrec::I8 => {
+                            for p in 0..n {
+                                let src = buf.as_ptr().add((idx0 + p) * hd) as *const i8;
+                                let s = scales[idx0 + p];
+                                crate::neon::decode_i8(src, hd, s, op.add(p * hd));
+                            }
+                        }
+                    }
+                }
+                return;
             }
         }
         self.decode_block_scalar(is_k, idx0, n, out);
