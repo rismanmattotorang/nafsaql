@@ -1,0 +1,213 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "c4",
+ "track": "c",
+ "title": "Many heads, different jobs",
+ "mins": 9,
+ "blurb": "A layer runs several attentions side by side. They do not learn the same thing, and one of them in this model does something specific and findable.",
+ "keywords": [
+  "multi",
+  "head",
+  "attention",
+  "induction",
+  "head",
+  "previous",
+  "token",
+  "copy",
+  "circuit"
+ ],
+ "terms": [
+  "head",
+  "induction"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L5 Transformers"
+  },
+  {
+   "course": "CS224N",
+   "lec": "Guest: Interpretability"
+  }
+ ],
+ "goals": [
+  "Compute a head's width from the model width and head count, and a layer's concatenated width.",
+  "Predict where an induction head attends on a repeated sequence, and what it predicts.",
+  "Explain why several narrow heads cost about the same arithmetic as one wide one.",
+  "Explain why randomised bindings make the copy-head measurement a proof of in-context lookup."
+ ],
+ "body": [
+  {
+   "md": "Attention is run several times per block with different matrices, on different slices of the vector, and the results are joined back together. Each of those is a **head**, and heads specialise."
+  },
+  {
+   "anim": "c4-grid"
+  },
+  {
+   "h": "The copy head"
+  },
+  {
+   "md": "Scroll the grid to **copy** and one cell is far brighter than the rest. That head has learned a specific, mechanical thing: *find where this token appeared before, and look at what followed it*. In this model it is the only reason the ledger task can be done at all — and it is the smallest well-understood circuit in language models, usually called an **induction head**."
+  },
+  {
+   "md": "It is worth being precise about why it is findable. The ledger documents bind names to objects **at random, per document**. No statistic over the corpus can tell you what ana had; the answer exists only earlier in the same document. A head that scores well on that measure cannot be doing anything else."
+  },
+  {
+   "callout": "aside",
+   "md": "**This is not a toy result.** The same measure finds induction heads in real models of a few billion parameters — and the same two-step structure appears: a previous-token head in an early layer writes \"the token before me was X\" into the stream, and a later head keys on it."
+  },
+  {
+   "h": "Why several, rather than one wide one"
+  },
+  {
+   "md": "A single attention has one query per position, so it can only ask one question. Four heads ask four, in parallel, at a quarter of the width each — the same total arithmetic, four times the number of things that can be attended to at once."
+  }
+ ],
+ "anims": [
+  {
+   "id": "c4-grid",
+   "kind": "frames",
+   "title": "Every head, scored for the job it does",
+   "caption": "Each cell is one head. **Copy** is the induction score: on a ledger the model has to finish, how much of this head's attention lands on the token that followed this one last time. **One head does nearly all of it** — click any cell to draw its pattern underneath.",
+   "note": "Measured the way head classes are measured on a real model, on a document whose bindings are drawn fresh so no statistic can answer it.",
+   "size": [
+    720,
+    450
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "c4-grid/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "copy",
+    "label": "score",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c4-grid/v1-0.webp"
+       }
+      ],
+      "key": "metric=prev",
+      "label": "previous token"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "A layer runs several heads on slices of the vector and joins the results; heads specialise.",
+  "Several narrow heads cost about the same as one wide one and ask several questions at once.",
+  "An induction head finds the earlier occurrence of the current token and looks at what followed it.",
+  "It is built from two heads in two layers: a previous-token head, then a head that keys on what it wrote."
+ ],
+ "exercises": [
+  {
+   "q": "This course's model has a residual width of 32 and 4 heads, each on an equal slice. How wide is one head?",
+   "answer": {
+    "num": 8,
+    "tol": 0.001
+   },
+   "unit": "dimensions",
+   "hint": "Divide the width by the head count.",
+   "solution": "$32 / 4 = 8$. The four heads' outputs, joined, are 32 wide again — back to the stream's width."
+  },
+  {
+   "q": "Qwen3-4B has 32 query heads of width 128. How wide is the joined output of one layer's heads, before the output projection maps it back to the stream?",
+   "answer": {
+    "num": 4096,
+    "tol": 0.001
+   },
+   "unit": "dimensions",
+   "hint": "Heads × head width.",
+   "solution": "$32 × 128 = 4{,}096$ — wider than the stream's 2,560. Real models need not split the stream exactly; the output projection $W_O$ (4,096 → 2,560) reconciles the widths."
+  },
+  {
+   "q": "An induction head reads the sequence *A B C D A B C* (positions 1–7). At position 7 it attends to the token that followed the earlier *C*. Which token does it then predict comes next?",
+   "answer": {
+    "text": [
+     "D",
+     "d"
+    ]
+   },
+   "hint": "Find where *C* appeared before, and look one step to the right.",
+   "solution": "The earlier *C* is at position 3; the token after it, at position 4, is *D*. The head attends there and copies *D* forward as the prediction. Nothing in the corpus statistics is needed — the answer is in the sequence itself."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "The copy head's score is measured on documents whose name-to-object bindings are drawn fresh each time. Why does that matter?",
+   "options": [
+    {
+     "label": "It rules out a memorised association from the training corpus",
+     "right": true,
+     "why": "If the binding is random per document, nothing in the corpus statistics can answer the query. Attention landing on the right source can only be a lookup performed inside this sequence."
+    },
+    {
+     "label": "It makes documents longer, so there is more for the head to search",
+     "why": "Length is unchanged; only the pairing is redrawn."
+    },
+    {
+     "label": "It gives the softmax more entropy, so the pattern is easier to read",
+     "why": "Not the point. The randomisation is about what the measure can prove, not about the distribution's shape."
+    }
+   ]
+  },
+  {
+   "q": "Compared with one head of width 32, four heads of width 8 cost how much arithmetic?",
+   "options": [
+    {
+     "label": "About the same: the total width is split four ways",
+     "right": true,
+     "why": "The projections are the same size overall and each head's scores are a quarter as wide. What changes is that four separate patterns are computed, so four things can be attended to at once."
+    },
+    {
+     "label": "Four times as much",
+     "why": "Each head is a quarter of the width, so the four together do roughly the work of one full-width head."
+    },
+    {
+     "label": "A quarter as much, since each head is a quarter as wide",
+     "why": "There are four of them. The narrowing and the multiplying cancel."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "In-context learning and induction heads",
+   "who": "Olsson et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2209.11895",
+   "why": "The copy head of this lesson, found across model sizes, and its link to learning from the prompt."
+  },
+  {
+   "title": "A mathematical framework for transformer circuits",
+   "who": "Elhage et al.",
+   "year": 2021,
+   "url": "https://transformer-circuits.pub/2021/framework/index.html",
+   "why": "The two-layer composition — a previous-token head feeding a later head — worked out from the weights."
+  },
+  {
+   "title": "Analyzing multi-head self-attention: specialized heads do the heavy lifting, the rest can be pruned",
+   "who": "Voita, Talbot, Moiseev, Sennrich, Titov",
+   "year": 2019,
+   "url": "https://arxiv.org/abs/1905.09418",
+   "why": "Heads specialise, and a few identifiable ones carry most of the work."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons2.js"
+  ],
+  "edited": "figure c4-grid: the \"Your own model\" button is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

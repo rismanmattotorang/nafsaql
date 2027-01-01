@@ -1,0 +1,18 @@
+Notes: Kickoff with Alder & Finch Bank - 17 November 2026
+
+Present
+Corvid Analytics: Yara Nasser (chair), Mei Tanaka
+Alder & Finch Bank: Gordon Hale
+
+Background
+Project Juniper is the fraud-analytics rollout that Corvid Analytics runs for Alder & Finch Bank. This kickoff follows the Discovery Workshop on 3 November, which Yara Nasser chaired and Gordon Hale attended. At that workshop the bank shared six months of anonymised card transactions.
+
+Discussion
+Gordon described the bank's current rule engine and its weekly false-positive review. He asked for model documentation before any production traffic is scored. Mei Tanaka confirmed that the first model card will be ready in January.
+
+Decision
+Decision K1: Project Juniper starts with the card-payments portfolio. Mortgage and savings products follow in a second phase.
+
+Actions
+J-1: data-access request for Project Juniper - Mei Tanaka - due 24 November
+Yara Nasser will circulate these notes to both teams by Friday.

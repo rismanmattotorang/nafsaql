@@ -1,0 +1,854 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "n8",
+ "track": "n",
+ "title": "An ontology that governs the graph",
+ "mins": 9,
+ "blurb": "A small model writing facts as JSON gets types and directions wrong. A schema checked in code, not in the model, raised entity F1 from 0.18 to 0.68 and held back what it could not ground.",
+ "keywords": [
+  "ontology",
+  "knowledge graph",
+  "entity extraction",
+  "relation extraction",
+  "domain",
+  "range",
+  "type checking",
+  "grounding",
+  "F1",
+  "precision",
+  "recall",
+  "held facts",
+  "Ontology Anything"
+ ],
+ "terms": [
+  "ontology",
+  "domain_range",
+  "f1_score",
+  "held_fact"
+ ],
+ "prereq": [
+  "n7"
+ ],
+ "goals": [
+  "Apply **domain and range** checks to an extracted triple and say whether it is kept, swapped or held.",
+  "Compute **F1** from precision and recall, and read a three-arm comparison.",
+  "Explain why a checks-only arm on the same replies separates what the code did from what the model did."
+ ],
+ "body": [
+  {
+   "md": "The graph of [[lesson:n7|lesson N7]] has two layers. One is made by rule and costs nothing. The other is made by the quick model reading each passage and writing entities and relations as JSON: *Ana works at Dirac Lab*. That second layer is what a person reads on the Knowledge page, so it has to be right, and a 1.7B model writing JSON often is not. Phase 41 put it under an [[ontology|ontology]]: a schema of which kinds of thing exist and which relations may join which kinds (decision 031)."
+  },
+  {
+   "h": "What an ontology says"
+  },
+  {
+   "md": "In Nafs-Aql an ontology is data, editable on the Knowledge page and importable from Ontology Anything's schema files. It holds types with synonyms (`company` means `organisation`) and relation types, each with a source type, a target type, synonyms and a cardinality. A line like `works_at (person → organisation)` says three things: the relation's name, its [[domain_range|domain]] (what may stand at the source) and its range (what may stand at the target).\n\nThe model is shown the relation types and asked to use their names, and with constrained decoding on it can write nothing else. Everything after that is checked **in code**, not by asking the model again. A second model call per fact would cost 17 to 28 s a passage on this machine; the checks cost 1.44 ms."
+  },
+  {
+   "h": "The checks, in order"
+  },
+  {
+   "md": "1. **Map the type.** A type the model writes is folded and looked up among the ontology's type names, then synonyms, then a built-in table, but only where that table's target is declared. Unknown types are left untyped (open mode) or held (strict mode).\n2. **Map the predicate.** Fold it (case, spaces, underscores) and look it up among relation names and synonyms; a passive form maps with its ends swapped.\n3. **Domain and range.** Source and target types fit: kept. They fit the other way round: swapped, kept, and the swap is recorded. Otherwise: held as a type conflict.\n4. **Ground it.** The quote must name both ends. If it does not, the sentence that holds it may; for a pronoun, the sentence on either side. One end found: held as weak evidence. Neither: held, evidence not found.\n5. **Cardinality.** A single-valued relation with two different targets in one passage: both held as a conflict."
+  },
+  {
+   "anim": "n8-check"
+  },
+  {
+   "md": "Nothing is dropped any more. Before Phase 41 a fact that failed the quote check simply vanished. Now it sits in a [[held_fact|held]] table with its reason and its quote, shown as *Held back*. Every stored relation keeps its passage span, the step that accepted it and the hash of the ontology it was checked against, so a person can see why each fact is there and why each missing one is not."
+  },
+  {
+   "h": "What it did to the numbers"
+  },
+  {
+   "md": "The benchmark is Ontology Anything's domain set: 5 schemas, 30 documents, 370 gold entities and 434 gold relations, with the quick model extracting from 72 passages per arm. A is the Phase 40 code; C applies only Phase 41's checks to A's own replies; B is Phase 41 with the whole schema in the prompt (decision 031).\n\n| | A | C | B |\n|---|---|---|---|\n| Entity [[f1_score|F1]] | 0.183 | 0.594 | **0.676** |\n| Typed relation F1 | 0.060 | 0.067 | **0.327** |\n| Unsupported facts | 7.6 % | 3.9 % | **1.5 %** |\n| Held with a reason | 0 | 61 | 93 |\n\nF1 is the harmonic mean of precision $P$ and recall $R$, $F_1 = 2PR/(P + R)$: it is high only when both are."
+  },
+  {
+   "anim": "n8-arms"
+  },
+  {
+   "md": "Arm C is the instructive one. It uses the same model replies as A, so the jump from 0.183 to 0.594 is not the model getting better. It is the code no longer throwing away what the model said. The old type mapping turned a correctly typed `ship` into a default name, then `concept`, then the ontology's last type (gap G1). Fixing that alone more than triples entity F1. Relation types, the change in the prompt, are what lift typed relations: 20 of the 434 found under A, 90 under B.\n\nThe checks are not free. Judged by their ends only, they cost 5 of 80 true relations, the price of halving the unsupported facts. Their time, 1.44 ms a passage, is inside the 2 ms budget (NFR-K17)."
+  },
+  {
+   "callout": "warn",
+   "md": "**Recall is the weak point.** B finds 0.61 of the entities but only about a fifth of the gold relations (recall 0.21). An ontology can correct, swap or hold what the model states; it cannot make the model state what it missed. And B is slightly optimistic: the prompt was revised once after reading the replies to one of the 30 test documents (A-213)."
+  }
+ ],
+ "anims": [
+  {
+   "id": "n8-check",
+   "kind": "scene",
+   "title": "Four extracted facts through the ontology's checks",
+   "caption": "Illustrative triples under a two-relation ontology; the steps are Phase 41's rules (decision 031: predicate mapping and domain/range FR-K87, grounding ladder FR-K90, held facts FR-K91).",
+   "view": [
+    760,
+    290
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "elements": [
+    {
+     "id": "onto",
+     "label": {
+      "x": 20,
+      "y": 18,
+      "text": "ontology: works_at (person → organisation) · founded (person → organisation)",
+      "size": 12,
+      "mono": true,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "s0",
+     "box": {
+      "x": 20,
+      "y": 46,
+      "w": 140,
+      "h": 40,
+      "text": "Ana",
+      "sub": "person",
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "t0",
+     "box": {
+      "x": 300,
+      "y": 46,
+      "w": 140,
+      "h": 40,
+      "text": "Dirac Lab",
+      "sub": "organisation",
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "a0",
+     "arrow": {
+      "from": "s0",
+      "to": "t0",
+      "label": "works at"
+     }
+    },
+    {
+     "id": "v0",
+     "token": {
+      "x": 478,
+      "y": 53,
+      "text": "",
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "s1",
+     "box": {
+      "x": 20,
+      "y": 98,
+      "w": 140,
+      "h": 40,
+      "text": "Dirac Lab",
+      "sub": "organisation",
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "t1",
+     "box": {
+      "x": 300,
+      "y": 98,
+      "w": 140,
+      "h": 40,
+      "text": "Ana",
+      "sub": "person",
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "a1",
+     "arrow": {
+      "from": "s1",
+      "to": "t1",
+      "label": "works_at"
+     }
+    },
+    {
+     "id": "v1",
+     "token": {
+      "x": 478,
+      "y": 105,
+      "text": "",
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "s2",
+     "box": {
+      "x": 20,
+      "y": 150,
+      "w": 140,
+      "h": 40,
+      "text": "Ana",
+      "sub": "person",
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "t2",
+     "box": {
+      "x": 300,
+      "y": 150,
+      "w": 140,
+      "h": 40,
+      "text": "2024",
+      "sub": "date",
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "a2",
+     "arrow": {
+      "from": "s2",
+      "to": "t2",
+      "label": "works at"
+     }
+    },
+    {
+     "id": "v2",
+     "token": {
+      "x": 478,
+      "y": 157,
+      "text": "",
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "s3",
+     "box": {
+      "x": 20,
+      "y": 202,
+      "w": 140,
+      "h": 40,
+      "text": "Budi",
+      "sub": "person",
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "t3",
+     "box": {
+      "x": 300,
+      "y": 202,
+      "w": 140,
+      "h": 40,
+      "text": "Dirac Lab",
+      "sub": "organisation",
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "a3",
+     "arrow": {
+      "from": "s3",
+      "to": "t3",
+      "label": "set up"
+     }
+    },
+    {
+     "id": "v3",
+     "token": {
+      "x": 478,
+      "y": 209,
+      "text": "",
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "sum",
+     "label": {
+      "x": 20,
+      "y": 268,
+      "text": "stored 2 · held back with a reason 2 · dropped silently 0",
+      "size": 13,
+      "weight": 700,
+      "tone": "accent",
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "extracted",
+     "ms": 600,
+     "caption": "The quick model reads a passage and writes four facts as JSON: two ends with types, a predicate in its own words, and a quote.",
+     "set": {}
+    },
+    {
+     "label": "map the predicate",
+     "ms": 700,
+     "caption": "Each predicate is folded and looked up among the relation names and their synonyms: \"works at\" is `works_at`, \"set up\" is a synonym of `founded`.",
+     "set": {
+      "a0": {
+       "label": "works_at"
+      },
+      "a2": {
+       "label": "works_at"
+      },
+      "a3": {
+       "label": "founded"
+      }
+     }
+    },
+    {
+     "label": "domain and range",
+     "ms": 800,
+     "caption": "`works_at` needs a person at the source and an organisation at the target. Row 2 fits the other way round; row 3 has a date where an organisation must be.",
+     "set": {
+      "v0": {
+       "text": "fits",
+       "tone": "green",
+       "opacity": 1
+      },
+      "a0": {
+       "tone": "green"
+      },
+      "v1": {
+       "text": "reversed",
+       "tone": "accent",
+       "opacity": 1
+      },
+      "a1": {
+       "tone": "accent"
+      },
+      "v2": {
+       "text": "held: type_conflict",
+       "tone": "red",
+       "opacity": 1
+      },
+      "a2": {
+       "tone": "red"
+      },
+      "t2": {
+       "tone": "red"
+      },
+      "v3": {
+       "text": "fits",
+       "tone": "green",
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "swap the reversed",
+     "ms": 900,
+     "caption": "A relation that fits with its ends swapped is swapped and kept, and the swap is recorded on the fact.",
+     "set": {
+      "s1": {
+       "x": 300
+      },
+      "t1": {
+       "x": 20
+      },
+      "a1": {
+       "from": "t1",
+       "to": "s1",
+       "tone": "green"
+      },
+      "v1": {
+       "text": "swapped, kept",
+       "tone": "green"
+      }
+     }
+    },
+    {
+     "label": "ground the quote",
+     "ms": 800,
+     "caption": "The quote must name both ends. Row 1's does. Row 4's quote, \"it was set up in 2019\", names neither, and no sentence of the passage names both.",
+     "set": {
+      "v0": {
+       "text": "kept: quote"
+      },
+      "v3": {
+       "text": "held: evidence_not_found",
+       "tone": "red"
+      },
+      "a3": {
+       "tone": "red"
+      }
+     }
+    },
+    {
+     "label": "hold, don't drop",
+     "ms": 700,
+     "caption": "Facts that fail are kept in a `held` table with the reason and the quote, shown as Held back. Before Phase 41 they vanished.",
+     "set": {
+      "s2": {
+       "opacity": 0.35
+      },
+      "t2": {
+       "opacity": 0.35
+      },
+      "a2": {
+       "opacity": 0.35
+      },
+      "s3": {
+       "opacity": 0.35
+      },
+      "t3": {
+       "opacity": 0.35
+      },
+      "a3": {
+       "opacity": 0.35
+      },
+      "sum": {
+       "opacity": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "n8-arms",
+   "kind": "scene",
+   "title": "Three arms on the same passages",
+   "caption": "Measured, quick model, 72 passages per arm (decision 031, `benchmarks/ontology_phase41/`). C applies Phase 41's checks to A's own replies, so A → C is the code alone and C → B is the schema in the prompt.",
+   "view": [
+    760,
+    260
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "elements": [
+    {
+     "id": "b0",
+     "bars": {
+      "x": 40,
+      "y": 44,
+      "w": 130,
+      "h": 170,
+      "values": [
+       0.0
+      ],
+      "labels": [
+       "A: Phase 40"
+      ],
+      "max": 0.8,
+      "format": 3,
+      "tones": [
+       "c7"
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "b1",
+     "bars": {
+      "x": 190,
+      "y": 44,
+      "w": 130,
+      "h": 170,
+      "values": [
+       0.0
+      ],
+      "labels": [
+       "C: checks only"
+      ],
+      "max": 0.8,
+      "format": 3,
+      "tones": [
+       "blue"
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "b2",
+     "bars": {
+      "x": 340,
+      "y": 44,
+      "w": 130,
+      "h": 170,
+      "values": [
+       0.0
+      ],
+      "labels": [
+       "B: Phase 41"
+      ],
+      "max": 0.8,
+      "format": 3,
+      "tones": [
+       "green"
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "top",
+     "label": {
+      "x": 40,
+      "y": 16,
+      "text": "Ontology Anything's domain benchmark: 30 documents, 370 entities, 434 relations",
+      "size": 11,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "l0",
+     "label": {
+      "x": 500,
+      "y": 76,
+      "text": "",
+      "size": 12,
+      "mono": true,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "l1",
+     "label": {
+      "x": 500,
+      "y": 104,
+      "text": "",
+      "size": 12,
+      "mono": true,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "l2",
+     "label": {
+      "x": 500,
+      "y": 140,
+      "text": "",
+      "size": 12,
+      "weight": 700,
+      "tone": "accent",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "hc",
+     "highlight": {
+      "rect": [
+       194,
+       36,
+       122,
+       196
+      ],
+      "tone": "blue",
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "A: Phase 40",
+     "ms": 700,
+     "caption": "The old code with each schema's types: entity F1 0.183, because a correctly typed entity was re-mapped to the wrong type.",
+     "set": {
+      "b0": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "C: checks only",
+     "ms": 700,
+     "caption": "The same model replies, read by Phase 41's code. Entity F1 triples; unsupported facts halve.",
+     "set": {
+      "b1": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "B: Phase 41",
+     "ms": 700,
+     "caption": "Relation types in the prompt and the full checks: typed relation F1 0.060 → 0.327.",
+     "set": {
+      "b2": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "precision and recall",
+     "ms": 700,
+     "caption": "Precision climbs much more than recall. The checks can correct or hold what the model writes; they cannot add what it missed.",
+     "set": {
+      "l0": {
+       "opacity": 1
+      },
+      "l1": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "isolate the code",
+     "ms": 700,
+     "caption": "A and C read the same replies. Whatever separates them is the code, not the model.",
+     "set": {
+      "l2": {
+       "opacity": 1
+      },
+      "hc": {
+       "opacity": 1
+      }
+     }
+    }
+   ],
+   "controls": [
+    {
+     "key": "measure",
+     "type": "seg",
+     "label": "measure",
+     "options": [
+      "entity F1",
+      "typed relation F1",
+      "unsupported %"
+     ],
+     "value": "entity F1"
+    }
+   ],
+   "variants": {
+    "measure=entity F1": {
+     "set": {
+      "b0": {
+       "values": [
+        0.183
+       ],
+       "max": 0.8,
+       "format": 3
+      },
+      "b1": {
+       "values": [
+        0.594
+       ],
+       "max": 0.8,
+       "format": 3
+      },
+      "b2": {
+       "values": [
+        0.676
+       ],
+       "max": 0.8,
+       "format": 3
+      },
+      "l0": {
+       "text": "precision 0.19 · 0.62 · 0.76"
+      },
+      "l1": {
+       "text": "recall 0.18 · 0.57 · 0.61"
+      },
+      "l2": {
+       "text": "same replies in A and C: × 3.2"
+      }
+     }
+    },
+    "measure=typed relation F1": {
+     "set": {
+      "b0": {
+       "values": [
+        0.06
+       ],
+       "max": 0.8,
+       "format": 3
+      },
+      "b1": {
+       "values": [
+        0.067
+       ],
+       "max": 0.8,
+       "format": 3
+      },
+      "b2": {
+       "values": [
+        0.327
+       ],
+       "max": 0.8,
+       "format": 3
+      },
+      "l0": {
+       "text": "precision 0.10 · 0.12 · 0.78"
+      },
+      "l1": {
+       "text": "recall 0.04 · 0.05 · 0.21"
+      },
+      "l2": {
+       "text": "found: 20 → 90 of 434"
+      }
+     }
+    },
+    "measure=unsupported %": {
+     "set": {
+      "b0": {
+       "values": [
+        7.6
+       ],
+       "max": 8.5,
+       "format": 1
+      },
+      "b1": {
+       "values": [
+        3.9
+       ],
+       "max": 8.5,
+       "format": 1
+      },
+      "b2": {
+       "values": [
+        1.5
+       ],
+       "max": 8.5,
+       "format": 1
+      },
+      "l0": {
+       "text": "held with a reason, A · C · B:"
+      },
+      "l1": {
+       "text": "0 · 61 · 93"
+      },
+      "l2": {
+       "text": "checks: 1.44 ms a passage"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "takeaways": [
+  "An ontology declares types and relation types with domain, range, synonyms and cardinality. The checks run in code, in about a millisecond, not in the model.",
+  "A reversed relation is swapped and kept; a type clash or a quote that names neither end is held with a reason, never dropped silently.",
+  "Entity F1 rose from 0.183 to 0.676 and unsupported facts fell from 7.6 % to 1.5 % (decision 031).",
+  "Most of the entity gain came from fixing the code's type mapping, shown by an arm that re-reads the same replies.",
+  "Checks buy precision with a little recall (5 of 80 true relations); they cannot add relations the model never wrote."
+ ],
+ "exercises": [
+  {
+   "q": "Phase 41's entity extraction had precision 0.76 and recall 0.61. What is its F1?",
+   "answer": {
+    "num": 0.6768,
+    "tol": 0.01
+   },
+   "hint": "$F_1 = 2PR/(P + R)$.",
+   "solution": "$2 \\times 0.76 \\times 0.61 / 1.37 = 0.9272 / 1.37 = $ **0.677**, the 0.676 of decision 031 (the record's P and R are rounded)."
+  },
+  {
+   "q": "Under Phase 41, 90 of the 434 gold typed relations were found, at precision 0.78. About how many typed relations did the graph store in all?",
+   "answer": {
+    "num": 115.4,
+    "tol": 0.02
+   },
+   "unit": "relations",
+   "hint": "Precision = correct stored / all stored.",
+   "solution": "All stored $= 90 / 0.78 \\approx$ **115**, of which about 25 are wrong. Recall is $90/434 = 0.21$: the graph is mostly right and mostly incomplete."
+  },
+  {
+   "q": "Arms A and C read the same model replies. Entity F1 was 0.183 under A and 0.594 under C. By what factor did the code change alone raise it?",
+   "answer": {
+    "num": 3.246,
+    "tol": 0.02
+   },
+   "unit": "×",
+   "hint": "Divide C by A.",
+   "solution": "$0.594 / 0.183 = $ **3.25×**. No model call changed between the two arms: the record's \"the type mapping fix alone triples entity F1\" is this ratio."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "The ontology declares `works_at (person → organisation)`. The model writes the triple (Dirac Lab, works_at, Ana), typing Dirac Lab as an organisation and Ana as a person. What happens?",
+   "options": [
+    {
+     "label": "The ends fit the other way round, so they are swapped and the fact is kept, with the swap recorded",
+     "right": true,
+     "why": "FR-K87, rule 2: a reversed edge is swapped, not rejected. Small models often write the direction backwards; the types say which way it must go."
+    },
+    {
+     "label": "It is held as a type conflict",
+     "why": "A conflict is for types that fit neither way round, such as a date where an organisation must be."
+    },
+    {
+     "label": "The model is asked again to fix the direction",
+     "why": "The checks are in code. A second model call per fact would cost tens of seconds a passage here."
+    }
+   ]
+  },
+  {
+   "q": "Why was a checks-only arm (C), which re-reads the old arm's replies, worth running?",
+   "options": [
+    {
+     "label": "Because A and C differ only in the code, it shows how much of the gain came from the code rather than the model or prompt",
+     "right": true,
+     "why": "Entity F1 0.183 → 0.594 with identical replies: the type-mapping fix, not a better extraction."
+    },
+    {
+     "label": "To save model time, since C needs no new extraction",
+     "why": "It does save time, but that is not why it is informative: its value is the controlled comparison."
+    },
+    {
+     "label": "Because C is the configuration that ships",
+     "why": "B, Phase 41 with the whole schema, is what ships; C is a measurement device."
+    }
+   ]
+  },
+  {
+   "q": "A fact fails the grounding ladder: its quote names neither end. What does Phase 41 do with it?",
+   "options": [
+    {
+     "label": "Keeps it in a held table with the reason and the quote, visible as Held back",
+     "right": true,
+     "why": "FR-K91: what fails is held, not guessed and not silently dropped. 93 facts were held with a reason under B."
+    },
+    {
+     "label": "Stores it with a low confidence score",
+     "why": "Ontology Anything's hosted weak-evidence scorer was deliberately not taken (decision 031): what fails is held."
+    },
+    {
+     "label": "Drops it, since an unsupported fact is worse than none",
+     "why": "That was the Phase 40 behaviour: 0 held, all dropped silently, so nobody could see what was lost."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Ontology Anything",
+   "who": "gogoymh (GitHub, Apache-2.0)",
+   "year": 2026,
+   "url": "https://github.com/gogoymh/ontology-anything",
+   "why": "The Rust service whose schema format, grounding ladder and domain benchmark Phase 41 adapted."
+  },
+  {
+   "title": "RDF Schema 1.1",
+   "who": "W3C (Brickley and Guha, eds.)",
+   "year": 2014,
+   "url": "https://www.w3.org/TR/rdf-schema/",
+   "why": "Where `rdfs:domain` and `rdfs:range` are defined; the graph's Turtle export writes them."
+  },
+  {
+   "title": "OWL 2 Web Ontology Language Primer",
+   "who": "W3C OWL Working Group",
+   "year": 2012,
+   "url": "https://www.w3.org/TR/owl2-primer/",
+   "why": "Classes, properties and cardinality, the vocabulary behind a relation's source, target and `one`/`many`."
+  },
+  {
+   "title": "Ontology upgrade specification",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/spec/ontology_upgrade_spec.md`: FR-K83 to FR-K95, every rule this lesson's figure steps through."
+  }
+ ],
+ "source": {
+  "from": "nafs-aql",
+  "grounding": [
+   "docs/decisions/031-ontology-phase41.md",
+   "docs/spec/ontology_upgrade_spec.md",
+   "docs/decisions/014-knowledge-base-memorilla.md",
+   "docs/research/ontology_anything_assessment.md"
+  ]
+ }
+}

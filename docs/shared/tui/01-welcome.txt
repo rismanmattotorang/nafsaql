@@ -1,0 +1,30 @@
+ Nafs-Aql │ New chat
+
+  Nafs-Aql
+  Two models answer here. System 1 is quick and answers first. When a question is hard, System 2
+  takes over, thinks longer and checks its answer.
+
+  Type a question and press Enter.
+  Alt+Enter starts a new line · / lists the commands · ? shows the keys
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+── Enter send · Alt+Enter new line · / commands ────────────────────────────────────────────────────
+› Ask anything, or type / for commands
+ ● online · engine smiley · S1 ● · S2 ● · load 0 · Qwen3-1.7B                                ? help

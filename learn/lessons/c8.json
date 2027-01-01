@@ -1,0 +1,229 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "c8",
+ "track": "c",
+ "title": "The model, end to end",
+ "mins": 10,
+ "blurb": "Every piece of Track C in one picture, on a model small enough that nothing has to be left out.",
+ "keywords": [
+  "transformer",
+  "architecture",
+  "end",
+  "to",
+  "end",
+  "sankey",
+  "flow",
+  "forward",
+  "pass"
+ ],
+ "terms": [
+  "layer",
+  "logit",
+  "head_out"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L5 Transformers"
+  },
+  {
+   "course": "CS336",
+   "lec": "L3 Architectures, hyperparameters"
+  },
+  {
+   "course": "CS336",
+   "lec": "L2 PyTorch, resource accounting"
+  }
+ ],
+ "goals": [
+  "Trace one forward pass from token ids to next-token probabilities, naming each step.",
+  "Compute the cost of the output head from vocabulary size and width.",
+  "Estimate an upper bound on decode speed from model size and memory bandwidth.",
+  "Distinguish prefill from decode and say which one memory bandwidth limits."
+ ],
+ "body": [
+  {
+   "md": "Here is everything at once. Nothing in this figure is hidden or summarised: both blocks, every head, and the final scores over the whole vocabulary."
+  },
+  {
+   "anim": "c8-flow"
+  },
+  {
+   "h": "Reading it"
+  },
+  {
+   "md": "- The **tokens** on the left become rows of the embedding table.\n- Three matrices make the **query, key and value** for the head you have selected.\n- The **square** is that head's attention — rows read columns, the triangle is masked.\n- What attention produced is projected once and **added** to the stream; then the **neurons** add their own update.\n- The second block does the same to the sum.\n- The last position's state is multiplied by the embedding table read backwards, giving one **score per word**, and a softmax turns those into probabilities."
+  },
+  {
+   "callout": "note",
+   "md": "In a 4-billion-parameter model this picture is identical, with four numbers changed: 36 blocks instead of 2, 32 heads instead of 4, 2,560 dimensions instead of 32, and 151,936 words instead of 44. That is the entire difference between this figure and the thing answering you in the Chat view."
+  },
+  {
+   "h": "Where the time goes"
+  },
+  {
+   "md": "Walk the figure twice and you can see why generation costs what it does. The first pass over a prompt computes all positions at once — that is **prefill**, and it is one big matrix multiplication per matrix. Every token after that re-runs the whole stack for *one* position, which cannot be batched into a big multiplication, so it is dominated by the cost of reading the weights out of memory. A good serving dashboard reports the two separately for every reply."
+  }
+ ],
+ "anims": [
+  {
+   "id": "c8-flow",
+   "kind": "frames",
+   "title": "The whole model, end to end",
+   "caption": "Left to right: the tokens, their embeddings, the three projections, the attention for the head you pick, what it wrote back into the stream, the neurons, and finally a score for every word in the vocabulary. **The band widths are real magnitudes** and the probabilities are this model's own. Step through it, or scrub.",
+   "note": "Two blocks, four heads each, 22,048 parameters — small enough that nothing has to be hidden.",
+   "size": [
+    720,
+    505
+   ],
+   "mode": "steps",
+   "loop": false,
+   "ms": 1800,
+   "frames": [
+    {
+     "caption": "The sentence becomes ids, and each id becomes a row of the embedding table.",
+     "label": "tokens",
+     "src": "c8-flow/0.webp"
+    },
+    {
+     "caption": "Three matrices turn each position's state into a query, a key and a value.",
+     "label": "Q, K, V",
+     "src": "c8-flow/1.webp"
+    },
+    {
+     "caption": "Each position reads the earlier ones, weighted by query·key. This is the head you selected.",
+     "label": "attention",
+     "src": "c8-flow/2.webp"
+    },
+    {
+     "caption": "The heads are concatenated, projected once more, and added to the running state.",
+     "label": "back to the stream",
+     "src": "c8-flow/3.webp"
+    },
+    {
+     "caption": "The feed-forward network reads the state at each position on its own and adds its update.",
+     "label": "the neurons",
+     "src": "c8-flow/4.webp"
+    },
+    {
+     "caption": "The same two steps again, on the sum. Depth is this, repeated.",
+     "label": "the next block",
+     "src": "c8-flow/5.webp"
+    },
+    {
+     "caption": "The last position's state is scored against every word in the vocabulary, and softmaxed.",
+     "label": "what comes next",
+     "src": "c8-flow/6.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "Ids → embedding rows → blocks of attention and neurons adding to the stream → final norm → output head → softmax.",
+  "A 4B model is the course's model with four numbers changed: blocks, heads, width, vocabulary.",
+  "Prefill computes all prompt positions in big matrix multiplications.",
+  "Decode re-runs the stack for one position, reading every weight once — so memory bandwidth sets its speed."
+ ],
+ "exercises": [
+  {
+   "q": "The output head multiplies the last position's 2,560-wide state by a 151,936 × 2,560 matrix. How many multiply-adds is that per generated token?",
+   "answer": {
+    "num": 388956160,
+    "tol": 0.001
+   },
+   "unit": "multiply-adds",
+   "hint": "One per entry of the head matrix.",
+   "solution": "$151{,}936 × 2{,}560 = 388{,}956{,}160$ — about 389 million per token, roughly a tenth of the model's per-token work, spent only on scoring the vocabulary."
+  },
+  {
+   "q": "Decoding reads every weight once per token. A 4-billion-parameter model is stored at 2 bytes per weight, on a machine that reads memory at 40 GB/s. What is the most tokens per second it can decode?",
+   "answer": {
+    "num": 5,
+    "tol": 0.02
+   },
+   "unit": "tokens/s",
+   "hint": "Bytes per token, then bandwidth over that.",
+   "solution": "$4 × 10^9 × 2 = 8 × 10^9$ bytes per token. $40 × 10^9 / 8 × 10^9 = 5$ tokens/s. Quantise to about 0.5 bytes per weight and the ceiling is about four times higher — Track E's starting point."
+  },
+  {
+   "q": "The course's model has 2 blocks of 4 heads. Qwen3-4B has 36 blocks of 32 query heads. How many attention heads does Qwen3-4B have in all?",
+   "answer": {
+    "num": 1152,
+    "tol": 0.001
+   },
+   "unit": "heads",
+   "hint": "Blocks × heads per block.",
+   "solution": "$36 × 32 = 1{,}152$ heads, against the course model's 8. Each is the same mechanism you selected in the figure."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Generating the 200th token of an answer requires the model to...",
+   "options": [
+    {
+     "label": "Run the whole stack for one position, reusing the cached 199",
+     "right": true,
+     "why": "That is decoding with a KV cache — lesson E2. The work per token is roughly reading every weight once, which is why decode speed tracks memory bandwidth rather than arithmetic."
+    },
+    {
+     "label": "Re-run the whole stack over all 200 positions, starting afresh",
+     "why": "That is what the cache exists to avoid; without it, generation would cost quadratically in the answer length."
+    },
+    {
+     "label": "Run only the last block",
+     "why": "Every block contributes to every position's state. There is no shortcut through the stack."
+    }
+   ]
+  },
+  {
+   "q": "Which phase of generation is limited mostly by memory bandwidth?",
+   "options": [
+    {
+     "label": "Decode: each weight read serves just one position",
+     "right": true,
+     "why": "Reading the weights takes longer than the little arithmetic done with them. Prefill reuses each weight across every prompt position, so it is limited by arithmetic instead."
+    },
+    {
+     "label": "Prefill: it has to process the entire prompt at once",
+     "why": "Prefill does more work, but it reuses each weight it reads for every position in the prompt, so arithmetic, not memory, is the limit."
+    },
+    {
+     "label": "Both equally, since they read the same weights",
+     "why": "They sit in different regimes. That is why first-token time and sustained speed are reported separately."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Language models are unsupervised multitask learners (GPT-2)",
+   "who": "Radford, Wu, Child, Luan, Amodei, Sutskever",
+   "year": 2019,
+   "url": "https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf",
+   "why": "A decoder-only stack, end to end, at four sizes — the same picture with different numbers."
+  },
+  {
+   "title": "Efficiently scaling transformer inference",
+   "who": "Pope et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2211.05102",
+   "why": "Prefill versus decode, and why decode is bound by memory bandwidth."
+  },
+  {
+   "title": "Attention is all you need",
+   "who": "Vaswani et al.",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1706.03762",
+   "why": "The original block diagram, to compare with the modern pre-norm, RoPE, SwiGLU stack."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons2.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

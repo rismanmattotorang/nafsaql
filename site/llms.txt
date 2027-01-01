@@ -1,0 +1,63 @@
+# Nafs-Aql
+
+> Nafs-Aql is an open-source AI assistant that runs on four CPU cores with no GPU and no API key. A small quick model (System 1) answers; a reasoning model (System 2) steps in only when the question is worth the wait; where an answer can be checked (maths, code against tests, data against a schema) an exact checker decides, not the model. It answers from your own documents with numbered sources, says which sentences of an answer are not in those sources, and tells you when it is not sure. Nothing leaves the machine. Version 0.4.0 (2026-12-25), a research preview. Apache-2.0. Built by the Dirac R&D Team (https://dirac.id).
+
+Facts for readers of this file:
+
+- Models: Qwen3-1.7B (quick) and Qwen3-4B-Thinking (reasoning), 4-bit GGUF, on two Rust CPU engines chosen per model: Smiley Core (ParagonCorp, default) and Peregrine (RantAI). llama.cpp and vLLM are alternative backends.
+- Nafs-Aql is a product of Dirac.id (https://dirac.id).
+- Reference machine for every number: one shared 4-core Intel i3-8100, 32 GB, no GPU. Comparisons use tens of items and interleaved runs; they show direction, not release-grade statistics.
+- Labels on answers: Checked (an exact check passed), Cross-checked (independent attempts agree; not a proof), Not checked, and "Not sure" when nothing earned acceptance.
+- Quick start: `git clone https://github.com/rismanmattotorang/nafsaql.git && cd nafsaql`, then `make models`, then `make up`; open http://127.0.0.1:8080; `make down` stops it. Needs Rust 1.96+, Python 3.10+, about 4 GB of disk.
+- Stated limits: small models; slow for long answers; a reworded question finds its passage in the first eight only about a quarter of the time; the support check cannot catch a wrong number taken from the right passage; scanned PDFs cannot be read; no accounts; the release-scale evaluation has not been done.
+- Ways to use it: a Web app at http://127.0.0.1:8080, a native desktop app for macOS and Windows, a terminal client (`nafs`, new in 0.4.0) and an MCP server (`nafs-mcp`, new in 0.4.0: 23 tools over stdio or Streamable HTTP, read-only unless started with `--allow-write`, protocol revisions 2024-11-05 to 2026-07-28).
+- Release 0.4.0 was made while the reference machine was under load: it adds features, limits and tests (47 MCP unit tests and 43 conformance checks against a stand-in gateway, 79 terminal-client tests, a gateway load test with a mock model server) and claims no speed gain. Four code-agent items are off by default because they were not measured on a live model.
+- No deployments, customers or certifications are claimed.
+
+## Site
+
+- [Product](index.html): what it is, an 80-second silent film with captions and a text version, how the two systems work, measured proof with conditions, the four ways to use it, knowledge and memory, what is new in 0.4.0, limits, quick start
+- [How it works](how-it-works.html): models and gate, checkers, knowledge, memory and the personal harness, context filesystem, engine, code agent
+- [Use cases](use-cases.html): sixteen researched cases, each with the evidence of the need and the limit
+- [Evidence](evidence.html): every headline number with method and the stored run behind it; what 0.4.0 was tested with and what it was not; what did not work
+- [Docs](docs.html): requirements, install, run, stop, the terminal client, the MCP server, and a map of the documentation
+- [The film](assets/video/nafs-aql-intro.mp4) and its [captions](assets/video/intro.en.vtt)
+
+## Documentation (on GitHub)
+
+- [README](https://github.com/rismanmattotorang/nafsaql/blob/main/README.md): the short version
+- [User guide](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/user_guide.md): the app page by page
+- [Features and measured results](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/features_and_results.md): everything built, with evidence, and what was not adopted
+- [Serving and operations](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/serving_and_operations.md): serving profiles, configuration, security
+- [Operator runbook](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/operations/operator_runbook.md): running it in production-like settings
+- [API reference](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/api/api_reference.md): every endpoint of the gateway
+- [Paper (PDF)](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/report/nafs_aql_report.pdf): the formal model and its proofs, the architecture, every measurement
+- [Specification (PDF)](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/nafs_aql_spec.pdf): requirements, interfaces, traceability
+- [Documentation index](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/index.md): specifications, research notes, decisions
+
+## Release 0.2.0
+
+- [Decision 026](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/decisions/026-freetoken-engine-phase34.md): engine changes after the FreeToken paper (arXiv 2608.16157), with measurements
+- [Decision 027](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/decisions/027-product-quality-phase35.md): settings, answers, documents in and out, the knowledge graph, the Code page, configuration checks
+- [FreeToken assessment](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/research/freetoken_assessment.md): what applies to a CPU engine serving dense models, results, and what was not adopted
+
+## Optional
+
+- [Status](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/roadmap/STATUS.md): what is done and what is not
+- [Assumptions](https://github.com/rismanmattotorang/nafsaql/blob/main/ASSUMPTIONS.md): every judgement call and its impact if wrong
+- [Benchmarks](https://github.com/rismanmattotorang/nafsaql/tree/main/benchmarks): the stored runs
+- [Licence](https://github.com/rismanmattotorang/nafsaql/blob/main/LICENSE): Apache License 2.0
+
+## Release 0.4.0
+
+- [MCP server](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/operations/mcp.md): set-up for Claude Code, Claude Desktop, Codex and OpenCode, the tools, the security notes; [specification](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/mcp_server_spec.md)
+- [Terminal client](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/operations/tui.md): install, keys, commands; [specification](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/tui_spec.md)
+- [Code agent and memory after Codex CLI and OpenCode](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/harness_memory_upgrade_spec.md): what is on, what is off until measured, what was rejected
+- [Gateway under load, attack and shutdown](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/nonfunctional_spec.md): admission, rate limits, graceful shutdown, and what was not verified with a live model
+
+## Since 0.2.0
+
+- [Decision 031](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/decisions/031-ontology-phase41.md): the knowledge graph under an ontology, after Ontology Anything: relation types with direction, a grounding ladder recording which check accepted each fact, held facts with reasons, short-name aliases, tables read without the model, seven export formats; entity F1 0.18 to 0.68, relation F1 0.06 to 0.33, unsupported facts 7.6 % to 1.5 % on 30 documents under five schemas
+- [Ontology Anything assessment](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/research/ontology_anything_assessment.md) and [specification](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/ontology_upgrade_spec.md)
+- [Decision 030](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/decisions/030-personal-harness-phase40.md): a personal harness after HyperHarness (arXiv 2611.29062): each person's own rules for when the memory of earlier chats is read, what is left out and what short guidance goes with it, written from their own words with no model; measured on 40 held-out practice users
+- [HyperHarness assessment](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/research/hyperharness_assessment.md) and [specification](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/personal_harness_spec.md)

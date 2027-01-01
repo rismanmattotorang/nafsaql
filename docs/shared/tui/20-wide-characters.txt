@@ -1,0 +1,30 @@
+ Nafs-Aql │ 日本語の質問: 京都の見どころ
+› 京都でおすすめの場所を三つ教えてください。
+
+● System 1 · quick
+  京都のおすすめは次の三つです 🎌
+
+  • 清水寺: 舞台からの眺めが有名です。
+  • 伏見稲荷大社: 千本鳥居を歩けます。
+  • 嵐山: 竹林の小径と渡月橋。
+  · Not checked · 4.0 s · 70 tokens · 19.4 tok/s
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+── Enter send · Alt+Enter new line · / commands ────────────────────────────────────────────────────
+› Ask anything, or type / for commands
+ ● online · engine smiley · S1 ● · S2 ● · load 0 · Qwen3-1.7B                                ? help

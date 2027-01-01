@@ -7,12 +7,17 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+homepage.workspace = true
+publish = false
 
 [dependencies]
 nafs-types = { path = "../nafs-types" }
 nafs-verify = { path = "../nafs-verify" }
 nafs-harness = { path = "../nafs-harness" }
 nafs-memory = { path = "../nafs-memory" }
+nafs-context = { path = "../nafs-context" }
+nafs-persona = { path = "../nafs-persona" }
+rust-stemmers = "1.2.0"
 tokio = { workspace = true }
 reqwest = { workspace = true }
 eventsource-stream = { workspace = true }
@@ -22,7 +27,7 @@ serde_json = { workspace = true }
 toml = { workspace = true }
 tracing = { workspace = true }
 uuid = { workspace = true }
-chrono = { workspace = true }
+time = { workspace = true }
 fastrand = { workspace = true }
 sha2 = { workspace = true }
 metrics = { workspace = true }

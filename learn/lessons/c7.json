@@ -1,0 +1,183 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "c7",
+ "track": "c",
+ "title": "Normalisation, and the block assembled",
+ "mins": 6,
+ "blurb": "The small piece that makes deep stacks trainable, and then the whole block written out in order.",
+ "keywords": [
+  "layernorm",
+  "rmsnorm",
+  "pre-norm",
+  "post-norm",
+  "block",
+  "architecture"
+ ],
+ "terms": [
+  "residual"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L3 Architectures, hyperparameters"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L5 Transformers"
+  }
+ ],
+ "goals": [
+  "Compute RMSNorm of a vector by hand, and contrast it with LayerNorm.",
+  "Count a model's normalisation parameters from its shape.",
+  "Write the pre-norm block in two lines and explain why it trains deep stacks."
+ ],
+ "body": [
+  {
+   "md": "The residual stream grows: every block adds to it, so by layer thirty it is much larger than it was at layer one. Each block's matrices were trained against inputs of a particular size, so something has to put the scale back."
+  },
+  {
+   "anim": "c7-norm"
+  },
+  {
+   "md": "**RMSNorm** divides a position's vector by its own root-mean-square and then scales it by one learned number per dimension. It is LayerNorm with the mean subtraction dropped — which turns out not to matter and saves an operation per element."
+  },
+  {
+   "h": "Before, not after"
+  },
+  {
+   "md": "Modern models normalise the input to each half of the block, and leave the residual path itself untouched. That ordering — **pre-norm** — is what lets gradients travel from the output to the first layer through an unbroken sum, and it is why models can be fifty layers deep and still train. The original 2017 design normalised after, and needed a careful learning-rate warm-up to get going at all."
+  },
+  {
+   "h": "The whole block, in order"
+  },
+  {
+   "md": "~~~\nx = x + Attention(RMSNorm(x))\nx = x + MLP(RMSNorm(x))\n~~~\nThat is it. Repeat it two times for this course's model, thirty-six for Qwen3-4B, eighty for a 70-billion-parameter one. Everything else in a model file — the embedding, the final norm, the output head — happens once."
+  }
+ ],
+ "anims": [
+  {
+   "id": "c7-norm",
+   "kind": "frames",
+   "title": "Normalising before each half",
+   "caption": "RMSNorm divides a position's vector by its own root-mean-square, so every position arrives at the next matrix at a comparable size, and then scales it by one learned number per dimension. Without it the residual stream grows with depth and the later layers see inputs nothing prepared them for. *The left panel is this model's real vectors; the right is the same vectors after the norm.*",
+   "size": [
+    720,
+    244
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "c7-norm/0.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "The stream grows as blocks add to it; normalisation puts each block's input back to a standard scale.",
+  "RMSNorm divides by the root-mean-square and multiplies by one learned gain per dimension; LayerNorm also subtracts the mean.",
+  "Pre-norm normalises each branch's input and leaves the residual path an unbroken sum.",
+  "A block is `x = x + Attention(RMSNorm(x))` then `x = x + MLP(RMSNorm(x))`, repeated."
+ ],
+ "exercises": [
+  {
+   "q": "Apply RMSNorm (gain 1, ignore $\\epsilon$) to $x = (3, 4)$. What is the first component of the result?",
+   "answer": {
+    "num": 0.84853,
+    "tol": 0.01
+   },
+   "hint": "$\\text{rms} = \\sqrt{(3^2 + 4^2)/2}$.",
+   "solution": "$\\text{rms} = \\sqrt{25/2} = 3.536$. $3 / 3.536 ≈ 0.849$ (and $4/3.536 ≈ 1.131$). The result has root-mean-square 1, so its length is $\\sqrt 2$, not 1."
+  },
+  {
+   "q": "Apply LayerNorm (gain 1, bias 0, ignore $\\epsilon$) to $x = (1, 2, 3)$, using the population standard deviation. What is the first component?",
+   "answer": {
+    "num": -1.22474,
+    "tol": 0.01
+   },
+   "hint": "Subtract the mean 2, then divide by $\\sqrt{2/3}$.",
+   "solution": "Centred: $(-1, 0, 1)$. Standard deviation $\\sqrt{(1 + 0 + 1)/3} = 0.8165$. $-1/0.8165 ≈ -1.225$. RMSNorm of the same vector would give $1/\\sqrt{14/3} ≈ 0.463$ — positive, because it does not subtract the mean."
+  },
+  {
+   "q": "Qwen3-4B has 36 blocks, each with two RMSNorms of width 2,560, plus one final RMSNorm before the output head. How many gain parameters are in those norms?",
+   "answer": {
+    "num": 186880,
+    "tol": 0.001
+   },
+   "unit": "parameters",
+   "hint": "$(2 × 36 + 1) × 2560$.",
+   "solution": "$73 × 2560 = 186{,}880$ — under 0.005 % of the model. (Qwen3 also normalises queries and keys per head, a small addition this count leaves out.) Normalisation costs almost nothing in parameters and is what makes the depth trainable."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "What does pre-norm (normalising the input to each sub-layer) buy over post-norm?",
+   "options": [
+    {
+     "label": "An unbroken additive path back to layer one, so gradients survive",
+     "right": true,
+     "why": "With the norm inside the branch, the residual path is a plain sum from end to end. Post-norm puts a normalisation on that path at every layer, which is why it needed warm-up and careful initialisation to train deep."
+    },
+    {
+     "label": "It removes the need for residual connections, so the stack is simpler",
+     "why": "The residual connection is exactly what pre-norm is protecting."
+    },
+    {
+     "label": "It makes the model smaller, as one norm replaces two per block",
+     "why": "Identical parameter count; only the order changes."
+    }
+   ]
+  },
+  {
+   "q": "After RMSNorm with all gains equal to 1, what is true of a 2,560-dimensional vector?",
+   "options": [
+    {
+     "label": "Its root-mean-square is 1, so its length is $\\sqrt{2560} ≈ 50.6$",
+     "right": true,
+     "why": "RMSNorm divides by the RMS, not the length. The mean square becomes 1, so the sum of squares is 2,560. The learned gains then rescale each dimension."
+    },
+    {
+     "label": "Its length is exactly 1, as for any vector normalised to unit size",
+     "why": "That would be dividing by the Euclidean norm. Dividing by the RMS leaves the length at $\\sqrt d$."
+    },
+    {
+     "label": "Its mean is 0 and its variance is 1, as with any normalisation",
+     "why": "That is LayerNorm's mean subtraction, which RMSNorm drops."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Layer normalization",
+   "who": "Ba, Kiros, Hinton",
+   "year": 2016,
+   "url": "https://arxiv.org/abs/1607.06450",
+   "why": "Normalising per position across features: the operation RMSNorm simplifies."
+  },
+  {
+   "title": "Root mean square layer normalization",
+   "who": "Zhang, Sennrich",
+   "year": 2019,
+   "url": "https://arxiv.org/abs/1910.07467",
+   "why": "Dropping the mean subtraction, and the evidence it costs nothing."
+  },
+  {
+   "title": "On layer normalization in the transformer architecture",
+   "who": "Xiong et al.",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2002.04745",
+   "why": "Why pre-norm trains without the warm-up post-norm needs."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons2.js"
+  ]
+ }
+}

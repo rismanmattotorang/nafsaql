@@ -1,6 +1,17 @@
 //! nafs-gateway: the Rust Gateway (IF-001..IF-004, IF-009, NFR-011, NFR-021, NFR-022).
+mod agent_runs;
 mod api;
+mod arc;
+mod docs;
+mod fs;
 mod gates;
+mod harness_ext;
+mod kb;
+mod learn;
+mod limits;
+mod memory_runs;
+mod models;
+mod persona;
 mod rooms;
 mod security;
 use clap::Parser;
@@ -35,6 +46,9 @@ async fn main() -> anyhow::Result<()> {
         tracing_subscriber::fmt().with_env_filter(filter).init();
     }
     let cfg = Arc::new(nafs_core::Config::load(&args.config)?);
+    for w in &cfg.warnings {
+        tracing::warn!("configuration: {w}");
+    }
     if args.check {
         let tokens = security::load_tokens(&cfg.server.auth_tokens_env);
         let bind = tokens.as_ref().map_err(|e| e.clone()).and_then(|t| {
@@ -45,7 +59,7 @@ async fn main() -> anyhow::Result<()> {
             )
         });
         let isolation = nafs_verify::sandbox::isolation_available();
-        let report = serde_json::json!({"config": args.config, "config_hash": cfg.hash, "bind": cfg.server.bind, "backend": cfg.backend.active,
+        let report = serde_json::json!({"config": args.config, "config_hash": cfg.hash, "bind": cfg.server.bind, "backend": cfg.active_selection(),
             "auth_tokens": match &tokens { Ok(t) => serde_json::json!(t.len()), Err(e) => serde_json::json!({"error": e}) },
             "bind_policy": match &bind { Ok(_) => serde_json::json!("ok"), Err(e) => serde_json::json!({"error": e}) },
             "sandbox_isolation": isolation, "retention_days": cfg.storage.retention_days});
@@ -65,6 +79,7 @@ async fn main() -> anyhow::Result<()> {
         std::path::Path::new(&cfg.storage.sqlite_path),
         std::path::Path::new(&cfg.storage.trace_path),
     )?);
+    store.set_redact_secrets(cfg.harness.ext.memory_redact_secrets);
     let orch = Arc::new(nafs_core::Orchestrator::new(cfg.clone(), store.clone()));
     let tokens = security::load_tokens(&cfg.server.auth_tokens_env).map_err(anyhow::Error::msg)?;
     security::check_bind(
@@ -81,19 +96,23 @@ async fn main() -> anyhow::Result<()> {
     }
     let state = api::new_state(cfg.clone(), orch, store, prom, tokens, args.web_dir);
     api::spawn_background(state.clone());
+    let limits_state = state.clone();
     let app = api::router(state);
-    let listener = tokio::net::TcpListener::bind(&cfg.server.bind).await?;
+    // Phase 47 (NFR-476): at most `max_connections` open at once; more wait in the kernel's accept queue.
+    let listener = limits::CappedListener::new(
+        tokio::net::TcpListener::bind(&cfg.server.bind).await?,
+        cfg.server.max_connections,
+    );
     tracing::info!(
         "Nafs-Aql gateway listening on http://{} (config hash {}, backend '{}')",
         cfg.server.bind,
         cfg.hash,
-        cfg.backend.active
+        cfg.active_selection()
     );
-    axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
-    )
-    .with_graceful_shutdown(async {
+    // Phase 47 (NFR-473): on a signal, new chat requests are refused (503), `/readyz` turns 503, room sockets
+    // close and idle connections end; requests in flight get `shutdown_grace_s` to finish. A WebSocket or a long
+    // stream used to keep the process alive for as long as it stayed open.
+    limits::serve_until(listener, app, limits_state, async {
         // Ctrl-C locally, SIGTERM from systemd / launchd / docker (OR-003 service files).
         #[cfg(unix)]
         {
@@ -104,8 +123,8 @@ async fn main() -> anyhow::Result<()> {
         }
         #[cfg(not(unix))]
         let _ = tokio::signal::ctrl_c().await;
-        tracing::info!("shutting down");
     })
     .await?;
+    tracing::info!("stopped");
     Ok(())
 }

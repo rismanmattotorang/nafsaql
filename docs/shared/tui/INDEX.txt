@@ -1,0 +1,23 @@
+Nafs-Aql terminal: every screen, drawn from scripted examples by `nafs --tour`.
+The .txt files are plain text; the .ans files carry colours (view with `cat`).
+
+01-welcome  A new chat, connected to the gateway.
+02-streaming  System 1 is writing: who answers, the time so far and the tokens per second.
+03-system2-thinking  The quick draft failed its check, so System 2 took over and is thinking.
+04-checked-answer  A finished System 2 answer that passed its check, with Markdown and a code block.
+05-steps  The same answer with its steps shown (Ctrl-T).
+06-table  A quick answer that was kept, with a table and a quote.
+07-error  A model server is down: the answer failed and can be asked again.
+08-gateway-down  The gateway is not running; the terminal keeps trying.
+09-commands  Typing / lists the commands; Tab completes.
+10-chats  The list of chats.
+11-delete-confirm  Deleting a chat asks first.
+12-knowledge  Knowledge bases: use one for the chat, or search it.
+13-knowledge-search  Searching a knowledge base, with the passage that was found.
+14-memory  What is remembered; notes can be added and forgotten.
+15-files  The context files (nafs://).
+16-file  Reading a file.
+17-status  Gateway, engine and model servers.
+18-models  Engines and model files.
+19-help  Keys and commands (? or F1).
+20-wide-characters  A stored chat with CJK text and emoji.

@@ -7,6 +7,10 @@ try:
 except ImportError:  # Python < 3.11
     import tomli as tomllib
 from jsonschema import Draft202012Validator
+
+if "-h" in sys.argv[1:] or "--help" in sys.argv[1:]:
+    print(__doc__ or "Writes api/schemas/Config.schema.json from the sample configuration and checks the three configuration files against it. Takes no options.")
+    sys.exit(0)
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 REQUIRED_SECTIONS = ["schema_version", "server", "assistant", "backend", "backends", "gate", "deliberation", "storage"]
 def schema_of(v, path=""):
@@ -23,6 +27,8 @@ def schema_of(v, path=""):
     return {}
 sample = tomllib.load(open(os.path.join(ROOT, "config/nafs-aql.sample.toml"), "rb"))
 s = schema_of(sample)
+# Phase 39: optional per-role engines (commented out in the sample, where both roles follow `active`).
+s["properties"]["backend"]["properties"].update({"system1": {"type": "string"}, "system2": {"type": "string"}})
 s["required"] = REQUIRED_SECTIONS
 s = {"$schema": "https://json-schema.org/draft/2020-12/schema", "$id": "https://nafs-aql.example/schemas/Config.schema.json",
      "title": "Nafs-Aql gateway configuration (config/nafs-aql.toml)", **s}

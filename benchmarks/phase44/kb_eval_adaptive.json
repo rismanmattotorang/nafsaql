@@ -1,0 +1,3977 @@
+{
+  "adaptive": {
+    "default_weight": 0.1,
+    "final": {
+      "any": {
+        "pooled_MRR": 0.418,
+        "pooled_default_MRR": 0.392,
+        "rule": {
+          "signal": "cover",
+          "threshold": 0.5,
+          "weight_at_or_above": 0.0,
+          "weight_below": 0.3
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.511,
+            "R@1_count": 16.5,
+            "R@1_gained": 4.5,
+            "R@1_lost": 1.0,
+            "R@8_count": 41.5,
+            "R@8_gained": 0.5,
+            "R@8_lost": 0.5,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.458,
+            "R@1_count": 7.0,
+            "R@1_gained": 1.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 13.0,
+            "R@8_gained": 2.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.172,
+            "R@1_count": 17.0,
+            "R@1_gained": 4.0,
+            "R@1_lost": 4.0,
+            "R@8_count": 41.0,
+            "R@8_gained": 6.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.926,
+            "R@1_count": 53.0,
+            "R@1_gained": 6.0,
+            "R@1_lost": 2.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        }
+      },
+      "cover": {
+        "pooled_MRR": 0.418,
+        "pooled_default_MRR": 0.392,
+        "rule": {
+          "signal": "cover",
+          "threshold": 0.5,
+          "weight_at_or_above": 0.0,
+          "weight_below": 0.3
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.511,
+            "R@1_count": 16.5,
+            "R@1_gained": 4.5,
+            "R@1_lost": 1.0,
+            "R@8_count": 41.5,
+            "R@8_gained": 0.5,
+            "R@8_lost": 0.5,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.458,
+            "R@1_count": 7.0,
+            "R@1_gained": 1.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 13.0,
+            "R@8_gained": 2.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.172,
+            "R@1_count": 17.0,
+            "R@1_gained": 4.0,
+            "R@1_lost": 4.0,
+            "R@8_count": 41.0,
+            "R@8_gained": 6.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.926,
+            "R@1_count": 53.0,
+            "R@1_gained": 6.0,
+            "R@1_lost": 2.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        }
+      },
+      "overlap5": {
+        "pooled_MRR": 0.392,
+        "pooled_default_MRR": 0.392,
+        "rule": {
+          "signal": "overlap5",
+          "threshold": 0.2,
+          "weight_at_or_above": 0.0,
+          "weight_below": 0.2
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.461,
+            "R@1_count": 13.0,
+            "R@1_gained": 2.0,
+            "R@1_lost": 2.0,
+            "R@8_count": 41.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.5,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.394,
+            "R@1_count": 6.0,
+            "R@1_gained": 0.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 12.0,
+            "R@8_gained": 1.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.156,
+            "R@1_count": 13.0,
+            "R@1_gained": 2.0,
+            "R@1_lost": 6.0,
+            "R@8_count": 38.0,
+            "R@8_gained": 3.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.909,
+            "R@1_count": 52.0,
+            "R@1_gained": 3.0,
+            "R@1_lost": 0.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        }
+      },
+      "ratio": {
+        "pooled_MRR": 0.408,
+        "pooled_default_MRR": 0.392,
+        "rule": {
+          "signal": "ratio",
+          "threshold": 1.2,
+          "weight_at_or_above": 0.0,
+          "weight_below": 0.3
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.482,
+            "R@1_count": 15.0,
+            "R@1_gained": 4.0,
+            "R@1_lost": 2.0,
+            "R@8_count": 41.0,
+            "R@8_gained": 0.5,
+            "R@8_lost": 1.0,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.463,
+            "R@1_count": 8.0,
+            "R@1_gained": 1.0,
+            "R@1_lost": 0.0,
+            "R@8_count": 12.0,
+            "R@8_gained": 1.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.171,
+            "R@1_count": 18.0,
+            "R@1_gained": 4.0,
+            "R@1_lost": 3.0,
+            "R@8_count": 40.0,
+            "R@8_gained": 5.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.904,
+            "R@1_count": 51.0,
+            "R@1_gained": 4.0,
+            "R@1_lost": 2.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        }
+      }
+    },
+    "fit_sets": [
+      "quoted",
+      "para",
+      "multihop"
+    ],
+    "fixed": {
+      "0": {
+        "multihop": {
+          "MRR": 0.497,
+          "R@1_count": 15.5,
+          "R@1_gained": 3.5,
+          "R@1_lost": 1.0,
+          "R@8_count": 41.0,
+          "R@8_gained": 0.5,
+          "R@8_lost": 1.0,
+          "default_MRR": 0.46,
+          "n": 50
+        },
+        "paper_para": {
+          "MRR": 0.4,
+          "R@1_count": 6.0,
+          "R@1_gained": 0.0,
+          "R@1_lost": 1.0,
+          "R@8_count": 12.0,
+          "R@8_gained": 1.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.44,
+          "n": 20
+        },
+        "para": {
+          "MRR": 0.111,
+          "R@1_count": 9.0,
+          "R@1_gained": 2.0,
+          "R@1_lost": 10.0,
+          "R@8_count": 30.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 5.0,
+          "default_MRR": 0.16,
+          "n": 146
+        },
+        "quoted": {
+          "MRR": 0.926,
+          "R@1_count": 53.0,
+          "R@1_gained": 6.0,
+          "R@1_lost": 2.0,
+          "R@8_count": 60.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.882,
+          "n": 60
+        }
+      },
+      "0.05": {
+        "multihop": {
+          "MRR": 0.491,
+          "R@1_count": 15.0,
+          "R@1_gained": 2.5,
+          "R@1_lost": 0.5,
+          "R@8_count": 41.5,
+          "R@8_gained": 0.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.46,
+          "n": 50
+        },
+        "paper_para": {
+          "MRR": 0.415,
+          "R@1_count": 6.0,
+          "R@1_gained": 0.0,
+          "R@1_lost": 1.0,
+          "R@8_count": 11.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.44,
+          "n": 20
+        },
+        "para": {
+          "MRR": 0.138,
+          "R@1_count": 13.0,
+          "R@1_gained": 2.0,
+          "R@1_lost": 6.0,
+          "R@8_count": 32.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 3.0,
+          "default_MRR": 0.16,
+          "n": 146
+        },
+        "quoted": {
+          "MRR": 0.892,
+          "R@1_count": 49.0,
+          "R@1_gained": 1.0,
+          "R@1_lost": 1.0,
+          "R@8_count": 60.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.882,
+          "n": 60
+        }
+      },
+      "0.1": {
+        "multihop": {
+          "MRR": 0.46,
+          "R@1_count": 13.0,
+          "R@1_gained": 0.0,
+          "R@1_lost": 0.0,
+          "R@8_count": 41.5,
+          "R@8_gained": 0.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.46,
+          "n": 50
+        },
+        "paper_para": {
+          "MRR": 0.44,
+          "R@1_count": 7.0,
+          "R@1_gained": 0.0,
+          "R@1_lost": 0.0,
+          "R@8_count": 11.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.44,
+          "n": 20
+        },
+        "para": {
+          "MRR": 0.16,
+          "R@1_count": 17.0,
+          "R@1_gained": 0.0,
+          "R@1_lost": 0.0,
+          "R@8_count": 35.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.16,
+          "n": 146
+        },
+        "quoted": {
+          "MRR": 0.882,
+          "R@1_count": 49.0,
+          "R@1_gained": 0.0,
+          "R@1_lost": 0.0,
+          "R@8_count": 60.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.882,
+          "n": 60
+        }
+      },
+      "0.2": {
+        "multihop": {
+          "MRR": 0.454,
+          "R@1_count": 13.5,
+          "R@1_gained": 1.5,
+          "R@1_lost": 1.0,
+          "R@8_count": 41.0,
+          "R@8_gained": 0.5,
+          "R@8_lost": 1.0,
+          "default_MRR": 0.46,
+          "n": 50
+        },
+        "paper_para": {
+          "MRR": 0.468,
+          "R@1_count": 8.0,
+          "R@1_gained": 1.0,
+          "R@1_lost": 0.0,
+          "R@8_count": 11.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.44,
+          "n": 20
+        },
+        "para": {
+          "MRR": 0.166,
+          "R@1_count": 15.0,
+          "R@1_gained": 2.0,
+          "R@1_lost": 4.0,
+          "R@8_count": 38.0,
+          "R@8_gained": 3.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.16,
+          "n": 146
+        },
+        "quoted": {
+          "MRR": 0.84,
+          "R@1_count": 45.0,
+          "R@1_gained": 0.0,
+          "R@1_lost": 4.0,
+          "R@8_count": 60.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.882,
+          "n": 60
+        }
+      },
+      "0.3": {
+        "multihop": {
+          "MRR": 0.44,
+          "R@1_count": 13.5,
+          "R@1_gained": 2.5,
+          "R@1_lost": 2.0,
+          "R@8_count": 41.0,
+          "R@8_gained": 0.5,
+          "R@8_lost": 1.0,
+          "default_MRR": 0.46,
+          "n": 50
+        },
+        "paper_para": {
+          "MRR": 0.463,
+          "R@1_count": 8.0,
+          "R@1_gained": 1.0,
+          "R@1_lost": 0.0,
+          "R@8_count": 12.0,
+          "R@8_gained": 1.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.44,
+          "n": 20
+        },
+        "para": {
+          "MRR": 0.172,
+          "R@1_count": 17.0,
+          "R@1_gained": 4.0,
+          "R@1_lost": 4.0,
+          "R@8_count": 41.0,
+          "R@8_gained": 6.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.16,
+          "n": 146
+        },
+        "quoted": {
+          "MRR": 0.806,
+          "R@1_count": 43.0,
+          "R@1_gained": 0.0,
+          "R@1_lost": 6.0,
+          "R@8_count": 60.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.882,
+          "n": 60
+        }
+      },
+      "0.5": {
+        "multihop": {
+          "MRR": 0.409,
+          "R@1_count": 12.5,
+          "R@1_gained": 2.5,
+          "R@1_lost": 3.0,
+          "R@8_count": 38.0,
+          "R@8_gained": 1.5,
+          "R@8_lost": 5.0,
+          "default_MRR": 0.46,
+          "n": 50
+        },
+        "paper_para": {
+          "MRR": 0.425,
+          "R@1_count": 7.0,
+          "R@1_gained": 1.0,
+          "R@1_lost": 1.0,
+          "R@8_count": 12.0,
+          "R@8_gained": 1.0,
+          "R@8_lost": 0.0,
+          "default_MRR": 0.44,
+          "n": 20
+        },
+        "para": {
+          "MRR": 0.161,
+          "R@1_count": 15.0,
+          "R@1_gained": 4.0,
+          "R@1_lost": 6.0,
+          "R@8_count": 40.0,
+          "R@8_gained": 8.0,
+          "R@8_lost": 3.0,
+          "default_MRR": 0.16,
+          "n": 146
+        },
+        "quoted": {
+          "MRR": 0.772,
+          "R@1_count": 41.0,
+          "R@1_gained": 0.0,
+          "R@1_lost": 8.0,
+          "R@8_count": 56.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 4.0,
+          "default_MRR": 0.882,
+          "n": 60
+        }
+      },
+      "1": {
+        "multihop": {
+          "MRR": 0.372,
+          "R@1_count": 11.5,
+          "R@1_gained": 3.0,
+          "R@1_lost": 4.5,
+          "R@8_count": 32.5,
+          "R@8_gained": 0.5,
+          "R@8_lost": 9.5,
+          "default_MRR": 0.46,
+          "n": 50
+        },
+        "paper_para": {
+          "MRR": 0.422,
+          "R@1_count": 7.0,
+          "R@1_gained": 1.0,
+          "R@1_lost": 1.0,
+          "R@8_count": 11.0,
+          "R@8_gained": 1.0,
+          "R@8_lost": 1.0,
+          "default_MRR": 0.44,
+          "n": 20
+        },
+        "para": {
+          "MRR": 0.153,
+          "R@1_count": 13.0,
+          "R@1_gained": 4.0,
+          "R@1_lost": 8.0,
+          "R@8_count": 41.0,
+          "R@8_gained": 12.0,
+          "R@8_lost": 6.0,
+          "default_MRR": 0.16,
+          "n": 146
+        },
+        "quoted": {
+          "MRR": 0.723,
+          "R@1_count": 38.0,
+          "R@1_gained": 0.0,
+          "R@1_lost": 11.0,
+          "R@8_count": 54.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 6.0,
+          "default_MRR": 0.882,
+          "n": 60
+        }
+      },
+      "2": {
+        "multihop": {
+          "MRR": 0.313,
+          "R@1_count": 9.5,
+          "R@1_gained": 2.0,
+          "R@1_lost": 5.5,
+          "R@8_count": 29.5,
+          "R@8_gained": 0.5,
+          "R@8_lost": 12.5,
+          "default_MRR": 0.46,
+          "n": 50
+        },
+        "paper_para": {
+          "MRR": 0.402,
+          "R@1_count": 7.0,
+          "R@1_gained": 2.0,
+          "R@1_lost": 2.0,
+          "R@8_count": 10.0,
+          "R@8_gained": 1.0,
+          "R@8_lost": 2.0,
+          "default_MRR": 0.44,
+          "n": 20
+        },
+        "para": {
+          "MRR": 0.135,
+          "R@1_count": 11.0,
+          "R@1_gained": 4.0,
+          "R@1_lost": 10.0,
+          "R@8_count": 35.0,
+          "R@8_gained": 8.0,
+          "R@8_lost": 8.0,
+          "default_MRR": 0.16,
+          "n": 146
+        },
+        "quoted": {
+          "MRR": 0.655,
+          "R@1_count": 32.0,
+          "R@1_gained": 0.0,
+          "R@1_lost": 17.0,
+          "R@8_count": 52.0,
+          "R@8_gained": 0.0,
+          "R@8_lost": 8.0,
+          "default_MRR": 0.882,
+          "n": 60
+        }
+      }
+    },
+    "leave_one_out": [
+      {
+        "held_out": "quoted",
+        "rule": {
+          "signal": "cover",
+          "threshold": 0.5,
+          "weight_at_or_above": 0.0,
+          "weight_below": 0.3
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.511,
+            "R@1_count": 16.5,
+            "R@1_gained": 4.5,
+            "R@1_lost": 1.0,
+            "R@8_count": 41.5,
+            "R@8_gained": 0.5,
+            "R@8_lost": 0.5,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.458,
+            "R@1_count": 7.0,
+            "R@1_gained": 1.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 13.0,
+            "R@8_gained": 2.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.172,
+            "R@1_count": 17.0,
+            "R@1_gained": 4.0,
+            "R@1_lost": 4.0,
+            "R@8_count": 41.0,
+            "R@8_gained": 6.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.926,
+            "R@1_count": 53.0,
+            "R@1_gained": 6.0,
+            "R@1_lost": 2.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        },
+        "signals": "any"
+      },
+      {
+        "held_out": "para",
+        "rule": {
+          "signal": "ratio",
+          "threshold": 1.1,
+          "weight_at_or_above": 0.0,
+          "weight_below": 0.1
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.509,
+            "R@1_count": 16.5,
+            "R@1_gained": 3.5,
+            "R@1_lost": 0.0,
+            "R@8_count": 41.5,
+            "R@8_gained": 0.5,
+            "R@8_lost": 0.5,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.414,
+            "R@1_count": 6.0,
+            "R@1_gained": 0.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 11.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.136,
+            "R@1_count": 14.0,
+            "R@1_gained": 0.0,
+            "R@1_lost": 3.0,
+            "R@8_count": 31.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 4.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.934,
+            "R@1_count": 54.0,
+            "R@1_gained": 5.0,
+            "R@1_lost": 0.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        },
+        "signals": "any"
+      },
+      {
+        "held_out": "multihop",
+        "rule": {
+          "signal": "cover",
+          "threshold": 0.6,
+          "weight_at_or_above": 0.0,
+          "weight_below": 0.3
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.483,
+            "R@1_count": 15.0,
+            "R@1_gained": 3.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 41.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.5,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.442,
+            "R@1_count": 7.0,
+            "R@1_gained": 1.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 13.0,
+            "R@8_gained": 2.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.172,
+            "R@1_count": 17.0,
+            "R@1_gained": 4.0,
+            "R@1_lost": 4.0,
+            "R@8_count": 41.0,
+            "R@8_gained": 6.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.938,
+            "R@1_count": 54.0,
+            "R@1_gained": 6.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        },
+        "signals": "any"
+      },
+      {
+        "held_out": "quoted",
+        "rule": {
+          "signal": "cover",
+          "threshold": 0.5,
+          "weight_at_or_above": 0.0,
+          "weight_below": 0.3
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.511,
+            "R@1_count": 16.5,
+            "R@1_gained": 4.5,
+            "R@1_lost": 1.0,
+            "R@8_count": 41.5,
+            "R@8_gained": 0.5,
+            "R@8_lost": 0.5,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.458,
+            "R@1_count": 7.0,
+            "R@1_gained": 1.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 13.0,
+            "R@8_gained": 2.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.172,
+            "R@1_count": 17.0,
+            "R@1_gained": 4.0,
+            "R@1_lost": 4.0,
+            "R@8_count": 41.0,
+            "R@8_gained": 6.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.926,
+            "R@1_count": 53.0,
+            "R@1_gained": 6.0,
+            "R@1_lost": 2.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        },
+        "signals": "cover"
+      },
+      {
+        "held_out": "para",
+        "rule": {
+          "signal": "cover",
+          "threshold": 0.65,
+          "weight_at_or_above": 0.0,
+          "weight_below": 0.05
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.503,
+            "R@1_count": 15.5,
+            "R@1_gained": 3.0,
+            "R@1_lost": 0.5,
+            "R@8_count": 41.5,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.416,
+            "R@1_count": 6.0,
+            "R@1_gained": 0.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 12.0,
+            "R@8_gained": 1.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.138,
+            "R@1_count": 13.0,
+            "R@1_gained": 2.0,
+            "R@1_lost": 6.0,
+            "R@8_count": 32.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 3.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.938,
+            "R@1_count": 54.0,
+            "R@1_gained": 6.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        },
+        "signals": "cover"
+      },
+      {
+        "held_out": "multihop",
+        "rule": {
+          "signal": "cover",
+          "threshold": 0.6,
+          "weight_at_or_above": 0.0,
+          "weight_below": 0.3
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.483,
+            "R@1_count": 15.0,
+            "R@1_gained": 3.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 41.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.5,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.442,
+            "R@1_count": 7.0,
+            "R@1_gained": 1.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 13.0,
+            "R@8_gained": 2.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.172,
+            "R@1_count": 17.0,
+            "R@1_gained": 4.0,
+            "R@1_lost": 4.0,
+            "R@8_count": 41.0,
+            "R@8_gained": 6.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.938,
+            "R@1_count": 54.0,
+            "R@1_gained": 6.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        },
+        "signals": "cover"
+      },
+      {
+        "held_out": "quoted",
+        "rule": {
+          "signal": "overlap5",
+          "threshold": 0.2,
+          "weight_at_or_above": 0.5,
+          "weight_below": 0.3
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.434,
+            "R@1_count": 13.5,
+            "R@1_gained": 2.5,
+            "R@1_lost": 2.0,
+            "R@8_count": 39.5,
+            "R@8_gained": 1.0,
+            "R@8_lost": 3.0,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.427,
+            "R@1_count": 7.0,
+            "R@1_gained": 1.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 12.0,
+            "R@8_gained": 1.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.176,
+            "R@1_count": 18.0,
+            "R@1_gained": 5.0,
+            "R@1_lost": 4.0,
+            "R@8_count": 41.0,
+            "R@8_gained": 6.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.775,
+            "R@1_count": 41.0,
+            "R@1_gained": 0.0,
+            "R@1_lost": 8.0,
+            "R@8_count": 58.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 2.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        },
+        "signals": "overlap5"
+      },
+      {
+        "held_out": "para",
+        "rule": {
+          "signal": "overlap5",
+          "threshold": 0.4,
+          "weight_at_or_above": 0.05,
+          "weight_below": 0.0
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.499,
+            "R@1_count": 15.5,
+            "R@1_gained": 3.5,
+            "R@1_lost": 1.0,
+            "R@8_count": 41.0,
+            "R@8_gained": 0.5,
+            "R@8_lost": 1.0,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.4,
+            "R@1_count": 6.0,
+            "R@1_gained": 0.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 12.0,
+            "R@8_gained": 1.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.115,
+            "R@1_count": 10.0,
+            "R@1_gained": 2.0,
+            "R@1_lost": 9.0,
+            "R@8_count": 30.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 5.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.928,
+            "R@1_count": 53.0,
+            "R@1_gained": 6.0,
+            "R@1_lost": 2.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        },
+        "signals": "overlap5"
+      },
+      {
+        "held_out": "multihop",
+        "rule": {
+          "signal": "overlap5",
+          "threshold": 0.2,
+          "weight_at_or_above": 0.05,
+          "weight_below": 0.2
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.456,
+            "R@1_count": 12.5,
+            "R@1_gained": 1.0,
+            "R@1_lost": 1.5,
+            "R@8_count": 41.5,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.408,
+            "R@1_count": 6.0,
+            "R@1_gained": 0.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 11.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.164,
+            "R@1_count": 15.0,
+            "R@1_gained": 2.0,
+            "R@1_lost": 4.0,
+            "R@8_count": 38.0,
+            "R@8_gained": 3.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.89,
+            "R@1_count": 50.0,
+            "R@1_gained": 1.0,
+            "R@1_lost": 0.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        },
+        "signals": "overlap5"
+      },
+      {
+        "held_out": "quoted",
+        "rule": {
+          "signal": "ratio",
+          "threshold": 1.2,
+          "weight_at_or_above": 0.05,
+          "weight_below": 0.3
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.484,
+            "R@1_count": 15.5,
+            "R@1_gained": 4.5,
+            "R@1_lost": 2.0,
+            "R@8_count": 41.5,
+            "R@8_gained": 0.5,
+            "R@8_lost": 0.5,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.463,
+            "R@1_count": 8.0,
+            "R@1_gained": 1.0,
+            "R@1_lost": 0.0,
+            "R@8_count": 12.0,
+            "R@8_gained": 1.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.176,
+            "R@1_count": 19.0,
+            "R@1_gained": 4.0,
+            "R@1_lost": 2.0,
+            "R@8_count": 40.0,
+            "R@8_gained": 5.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.865,
+            "R@1_count": 47.0,
+            "R@1_gained": 0.0,
+            "R@1_lost": 2.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        },
+        "signals": "ratio"
+      },
+      {
+        "held_out": "para",
+        "rule": {
+          "signal": "ratio",
+          "threshold": 1.1,
+          "weight_at_or_above": 0.0,
+          "weight_below": 0.1
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.509,
+            "R@1_count": 16.5,
+            "R@1_gained": 3.5,
+            "R@1_lost": 0.0,
+            "R@8_count": 41.5,
+            "R@8_gained": 0.5,
+            "R@8_lost": 0.5,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.414,
+            "R@1_count": 6.0,
+            "R@1_gained": 0.0,
+            "R@1_lost": 1.0,
+            "R@8_count": 11.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.136,
+            "R@1_count": 14.0,
+            "R@1_gained": 0.0,
+            "R@1_lost": 3.0,
+            "R@8_count": 31.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 4.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.934,
+            "R@1_count": 54.0,
+            "R@1_gained": 5.0,
+            "R@1_lost": 0.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        },
+        "signals": "ratio"
+      },
+      {
+        "held_out": "multihop",
+        "rule": {
+          "signal": "ratio",
+          "threshold": 1.2,
+          "weight_at_or_above": 0.0,
+          "weight_below": 0.3
+        },
+        "sets": {
+          "multihop": {
+            "MRR": 0.482,
+            "R@1_count": 15.0,
+            "R@1_gained": 4.0,
+            "R@1_lost": 2.0,
+            "R@8_count": 41.0,
+            "R@8_gained": 0.5,
+            "R@8_lost": 1.0,
+            "default_MRR": 0.46,
+            "n": 50
+          },
+          "paper_para": {
+            "MRR": 0.463,
+            "R@1_count": 8.0,
+            "R@1_gained": 1.0,
+            "R@1_lost": 0.0,
+            "R@8_count": 12.0,
+            "R@8_gained": 1.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.44,
+            "n": 20
+          },
+          "para": {
+            "MRR": 0.171,
+            "R@1_count": 18.0,
+            "R@1_gained": 4.0,
+            "R@1_lost": 3.0,
+            "R@8_count": 40.0,
+            "R@8_gained": 5.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.16,
+            "n": 146
+          },
+          "quoted": {
+            "MRR": 0.904,
+            "R@1_count": 51.0,
+            "R@1_gained": 4.0,
+            "R@1_lost": 2.0,
+            "R@8_count": 60.0,
+            "R@8_gained": 0.0,
+            "R@8_lost": 0.0,
+            "default_MRR": 0.882,
+            "n": 60
+          }
+        },
+        "signals": "ratio"
+      }
+    ],
+    "oracle_MRR": {
+      "multihop": 0.569,
+      "paper_para": 0.523,
+      "para": 0.225,
+      "quoted": 0.951
+    },
+    "weights": [
+      0.0,
+      0.05,
+      0.1,
+      0.2,
+      0.3,
+      0.5,
+      1.0,
+      2.0
+    ]
+  },
+  "documents": 9,
+  "graph": {
+    "links": 5975,
+    "terms": 1306
+  },
+  "index_mb": 5,
+  "kb": "zvazrb4a326upn05d2ke",
+  "latency": {},
+  "lexical_scores": {
+    "multihop": {
+      "answering_p10": 13.828985214233398,
+      "answering_p50": 25.496761322021484,
+      "answering_p90": 36.306640625,
+      "first_max": 62.264678955078125,
+      "first_p50": 27.33280372619629,
+      "first_p90": 36.96512985229492
+    },
+    "paper_para": {
+      "answering_p10": 8.512876510620117,
+      "answering_p50": 11.663553237915039,
+      "answering_p90": 15.286813735961914,
+      "first_max": 19.411264419555664,
+      "first_p50": 12.884798049926758,
+      "first_p90": 17.799598693847656
+    },
+    "para": {
+      "answering_p10": 5.867688179016113,
+      "answering_p50": 8.70984172821045,
+      "answering_p90": 13.671943664550781,
+      "first_max": 20.31025505065918,
+      "first_p50": 11.464958190917969,
+      "first_p90": 15.755136489868164
+    },
+    "quoted": {
+      "answering_p10": 15.641336441040039,
+      "answering_p50": 27.63925552368164,
+      "answering_p90": 40.060943603515625,
+      "first_max": 60.331520080566406,
+      "first_p50": 27.63925552368164,
+      "first_p90": 40.060943603515625
+    }
+  },
+  "load_ms": 2259,
+  "machine": "SHARED MACHINE",
+  "passages": 847,
+  "store": {},
+  "variants": [
+    {
+      "multihop": {
+        "MRR": 0.497,
+        "R@1": 0.31,
+        "R@20": 0.88,
+        "R@4": 0.73,
+        "R@8": 0.82,
+        "all@20": 0.78,
+        "all@4": 0.5,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.4,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.6,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.111,
+        "R@1": 0.062,
+        "R@20": 0.315,
+        "R@4": 0.158,
+        "R@8": 0.205,
+        "all@20": 0.315,
+        "all@4": 0.158,
+        "all@8": 0.205,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.926,
+        "R@1": 0.883,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "words flat [1,1,1,1]"
+    },
+    {
+      "multihop": {
+        "MRR": 0.152,
+        "R@1": 0.08,
+        "R@20": 0.42,
+        "R@4": 0.22,
+        "R@8": 0.29,
+        "all@20": 0.24,
+        "all@4": 0.04,
+        "all@8": 0.12,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.214,
+        "R@1": 0.15,
+        "R@20": 0.6,
+        "R@4": 0.2,
+        "R@8": 0.4,
+        "all@20": 0.6,
+        "all@4": 0.2,
+        "all@8": 0.4,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.088,
+        "R@1": 0.062,
+        "R@20": 0.192,
+        "R@4": 0.103,
+        "R@8": 0.137,
+        "all@20": 0.192,
+        "all@4": 0.103,
+        "all@8": 0.137,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.403,
+        "R@1": 0.3,
+        "R@20": 0.733,
+        "R@4": 0.5,
+        "R@8": 0.567,
+        "all@20": 0.733,
+        "all@4": 0.5,
+        "all@8": 0.567,
+        "n": 60
+      },
+      "variant": "vector"
+    },
+    {
+      "multihop": {
+        "MRR": 0.497,
+        "R@1": 0.31,
+        "R@20": 0.88,
+        "R@4": 0.72,
+        "R@8": 0.82,
+        "all@20": 0.78,
+        "all@4": 0.48,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.4,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.112,
+        "R@1": 0.062,
+        "R@20": 0.315,
+        "R@4": 0.158,
+        "R@8": 0.205,
+        "all@20": 0.315,
+        "all@4": 0.158,
+        "all@8": 0.205,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.927,
+        "R@1": 0.883,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "words [0.0, 1.0, 1.0, 1.0]"
+    },
+    {
+      "multihop": {
+        "MRR": 0.498,
+        "R@1": 0.31,
+        "R@20": 0.88,
+        "R@4": 0.72,
+        "R@8": 0.82,
+        "all@20": 0.78,
+        "all@4": 0.48,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.4,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.111,
+        "R@1": 0.062,
+        "R@20": 0.315,
+        "R@4": 0.158,
+        "R@8": 0.205,
+        "all@20": 0.315,
+        "all@4": 0.158,
+        "all@8": 0.205,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.926,
+        "R@1": 0.883,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "words [0.5, 1.0, 1.0, 1.0]"
+    },
+    {
+      "multihop": {
+        "MRR": 0.498,
+        "R@1": 0.31,
+        "R@20": 0.88,
+        "R@4": 0.73,
+        "R@8": 0.82,
+        "all@20": 0.78,
+        "all@4": 0.5,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.4,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.6,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.111,
+        "R@1": 0.062,
+        "R@20": 0.315,
+        "R@4": 0.158,
+        "R@8": 0.205,
+        "all@20": 0.315,
+        "all@4": 0.158,
+        "all@8": 0.205,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.926,
+        "R@1": 0.883,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "words [2.0, 1.0, 1.0, 1.0]"
+    },
+    {
+      "multihop": {
+        "MRR": 0.49,
+        "R@1": 0.3,
+        "R@20": 0.88,
+        "R@4": 0.72,
+        "R@8": 0.82,
+        "all@20": 0.78,
+        "all@4": 0.5,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.375,
+        "R@1": 0.25,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.11,
+        "R@1": 0.062,
+        "R@20": 0.315,
+        "R@4": 0.151,
+        "R@8": 0.205,
+        "all@20": 0.315,
+        "all@4": 0.151,
+        "all@8": 0.205,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.915,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "words [1.0, 0.0, 1.0, 1.0]"
+    },
+    {
+      "multihop": {
+        "MRR": 0.499,
+        "R@1": 0.31,
+        "R@20": 0.88,
+        "R@4": 0.73,
+        "R@8": 0.83,
+        "all@20": 0.78,
+        "all@4": 0.5,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.4,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.112,
+        "R@1": 0.062,
+        "R@20": 0.315,
+        "R@4": 0.158,
+        "R@8": 0.205,
+        "all@20": 0.315,
+        "all@4": 0.158,
+        "all@8": 0.205,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.917,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "words [1.0, 0.5, 1.0, 1.0]"
+    },
+    {
+      "multihop": {
+        "MRR": 0.503,
+        "R@1": 0.32,
+        "R@20": 0.88,
+        "R@4": 0.73,
+        "R@8": 0.82,
+        "all@20": 0.78,
+        "all@4": 0.5,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.4,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.6,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.111,
+        "R@1": 0.062,
+        "R@20": 0.308,
+        "R@4": 0.158,
+        "R@8": 0.212,
+        "all@20": 0.308,
+        "all@4": 0.158,
+        "all@8": 0.212,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.924,
+        "R@1": 0.883,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "words [1.0, 2.0, 1.0, 1.0]"
+    },
+    {
+      "multihop": {
+        "MRR": 0.504,
+        "R@1": 0.32,
+        "R@20": 0.88,
+        "R@4": 0.74,
+        "R@8": 0.82,
+        "all@20": 0.78,
+        "all@4": 0.52,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.4,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.6,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.111,
+        "R@1": 0.062,
+        "R@20": 0.301,
+        "R@4": 0.158,
+        "R@8": 0.212,
+        "all@20": 0.301,
+        "all@4": 0.158,
+        "all@8": 0.212,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.923,
+        "R@1": 0.883,
+        "R@20": 1.0,
+        "R@4": 0.967,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.967,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "words [1.0, 3.0, 1.0, 1.0]"
+    },
+    {
+      "multihop": {
+        "MRR": 0.5,
+        "R@1": 0.32,
+        "R@20": 0.88,
+        "R@4": 0.73,
+        "R@8": 0.81,
+        "all@20": 0.78,
+        "all@4": 0.52,
+        "all@8": 0.64,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.375,
+        "R@1": 0.25,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.65,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.65,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.118,
+        "R@1": 0.068,
+        "R@20": 0.322,
+        "R@4": 0.171,
+        "R@8": 0.199,
+        "all@20": 0.322,
+        "all@4": 0.171,
+        "all@8": 0.199,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.934,
+        "R@1": 0.9,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "words [1.0, 1.0, 0.0, 1.0]"
+    },
+    {
+      "multihop": {
+        "MRR": 0.492,
+        "R@1": 0.3,
+        "R@20": 0.89,
+        "R@4": 0.73,
+        "R@8": 0.83,
+        "all@20": 0.8,
+        "all@4": 0.5,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.4,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.107,
+        "R@1": 0.062,
+        "R@20": 0.308,
+        "R@4": 0.151,
+        "R@8": 0.199,
+        "all@20": 0.308,
+        "all@4": 0.151,
+        "all@8": 0.199,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.912,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.967,
+        "R@8": 0.983,
+        "all@20": 1.0,
+        "all@4": 0.967,
+        "all@8": 0.983,
+        "n": 60
+      },
+      "variant": "words [1.0, 1.0, 2.0, 1.0]"
+    },
+    {
+      "multihop": {
+        "MRR": 0.501,
+        "R@1": 0.32,
+        "R@20": 0.88,
+        "R@4": 0.72,
+        "R@8": 0.82,
+        "all@20": 0.78,
+        "all@4": 0.48,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.4,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.111,
+        "R@1": 0.062,
+        "R@20": 0.308,
+        "R@4": 0.158,
+        "R@8": 0.212,
+        "all@20": 0.308,
+        "all@4": 0.158,
+        "all@8": 0.212,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.924,
+        "R@1": 0.883,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "words [0.5, 2.0, 1.0, 1.0]"
+    },
+    {
+      "multihop": {
+        "MRR": 0.502,
+        "R@1": 0.32,
+        "R@20": 0.89,
+        "R@4": 0.73,
+        "R@8": 0.82,
+        "all@20": 0.8,
+        "all@4": 0.5,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.399,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.107,
+        "R@1": 0.062,
+        "R@20": 0.301,
+        "R@4": 0.151,
+        "R@8": 0.199,
+        "all@20": 0.301,
+        "all@4": 0.151,
+        "all@8": 0.199,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.91,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.95,
+        "R@8": 0.983,
+        "all@20": 1.0,
+        "all@4": 0.95,
+        "all@8": 0.983,
+        "n": 60
+      },
+      "variant": "words [0.5, 2.0, 2.0, 1.0]"
+    },
+    {
+      "multihop": {
+        "MRR": 0.496,
+        "R@1": 0.31,
+        "R@20": 0.88,
+        "R@4": 0.71,
+        "R@8": 0.82,
+        "all@20": 0.78,
+        "all@4": 0.46,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.403,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.5,
+        "R@8": 0.6,
+        "all@20": 0.75,
+        "all@4": 0.5,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.115,
+        "R@1": 0.068,
+        "R@20": 0.315,
+        "R@4": 0.144,
+        "R@8": 0.205,
+        "all@20": 0.315,
+        "all@4": 0.144,
+        "all@8": 0.205,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.931,
+        "R@1": 0.883,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "words k1 0.9 b 0.4"
+    },
+    {
+      "multihop": {
+        "MRR": 0.494,
+        "R@1": 0.31,
+        "R@20": 0.88,
+        "R@4": 0.72,
+        "R@8": 0.82,
+        "all@20": 0.78,
+        "all@4": 0.48,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.404,
+        "R@1": 0.3,
+        "R@20": 0.7,
+        "R@4": 0.55,
+        "R@8": 0.6,
+        "all@20": 0.7,
+        "all@4": 0.55,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.118,
+        "R@1": 0.075,
+        "R@20": 0.308,
+        "R@4": 0.144,
+        "R@8": 0.205,
+        "all@20": 0.308,
+        "all@4": 0.144,
+        "all@8": 0.205,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.923,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "words k1 1.2 b 0.3"
+    },
+    {
+      "multihop": {
+        "MRR": 0.506,
+        "R@1": 0.32,
+        "R@20": 0.89,
+        "R@4": 0.72,
+        "R@8": 0.81,
+        "all@20": 0.8,
+        "all@4": 0.46,
+        "all@8": 0.64,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.37,
+        "R@1": 0.25,
+        "R@20": 0.75,
+        "R@4": 0.4,
+        "R@8": 0.6,
+        "all@20": 0.75,
+        "all@4": 0.4,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.11,
+        "R@1": 0.062,
+        "R@20": 0.315,
+        "R@4": 0.144,
+        "R@8": 0.212,
+        "all@20": 0.315,
+        "all@4": 0.144,
+        "all@8": 0.212,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.892,
+        "R@1": 0.833,
+        "R@20": 1.0,
+        "R@4": 0.967,
+        "R@8": 0.983,
+        "all@20": 1.0,
+        "all@4": 0.967,
+        "all@8": 0.983,
+        "n": 60
+      },
+      "variant": "words k1 1.2 b 0.75"
+    },
+    {
+      "multihop": {
+        "MRR": 0.5,
+        "R@1": 0.31,
+        "R@20": 0.88,
+        "R@4": 0.73,
+        "R@8": 0.8,
+        "all@20": 0.78,
+        "all@4": 0.5,
+        "all@8": 0.62,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.399,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.119,
+        "R@1": 0.075,
+        "R@20": 0.315,
+        "R@4": 0.151,
+        "R@8": 0.205,
+        "all@20": 0.315,
+        "all@4": 0.151,
+        "all@8": 0.205,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.905,
+        "R@1": 0.85,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 0.983,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 0.983,
+        "n": 60
+      },
+      "variant": "words k1 1.6 b 0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.503,
+        "R@1": 0.31,
+        "R@20": 0.9,
+        "R@4": 0.71,
+        "R@8": 0.8,
+        "all@20": 0.8,
+        "all@4": 0.46,
+        "all@8": 0.62,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.368,
+        "R@1": 0.25,
+        "R@20": 0.75,
+        "R@4": 0.4,
+        "R@8": 0.6,
+        "all@20": 0.75,
+        "all@4": 0.4,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.108,
+        "R@1": 0.062,
+        "R@20": 0.322,
+        "R@4": 0.13,
+        "R@8": 0.205,
+        "all@20": 0.322,
+        "all@4": 0.13,
+        "all@8": 0.205,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.896,
+        "R@1": 0.85,
+        "R@20": 1.0,
+        "R@4": 0.933,
+        "R@8": 0.967,
+        "all@20": 1.0,
+        "all@4": 0.933,
+        "all@8": 0.967,
+        "n": 60
+      },
+      "variant": "words k1 2 b 0.75"
+    },
+    {
+      "multihop": {
+        "MRR": 0.504,
+        "R@1": 0.32,
+        "R@20": 0.91,
+        "R@4": 0.71,
+        "R@8": 0.8,
+        "all@20": 0.82,
+        "all@4": 0.44,
+        "all@8": 0.62,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.366,
+        "R@1": 0.25,
+        "R@20": 0.75,
+        "R@4": 0.4,
+        "R@8": 0.6,
+        "all@20": 0.75,
+        "all@4": 0.4,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.109,
+        "R@1": 0.062,
+        "R@20": 0.322,
+        "R@4": 0.144,
+        "R@8": 0.192,
+        "all@20": 0.322,
+        "all@4": 0.144,
+        "all@8": 0.192,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.891,
+        "R@1": 0.833,
+        "R@20": 1.0,
+        "R@4": 0.95,
+        "R@8": 0.983,
+        "all@20": 1.0,
+        "all@4": 0.95,
+        "all@8": 0.983,
+        "n": 60
+      },
+      "variant": "words k1 1.2 b 0.9"
+    },
+    {
+      "multihop": {
+        "MRR": 0.5,
+        "R@1": 0.31,
+        "R@20": 0.9,
+        "R@4": 0.71,
+        "R@8": 0.83,
+        "all@20": 0.82,
+        "all@4": 0.48,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.472,
+        "R@1": 0.4,
+        "R@20": 0.75,
+        "R@4": 0.55,
+        "R@8": 0.6,
+        "all@20": 0.75,
+        "all@4": 0.55,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.12,
+        "R@1": 0.075,
+        "R@20": 0.301,
+        "R@4": 0.151,
+        "R@8": 0.212,
+        "all@20": 0.301,
+        "all@4": 0.151,
+        "all@8": 0.212,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.847,
+        "R@1": 0.75,
+        "R@20": 1.0,
+        "R@4": 0.967,
+        "R@8": 0.983,
+        "all@20": 1.0,
+        "all@4": 0.967,
+        "all@8": 0.983,
+        "n": 60
+      },
+      "variant": "words + feedback (5 passages, 8 terms, 0.3)"
+    },
+    {
+      "multihop": {
+        "MRR": 0.5,
+        "R@1": 0.31,
+        "R@20": 0.89,
+        "R@4": 0.73,
+        "R@8": 0.83,
+        "all@20": 0.8,
+        "all@4": 0.5,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.45,
+        "R@1": 0.4,
+        "R@20": 0.7,
+        "R@4": 0.5,
+        "R@8": 0.6,
+        "all@20": 0.7,
+        "all@4": 0.5,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.112,
+        "R@1": 0.062,
+        "R@20": 0.295,
+        "R@4": 0.158,
+        "R@8": 0.219,
+        "all@20": 0.295,
+        "all@4": 0.158,
+        "all@8": 0.219,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.906,
+        "R@1": 0.833,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 0.983,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 0.983,
+        "n": 60
+      },
+      "variant": "words + feedback (3 passages, 5 terms, 0.2)"
+    },
+    {
+      "multihop": {
+        "MRR": 0.497,
+        "R@1": 0.31,
+        "R@20": 0.88,
+        "R@4": 0.73,
+        "R@8": 0.82,
+        "all@20": 0.78,
+        "all@4": 0.5,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.4,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.6,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.111,
+        "R@1": 0.062,
+        "R@20": 0.315,
+        "R@4": 0.158,
+        "R@8": 0.205,
+        "all@20": 0.315,
+        "all@4": 0.158,
+        "all@8": 0.205,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.926,
+        "R@1": 0.883,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid rrf w=0"
+    },
+    {
+      "multihop": {
+        "MRR": 0.491,
+        "R@1": 0.3,
+        "R@20": 0.88,
+        "R@4": 0.74,
+        "R@8": 0.83,
+        "all@20": 0.78,
+        "all@4": 0.5,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.415,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.138,
+        "R@1": 0.089,
+        "R@20": 0.322,
+        "R@4": 0.171,
+        "R@8": 0.219,
+        "all@20": 0.322,
+        "all@4": 0.171,
+        "all@8": 0.219,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.892,
+        "R@1": 0.817,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid rrf w=0.05"
+    },
+    {
+      "multihop": {
+        "MRR": 0.46,
+        "R@1": 0.26,
+        "R@20": 0.89,
+        "R@4": 0.73,
+        "R@8": 0.83,
+        "all@20": 0.8,
+        "all@4": 0.48,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.44,
+        "R@1": 0.35,
+        "R@20": 0.75,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.16,
+        "R@1": 0.116,
+        "R@20": 0.329,
+        "R@4": 0.199,
+        "R@8": 0.24,
+        "all@20": 0.329,
+        "all@4": 0.199,
+        "all@8": 0.24,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.882,
+        "R@1": 0.817,
+        "R@20": 1.0,
+        "R@4": 0.967,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.967,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid rrf w=0.1"
+    },
+    {
+      "multihop": {
+        "MRR": 0.454,
+        "R@1": 0.27,
+        "R@20": 0.89,
+        "R@4": 0.65,
+        "R@8": 0.82,
+        "all@20": 0.8,
+        "all@4": 0.38,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.468,
+        "R@1": 0.4,
+        "R@20": 0.75,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.166,
+        "R@1": 0.103,
+        "R@20": 0.322,
+        "R@4": 0.226,
+        "R@8": 0.26,
+        "all@20": 0.322,
+        "all@4": 0.226,
+        "all@8": 0.26,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.84,
+        "R@1": 0.75,
+        "R@20": 1.0,
+        "R@4": 0.95,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.95,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid rrf w=0.2"
+    },
+    {
+      "multihop": {
+        "MRR": 0.44,
+        "R@1": 0.27,
+        "R@20": 0.89,
+        "R@4": 0.61,
+        "R@8": 0.82,
+        "all@20": 0.8,
+        "all@4": 0.34,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.463,
+        "R@1": 0.4,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.6,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.172,
+        "R@1": 0.116,
+        "R@20": 0.329,
+        "R@4": 0.233,
+        "R@8": 0.281,
+        "all@20": 0.329,
+        "all@4": 0.233,
+        "all@8": 0.281,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.806,
+        "R@1": 0.717,
+        "R@20": 1.0,
+        "R@4": 0.9,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.9,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid rrf w=0.3"
+    },
+    {
+      "multihop": {
+        "MRR": 0.409,
+        "R@1": 0.25,
+        "R@20": 0.89,
+        "R@4": 0.56,
+        "R@8": 0.76,
+        "all@20": 0.8,
+        "all@4": 0.3,
+        "all@8": 0.62,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.425,
+        "R@1": 0.35,
+        "R@20": 0.7,
+        "R@4": 0.45,
+        "R@8": 0.6,
+        "all@20": 0.7,
+        "all@4": 0.45,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.161,
+        "R@1": 0.103,
+        "R@20": 0.336,
+        "R@4": 0.219,
+        "R@8": 0.274,
+        "all@20": 0.336,
+        "all@4": 0.219,
+        "all@8": 0.274,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.772,
+        "R@1": 0.683,
+        "R@20": 1.0,
+        "R@4": 0.883,
+        "R@8": 0.933,
+        "all@20": 1.0,
+        "all@4": 0.883,
+        "all@8": 0.933,
+        "n": 60
+      },
+      "variant": "hybrid rrf w=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.372,
+        "R@1": 0.23,
+        "R@20": 0.86,
+        "R@4": 0.46,
+        "R@8": 0.65,
+        "all@20": 0.74,
+        "all@4": 0.22,
+        "all@8": 0.4,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.422,
+        "R@1": 0.35,
+        "R@20": 0.65,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.65,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.153,
+        "R@1": 0.089,
+        "R@20": 0.336,
+        "R@4": 0.199,
+        "R@8": 0.281,
+        "all@20": 0.336,
+        "all@4": 0.199,
+        "all@8": 0.281,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.723,
+        "R@1": 0.633,
+        "R@20": 1.0,
+        "R@4": 0.817,
+        "R@8": 0.9,
+        "all@20": 1.0,
+        "all@4": 0.817,
+        "all@8": 0.9,
+        "n": 60
+      },
+      "variant": "hybrid rrf w=1"
+    },
+    {
+      "multihop": {
+        "MRR": 0.494,
+        "R@1": 0.3,
+        "R@20": 0.89,
+        "R@4": 0.73,
+        "R@8": 0.83,
+        "all@20": 0.8,
+        "all@4": 0.5,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.411,
+        "R@1": 0.3,
+        "R@20": 0.75,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.123,
+        "R@1": 0.075,
+        "R@20": 0.322,
+        "R@4": 0.178,
+        "R@8": 0.212,
+        "all@20": 0.322,
+        "all@4": 0.178,
+        "all@8": 0.212,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.916,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid convex alpha=0.1"
+    },
+    {
+      "multihop": {
+        "MRR": 0.503,
+        "R@1": 0.32,
+        "R@20": 0.89,
+        "R@4": 0.74,
+        "R@8": 0.82,
+        "all@20": 0.8,
+        "all@4": 0.5,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.44,
+        "R@1": 0.35,
+        "R@20": 0.8,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.8,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.128,
+        "R@1": 0.082,
+        "R@20": 0.315,
+        "R@4": 0.171,
+        "R@8": 0.24,
+        "all@20": 0.315,
+        "all@4": 0.171,
+        "all@8": 0.24,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.918,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid convex alpha=0.2"
+    },
+    {
+      "multihop": {
+        "MRR": 0.493,
+        "R@1": 0.32,
+        "R@20": 0.89,
+        "R@4": 0.72,
+        "R@8": 0.83,
+        "all@20": 0.8,
+        "all@4": 0.46,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.424,
+        "R@1": 0.3,
+        "R@20": 0.8,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.8,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.134,
+        "R@1": 0.082,
+        "R@20": 0.308,
+        "R@4": 0.199,
+        "R@8": 0.253,
+        "all@20": 0.308,
+        "all@4": 0.199,
+        "all@8": 0.253,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.912,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid convex alpha=0.3"
+    },
+    {
+      "multihop": {
+        "MRR": 0.471,
+        "R@1": 0.31,
+        "R@20": 0.87,
+        "R@4": 0.67,
+        "R@8": 0.79,
+        "all@20": 0.76,
+        "all@4": 0.36,
+        "all@8": 0.6,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.446,
+        "R@1": 0.35,
+        "R@20": 0.85,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.85,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.153,
+        "R@1": 0.096,
+        "R@20": 0.308,
+        "R@4": 0.205,
+        "R@8": 0.24,
+        "all@20": 0.308,
+        "all@4": 0.205,
+        "all@8": 0.24,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.884,
+        "R@1": 0.817,
+        "R@20": 1.0,
+        "R@4": 0.967,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.967,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid convex alpha=0.4"
+    },
+    {
+      "multihop": {
+        "MRR": 0.402,
+        "R@1": 0.24,
+        "R@20": 0.86,
+        "R@4": 0.58,
+        "R@8": 0.74,
+        "all@20": 0.74,
+        "all@4": 0.28,
+        "all@8": 0.5,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.436,
+        "R@1": 0.35,
+        "R@20": 0.85,
+        "R@4": 0.5,
+        "R@8": 0.5,
+        "all@20": 0.85,
+        "all@4": 0.5,
+        "all@8": 0.5,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.146,
+        "R@1": 0.089,
+        "R@20": 0.301,
+        "R@4": 0.199,
+        "R@8": 0.253,
+        "all@20": 0.301,
+        "all@4": 0.199,
+        "all@8": 0.253,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.829,
+        "R@1": 0.733,
+        "R@20": 1.0,
+        "R@4": 0.933,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.933,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid convex alpha=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.34,
+        "R@1": 0.21,
+        "R@20": 0.79,
+        "R@4": 0.46,
+        "R@8": 0.61,
+        "all@20": 0.6,
+        "all@4": 0.2,
+        "all@8": 0.34,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.396,
+        "R@1": 0.3,
+        "R@20": 0.65,
+        "R@4": 0.45,
+        "R@8": 0.55,
+        "all@20": 0.65,
+        "all@4": 0.45,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.124,
+        "R@1": 0.082,
+        "R@20": 0.301,
+        "R@4": 0.144,
+        "R@8": 0.219,
+        "all@20": 0.301,
+        "all@4": 0.144,
+        "all@8": 0.219,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.705,
+        "R@1": 0.583,
+        "R@20": 1.0,
+        "R@4": 0.8,
+        "R@8": 0.9,
+        "all@20": 1.0,
+        "all@4": 0.8,
+        "all@8": 0.9,
+        "n": 60
+      },
+      "variant": "hybrid convex alpha=0.6"
+    },
+    {
+      "multihop": {
+        "MRR": 0.22,
+        "R@1": 0.13,
+        "R@20": 0.58,
+        "R@4": 0.27,
+        "R@8": 0.38,
+        "all@20": 0.38,
+        "all@4": 0.08,
+        "all@8": 0.18,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.32,
+        "R@1": 0.25,
+        "R@20": 0.6,
+        "R@4": 0.35,
+        "R@8": 0.5,
+        "all@20": 0.6,
+        "all@4": 0.35,
+        "all@8": 0.5,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.106,
+        "R@1": 0.082,
+        "R@20": 0.233,
+        "R@4": 0.13,
+        "R@8": 0.158,
+        "all@20": 0.233,
+        "all@4": 0.13,
+        "all@8": 0.158,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.52,
+        "R@1": 0.417,
+        "R@20": 0.85,
+        "R@4": 0.6,
+        "R@8": 0.75,
+        "all@20": 0.85,
+        "all@4": 0.6,
+        "all@8": 0.75,
+        "n": 60
+      },
+      "variant": "hybrid convex alpha=0.8"
+    },
+    {
+      "multihop": {
+        "MRR": 0.46,
+        "R@1": 0.26,
+        "R@20": 0.89,
+        "R@4": 0.73,
+        "R@8": 0.83,
+        "all@20": 0.8,
+        "all@4": 0.48,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.44,
+        "R@1": 0.35,
+        "R@20": 0.75,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.16,
+        "R@1": 0.116,
+        "R@20": 0.322,
+        "R@4": 0.199,
+        "R@8": 0.247,
+        "all@20": 0.322,
+        "all@4": 0.199,
+        "all@8": 0.247,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.882,
+        "R@1": 0.817,
+        "R@20": 1.0,
+        "R@4": 0.967,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.967,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Rrf { vector_weight: 0.1 } + graph w=0.25 d=0.5 terms=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.46,
+        "R@1": 0.26,
+        "R@20": 0.89,
+        "R@4": 0.73,
+        "R@8": 0.83,
+        "all@20": 0.8,
+        "all@4": 0.48,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.441,
+        "R@1": 0.35,
+        "R@20": 0.75,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.161,
+        "R@1": 0.116,
+        "R@20": 0.336,
+        "R@4": 0.199,
+        "R@8": 0.24,
+        "all@20": 0.336,
+        "all@4": 0.199,
+        "all@8": 0.24,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.882,
+        "R@1": 0.817,
+        "R@20": 1.0,
+        "R@4": 0.967,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.967,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Rrf { vector_weight: 0.1 } + graph w=0.25 d=0.5 terms=0"
+    },
+    {
+      "multihop": {
+        "MRR": 0.46,
+        "R@1": 0.26,
+        "R@20": 0.88,
+        "R@4": 0.74,
+        "R@8": 0.83,
+        "all@20": 0.78,
+        "all@4": 0.5,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.44,
+        "R@1": 0.35,
+        "R@20": 0.75,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.16,
+        "R@1": 0.116,
+        "R@20": 0.329,
+        "R@4": 0.199,
+        "R@8": 0.247,
+        "all@20": 0.329,
+        "all@4": 0.199,
+        "all@8": 0.247,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.882,
+        "R@1": 0.817,
+        "R@20": 1.0,
+        "R@4": 0.967,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.967,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Rrf { vector_weight: 0.1 } + graph w=0.25 d=0.7 terms=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.46,
+        "R@1": 0.26,
+        "R@20": 0.88,
+        "R@4": 0.74,
+        "R@8": 0.83,
+        "all@20": 0.78,
+        "all@4": 0.5,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.437,
+        "R@1": 0.35,
+        "R@20": 0.7,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.7,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.159,
+        "R@1": 0.116,
+        "R@20": 0.315,
+        "R@4": 0.199,
+        "R@8": 0.247,
+        "all@20": 0.315,
+        "all@4": 0.199,
+        "all@8": 0.247,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.882,
+        "R@1": 0.817,
+        "R@20": 1.0,
+        "R@4": 0.967,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.967,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Rrf { vector_weight: 0.1 } + graph w=0.5 d=0.5 terms=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.461,
+        "R@1": 0.26,
+        "R@20": 0.9,
+        "R@4": 0.73,
+        "R@8": 0.83,
+        "all@20": 0.82,
+        "all@4": 0.48,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.44,
+        "R@1": 0.35,
+        "R@20": 0.75,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.163,
+        "R@1": 0.116,
+        "R@20": 0.363,
+        "R@4": 0.199,
+        "R@8": 0.24,
+        "all@20": 0.363,
+        "all@4": 0.199,
+        "all@8": 0.24,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.882,
+        "R@1": 0.817,
+        "R@20": 1.0,
+        "R@4": 0.967,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.967,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Rrf { vector_weight: 0.1 } + graph w=0.5 d=0.5 terms=0"
+    },
+    {
+      "multihop": {
+        "MRR": 0.46,
+        "R@1": 0.26,
+        "R@20": 0.88,
+        "R@4": 0.73,
+        "R@8": 0.83,
+        "all@20": 0.78,
+        "all@4": 0.48,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.436,
+        "R@1": 0.35,
+        "R@20": 0.7,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.7,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.16,
+        "R@1": 0.116,
+        "R@20": 0.329,
+        "R@4": 0.199,
+        "R@8": 0.247,
+        "all@20": 0.329,
+        "all@4": 0.199,
+        "all@8": 0.247,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.882,
+        "R@1": 0.817,
+        "R@20": 1.0,
+        "R@4": 0.967,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.967,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Rrf { vector_weight: 0.1 } + graph w=0.5 d=0.7 terms=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.459,
+        "R@1": 0.26,
+        "R@20": 0.88,
+        "R@4": 0.72,
+        "R@8": 0.83,
+        "all@20": 0.78,
+        "all@4": 0.46,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.437,
+        "R@1": 0.35,
+        "R@20": 0.7,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.7,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.16,
+        "R@1": 0.116,
+        "R@20": 0.329,
+        "R@4": 0.199,
+        "R@8": 0.247,
+        "all@20": 0.329,
+        "all@4": 0.199,
+        "all@8": 0.247,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.883,
+        "R@1": 0.817,
+        "R@20": 1.0,
+        "R@4": 1.0,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 1.0,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Rrf { vector_weight: 0.1 } + graph w=1 d=0.5 terms=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.46,
+        "R@1": 0.26,
+        "R@20": 0.9,
+        "R@4": 0.72,
+        "R@8": 0.83,
+        "all@20": 0.82,
+        "all@4": 0.46,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.44,
+        "R@1": 0.35,
+        "R@20": 0.75,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.164,
+        "R@1": 0.116,
+        "R@20": 0.377,
+        "R@4": 0.199,
+        "R@8": 0.24,
+        "all@20": 0.377,
+        "all@4": 0.199,
+        "all@8": 0.24,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.882,
+        "R@1": 0.817,
+        "R@20": 1.0,
+        "R@4": 0.967,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.967,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Rrf { vector_weight: 0.1 } + graph w=1 d=0.5 terms=0"
+    },
+    {
+      "multihop": {
+        "MRR": 0.462,
+        "R@1": 0.26,
+        "R@20": 0.88,
+        "R@4": 0.71,
+        "R@8": 0.83,
+        "all@20": 0.78,
+        "all@4": 0.46,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.435,
+        "R@1": 0.35,
+        "R@20": 0.7,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.7,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.161,
+        "R@1": 0.116,
+        "R@20": 0.336,
+        "R@4": 0.199,
+        "R@8": 0.247,
+        "all@20": 0.336,
+        "all@4": 0.199,
+        "all@8": 0.247,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.878,
+        "R@1": 0.817,
+        "R@20": 1.0,
+        "R@4": 1.0,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 1.0,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Rrf { vector_weight: 0.1 } + graph w=1 d=0.7 terms=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.493,
+        "R@1": 0.32,
+        "R@20": 0.89,
+        "R@4": 0.72,
+        "R@8": 0.83,
+        "all@20": 0.8,
+        "all@4": 0.46,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.422,
+        "R@1": 0.3,
+        "R@20": 0.8,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.8,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.136,
+        "R@1": 0.082,
+        "R@20": 0.329,
+        "R@4": 0.199,
+        "R@8": 0.253,
+        "all@20": 0.329,
+        "all@4": 0.199,
+        "all@8": 0.253,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.912,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Convex { alpha: 0.3 } + graph w=0.25 d=0.5 terms=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.493,
+        "R@1": 0.32,
+        "R@20": 0.89,
+        "R@4": 0.72,
+        "R@8": 0.83,
+        "all@20": 0.8,
+        "all@4": 0.46,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.423,
+        "R@1": 0.3,
+        "R@20": 0.8,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.8,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.137,
+        "R@1": 0.082,
+        "R@20": 0.336,
+        "R@4": 0.199,
+        "R@8": 0.253,
+        "all@20": 0.336,
+        "all@4": 0.199,
+        "all@8": 0.253,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.912,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Convex { alpha: 0.3 } + graph w=0.25 d=0.5 terms=0"
+    },
+    {
+      "multihop": {
+        "MRR": 0.494,
+        "R@1": 0.32,
+        "R@20": 0.9,
+        "R@4": 0.72,
+        "R@8": 0.83,
+        "all@20": 0.82,
+        "all@4": 0.46,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.422,
+        "R@1": 0.3,
+        "R@20": 0.8,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.8,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.136,
+        "R@1": 0.082,
+        "R@20": 0.329,
+        "R@4": 0.199,
+        "R@8": 0.253,
+        "all@20": 0.329,
+        "all@4": 0.199,
+        "all@8": 0.253,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.912,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Convex { alpha: 0.3 } + graph w=0.25 d=0.7 terms=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.493,
+        "R@1": 0.32,
+        "R@20": 0.89,
+        "R@4": 0.72,
+        "R@8": 0.83,
+        "all@20": 0.8,
+        "all@4": 0.46,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.416,
+        "R@1": 0.3,
+        "R@20": 0.7,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.7,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.136,
+        "R@1": 0.082,
+        "R@20": 0.342,
+        "R@4": 0.199,
+        "R@8": 0.253,
+        "all@20": 0.342,
+        "all@4": 0.199,
+        "all@8": 0.253,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.913,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Convex { alpha: 0.3 } + graph w=0.5 d=0.5 terms=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.494,
+        "R@1": 0.32,
+        "R@20": 0.9,
+        "R@4": 0.72,
+        "R@8": 0.83,
+        "all@20": 0.82,
+        "all@4": 0.46,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.426,
+        "R@1": 0.3,
+        "R@20": 0.85,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.85,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.138,
+        "R@1": 0.082,
+        "R@20": 0.356,
+        "R@4": 0.199,
+        "R@8": 0.253,
+        "all@20": 0.356,
+        "all@4": 0.199,
+        "all@8": 0.253,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.912,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Convex { alpha: 0.3 } + graph w=0.5 d=0.5 terms=0"
+    },
+    {
+      "multihop": {
+        "MRR": 0.496,
+        "R@1": 0.32,
+        "R@20": 0.9,
+        "R@4": 0.74,
+        "R@8": 0.83,
+        "all@20": 0.82,
+        "all@4": 0.5,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.415,
+        "R@1": 0.3,
+        "R@20": 0.7,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.7,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.137,
+        "R@1": 0.082,
+        "R@20": 0.342,
+        "R@4": 0.199,
+        "R@8": 0.253,
+        "all@20": 0.342,
+        "all@4": 0.199,
+        "all@8": 0.253,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.913,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Convex { alpha: 0.3 } + graph w=0.5 d=0.7 terms=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.496,
+        "R@1": 0.32,
+        "R@20": 0.89,
+        "R@4": 0.72,
+        "R@8": 0.83,
+        "all@20": 0.8,
+        "all@4": 0.46,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.415,
+        "R@1": 0.3,
+        "R@20": 0.7,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.7,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.136,
+        "R@1": 0.082,
+        "R@20": 0.336,
+        "R@4": 0.199,
+        "R@8": 0.253,
+        "all@20": 0.336,
+        "all@4": 0.199,
+        "all@8": 0.253,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.913,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Convex { alpha: 0.3 } + graph w=1 d=0.5 terms=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.494,
+        "R@1": 0.32,
+        "R@20": 0.9,
+        "R@4": 0.72,
+        "R@8": 0.83,
+        "all@20": 0.82,
+        "all@4": 0.46,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.422,
+        "R@1": 0.3,
+        "R@20": 0.8,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.8,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.139,
+        "R@1": 0.082,
+        "R@20": 0.37,
+        "R@4": 0.199,
+        "R@8": 0.253,
+        "all@20": 0.37,
+        "all@4": 0.199,
+        "all@8": 0.253,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.912,
+        "R@1": 0.867,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Convex { alpha: 0.3 } + graph w=1 d=0.5 terms=0"
+    },
+    {
+      "multihop": {
+        "MRR": 0.496,
+        "R@1": 0.32,
+        "R@20": 0.9,
+        "R@4": 0.72,
+        "R@8": 0.83,
+        "all@20": 0.82,
+        "all@4": 0.48,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.413,
+        "R@1": 0.3,
+        "R@20": 0.7,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.7,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.136,
+        "R@1": 0.082,
+        "R@20": 0.336,
+        "R@4": 0.199,
+        "R@8": 0.253,
+        "all@20": 0.336,
+        "all@4": 0.199,
+        "all@8": 0.253,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.904,
+        "R@1": 0.85,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid Convex { alpha: 0.3 } + graph w=1 d=0.7 terms=0.5"
+    },
+    {
+      "multihop": {
+        "MRR": 0.446,
+        "R@1": 0.27,
+        "R@20": 0.89,
+        "R@4": 0.62,
+        "R@8": 0.82,
+        "all@20": 0.8,
+        "all@4": 0.36,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.463,
+        "R@1": 0.4,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.6,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.172,
+        "R@1": 0.116,
+        "R@20": 0.329,
+        "R@4": 0.233,
+        "R@8": 0.281,
+        "all@20": 0.329,
+        "all@4": 0.233,
+        "all@8": 0.281,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.938,
+        "R@1": 0.9,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid adaptive low=0 high=0.3 cover=0.8"
+    },
+    {
+      "multihop": {
+        "MRR": 0.444,
+        "R@1": 0.27,
+        "R@20": 0.89,
+        "R@4": 0.62,
+        "R@8": 0.82,
+        "all@20": 0.8,
+        "all@4": 0.36,
+        "all@8": 0.66,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.463,
+        "R@1": 0.4,
+        "R@20": 0.75,
+        "R@4": 0.45,
+        "R@8": 0.6,
+        "all@20": 0.75,
+        "all@4": 0.45,
+        "all@8": 0.6,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.172,
+        "R@1": 0.116,
+        "R@20": 0.329,
+        "R@4": 0.233,
+        "R@8": 0.281,
+        "all@20": 0.329,
+        "all@4": 0.233,
+        "all@8": 0.281,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.892,
+        "R@1": 0.817,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid adaptive low=0.05 high=0.3 cover=0.8"
+    },
+    {
+      "multihop": {
+        "MRR": 0.472,
+        "R@1": 0.28,
+        "R@20": 0.89,
+        "R@4": 0.69,
+        "R@8": 0.83,
+        "all@20": 0.8,
+        "all@4": 0.46,
+        "all@8": 0.68,
+        "n": 50
+      },
+      "paper_para": {
+        "MRR": 0.468,
+        "R@1": 0.4,
+        "R@20": 0.75,
+        "R@4": 0.5,
+        "R@8": 0.55,
+        "all@20": 0.75,
+        "all@4": 0.5,
+        "all@8": 0.55,
+        "n": 20
+      },
+      "para": {
+        "MRR": 0.166,
+        "R@1": 0.103,
+        "R@20": 0.322,
+        "R@4": 0.226,
+        "R@8": 0.26,
+        "all@20": 0.322,
+        "all@4": 0.226,
+        "all@8": 0.26,
+        "n": 146
+      },
+      "quoted": {
+        "MRR": 0.938,
+        "R@1": 0.9,
+        "R@20": 1.0,
+        "R@4": 0.983,
+        "R@8": 1.0,
+        "all@20": 1.0,
+        "all@4": 0.983,
+        "all@8": 1.0,
+        "n": 60
+      },
+      "variant": "hybrid adaptive low=0 high=0.2 cover=0.7"
+    }
+  ],
+  "vectors": 847
+}

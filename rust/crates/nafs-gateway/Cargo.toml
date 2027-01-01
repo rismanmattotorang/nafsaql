@@ -7,18 +7,27 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+homepage.workspace = true
+publish = false
 
 [dependencies]
 nafs-types = { path = "../nafs-types" }
 nafs-core = { path = "../nafs-core" }
 nafs-memory = { path = "../nafs-memory" }
+nafs-harness = { path = "../nafs-harness" }
+nafs-persona = { path = "../nafs-persona" }
 nafs-verify = { path = "../nafs-verify" }
 nafs-web = { path = "../nafs-web" }
 nafs-eval = { path = "../nafs-eval" }
 nafs-bench = { path = "../nafs-bench" }
+nafs-kb = { path = "../nafs-kb" }
+nafs-context = { path = "../nafs-context" }
+nafs-memorilla = { path = "../nafs-memorilla" }
+libc = { workspace = true }
 tokio = { workspace = true }
-axum = { workspace = true }
-tower-http = { workspace = true }
+axum = { workspace = true, features = ["multipart"] }
+# Phase 47: "timeout" for the bound on a stalled request body (limits.rs).
+tower-http = { workspace = true, features = ["timeout"] }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tracing = { workspace = true }
@@ -28,7 +37,9 @@ metrics-exporter-prometheus = { workspace = true }
 clap = { workspace = true }
 anyhow = { workspace = true }
 uuid = { workspace = true }
-chrono = { workspace = true }
+regex = { workspace = true }
+time = { workspace = true }
 futures = { workspace = true }
 tokio-stream = { workspace = true }
 fastrand = { workspace = true }
+sha2 = { workspace = true }

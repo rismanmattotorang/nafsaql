@@ -1,0 +1,30 @@
+[0;1;38;5;250;48;5;236m Nafs-Aql [0;38;5;250;48;5;236m│ Knowledge                                                                               [0m
+[0;1;38;5;80m Search[0;38;5;245m  “when does the gate escalate” in [0;38;5;80mPapers[0m                                                    [0m
+[0;1;38;5;245;48;5;238m▌ 1. [0;1;48;5;238mNafs-Aql design report › 4.2 The gate[0;1;38;5;245;48;5;238m  p.18[0;1;48;5;238m                                                    [0m
+[0;38;5;245m  2. [0mNafs-Aql design report › 4.3 Calibration[0;38;5;245m  p.21[0m                                                 [0m
+[0;38;5;245m  3. [0mPhase 23 results › Gate rules compared[0;38;5;245m  p.3[0m                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0m                                                                                                    [0m
+[0;38;5;240m────────────────────────────────────────────────────────────────────────────────────────────────────[0m
+[0m The gate escalates when the expected loss of keeping the draft exceeds the price of deliberation:  [0m
+[0m e1 > e2 + λ·Δc. With no calibrated estimate, a fixed rule applies: escalate when the samples       [0m
+[0m disagree or an exact check fails.                                                                  [0m
+[0;38;5;245m ↑↓ choose · PgUp/PgDn read · / search again · Esc back[0m                                             [0m
+[0;38;5;114;48;5;236m ● online[0;38;5;250;48;5;236m · engine smiley[0;38;5;114;48;5;236m · S1 ● · S2 ●[0;38;5;250;48;5;236m · load 0 · Qwen3-1.7B                                ? help [0m

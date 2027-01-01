@@ -1,0 +1,817 @@
+{
+ "split": "test",
+ "users": {
+  "test000": {
+   "seconds": 1284.1,
+   "rules_ms": 16.393033000000003,
+   "build": {
+    "builder_tokens": 2909,
+    "constructor": "model",
+    "items": 24,
+    "ms": 1284166,
+    "personal": true,
+    "reasons": [
+     "round 1: guidance rule 4 is not grounded: only 0 % of its words occur in this person's history (at least 60 % needed)"
+    ],
+    "rounds": 2,
+    "stored": true
+   },
+   "accepted": true,
+   "scores": {
+    "rules": {
+     "right": 10,
+     "of": 10,
+     "chars": 1068
+    },
+    "model": {
+     "right": 9,
+     "of": 10,
+     "chars": 798
+    }
+   },
+   "program": {
+    "api": 1,
+    "guidance": [
+     {
+      "say": "They live in Padang now.",
+      "when": {
+       "any": [
+        "bogor",
+        "padang"
+       ]
+      }
+     },
+     {
+      "say": "They quit energy drinks last month.",
+      "when": {
+       "any": [
+        "energy",
+        "drink"
+       ]
+      }
+     },
+     {
+      "say": "Their parrot is named Mango.",
+      "when": {
+       "any": [
+        "parrot",
+        "mango"
+       ]
+      }
+     },
+     {
+      "say": "They said: 'I'm a big fan of Hindia.'",
+      "when": {
+       "any": [
+        "hindia"
+       ]
+      }
+     },
+     {
+      "say": "They said: 'I'm really into swimming these days.'",
+      "when": {
+       "any": [
+        "swimming"
+       ]
+      }
+     },
+     {
+      "say": "They said: 'I can't eat soy, I get a bad reaction.'",
+      "when": {
+       "any": [
+        "soy"
+       ]
+      }
+     },
+     {
+      "say": "They said: 'I'm gluten-free, so what could I make for supper?'",
+      "when": {
+       "any": [
+        "gluten",
+        "free"
+       ]
+      }
+     },
+     {
+      "say": "They want: likes India, swimming; avoids energy drinks, soy.",
+      "when": {
+       "any": [
+        "recommend",
+        "recommendation",
+        "suggest",
+        "suggestion",
+        "idea",
+        "pick",
+        "choose",
+        "what should",
+        "which should",
+        "where should",
+        "gift"
+       ]
+      }
+     }
+    ],
+    "keep": [
+     {
+      "drop": true,
+      "when": {
+       "and": [
+        {
+         "all": [
+          "enjoy",
+          "energy",
+          "drink",
+          "work",
+          "late"
+         ]
+        },
+        {
+         "none": [
+          "quit",
+          "last",
+          "month"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "drop": true,
+      "when": {
+       "and": [
+        {
+         "all": [
+          "live",
+          "bogor",
+          "near",
+          "old",
+          "market"
+         ]
+        },
+        {
+         "none": [
+          "padang",
+          "day"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "drop": true,
+      "when": {
+       "all": [
+        "maya"
+       ]
+      }
+     }
+    ],
+    "model": {
+     "facts": [
+      "live in Padang",
+      "parrot Mango",
+      "gluten-free"
+     ],
+     "likes": [
+      "Hindia",
+      "swimming"
+     ],
+     "limits": [
+      "energy drinks",
+      "soy"
+     ]
+    },
+    "route": [
+     {
+      "history": true,
+      "name": "suggestion request",
+      "queries": [
+       "{request}",
+       "what should i eat",
+       "what can i do"
+      ],
+      "when": {
+       "any": [
+        "recommend",
+        "recommendation",
+        "suggest",
+        "suggestion",
+        "idea",
+        "pick",
+        "choose",
+        "what should",
+        "which should",
+        "where should",
+        "gift"
+       ]
+      }
+     },
+     {
+      "history": false,
+      "name": "plain task",
+      "when": {
+       "and": [
+        {
+         "gate": true
+        },
+        {
+         "any": [
+          "explain",
+          "write",
+          "draft",
+          "translate",
+          "summarise",
+          "summarize",
+          "fix",
+          "debug",
+          "convert",
+          "calculate",
+          "define",
+          "prove",
+          "rewrite",
+          "refactor",
+          "proofread",
+          "solve",
+          "compute"
+         ]
+        },
+        {
+         "none": [
+          "last time",
+          "earlier",
+          "previously",
+          "again",
+          "remember",
+          "you said",
+          "you told",
+          "told you",
+          "we discussed",
+          "we talked",
+          "i said",
+          "i mentioned",
+          "as before"
+         ]
+        },
+        {
+         "none": [
+          "bogor",
+          "padang",
+          "energy",
+          "drink",
+          "parrot",
+          "mango",
+          "hindia",
+          "swimming",
+          "soy",
+          "gluten",
+          "free"
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "settings": "before the exact-name rule, the compact-JSON instruction and the 3,072-token output budget (1,536 then)"
+  },
+  "test001": {
+   "seconds": 407.5,
+   "rules_ms": 15.352863,
+   "build": {
+    "builder_tokens": 2185,
+    "constructor": "model",
+    "items": 22,
+    "ms": 407269,
+    "personal": true,
+    "reasons": [
+     "round 1: route rule 1 has 6 queries; at most 3"
+    ],
+    "rounds": 2,
+    "stored": true
+   },
+   "accepted": true,
+   "scores": {
+    "rules": {
+     "right": 10,
+     "of": 10,
+     "chars": 918
+    },
+    "model": {
+     "right": 10,
+     "of": 10,
+     "chars": 902
+    }
+   },
+   "program": {
+    "api": 1,
+    "guidance": [
+     {
+      "say": "They said: \"I live in Semarang these days\".",
+      "when": {
+       "any": [
+        "padang",
+        "semarang"
+       ]
+      }
+     },
+     {
+      "say": "They said: \"I quit energy drinks last month\".",
+      "when": {
+       "any": [
+        "energy",
+        "drink"
+       ]
+      }
+     },
+     {
+      "say": "They said: \"My rabbit's name is Nori\".",
+      "when": {
+       "any": [
+        "rabbit",
+        "nori"
+       ]
+      }
+     },
+     {
+      "say": "They said: \"I'm a big fan of Hindia\".",
+      "when": {
+       "any": [
+        "hindia"
+       ]
+      }
+     },
+     {
+      "say": "They said: \"I'm really into gardening these days\".",
+      "when": {
+       "any": [
+        "gardening"
+       ]
+      }
+     },
+     {
+      "say": "They said: \"I can't eat milk, I get a bad reaction\".",
+      "when": {
+       "any": [
+        "milk"
+       ]
+      }
+     },
+     {
+      "say": "They said: \"I'm pescatarian, so what could I make for supper?\".",
+      "when": {
+       "any": [
+        "pescatarian"
+       ]
+      }
+     },
+     {
+      "say": "From their words: likes {model.likes}, avoids {model.limits}, facts: {model.facts}.",
+      "when": {
+       "any": [
+        "recommend",
+        "recommendation",
+        "suggest",
+        "suggestion",
+        "idea",
+        "pick",
+        "choose",
+        "what should",
+        "which should",
+        "where should",
+        "gift"
+       ]
+      }
+     }
+    ],
+    "keep": [
+     {
+      "drop": true,
+      "when": {
+       "and": [
+        {
+         "all": [
+          "enjoy",
+          "energy",
+          "drink",
+          "work",
+          "late"
+         ]
+        },
+        {
+         "none": [
+          "quit",
+          "last",
+          "month"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "drop": true,
+      "when": {
+       "and": [
+        {
+         "all": [
+          "live",
+          "padang",
+          "near",
+          "old",
+          "market"
+         ]
+        },
+        {
+         "none": [
+          "semarang",
+          "day"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "drop": true,
+      "when": {
+       "any": [
+        "maya"
+       ]
+      }
+     }
+    ],
+    "model": {
+     "facts": [
+      "live in Semarang",
+      "rabbit Nori",
+      "pescatarian"
+     ],
+     "likes": [
+      "Hindia",
+      "gardening"
+     ],
+     "limits": [
+      "energy drinks",
+      "milk"
+     ]
+    },
+    "route": [
+     {
+      "history": true,
+      "name": "suggestion request",
+      "queries": [
+       "{request}",
+       "live in Semarang",
+       "pescatarian"
+      ],
+      "when": {
+       "any": [
+        "recommend",
+        "recommendation",
+        "suggest",
+        "suggestion",
+        "idea",
+        "pick",
+        "choose",
+        "what should",
+        "which should",
+        "where should",
+        "gift"
+       ]
+      }
+     },
+     {
+      "history": false,
+      "name": "plain task: no personal context needed",
+      "when": {
+       "and": [
+        {
+         "gate": true
+        },
+        {
+         "any": [
+          "explain",
+          "write",
+          "draft",
+          "translate",
+          "summarise",
+          "summarize",
+          "fix",
+          "debug",
+          "convert",
+          "calculate",
+          "define",
+          "prove",
+          "rewrite",
+          "refactor",
+          "proofread",
+          "solve",
+          "compute"
+         ]
+        },
+        {
+         "none": [
+          "last time",
+          "earlier",
+          "previously",
+          "again",
+          "remember",
+          "you said",
+          "you told",
+          "told you",
+          "we discussed",
+          "we talked",
+          "i said",
+          "i mentioned",
+          "as before"
+         ]
+        },
+        {
+         "none": [
+          "padang",
+          "semarang",
+          "energy",
+          "drink",
+          "rabbit",
+          "nori",
+          "hindia",
+          "gardening",
+          "milk",
+          "pescatarian"
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  "test002": {
+   "seconds": 183.5,
+   "rules_ms": 6.963839999999999,
+   "build": {
+    "builder_tokens": 1091,
+    "constructor": "model",
+    "items": 22,
+    "ms": 183500,
+    "personal": true,
+    "reasons": [],
+    "rounds": 1,
+    "stored": true
+   },
+   "accepted": true,
+   "scores": {
+    "rules": {
+     "right": 10,
+     "of": 10,
+     "chars": 1066
+    },
+    "model": {
+     "right": 10,
+     "of": 10,
+     "chars": 1050
+    }
+   },
+   "program": {
+    "api": 1,
+    "guidance": [
+     {
+      "say": "They said: \"I live in Denpasar these days\".",
+      "when": {
+       "any": [
+        "solo",
+        "denpasar"
+       ]
+      }
+     },
+     {
+      "say": "They said: \"I quit black tea last month\".",
+      "when": {
+       "any": [
+        "black",
+        "tea"
+       ]
+      }
+     },
+     {
+      "say": "They said: \"My rabbit's name is Kelinci\".",
+      "when": {
+       "any": [
+        "rabbit",
+        "kelinci"
+       ]
+      }
+     },
+     {
+      "say": "They said: \"I'm a big fan of Hindia\".",
+      "when": {
+       "any": [
+        "hindia"
+       ]
+      }
+     },
+     {
+      "say": "They said: \"I'm really into swimming these days\".",
+      "when": {
+       "any": [
+        "swimming"
+       ]
+      }
+     },
+     {
+      "say": "They said: \"I can't eat soy, I get a bad reaction\".",
+      "when": {
+       "any": [
+        "soy"
+       ]
+      }
+     },
+     {
+      "say": "They said: \"I'm gluten-free, so what could I make for supper?\".",
+      "when": {
+       "any": [
+        "gluten",
+        "free"
+       ]
+      }
+     },
+     {
+      "say": "From their words: likes {model.likes}, avoids {model.limits}, facts: {model.facts}.",
+      "when": {
+       "any": [
+        "recommend",
+        "recommendation",
+        "suggest",
+        "suggestion",
+        "idea",
+        "pick",
+        "choose",
+        "what should",
+        "which should",
+        "where should",
+        "gift"
+       ]
+      }
+     }
+    ],
+    "keep": [
+     {
+      "drop": true,
+      "when": {
+       "and": [
+        {
+         "all": [
+          "enjoy",
+          "black",
+          "tea",
+          "work",
+          "late"
+         ]
+        },
+        {
+         "none": [
+          "quit",
+          "last",
+          "month"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "drop": true,
+      "when": {
+       "and": [
+        {
+         "all": [
+          "live",
+          "solo",
+          "near",
+          "old",
+          "market"
+         ]
+        },
+        {
+         "none": [
+          "denpasar",
+          "day"
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "drop": true,
+      "when": {
+       "all": [
+        "budi"
+       ]
+      }
+     }
+    ],
+    "model": {
+     "facts": [
+      "live in Denpasar",
+      "rabbit Kelinci",
+      "gluten-free"
+     ],
+     "likes": [
+      "Hindia",
+      "swimming"
+     ],
+     "limits": [
+      "black tea",
+      "soy"
+     ]
+    },
+    "route": [
+     {
+      "history": true,
+      "name": "suggestion requests",
+      "queries": [
+       "{request}",
+       "I live in Denpasar, I'm gluten-free, my rabbit is Kelinci"
+      ],
+      "when": {
+       "any": [
+        "recommend",
+        "recommendation",
+        "suggest",
+        "suggestion",
+        "idea",
+        "pick",
+        "choose",
+        "what should",
+        "which should",
+        "where should",
+        "gift"
+       ]
+      }
+     },
+     {
+      "history": false,
+      "name": "plain task: no personal context needed",
+      "when": {
+       "and": [
+        {
+         "gate": true
+        },
+        {
+         "any": [
+          "explain",
+          "write",
+          "draft",
+          "translate",
+          "summarise",
+          "summarize",
+          "fix",
+          "debug",
+          "convert",
+          "calculate",
+          "define",
+          "prove",
+          "rewrite",
+          "refactor",
+          "proofread",
+          "solve",
+          "compute"
+         ]
+        },
+        {
+         "none": [
+          "last time",
+          "earlier",
+          "previously",
+          "again",
+          "remember",
+          "you said",
+          "you told",
+          "told you",
+          "we discussed",
+          "we talked",
+          "i said",
+          "i mentioned",
+          "as before"
+         ]
+        },
+        {
+         "none": [
+          "solo",
+          "denpasar",
+          "black",
+          "tea",
+          "rabbit",
+          "kelinci",
+          "hindia",
+          "swimming",
+          "soy",
+          "gluten",
+          "free"
+         ]
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ }
+}

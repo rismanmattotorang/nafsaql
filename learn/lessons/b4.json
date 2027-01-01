@@ -1,0 +1,217 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "b4",
+ "track": "b",
+ "title": "The window, and what falls out of it",
+ "mins": 6,
+ "blurb": "A model reads a fixed number of positions and has no memory outside them. Everything that looks like memory is the conversation being re-sent.",
+ "keywords": [
+  "context",
+  "window",
+  "truncation",
+  "long",
+  "context",
+  "quadratic",
+  "attention",
+  "cost"
+ ],
+ "terms": [
+  "token",
+  "residual"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L5 Transformers"
+  },
+  {
+   "course": "CS336",
+   "lec": "L4 Attention alternatives and MoE"
+  }
+ ],
+ "goals": [
+  "Count the attention scores a causal model computes over a window.",
+  "Compute attention's share of a token's work as the window grows, from the figure's own cost model.",
+  "Compute a KV cache's size from layers, key/value heads, head width and length.",
+  "Explain what a model experiences when old turns are dropped."
+ ],
+ "body": [
+  {
+   "md": "A transformer is given a sequence of positions and produces a distribution for the next one. There is no state carried between calls. When a chat application appears to remember what you said five turns ago, what is happening is that all five turns are being sent again, every time."
+  },
+  {
+   "anim": "b4-window"
+  },
+  {
+   "md": "Two things follow, and they are the two halves of why long context is hard:\n\n- **Attention's work grows with the square of the length**, because every position scores every earlier one. At short context this is a small part of a token's cost; at long context it is most of it.\n- **The cache grows linearly**, and at some length it rivals the weights themselves (lesson E2 has the arithmetic)."
+  },
+  {
+   "h": "What happens at the edge"
+  },
+  {
+   "md": "When the conversation no longer fits, something has to go. The usual choice is to drop the oldest turns, keeping the system prompt — and the model is not told. It does not experience forgetting; it simply never sees what was removed, and will answer confidently about a conversation it no longer has."
+  },
+  {
+   "callout": "note",
+   "md": "A careful application measures the window's occupancy from the positions the engine reports rather than an estimate, so the moment something is about to fall out is known before it does."
+  },
+  {
+   "callout": "warn",
+   "md": "A larger advertised window is not the same as a usable one. A model trained mostly on short text and extended afterwards by stretching its position frequencies (lesson C5) will accept a hundred thousand tokens and attend to the middle of them poorly. The only way to know is to measure on your own task."
+  }
+ ],
+ "anims": [
+  {
+   "id": "b4-window",
+   "kind": "frames",
+   "title": "What the model can see, and what it costs",
+   "caption": "A model reads a fixed number of positions. Everything a conversation has said is re-sent every turn, and when it no longer fits, something is dropped. The two curves are the **two costs of length**: the cache's memory (right axis) grows linearly with the window, and attention's share of what each token costs (left axis) climbs with it — over a whole prompt attention's work grows with the *square* of the length, because every position scores every earlier one. Which one hurts depends entirely on how long the conversation is.",
+   "size": [
+    720,
+    364
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "b4-window/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "8192",
+    "label": "window",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "b4-window/v1-0.webp"
+       }
+      ],
+      "key": "ctx=16384",
+      "label": "16384"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "b4-window/v2-0.webp"
+       }
+      ],
+      "key": "ctx=115200",
+      "label": "115200"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "No state is carried between calls; apparent memory is the conversation re-sent every turn.",
+  "Attention's work grows with the square of the length; the KV cache grows linearly.",
+  "When the window overflows, old turns are dropped and the model is not told.",
+  "An advertised window is not a usable one; only a measurement on your task says how well the middle is read."
+ ],
+ "exercises": [
+  {
+   "q": "A causal model processes a window of 8,192 tokens. Each position scores itself and every earlier position. How many scores is that, per head per layer?",
+   "answer": {
+    "num": 33558528,
+    "tol": 0.001
+   },
+   "unit": "scores",
+   "hint": "$1 + 2 + \\dots + T = T(T+1)/2$.",
+   "solution": "$8192 × 8193 / 2 = 33{,}558{,}528$ — about half of the full $8192^2 = 67$ million square, because the mask removes the upper triangle."
+  },
+  {
+   "q": "The lesson's figure prices one decoded token as dense work $2 · 12 d^2 L$ plus attention work $4 L d n$, for width $d$, $L$ layers and $n$ tokens in the window — so attention's share is $n / (6d + n)$. What share is it at $d = 2560$ and $n = 8192$?",
+   "answer": {
+    "num": 0.34783,
+    "tol": 0.01
+   },
+   "hint": "Divide $4Ldn$ by $24d^2L + 4Ldn$; $L$ and one $d$ cancel.",
+   "solution": "$6 × 2560 = 15{,}360$. $8192 / (15{,}360 + 8{,}192) = 8192 / 23{,}552 ≈ 0.348$ — about 35 % of the work. At 128k tokens the same formula gives about 89 %."
+  },
+  {
+   "q": "Qwen3-4B stores a key and a value for each of 36 layers, 8 key/value heads of width 128, at 2 bytes per number. How large is the KV cache for 8,192 tokens, in GB ($10^9$ bytes)?",
+   "answer": {
+    "num": 1.20796,
+    "tol": 0.01
+   },
+   "unit": "GB",
+   "hint": "$2 \\,(K,V) × 36 × 8 × 128 × 2 \\text{ bytes} × 8192$.",
+   "solution": "Per token: $2 × 36 × 8 × 128 × 2 = 147{,}456$ bytes. Times 8,192: $1{,}207{,}959{,}552$ bytes $≈ 1.21$ GB — linear in the length, so 32k tokens is about 4.8 GB."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A chat has run past the model's context window and the oldest turns have been dropped. What does the model experience?",
+   "options": [
+    {
+     "label": "Nothing — it sees a shorter conversation and has no way to know anything was removed",
+     "right": true,
+     "why": "There is no mechanism by which a dropped token leaves a trace. This is why a long chat can start contradicting its own earlier answers with complete confidence."
+    },
+    {
+     "label": "An error, which the application handles",
+     "why": "Nothing errors; the truncation happens before the model is called."
+    },
+    {
+     "label": "A summary of what was dropped",
+     "why": "Only if the application went to the trouble of making one — and then the model sees the summary as ordinary text, not as a memory."
+    }
+   ]
+  },
+  {
+   "q": "A model's card advertises a 128k-token window. What does that guarantee?",
+   "options": [
+    {
+     "label": "Only that it accepts 128k tokens; how well it reads them is untested",
+     "right": true,
+     "why": "A window extended after training by stretching position frequencies accepts long input and may still attend to its middle poorly. Acceptance and use are different claims."
+    },
+    {
+     "label": "That it recalls anything in the first 128k tokens equally well",
+     "why": "Measurements of long-context recall routinely find the middle read worse than the ends."
+    },
+    {
+     "label": "That it remembers your earlier conversations, up to 128k tokens of them",
+     "why": "There is no memory between calls at all; the window only bounds what can be re-sent in one call."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Lost in the middle: how language models use long contexts",
+   "who": "Liu et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2307.03172",
+   "why": "The measurement behind the lesson's warning: recall is best at the ends of the window and worst in the middle."
+  },
+  {
+   "title": "RULER: what's the real context size of your long-context language models?",
+   "who": "Hsieh et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2404.06654",
+   "why": "Advertised versus effective window, measured across many models."
+  },
+  {
+   "title": "YaRN: efficient context window extension of large language models",
+   "who": "Peng, Quesnelle, Fan, Shippole",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2309.00071",
+   "why": "How windows are stretched after training by rescaling RoPE frequencies — and what it costs."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons4.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

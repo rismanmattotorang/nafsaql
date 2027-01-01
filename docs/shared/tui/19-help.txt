@@ -1,0 +1,30 @@
+ Nafs-Aql │ New chat
+           ┌ Help · ↑↓ scroll · Esc closes ─────────────────────────────────────────────┐
+  Nafs-Aql │ Writing                                                                    │
+  Two model│ Enter            Send the question                                         │ystem 2
+  takes ove│ Alt+Enter        New line (also Shift+Enter or Ctrl-J)                     │
+           │ ↑ ↓              Earlier questions, when the box is empty                  │
+  Type a qu│ /                Commands; Tab completes, Enter runs                       │
+  Alt+Enter│ Ctrl-W Ctrl-U    Delete a word, or to the start of the line                │
+           │                                                                            │
+           │ Answers                                                                    │
+           │ Esc              Stop the answer being written                             │
+           │ Ctrl-C           Stop; press twice to quit                                 │
+           │ Ctrl-R           Ask the last question again                               │
+           │ Ctrl-T           Show or hide the steps behind each answer                 │
+           │ PgUp PgDn        Scroll; the mouse wheel works too                         │
+           │ Ctrl-End         Jump back to the newest text                              │
+           │                                                                            │
+           │ Screens                                                                    │
+           │ Ctrl-N           New chat                                                  │
+           │ Ctrl-O  F2       Chats: open, rename, pin, delete, search                  │
+           │ F3               Knowledge bases                                           │
+           │ F4               Files (nafs://)                                           │
+           │ F5               Status                                                    │
+           │ ?  F1            This help                                                 │
+           │ Esc              Back to the chat                                          │
+           │                                                                            │
+           │ Commands                                                                   │
+── Enter se│ /new             Start a new chat                                          │───────────
+› Ask anyth└────────────────────────────────────────────────────────────────────────────┘
+ ● online · engine smiley · S1 ● · S2 ● · load 0 · Qwen3-1.7B                                ? help

@@ -1,0 +1,33 @@
+[package]
+name = "nafs-mcp"
+description = "Nafs-Aql: Model Context Protocol server (stdio and Streamable HTTP) in front of the gateway"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[lib]
+name = "nafs_mcp"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nafs-mcp"
+path = "src/main.rs"
+
+[dependencies]
+tokio = { workspace = true }
+axum = { workspace = true }
+reqwest = { workspace = true }
+eventsource-stream = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+jsonschema = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+clap = { workspace = true }
+futures = { workspace = true }
+# Already in the workspace lock file (a dependency of reqwest); used for cursors and the Mcp-Name header.
+base64 = "0.22.1"

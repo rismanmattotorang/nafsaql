@@ -1,0 +1,205 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "c2",
+ "track": "c",
+ "title": "Queries, keys and values",
+ "mins": 9,
+ "blurb": "The three projections, and the one dot product that does the work. From here on, every figure runs on a transformer trained in this course and shows its own numbers.",
+ "keywords": [
+  "query",
+  "key",
+  "value",
+  "attention",
+  "softmax",
+  "scaled",
+  "dot",
+  "product"
+ ],
+ "terms": [
+  "head",
+  "pattern"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L5 Transformers"
+  },
+  {
+   "course": "CS231n",
+   "lec": "L8 Attention and transformers"
+  }
+ ],
+ "goals": [
+  "Compute a scaled dot-product score between a query and a key by hand.",
+  "Turn a row of scores into attention weights and the weights into an output, as a blend of values.",
+  "Explain why scores are divided by $\\sqrt{d_{head}}$, with the size of an unscaled score.",
+  "Explain why keys and values are separate projections."
+ ],
+ "body": [
+  {
+   "md": "Every position's vector is multiplied by three different matrices, producing three different vectors with three different jobs:\n\n- the **query**: what this position is looking for;\n- the **key**: what this position offers to anyone looking;\n- the **value**: what is actually handed over when someone picks it.\n\nSeparating \"what I offer as an address\" from \"what I hand over\" is the trick. A position can advertise itself as *the thing after a name* while handing over something else entirely."
+  },
+  {
+   "anim": "c2-qkv"
+  },
+  {
+   "h": "Why the division by √d"
+  },
+  {
+   "md": "A dot product of two vectors with $d$ independent components grows like $\\sqrt{d}$. Without the division the scores grow with the head's width, the softmax saturates, one position takes essentially all the weight, and — the part that matters — the gradient through the softmax goes to nearly zero. Dividing by $\\sqrt{d_{head}}$ keeps the scores at a usable scale whatever the width."
+  },
+  {
+   "callout": "aside",
+   "md": "**A note on this course's model.** The figures from here on run a decoder-only transformer with RMSNorm, rotary position embedding, SwiGLU and a tied output head — the same shape as the Qwen3 models Nafs-Aql runs, at 22,048 parameters instead of four billion. It uses *whole words* rather than sub-words, which a real model never does, for one reason: it makes every axis of every figure readable. Its vocabulary is 44 words; type outside it and the figure will say so."
+  }
+ ],
+ "anims": [
+  {
+   "id": "c2-qkv",
+   "kind": "frames",
+   "title": "One position, reading the ones before it",
+   "caption": "Pick a position. Its **query** is compared with every earlier position's **key** by a dot product; the scores are divided by $\\sqrt{d_{head}}$, turned into weights that add to one, and used to average those positions' **values**. That average is what this position takes away. Every number shown is this model's own.",
+   "size": [
+    720,
+    234
+   ],
+   "mode": "steps",
+   "loop": false,
+   "ms": 1800,
+   "frames": [
+    {
+     "caption": "Every position's vector is multiplied by three different matrices, giving a query, a key and a value.",
+     "label": "three projections",
+     "src": "c2-qkv/0.webp"
+    },
+    {
+     "caption": "The query is dotted with each earlier key. Large and positive means “this is what I am looking for”.",
+     "label": "score against each key",
+     "src": "c2-qkv/1.webp"
+    },
+    {
+     "caption": "Divide by √d_head. Without it the scores grow with the head's width and the softmax saturates.",
+     "label": "scale",
+     "src": "c2-qkv/2.webp"
+    },
+    {
+     "caption": "Exponentiate and normalise: the scores become weights that add to exactly one.",
+     "label": "softmax",
+     "src": "c2-qkv/3.webp"
+    },
+    {
+     "caption": "Each value vector contributes in proportion to its weight. The sum is what this position reads.",
+     "label": "weighted sum of values",
+     "src": "c2-qkv/4.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "Query: what a position looks for. Key: what it offers as an address. Value: what it hands over.",
+  "The score is $q \\cdot k / \\sqrt{d_{head}}$; a softmax over a row turns scores into weights.",
+  "The output is the weighted sum of the values.",
+  "Without the $\\sqrt{d}$ division, scores grow with width, the softmax saturates and its gradient vanishes."
+ ],
+ "exercises": [
+  {
+   "q": "A head of width 4 has query $q = (1, 0, 2, 1)$ and key $k = (2, 1, 1, 0)$. What is the scaled score $q \\cdot k / \\sqrt{4}$?",
+   "answer": {
+    "num": 2,
+    "tol": 0.005
+   },
+   "hint": "Dot product first, then divide by $\\sqrt{4} = 2$.",
+   "solution": "$1·2 + 0·1 + 2·1 + 1·0 = 4$, and $4 / 2 = 2$."
+  },
+  {
+   "q": "A query's scaled scores against three keys are $(2, 0, 1)$. What weight does the softmax give the first key?",
+   "answer": {
+    "num": 0.66524,
+    "tol": 0.01
+   },
+   "hint": "$e^2 / (e^2 + e^0 + e^1)$.",
+   "solution": "$e^2 = 7.389$, $e^0 = 1$, $e^1 = 2.718$; sum $11.107$. Weights $(0.665, 0.090, 0.245)$. The first key takes two thirds of the attention."
+  },
+  {
+   "q": "With those weights $(0.665, 0.090, 0.245)$ and values $v_1 = (1, 0)$, $v_2 = (0, 1)$, $v_3 = (1, 1)$, what is the first component of the head's output?",
+   "answer": {
+    "num": 0.90997,
+    "tol": 0.01
+   },
+   "hint": "The output is $\\sum_j a_j v_j$; only $v_1$ and $v_3$ have a first component.",
+   "solution": "$0.665 × 1 + 0.090 × 0 + 0.245 × 1 = 0.910$. (The second component is $0.090 + 0.245 = 0.335$.) The output is a blend of what the positions hand over, in proportion to how well each answered."
+  },
+  {
+   "q": "Query and key components are independent with mean 0 and variance 1. In a head of width 128, what is the standard deviation of the *unscaled* dot product $q \\cdot k$?",
+   "answer": {
+    "num": 11.3137,
+    "tol": 0.01
+   },
+   "hint": "A sum of 128 independent terms of variance 1 has variance 128.",
+   "solution": "Each product $q_ik_i$ has variance 1, so the sum has variance 128 and standard deviation $\\sqrt{128} ≈ 11.3$. Scores that size make the softmax nearly one-hot; dividing by $\\sqrt{128}$ brings them back to about 1."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does a head use separate matrices for keys and values rather than one matrix for both?",
+   "options": [
+    {
+     "label": "So what a position advertises can differ from what it hands over",
+     "right": true,
+     "why": "The key is an address and the value is cargo. A position can be easy to find for one reason and useful for an entirely different one — which is what makes a copying head possible at all."
+    },
+    {
+     "label": "To save computation, since each projection can then be smaller",
+     "why": "Each is as wide as a single one would be, so two cost twice as much as one, not less."
+    },
+    {
+     "label": "Because keys and values need different widths in every attention head",
+     "why": "In standard attention they are the same width. The separation is about role, not shape."
+    }
+   ]
+  },
+  {
+   "q": "Is the score position $i$ gives position $j$ the same as the score $j$ gives $i$?",
+   "options": [
+    {
+     "label": "Not in general: $q_i \\cdot k_j$ and $q_j \\cdot k_i$ differ",
+     "right": true,
+     "why": "Queries and keys come from different projections, so asking and being found are different. That asymmetry is what lets one position seek another that does not seek it back."
+    },
+    {
+     "label": "Yes: a dot product is symmetric, so the two scores always match",
+     "why": "$a \\cdot b = b \\cdot a$, but the two scores are dot products of *different* pairs of vectors: $q_i$ with $k_j$, and $q_j$ with $k_i$."
+    },
+    {
+     "label": "Yes, after the softmax",
+     "why": "The softmax normalises each row separately; it cannot make two different scores equal."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Attention is all you need",
+   "who": "Vaswani et al.",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1706.03762",
+   "why": "Scaled dot-product attention and the $\\sqrt{d_k}$ argument, stated in the original."
+  },
+  {
+   "title": "Effective approaches to attention-based neural machine translation",
+   "who": "Luong, Pham, Manning",
+   "year": 2015,
+   "url": "https://arxiv.org/abs/1508.04025",
+   "why": "Dot-product scoring compared with the alternatives that came before it."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons2.js"
+  ],
+  "edited": "figure c2-qkv: the \"Your own model\" button is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

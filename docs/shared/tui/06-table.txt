@@ -1,0 +1,30 @@
+ Nafs-Aql │ Compare the two systems in a table.
+› Compare the two systems in a table.
+
+● System 1 · quick
+                    │ System 1   │ System 2
+  ──────────────────┼────────────┼──────────────────
+  Model             │ Qwen3 1.7B │ Qwen3 4B Thinking
+  Speed             │ quick      │ slower
+  Checks its answer │ no         │ yes
+
+  ▎ Not every answer can be checked. Not checked means read it with care.
+  · Not checked · 3.1 s · 58 tokens · 20.8 tok/s
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+── Enter send · Alt+Enter new line · / commands ────────────────────────────────────────────────────
+› Ask anything, or type / for commands
+ ● online · engine smiley · S1 ● · S2 ● · load 0 · Qwen3-1.7B                                ? help

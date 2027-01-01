@@ -1,0 +1,266 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "r1",
+ "track": "r",
+ "title": "Decisions, rewards and the Bellman equation",
+ "mins": 9,
+ "blurb": "A decision problem written down precisely, the one equation every method in this track solves, and why repeating it converges.",
+ "keywords": [
+  "reinforcement",
+  "learning",
+  "mdp",
+  "markov",
+  "decision",
+  "process",
+  "value",
+  "iteration",
+  "policy",
+  "iteration",
+  "bellman",
+  "equation",
+  "discount",
+  "gamma",
+  "gridworld"
+ ],
+ "terms": [
+  "mdp",
+  "discount",
+  "value_fn",
+  "bellman",
+  "policy_rl"
+ ],
+ "prereq": [
+  "a5"
+ ],
+ "concordance": [
+  {
+   "course": "CS234",
+   "lec": "L1 Introduction"
+  },
+  {
+   "course": "CS234",
+   "lec": "L2 MDPs and planning"
+  }
+ ],
+ "goals": [
+  "Write a sequential decision problem as an MDP (S, A, P, R, γ) and say what the Markov property assumes.",
+  "Derive the Bellman equation from the definition of the return, for a fixed policy and for the optimal one.",
+  "Run value iteration by hand for one cell, and explain from the contraction argument why it converges at rate γ.",
+  "Describe policy iteration and why it stops after finitely many improvements."
+ ],
+ "body": [
+  {
+   "md": "Supervised learning is told the right answer. Reinforcement learning is told only how well it did, often late, and has to work out which of its choices deserve the credit. Track D's alignment lessons are reinforcement learning applied to a language model; this track builds the theory they stand on, on problems small enough to solve exactly."
+  },
+  {
+   "h": "The problem, written down"
+  },
+  {
+   "md": "A [[mdp|Markov decision process]] has states $s$, actions $a$, transition probabilities $P(s'\\mid s,a)$, a reward $R(s,a,s')$ and a [[discount|discount factor]] $\\gamma\\in[0,1)$. At each step the agent sees the state, picks an action, and the world samples the next state and pays a reward. *Markov* is the assumption that the next state depends on the current state and action only — the state is a complete summary of the past."
+  },
+  {
+   "md": "The agent's rule is a [[policy_rl|policy]] $\\pi(a\\mid s)$. Its goal is the **return**, the discounted sum of rewards from now on:\n$$G_t = r_{t+1} + \\gamma r_{t+2} + \\gamma^2 r_{t+3} + \\dots = \\sum_{k\\ge 0}\\gamma^k r_{t+k+1}.$$\nWith rewards bounded by $r_{\\max}$, $|G_t|\\le r_{\\max}/(1-\\gamma)$, so the sum is finite even for a task that never ends; and $1/(1-\\gamma)$ is a useful reading of γ as an effective horizon — about ten steps at $\\gamma=0.9$, a hundred at $0.99$."
+  },
+  {
+   "callout": "note",
+   "md": "**A language model is a policy.** The state is the text so far, the action is the next token, $\\pi(a\\mid s)$ is the softmax over the vocabulary, and the transition is deterministic: append the token. A reward model or a checker pays a reward at the end of the answer. Everything in [[lesson:d5|D5]]–[[lesson:d7|D7]] is an MDP with that shape: a **finite horizon** of a few thousand steps and $\\gamma=1$. The restriction $\\gamma<1$ above is what keeps an *infinite* sum finite; when every episode ends, $\\gamma=1$ is allowed."
+  },
+  {
+   "callout": "aside",
+   "md": "**Notation across Track R.** $\\gamma$ is always the discount. $\\alpha$ is a step size. $\\varepsilon$ is overloaded, and each lesson says which: the exploration rate of ε-greedy (R2, R4), a per-step error rate of a cloned policy (R5), a deviation in Hoeffding's inequality (R4), and PPO's clip width ([[lesson:d5|D5]], and R3). $\\beta$ is the weight of the KL penalty to a reference policy (R5, D5–D6). $\\lambda$ is GAE's mixing weight (R3)."
+  },
+  {
+   "h": "Value, and the Bellman equation"
+  },
+  {
+   "md": "The [[value_fn|value]] of a state under a policy is its expected return, $V^\\pi(s)=\\mathbb E_\\pi[G_t\\mid s_t=s]$; the action value $Q^\\pi(s,a)$ is the same with the first action fixed. Now split the return into its first reward and the rest: $G_t = r_{t+1}+\\gamma G_{t+1}$. Taking expectations, and using the Markov property to say that what follows depends only on $s_{t+1}$:\n$$V^\\pi(s)=\\sum_a \\pi(a\\mid s)\\sum_{s'}P(s'\\mid s,a)\\,\\big[R(s,a,s')+\\gamma V^\\pi(s')\\big].$$\nThat is the [[bellman|Bellman equation]] for $\\pi$: value now is the expected reward now plus γ times the value of where you land. The best achievable value $V^*$ satisfies the same equation with the average over actions replaced by a maximum,\n$$V^*(s)=\\max_a \\sum_{s'}P(s'\\mid s,a)\\,\\big[R(s,a,s')+\\gamma V^*(s')\\big],$$\nand the policy that is greedy with respect to $V^*$ is optimal."
+  },
+  {
+   "anim": "r1-grid"
+  },
+  {
+   "h": "Why repeating the backup converges"
+  },
+  {
+   "md": "Value iteration starts from any guess $V_0$ (here all zeros) and applies the right-hand side of the optimality equation — call it $T$ — to every state, over and over. It converges because $T$ is a **contraction**. For any two guesses $U$ and $V$, and any state, the difference of two maxima is at most the largest difference of the things being maximised, so\n$$|TU(s)-TV(s)| \\le \\max_a \\sum_{s'}P(s'\\mid s,a)\\,\\gamma\\,|U(s')-V(s')| \\le \\gamma\\,\\|U-V\\|_\\infty .$$\nEach sweep shrinks the distance between any two guesses by at least a factor γ, so there is exactly one fixed point, $V^*$, and the error after $k$ sweeps is at most $\\gamma^k\\|V_0-V^*\\|_\\infty$. The figure's plot is this argument measured: the largest change per sweep stays under the dashed $\\gamma^{k-1}\\Delta_1$ line. Set γ to 0.99 and watch how much longer it takes; set it to 0 and the agent sees only the next reward."
+  },
+  {
+   "h": "Policy iteration"
+  },
+  {
+   "md": "The other classical method alternates two steps. **Evaluate** the current policy exactly: with $\\pi$ fixed the Bellman equation is linear, $V^\\pi = R_\\pi + \\gamma P_\\pi V^\\pi$, so $V^\\pi=(I-\\gamma P_\\pi)^{-1}R_\\pi$ — one linear solve. Then **improve**: make the policy greedy with respect to $V^\\pi$. The policy-improvement theorem says the new policy is at least as good in every state, and strictly better somewhere unless it was already optimal. There are finitely many deterministic policies, so it must stop, and in practice it stops after a handful of rounds, each far more expensive than a value-iteration sweep."
+  },
+  {
+   "md": "```python\nimport numpy as np\n\nW, H = 5, 4\nwalls, goal, pit, start = {6, 13}, 4, 9, 15          # cells are row * W + col\nmoves = [(-1, 0), (0, 1), (1, 0), (0, -1)]          # up, right, down, left\ngamma, slip, step = 0.9, 0.2, -0.04\n\ndef go(s, a):\n    r, c = divmod(s, W)\n    r2, c2 = r + moves[a][0], c + moves[a][1]\n    if not (0 <= r2 < H and 0 <= c2 < W) or r2 * W + c2 in walls:\n        return s                                    # bump: stay put\n    return r2 * W + c2\n\ndef reward(s2):\n    return 1.0 if s2 == goal else -1.0 if s2 == pit else step\n\ndef q(V, s, a):                                     # one Bellman backup\n    out = 0.0\n    for p, b in [(1 - slip, a), (slip / 2, (a + 1) % 4), (slip / 2, (a + 3) % 4)]:\n        s2 = go(s, b)\n        out += p * (reward(s2) + gamma * (0 if s2 in (goal, pit) else V[s2]))\n    return out\n\nV = np.zeros(W * H)\nfor sweep in range(1, 200):\n    new = V.copy()\n    for s in range(W * H):\n        if s in walls or s in (goal, pit):\n            continue\n        new[s] = max(q(V, s, a) for a in range(4))\n    delta = np.abs(new - V).max()\n    V = new\n    if delta < 1e-6:\n        break\n\nprint(f\"converged after {sweep} sweeps; V(start) = {V[start]:.3f}\")\nprint(np.round(V.reshape(H, W), 2))\n```"
+  },
+  {
+   "md": "It prints `converged after 29 sweeps; V(start) = 0.206`, the same numbers as the figure at its default settings after enough sweeps."
+  },
+  {
+   "callout": "warn",
+   "md": "Everything here needs $P$ and $R$ written down — this is **planning**, not learning. For a gridworld that is easy. For Go, a robot or a conversation it is not, and the next lesson removes the assumption: the agent will only see samples of what happens."
+  }
+ ],
+ "anims": [
+  {
+   "id": "r1-grid",
+   "kind": "frames",
+   "title": "Value iteration on a gridworld, one sweep at a time",
+   "caption": "Each sweep applies the **Bellman backup** to every cell at once: $V_{k+1}(s)=\\max_a \\sum_{s^\\prime} P(s^\\prime|s,a)\\,[r+\\gamma V_k(s^\\prime)]$. Value spreads outward from the goal one cell per sweep, the arrows are the greedy policy for the current $V_k$, and the plot shows the largest change per sweep falling at least as fast as $\\gamma^k$ — the contraction that guarantees convergence.",
+   "note": "Moves go where intended with probability 1 − slip and slide to either side with slip / 2 each; bumping a wall or the edge leaves you in place. Entering the goal pays +1, the pit −1, every other move pays the step reward. Raise the slip and watch the cells beside the pit choose to walk *away* from it; make the step reward very negative and the pit starts to look like a quick way out.",
+   "size": [
+    720,
+    340
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "r1-grid/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "6",
+    "label": "sweeps",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "r1-grid/v1-0.webp"
+       }
+      ],
+      "key": "k=1",
+      "label": "1"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "r1-grid/v2-0.webp"
+       }
+      ],
+      "key": "k=20",
+      "label": "20"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "r1-grid/v3-0.webp"
+       }
+      ],
+      "key": "k=60",
+      "label": "60"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "An MDP is states, actions, transition probabilities, rewards and a discount; the Markov property says the state summarises the past.",
+  "The Bellman equation is the return's recursion Gₜ = rₜ₊₁ + γ·Gₜ₊₁ taken in expectation; the optimal version has a max over actions.",
+  "The Bellman backup is a γ-contraction in the max norm, so value iteration converges from any start, with error at most γᵏ times the initial error.",
+  "Policy iteration alternates an exact evaluation (a linear solve) with greedy improvement and stops after finitely many rounds.",
+  "Both need the model of the world. Learning without it is the next lesson."
+ ],
+ "exercises": [
+  {
+   "q": "Rewards are 0 on every move except the one that enters the goal, which pays +1. From state $s$ the goal is exactly four deterministic moves away and the optimal policy takes them. With $\\gamma=0.9$, what is $V^*(s)$?",
+   "answer": {
+    "num": 0.729,
+    "tol": 0.01
+   },
+   "hint": "The +1 arrives as the reward of the fourth transition, $r_4$. Which power of γ multiplies it in $G_0=r_1+\\gamma r_2+\\gamma^2 r_3+\\gamma^3 r_4$?",
+   "solution": "$G_0 = 0 + 0.9\\cdot 0 + 0.9^2\\cdot 0 + 0.9^3\\cdot 1 = 0.729$. The reward of the $k$-th transition is discounted by $\\gamma^{k-1}$."
+  },
+  {
+   "q": "One Bellman backup. The cell just left of the goal (top row, so *up* is the outer wall), action **right**, slip 0.2: the move goes right with probability 0.8, up with 0.1 and down with 0.1. Entering the goal pays +1 and ends the episode; other moves pay 0. The current estimates are $V_k(s)=0.5$ for this cell and $V_k=0.4$ for the cell below it. With $\\gamma=0.9$, what is $Q_{k+1}(s,\\text{right})$?",
+   "answer": {
+    "num": 0.881,
+    "tol": 0.01
+   },
+   "hint": "Three outcomes: the goal (reward 1, no future), bumping the wall (stay in $s$, reward 0, future $\\gamma V_k(s)$), and sliding down (reward 0, future $\\gamma\\cdot0.4$).",
+   "solution": "$Q = 0.8\\,(1+0) + 0.1\\,(0+0.9\\cdot0.5) + 0.1\\,(0+0.9\\cdot0.4) = 0.8+0.045+0.036 = 0.881.$"
+  },
+  {
+   "q": "Value iteration's error shrinks by at least a factor γ per sweep. With $\\gamma=0.9$ and an initial error of 1, how many sweeps $k$ guarantee an error below 0.01?",
+   "answer": {
+    "num": 44,
+    "tol": 0.01
+   },
+   "unit": "sweeps",
+   "hint": "Solve $0.9^k<0.01$ for the smallest whole $k$.",
+   "solution": "$k > \\ln 0.01/\\ln 0.9 = 43.7$, so 44 sweeps. At $\\gamma=0.99$ the same guarantee needs 459 — the price of a long horizon."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does value iteration converge to the same V* whatever V₀ it starts from?",
+   "options": [
+    {
+     "label": "Each sweep shrinks the gap between any two guesses by a factor γ",
+     "right": true,
+     "why": "The Bellman backup is a γ-contraction in the max norm. A contraction has exactly one fixed point (Banach), every start is pulled towards it, and V* is it."
+    },
+    {
+     "label": "Because rewards are bounded, so the values cannot keep growing for ever",
+     "why": "Bounded rewards keep the values finite, but finite is not convergent: a bounded sequence can oscillate. The discount, through the contraction, is what forces convergence."
+    },
+    {
+     "label": "Because the greedy policy stops changing after a few sweeps",
+     "why": "The greedy policy often settles long before the values do. A settled policy is a consequence of the values converging, not the reason they converge."
+    }
+   ]
+  },
+  {
+   "q": "In the figure, raise the slip to 0.5. Why do some cells next to the pit start pointing *away* from the goal?",
+   "options": [
+    {
+     "label": "Sideways slips along the pit's edge now cost −1 too often to be worth it",
+     "right": true,
+     "why": "The backup weighs every outcome by its probability. When a slide into the pit happens a quarter of the time, the max picks an action whose slips are harmless, even if the route is longer."
+    },
+    {
+     "label": "Value iteration has not converged yet, so the arrows are still settling into place",
+     "why": "Run it to 60 sweeps and the arrows stay. It is the optimal policy for that slip, not a transient."
+    },
+    {
+     "label": "The discount now makes the distant goal worth almost nothing",
+     "why": "γ is unchanged by the slip control. The change comes entirely from the transition probabilities."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Reinforcement Learning: An Introduction (2nd ed.), chapters 3–4",
+   "who": "Richard S. Sutton, Andrew G. Barto",
+   "year": 2018,
+   "url": "http://incompleteideas.net/book/the-book-2nd.html",
+   "why": "The standard text. Chapter 3 is the MDP and the Bellman equations; chapter 4 is policy evaluation, policy iteration and value iteration."
+  },
+  {
+   "title": "Dynamic Programming",
+   "who": "Richard Bellman",
+   "year": 1957,
+   "url": "https://press.princeton.edu/books/paperback/9780691146683/dynamic-programming",
+   "why": "The origin of the recursion and of the principle of optimality behind it."
+  },
+  {
+   "title": "Dynamic Programming and Markov Processes",
+   "who": "Ronald A. Howard",
+   "year": 1960,
+   "why": "Where policy iteration comes from."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-r.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped"
+ }
+}

@@ -14,6 +14,7 @@ use nafs_memory::Store;
 use nafs_types::{
     ChatRequest, CodeAgentReply, CodeAgentRequest, NafsError, StreamEvent, VerificationInputs,
 };
+use nafs_types::{LockExt, Rfc3339Ext, RwLockExt};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap};
@@ -36,12 +37,19 @@ pub struct AppStateInner {
     pub started: Instant,
     pub allowed_hosts: Vec<String>,
     pub(crate) rooms: Mutex<HashMap<Uuid, Arc<crate::rooms::RoomHub>>>,
-    rate: Mutex<HashMap<String, (Instant, u32)>>,
+    /// Phase 47: admission, rate limits, shutdown and readiness (limits.rs).
+    pub limits: crate::limits::Limits,
     cancels: Mutex<HashMap<Uuid, Arc<AtomicBool>>>,
     /// Recent request outcomes (time, ok) for the error-rate alert (OR-004).
     outcomes: Mutex<std::collections::VecDeque<(Instant, bool)>>,
     /// Alert drill: while set and in the future, every rule reports firing (P5 exit criterion).
     drill_until: Mutex<Option<Instant>>,
+    /// Knowledge Base (Phase 20); `None` when `[knowledge]` is off.
+    pub kb: Option<Arc<nafs_kb::Kb>>,
+    /// Whether chat `memory` mode can run at all on this server (Phase 5).
+    pub knowledge_memory: bool,
+    /// Whether `[knowledge] memory_checkpoint` holds a module that serves every base (Phase 6).
+    pub knowledge_memory_global: bool,
 }
 pub type AppState = Arc<AppStateInner>;
 
@@ -68,7 +76,28 @@ pub fn new_state(
                 .filter(|s| !s.is_empty()),
         );
     }
+    let kb = crate::kb::from_config(&cfg.knowledge);
+    let mut knowledge_memory = false;
+    let mut knowledge_memory_global = false;
+    if let Some(k) = &kb {
+        let ck = crate::kb::ChatKnowledge::new(
+            k.clone(),
+            cfg.knowledge.rag_min_similarity,
+            cfg.knowledge.rag_lexical_rescue,
+            cfg.knowledge.graph_facts,
+            crate::kb::MemoryReader::from_config(&cfg.knowledge),
+            cfg.knowledge.auto_order.clone(),
+        )
+        .with_elbow(cfg.knowledge.rag_elbow_gap);
+        knowledge_memory = ck.memory_enabled();
+        knowledge_memory_global = ck.memory_global();
+        orch.set_knowledge(Arc::new(ck));
+    }
     Arc::new(AppStateInner {
+        limits: crate::limits::Limits::new(&cfg),
+        kb,
+        knowledge_memory,
+        knowledge_memory_global,
         cfg,
         orch,
         store,
@@ -78,7 +107,6 @@ pub fn new_state(
         started: Instant::now(),
         allowed_hosts,
         rooms: Mutex::new(HashMap::new()),
-        rate: Mutex::new(HashMap::new()),
         cancels: Mutex::new(HashMap::new()),
         outcomes: Mutex::new(std::collections::VecDeque::new()),
         drill_until: Mutex::new(None),
@@ -125,6 +153,31 @@ pub fn router(state: AppState) -> Router {
                 .patch(rename_conversation)
                 .delete(delete_conversation),
         )
+        .route(
+            "/v1/memory",
+            get(list_memory).post(add_memory).delete(forget_memory),
+        )
+        .route("/v1/memory/tidy", post(tidy_memory))
+        .route("/v1/memory/{id}", axum::routing::delete(forget_memory_item))
+        .route(
+            "/v1/persona",
+            get(crate::persona::get).delete(crate::persona::delete),
+        )
+        .route("/v1/persona/build", post(crate::persona::build))
+        .route("/v1/persona/try", post(crate::persona::try_question))
+        .route("/v1/persona/generator", get(crate::persona::generator))
+        .route(
+            "/v1/persona/bench/construct",
+            post(crate::persona::bench_construct),
+        )
+        .route(
+            "/v1/persona/bench/context",
+            post(crate::persona::bench_context),
+        )
+        .route(
+            "/v1/persona/bench/answer",
+            post(crate::persona::bench_answer),
+        )
         .route("/v1/decisions/{id}", get(get_decision))
         .route(
             "/v1/rooms",
@@ -152,8 +205,24 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/eval/runs/{id}/calibrate", post(calibrate))
         .route("/v1/eval/runs/{id}/resume", post(resume_eval))
         .route("/v1/verify", post(verify_adhoc))
+        .route("/v1/arc", get(crate::arc::list))
+        .route("/v1/arc/build", post(crate::arc::build))
+        .route("/v1/arc/try", post(crate::arc::try_question))
+        .route("/v1/arc/compile", post(crate::arc::compile))
+        .route(
+            "/v1/arc/{id}",
+            get(crate::arc::get).delete(crate::arc::delete),
+        )
+        .route("/v1/arc/{id}/status", post(crate::arc::set_status))
         .route("/v1/harness", get(harness_info))
         .route("/v1/harness/code", post(code_agent))
+        .route(
+            "/v1/harness/runs",
+            get(crate::agent_runs::list).post(crate::agent_runs::start),
+        )
+        .route("/v1/harness/runs/{id}", get(crate::agent_runs::get))
+        .route("/v1/harness/runs/{id}/stop", post(crate::agent_runs::stop))
+        .merge(crate::harness_ext::routes())
         .route("/v1/judge", post(judge_adhoc))
         .route("/v1/verifiers", get(get_rates))
         .route("/v1/verifiers/runs", get(list_rate_runs).post(start_rates))
@@ -161,6 +230,7 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/verifiers/runs/{id}/cancel", post(cancel_run))
         .route("/v1/gate", get(get_gate).post(set_gate))
         .route("/v1/gate/recalibrate", post(recalibrate))
+        .route("/v1/gate/labels", get(get_labels))
         .route("/v1/gate/derive", post(derive_params))
         .route("/v1/gate/params", get(get_params).delete(reset_params))
         .route("/v1/audits", get(list_audits))
@@ -179,18 +249,30 @@ pub fn router(state: AppState) -> Router {
         .route("/v1/alerts/drill", post(alert_drill))
         .route("/v1/lab/insights", get(lab_insights))
         .route("/v1/bench/protocol", post(start_protocol))
+        .route("/v1/bench/engines", post(start_engine_compare))
         .route("/v1/eval/runs/{id}/export", get(export_run))
         .route("/v1/tazkiya/review", get(review_queue))
         .route("/v1/tazkiya/review/{id}", post(set_review))
         .route("/v1/system", get(system))
         .route("/v1/system/backend", post(set_backend))
         .route("/v1/system/activity", get(activity))
+        .merge(crate::fs::routes())
+        .merge(crate::learn::routes())
+        .merge(crate::models::routes())
         .layer(middleware::from_fn_with_state(state.clone(), auth));
     Router::new()
         .route("/", get(|s: State<AppState>| serve_asset(s, "index.html")))
         .route(
             "/app.js",
             get(|s: State<AppState>| serve_asset(s, "app.js")),
+        )
+        .route(
+            "/render.js",
+            get(|s: State<AppState>| serve_asset(s, "render.js")),
+        )
+        .route(
+            "/nivo.js",
+            get(|s: State<AppState>| serve_asset(s, "nivo.js")),
         )
         .route(
             "/app.css",
@@ -200,11 +282,20 @@ pub fn router(state: AppState) -> Router {
             "/favicon.svg",
             get(|s: State<AppState>| serve_asset(s, "favicon.svg")),
         )
-        .route("/healthz", get(healthz))
         .route(
-            "/metrics",
-            get(|State(s): State<AppState>| async move { s.prom.render() }),
+            "/learn.js",
+            get(|s: State<AppState>| serve_asset(s, "learn.js")),
         )
+        .route(
+            "/learn.css",
+            get(|s: State<AppState>| serve_asset(s, "learn.css")),
+        )
+        .route("/learn/figures/{anim}/{file}", get(crate::learn::figure))
+        .route("/healthz", get(healthz))
+        // Phase 47: liveness without a backend call, readiness with one (NFR-474).
+        .route("/livez", get(crate::limits::livez))
+        .route("/readyz", get(crate::limits::readyz))
+        .route("/metrics", metrics_route(&state))
         .route(
             "/openapi.yaml",
             get(|| async { ([(header::CONTENT_TYPE, "application/yaml")], OPENAPI_YAML) }),
@@ -219,10 +310,27 @@ pub fn router(state: AppState) -> Router {
         .layer(tower_http::limit::RequestBodyLimitLayer::new(
             2 * 1024 * 1024,
         ))
+        // The knowledge routes carry their own guard, auth and limits (uploads are larger than 2 MB).
+        .merge(crate::kb::routes(state.clone()))
         // Outermost: extractor rejections (malformed JSON, wrong field types, oversized bodies) arrive as plain
         // text from the framework; clients of this API get the same {code, message} envelope as every other error.
         .layer(middleware::from_fn(json_error_envelope))
+        // Phase 47: request id, nosniff and counters on every response, also the refusals above (NFR-475).
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            crate::limits::observe,
+        ))
         .with_state(state)
+}
+
+/// `/metrics`: open as before, or behind the bearer token when `server.metrics_require_auth` is set.
+fn metrics_route(state: &AppState) -> axum::routing::MethodRouter<AppState> {
+    let r = get(|State(s): State<AppState>| async move { s.prom.render() });
+    if state.cfg.server.metrics_require_auth && !state.tokens.is_empty() {
+        r.route_layer(middleware::from_fn_with_state(state.clone(), auth))
+    } else {
+        r
+    }
 }
 
 /// Rewrite a framework-generated plain-text 4xx rejection into the JSON error envelope.
@@ -280,7 +388,7 @@ async fn serve_asset(State(s): State<AppState>, name: &'static str) -> Response 
                 (header::REFERRER_POLICY, "no-referrer"),
                 (
                     header::CONTENT_SECURITY_POLICY,
-                    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'",
+                    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
                 ),
             ],
             body,
@@ -301,7 +409,7 @@ fn host_only(h: &str) -> String {
 /// Same-origin and DNS-rebinding guard (review H4). A browser on another origin cannot call the API
 /// (no CORS headers, and requests carrying a foreign Origin are refused, including WebSocket upgrades);
 /// without auth tokens the Host header must also name this machine.
-async fn origin_guard(State(s): State<AppState>, req: Request, next: Next) -> Response {
+pub(crate) async fn origin_guard(State(s): State<AppState>, req: Request, next: Next) -> Response {
     let h = req.headers();
     let host = h
         .get(header::HOST)
@@ -357,7 +465,12 @@ fn percent_decode(s: &str) -> String {
 
 /// Bearer-token auth and per-token rate limiting (NFR-022, NFR-011). WebSockets may pass ?token=
 /// (percent-decoded, review M13).
-async fn auth(State(s): State<AppState>, headers: HeaderMap, req: Request, next: Next) -> Response {
+pub(crate) async fn auth(
+    State(s): State<AppState>,
+    headers: HeaderMap,
+    req: Request,
+    next: Next,
+) -> Response {
     if s.tokens.is_empty() {
         return next.run(req).await;
     }
@@ -366,34 +479,73 @@ async fn auth(State(s): State<AppState>, headers: HeaderMap, req: Request, next:
         .and_then(|h| h.to_str().ok())
         .and_then(|h| h.strip_prefix("Bearer "))
         .map(String::from);
-    let from_query = req.uri().query().and_then(|q| {
-        q.split('&')
-            .find_map(|kv| kv.strip_prefix("token=").map(percent_decode))
-    });
-    let Some(tok) = from_header.or(from_query).filter(|t| s.tokens.contains(t)) else {
+    // A token in the URL ends up in proxy access logs and browser history, so it is accepted only where a
+    // browser cannot set a header: the WebSocket handshake.
+    let from_query = req
+        .uri()
+        .path()
+        .starts_with("/ws/")
+        .then(|| req.uri().query())
+        .flatten()
+        .and_then(|q| {
+            q.split('&')
+                .find_map(|kv| kv.strip_prefix("token=").map(percent_decode))
+        });
+    // Phase 47 (NFR-479): the handshake can carry the token out of the URL, as a subprotocol entry
+    // `nafs.token.<base64url of the token>` beside `nafs.v1` (the one the server selects).
+    let from_protocol = req
+        .uri()
+        .path()
+        .starts_with("/ws/")
+        .then(|| headers.get(header::SEC_WEBSOCKET_PROTOCOL))
+        .flatten()
+        .and_then(|h| h.to_str().ok())
+        .and_then(crate::limits::token_from_protocols);
+    let Some(key) = from_header
+        .or(from_protocol)
+        .or(from_query)
+        .and_then(|t| token_index(&s.tokens, &t))
+    else {
+        metrics::counter!("nafs_auth_failures_total").increment(1);
+        tracing::warn!(path = %req.uri().path(), "rejected a request with a missing or unknown token");
         return ApiError(NafsError::Unauthorized).into_response();
     };
-    if !rate_ok(&s, &tok) {
-        return ApiError(NafsError::RateLimited).into_response();
+    // Phase 47: a token bucket per token, with the wait in `Retry-After` (NFR-472).
+    if let Err(limited) = s.limits.rate(
+        key,
+        s.cfg.server.rate_limit_per_token_rpm,
+        s.cfg.server.rate_limit_burst,
+    ) {
+        return limited;
     }
     next.run(req).await
 }
-fn rate_ok(s: &AppState, key: &str) -> bool {
-    let mut rl = s.rate.lock().unwrap();
-    let e = rl.entry(key.to_string()).or_insert((Instant::now(), 0));
-    if e.0.elapsed() > Duration::from_secs(60) {
-        *e = (Instant::now(), 0);
-    }
-    e.1 += 1;
-    e.1 <= s.cfg.server.rate_limit_per_token_rpm
+/// Constant-time comparison of the presented token with every configured one (no early exit on the first
+/// differing byte, nor on the first match).
+/// Which configured token was presented (its position: the rate limiter's key, so the secret is not copied).
+fn token_index(tokens: &[String], presented: &str) -> Option<usize> {
+    let eq = |a: &[u8], b: &[u8]| {
+        a.len() == b.len() && a.iter().zip(b).fold(0u8, |d, (x, y)| d | (x ^ y)) == 0
+    };
+    tokens.iter().enumerate().fold(None, |found, (i, t)| {
+        if eq(t.as_bytes(), presented.as_bytes()) {
+            found.or(Some(i))
+        } else {
+            found
+        }
+    })
 }
 
 async fn healthz(State(s): State<AppState>) -> Json<Value> {
-    let p = s.orch.active();
-    let (a, b) = tokio::join!(p.s1.health(), p.s2.health());
+    // Phase 47: the probe is shared and cached for a second, so this open route cannot be used to flood the model
+    // servers with health calls.
+    let p = s.limits.probe(&s.orch).await;
     Json(
-        json!({"status": if a.ok && b.ok { "ok" } else { "degraded" }, "backend": p.name,
-        "backends": {"system1": if a.ok { "ready" } else { "unavailable" }, "system2": if b.ok { "ready" } else { "unavailable" }}}),
+        json!({"status": if p.s1 && p.s2 { "ok" } else { "degraded" }, "backend": p.name,
+        "backends": {"system1": if p.s1 { "ready" } else { "unavailable" }, "system2": if p.s2 { "ready" } else { "unavailable" }},
+        // Phase 47, added fields: what answers, and each model's state with the reason when it is not ready.
+        "name": "Nafs-Aql", "version": env!("CARGO_PKG_VERSION"), "uptime_s": s.started.elapsed().as_secs(),
+        "models": {"system1": p.model_json(true), "system2": p.model_json(false)}}),
     )
 }
 
@@ -424,7 +576,7 @@ pub(crate) async fn run_with_cap(
         }
     };
     if let Some(ok) = ok {
-        let mut o = s.outcomes.lock().unwrap();
+        let mut o = s.outcomes.locked();
         o.push_back((Instant::now(), ok));
         while o.len() > 5000 {
             o.pop_front();
@@ -433,23 +585,38 @@ pub(crate) async fn run_with_cap(
     r
 }
 
-async fn chat(
-    State(s): State<AppState>,
-    Json(req): Json<ChatRequest>,
-) -> ApiResult<Json<nafs_types::ChatReply>> {
-    Ok(Json(run_with_cap(&s, req, Emitter(None), None).await?))
+async fn chat(State(s): State<AppState>, Json(req): Json<ChatRequest>) -> Response {
+    // Phase 47 (NFR-471): refused with 503 when the gateway is full or stopping. The permit is held for the
+    // length of the request; a client that disconnects drops this future, and the permit with it.
+    let _permit = match s.limits.admit() {
+        Ok(p) => p,
+        Err(full) => return full,
+    };
+    match run_with_cap(&s, req, Emitter(None), None).await {
+        Ok(r) => Json(r).into_response(),
+        Err(e) => ApiError(e).into_response(),
+    }
 }
 
+#[allow(clippy::result_large_err)]
 async fn chat_stream(
     State(s): State<AppState>,
     Json(req): Json<ChatRequest>,
-) -> ApiResult<Sse<impl futures::Stream<Item = Result<Event, std::convert::Infallible>>>> {
+) -> Result<Sse<impl futures::Stream<Item = Result<Event, std::convert::Infallible>>>, Response> {
     // Validation failures are HTTP 400 before the stream starts (review M14).
-    s.orch.validate(&req)?;
+    s.orch
+        .validate(&req)
+        .map_err(|e| ApiError(e).into_response())?;
+    // Phase 47 (NFR-471): admission before the stream starts, so a full gateway answers with a status, not an
+    // event. The permit lives in the request task and is released when it ends, also when the client has gone.
+    let permit = s.limits.admit()?;
     let (tx, rx) = mpsc::unbounded_channel::<StreamEvent>();
     let s2 = s.clone();
     let tx2 = tx.clone();
-    let inner = tokio::spawn(async move { run_with_cap(&s2, req, Emitter(Some(tx2)), None).await });
+    let inner = tokio::spawn(async move {
+        let _permit = permit;
+        run_with_cap(&s2, req, Emitter(Some(tx2)), None).await
+    });
     tokio::spawn(async move {
         // A panic or abort must still end the stream with an error event (review M10).
         let err = match inner.await {
@@ -476,8 +643,26 @@ async fn chat_stream(
     Ok(Sse::new(stream).keep_alive(KeepAlive::new().interval(Duration::from_secs(10))))
 }
 
-async fn list_conversations(State(s): State<AppState>) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(s.store.list_conversations(200)?)))
+#[derive(Deserialize)]
+struct ConvQuery {
+    /// Words to find in chat titles and messages (Phase 42); empty lists every chat.
+    #[serde(default)]
+    q: Option<String>,
+    #[serde(default)]
+    limit: Option<i64>,
+}
+async fn list_conversations(
+    State(s): State<AppState>,
+    Query(p): Query<ConvQuery>,
+) -> ApiResult<Json<Value>> {
+    let limit = p.limit.unwrap_or(200).clamp(1, 1000);
+    match p.q.as_deref().map(str::trim).filter(|q| !q.is_empty()) {
+        Some(q) => {
+            let q: String = q.chars().take(200).collect();
+            Ok(Json(json!(s.store.search_conversations(&q, limit)?)))
+        }
+        None => Ok(Json(json!(s.store.list_conversations(limit)?))),
+    }
 }
 async fn get_conversation(
     State(s): State<AppState>,
@@ -492,14 +677,19 @@ struct Rename {
     /// SR-004: exclude this conversation from evaluation exports and training.
     #[serde(default)]
     training_opt_out: Option<bool>,
+    /// Pinned chats are listed first (Phase 42).
+    #[serde(default)]
+    pinned: Option<bool>,
 }
 async fn rename_conversation(
     State(s): State<AppState>,
     Path(id): Path<Uuid>,
     Json(b): Json<Rename>,
 ) -> ApiResult<StatusCode> {
-    if b.title.is_none() && b.training_opt_out.is_none() {
-        return Err(NafsError::BadRequest("set title and/or training_opt_out".into()).into());
+    if b.title.is_none() && b.training_opt_out.is_none() && b.pinned.is_none() {
+        return Err(
+            NafsError::BadRequest("set title, training_opt_out and/or pinned".into()).into(),
+        );
     }
     if let Some(title) = b.title {
         let t: String = title.trim().chars().take(120).collect();
@@ -510,6 +700,9 @@ async fn rename_conversation(
     }
     if let Some(o) = b.training_opt_out {
         s.store.set_training_opt_out(id, o)?;
+    }
+    if let Some(p) = b.pinned {
+        s.store.set_pinned(id, p)?;
     }
     Ok(StatusCode::NO_CONTENT)
 }
@@ -584,6 +777,67 @@ async fn delete_conversation(
     s.store.delete_conversation(id)?;
     Ok(StatusCode::NO_CONTENT)
 }
+// ---------------- Phase 26: the memory of earlier conversations ----------------
+#[derive(Deserialize)]
+struct MemoryQ {
+    #[serde(default)]
+    limit: Option<usize>,
+    #[serde(default)]
+    offset: Option<usize>,
+}
+/// What is remembered, newest first, with whether remembering is on.
+async fn list_memory(
+    State(s): State<AppState>,
+    Query(q): Query<MemoryQ>,
+) -> ApiResult<Json<Value>> {
+    let items = s
+        .store
+        .list_episodes(q.limit.unwrap_or(50).clamp(1, 200), q.offset.unwrap_or(0))?;
+    Ok(Json(json!({
+        "enabled": s.cfg.recall.enabled,
+        "count": s.store.episode_count()?,
+        "max": s.cfg.recall.max_episodes,
+        "items": items,
+    })))
+}
+#[derive(Deserialize)]
+struct NoteReq {
+    text: String,
+}
+/// Keep a note a person wrote.
+async fn add_memory(
+    State(s): State<AppState>,
+    Json(b): Json<NoteReq>,
+) -> ApiResult<(StatusCode, Json<Value>)> {
+    if b.text.chars().count() > 4000 {
+        return Err(NafsError::BadRequest("a note holds at most 4,000 characters".into()).into());
+    }
+    let id = s.store.remember_note(&b.text)?;
+    Ok((StatusCode::CREATED, Json(json!({"id": id}))))
+}
+async fn forget_memory_item(
+    State(s): State<AppState>,
+    Path(id): Path<Uuid>,
+) -> ApiResult<StatusCode> {
+    s.store.forget_episode(id)?;
+    Ok(StatusCode::NO_CONTENT)
+}
+async fn forget_memory(State(s): State<AppState>) -> ApiResult<Json<Value>> {
+    Ok(Json(json!({"forgotten": s.store.forget_all_episodes()?})))
+}
+/// Merge notes that say the same thing.
+async fn tidy_memory(State(s): State<AppState>) -> ApiResult<Json<Value>> {
+    let now = nafs_types::now_utc();
+    let merged = s.store.consolidate_episodes(now)?;
+    // Phase 47 (FR-479): episodes nobody recalled for `memory_max_unused_days` go too (0 = never, the default).
+    let expired = s
+        .store
+        .expire_unused_episodes(s.cfg.harness.ext.memory_max_unused_days, now)?;
+    Ok(Json(
+        json!({"merged": merged, "expired": expired, "count": s.store.episode_count()?}),
+    ))
+}
+
 async fn get_decision(State(s): State<AppState>, Path(id): Path<Uuid>) -> ApiResult<Json<Value>> {
     Ok(Json(json!(s.store.get_decision(id)?)))
 }
@@ -690,50 +944,52 @@ async fn drift(State(s): State<AppState>, Query(q): Query<DriftQ>) -> ApiResult<
     Ok(Json(json!({"params": p, "domains": out,
         "note": "Two-sided CUSUM on standardised series against a reference window, with a shuffled-order negative control (FR-042). Calibration error is (draft wrong) - e1_hat; accuracy is the fast-path pass rate."})))
 }
-async fn gates_dashboard(State(s): State<AppState>) -> ApiResult<Json<Value>> {
-    let eval_runs: Vec<Value> = s
-        .store
+/// The stored evaluation runs with their items (the dashboards recompute from them).
+fn eval_runs_full(s: &AppState) -> nafs_types::Result<Vec<Value>> {
+    Ok(s.store
         .list_runs("eval", 500)?
         .into_iter()
         .filter_map(|r| r["run_id"].as_str().and_then(|id| Uuid::parse_str(id).ok()))
         .filter_map(|id| s.store.get_run(id).ok())
-        .collect();
-    let orch = s.orch.clone();
-    let eval_runs: Vec<Value> = tokio::task::spawn_blocking(move || {
-        eval_runs
+        .collect())
+}
+async fn gates_dashboard(State(s): State<AppState>) -> ApiResult<Json<Value>> {
+    // Blocking work (one SQLite read per run, then bootstrap resampling) off the async workers.
+    blocking(move || -> ApiResult<Value> {
+        let eval_runs: Vec<Value> = eval_runs_full(&s)?
             .iter()
             .map(|r| {
                 if r["status"] != "running" {
-                    nafs_eval::rebuild(r, &orch).unwrap_or_else(|| r.clone())
+                    nafs_eval::rebuild(r, &s.orch).unwrap_or_else(|| r.clone())
                 } else {
                     r.clone()
                 }
             })
-            .collect()
+            .collect();
+        let read = |p: &str| {
+            std::fs::read_to_string(p)
+                .ok()
+                .and_then(|x| serde_json::from_str::<Value>(&x).ok())
+        };
+        let cal = s.orch.calibration();
+        let ev = crate::gates::Evidence {
+            eval_runs,
+            bench_runs: s.store.list_runs("bench", 200)?,
+            acceptance: read("benchmarks/mvp_acceptance.json"),
+            h7: read("benchmarks/reference-machine/h7_result.json"),
+            registry: read(&s.cfg.storage.registry_file),
+            calibration_promoted: s.orch.promoted(),
+            calibration_n: cal.n,
+            calibration_ece: cal.ece,
+            security: read("docs/security/security_review.json"),
+            deploy: read("deploy/verified.json"),
+            profile_c: read("benchmarks/profile_c_decision.json"),
+            scholar: read("docs/release/scholar_review.json"),
+        };
+        Ok(crate::gates::evaluate(&ev))
     })
-    .await
-    .map_err(|e| NafsError::Internal(e.to_string()))?;
-    let read = |p: &str| {
-        std::fs::read_to_string(p)
-            .ok()
-            .and_then(|x| serde_json::from_str::<Value>(&x).ok())
-    };
-    let cal = s.orch.calibration();
-    let ev = crate::gates::Evidence {
-        eval_runs,
-        bench_runs: s.store.list_runs("bench", 200)?,
-        acceptance: read("benchmarks/mvp_acceptance.json"),
-        h7: read("benchmarks/reference-machine/h7_result.json"),
-        registry: read(&s.cfg.storage.registry_file),
-        calibration_promoted: s.orch.promoted(),
-        calibration_n: cal.n,
-        calibration_ece: cal.ece,
-        security: read("docs/security/security_review.json"),
-        deploy: read("deploy/verified.json"),
-        profile_c: read("benchmarks/profile_c_decision.json"),
-        scholar: read("docs/release/scholar_review.json"),
-    };
-    Ok(Json(crate::gates::evaluate(&ev)))
+    .await?
+    .map(Json)
 }
 async fn start_protocol(
     State(s): State<AppState>,
@@ -749,31 +1005,44 @@ async fn start_protocol(
         .into());
     }
     let id = Uuid::new_v4();
-    let base = json!({"run_id": id, "kind": "protocol", "status": "running", "request": req, "created_at": chrono::Utc::now()});
+    let base = json!({"run_id": id, "kind": "protocol", "status": "running", "request": req, "created_at": nafs_types::now_utc().to_rfc3339()});
     s.store.save_run("bench", id, "running", &base)?;
-    let cancel = register_cancel(&s, id);
-    let s2 = s.clone();
+    let (mut guard, cancel) = RunGuard::start(&s, "bench", "protocol", id);
+    let progress = progress_saver(&s, "bench", "protocol", id, Duration::from_millis(1500));
     tokio::spawn(async move {
-        let s3 = s2.clone();
-        let last = Arc::new(Mutex::new(Instant::now() - Duration::from_secs(5)));
-        let mut v = nafs_bench::protocol(s2.orch.clone(), req, cancel, move |snap| {
-            let mut l = last.lock().unwrap();
-            if l.elapsed() < Duration::from_millis(1500) {
-                return;
-            }
-            *l = Instant::now();
-            let mut v = snap.clone();
-            v["run_id"] = json!(id);
-            let _ = s3.store.save_run("bench", id, "running", &v);
-        })
-        .await;
+        let mut v = nafs_bench::protocol(guard.s.orch.clone(), req, cancel, progress).await;
         v["run_id"] = json!(id);
-        v["created_at"] = json!(chrono::Utc::now());
+        v["created_at"] = json!(nafs_types::now_utc().to_rfc3339());
         let st = v["status"].as_str().unwrap_or("done").to_string();
-        let _ = s2.store.save_run("bench", id, &st, &v);
-        s2.cancels.lock().unwrap().remove(&id);
+        let _ = guard.s.store.save_run("bench", id, &st, &v);
+        guard.finish();
     });
     Ok((StatusCode::ACCEPTED, Json(base)))
+}
+/// Phase 39: compare the inference engines (Smiley Core, Peregrine, ...) on System 1 and System 2 directly. The run
+/// is stored with the bench runs (kind "engines") and read at /v1/bench/runs/{id}.
+async fn start_engine_compare(
+    State(s): State<AppState>,
+    Json(req): Json<nafs_bench::engines::EngineCompareRequest>,
+) -> ApiResult<(StatusCode, Json<Value>)> {
+    let id = Uuid::new_v4();
+    let base = json!({"run_id": id, "kind": "engines", "status": "running", "request": req, "created_at": nafs_types::now_utc().to_rfc3339()});
+    s.store.save_run("bench", id, "running", &base)?;
+    let (mut guard, cancel) = RunGuard::start(&s, "bench", "engines", id);
+    let progress = progress_saver(&s, "bench", "engines", id, Duration::from_millis(1500));
+    tokio::spawn(async move {
+        let mut v = nafs_bench::engines::compare(guard.s.orch.clone(), req, cancel, progress).await;
+        v["run_id"] = json!(id);
+        v["created_at"] = base["created_at"].clone();
+        v["finished_at"] = json!(nafs_types::now_utc().to_rfc3339());
+        let st = v["status"].as_str().unwrap_or("done").to_string();
+        let _ = guard.s.store.save_run("bench", id, &st, &v);
+        guard.finish();
+    });
+    Ok((
+        StatusCode::ACCEPTED,
+        Json(json!({"run_id": id, "kind": "engines", "status": "running"})),
+    ))
 }
 #[derive(Deserialize)]
 struct ExportQ {
@@ -787,9 +1056,7 @@ async fn export_run(
 ) -> ApiResult<Response> {
     let run = s.store.get_run(id)?;
     let orch = s.orch.clone();
-    let r = tokio::task::spawn_blocking(move || nafs_eval::rebuild(&run, &orch).unwrap_or(run))
-        .await
-        .map_err(|e| NafsError::Internal(e.to_string()))?;
+    let r = blocking(move || nafs_eval::rebuild(&run, &orch).unwrap_or(run)).await?;
     let short = id.to_string()[..8].to_string();
     Ok(match q.format.as_deref().unwrap_or("md") {
         "csv" => (
@@ -837,7 +1104,7 @@ fn evaluate_alerts(s: &AppState) -> NafsResult<Value> {
     let rows = s.store.recent_window(a.window_min)?;
     let window = Duration::from_secs((a.window_min.max(1) as u64) * 60);
     let (n_out, n_err) = {
-        let o = s.outcomes.lock().unwrap();
+        let o = s.outcomes.locked();
         let recent: Vec<&(Instant, bool)> =
             o.iter().filter(|(t, _)| t.elapsed() <= window).collect();
         (recent.len(), recent.iter().filter(|(_, ok)| !*ok).count())
@@ -863,8 +1130,7 @@ fn evaluate_alerts(s: &AppState) -> NafsResult<Value> {
     let drift = nafs_core::drift::cusum(&calib, Default::default());
     let drill = s
         .drill_until
-        .lock()
-        .unwrap()
+        .locked()
         .map(|t| t > Instant::now())
         .unwrap_or(false);
     let rule = |id: &str,
@@ -890,7 +1156,7 @@ fn evaluate_alerts(s: &AppState) -> NafsResult<Value> {
         rule(
             "error_rate",
             "share of failed requests",
-            (n_out > 0).then(|| n_err as f64 / n_out as f64),
+            (n_out > 0).then_some(n_err as f64 / n_out as f64),
             n_out,
             n_out > 0 && n_err as f64 / n_out as f64 > a.error_rate,
             format!("> {:.0}%", a.error_rate * 100.0),
@@ -951,11 +1217,7 @@ async fn perf_stages(
 
 async fn alerts(State(s): State<AppState>) -> ApiResult<Json<Value>> {
     let s2 = s.clone();
-    Ok(Json(
-        tokio::task::spawn_blocking(move || evaluate_alerts(&s2))
-            .await
-            .map_err(|e| NafsError::Internal(e.to_string()))??,
-    ))
+    Ok(Json(blocking(move || evaluate_alerts(&s2)).await??))
 }
 #[derive(Deserialize, Default)]
 struct DrillReq {
@@ -970,12 +1232,10 @@ async fn alert_drill(
         .and_then(|b| b.0.seconds)
         .unwrap_or(120)
         .clamp(10, 3600);
-    *s.drill_until.lock().unwrap() = Some(Instant::now() + Duration::from_secs(secs));
+    *s.drill_until.locked() = Some(Instant::now() + Duration::from_secs(secs));
     tracing::warn!("alert drill started for {secs} s: every alert rule reports firing");
     let s2 = s.clone();
-    let v = tokio::task::spawn_blocking(move || evaluate_alerts(&s2))
-        .await
-        .map_err(|e| NafsError::Internal(e.to_string()))??;
+    let v = blocking(move || evaluate_alerts(&s2)).await??;
     Ok(Json(json!({"drill_seconds": secs, "alerts": v})))
 }
 
@@ -989,28 +1249,102 @@ async fn lab_insights(
     State(s): State<AppState>,
     Query(q): Query<InsightQ>,
 ) -> ApiResult<Json<Value>> {
-    let runs: Vec<Value> = s
-        .store
-        .list_runs("eval", 500)?
-        .into_iter()
-        .filter_map(|r| r["run_id"].as_str().and_then(|id| Uuid::parse_str(id).ok()))
-        .filter_map(|id| s.store.get_run(id).ok())
-        .collect();
-    let prefs = s.store.preference_stats()?;
-    let orch = s.orch.clone();
     let lam = q.lambda;
-    let v = tokio::task::spawn_blocking(move || nafs_eval::insights(&runs, &orch, lam, &prefs))
+    blocking(move || -> ApiResult<Value> {
+        let runs = eval_runs_full(&s)?;
+        let prefs = s.store.preference_stats()?;
+        Ok(nafs_eval::insights(&runs, &s.orch, lam, &prefs))
+    })
+    .await?
+    .map(Json)
+}
+
+/// Run blocking work (SQLite, bootstrap resampling, sandboxed processes) off the async workers.
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> ApiResult<T> {
+    tokio::task::spawn_blocking(f)
         .await
-        .map_err(|e| NafsError::Internal(e.to_string()))?;
-    Ok(Json(v))
+        .map_err(|e| NafsError::Internal(e.to_string()).into())
 }
 
 // ---------------- Bench, eval and verifier runs (IF-009) ----------------
-fn register_cancel(s: &AppState, id: Uuid) -> Arc<AtomicBool> {
-    let c = Arc::new(AtomicBool::new(false));
-    s.cancels.lock().unwrap().insert(id, c.clone());
-    c
+/// Bookkeeping of a background run. Creating it registers the run's cancel flag; dropping it (the task ended, or
+/// unwound from a panic) removes the flag, and a run that never recorded a final status is marked failed instead of
+/// staying "running" until the next restart.
+struct RunGuard {
+    s: AppState,
+    table: &'static str,
+    kind: &'static str,
+    id: Uuid,
+    finished: bool,
 }
+impl RunGuard {
+    fn start(
+        s: &AppState,
+        table: &'static str,
+        kind: &'static str,
+        id: Uuid,
+    ) -> (Self, Arc<AtomicBool>) {
+        let cancel = Arc::new(AtomicBool::new(false));
+        s.cancels.locked().insert(id, cancel.clone());
+        let guard = RunGuard {
+            s: s.clone(),
+            table,
+            kind,
+            id,
+            finished: false,
+        };
+        (guard, cancel)
+    }
+    /// The final status has been stored.
+    fn finish(&mut self) {
+        self.finished = true;
+    }
+}
+impl Drop for RunGuard {
+    fn drop(&mut self) {
+        self.s.cancels.locked().remove(&self.id);
+        if !self.finished {
+            tracing::error!(run = %self.id, kind = self.kind, "background run stopped without a result");
+            let v = json!({"run_id": self.id, "kind": self.kind, "status": "failed", "error": "the run stopped unexpectedly", "finished_at": nafs_types::now_utc().to_rfc3339()});
+            let _ = self.s.store.save_run(self.table, self.id, "failed", &v);
+        }
+    }
+}
+
+/// A progress callback that stores a snapshot of the run at most once per `min_gap` (clonable: the bench protocol
+/// hands it to several levels).
+fn progress_saver(
+    s: &AppState,
+    table: &'static str,
+    kind: &'static str,
+    id: Uuid,
+    min_gap: Duration,
+) -> impl Fn(&Value) + Send + Sync + Clone + 'static {
+    let state = Arc::new((
+        s.clone(),
+        Mutex::new(
+            Instant::now()
+                .checked_sub(min_gap)
+                .unwrap_or_else(Instant::now),
+        ),
+    ));
+    move |snapshot: &Value| {
+        let (s, last) = &*state;
+        let mut last = last.locked();
+        if last.elapsed() < min_gap {
+            return;
+        }
+        *last = Instant::now();
+        let mut v = snapshot.clone();
+        v["run_id"] = json!(id);
+        v["kind"] = json!(kind);
+        let _ = s.store.save_run(table, id, "running", &v);
+    }
+}
+
+/// Limits of one bench run (the run holds both backends while it lasts).
+const MAX_BENCH_SECONDS: u64 = 86_400;
+const MAX_BENCH_REQUESTS: usize = 100_000;
 
 async fn start_bench(
     State(s): State<AppState>,
@@ -1019,32 +1353,28 @@ async fn start_bench(
     if req.duration_s.is_none() && req.requests.is_none() {
         return Err(NafsError::BadRequest("set duration_s or requests".into()).into());
     }
+    // `Instant + Duration` panics on an absurd duration, and a run with no practical end holds the backends.
+    if req
+        .duration_s
+        .is_some_and(|d| d == 0 || d > MAX_BENCH_SECONDS)
+        || req
+            .requests
+            .is_some_and(|n| n == 0 || n > MAX_BENCH_REQUESTS)
+    {
+        return Err(NafsError::BadRequest(format!(
+            "duration_s must be 1..={MAX_BENCH_SECONDS} and requests 1..={MAX_BENCH_REQUESTS}"
+        ))
+        .into());
+    }
     let id = Uuid::new_v4();
-    let base = json!({"run_id": id, "kind": "bench", "status": "running", "request": req, "created_at": chrono::Utc::now()});
+    let base = json!({"run_id": id, "kind": "bench", "status": "running", "request": req, "created_at": nafs_types::now_utc().to_rfc3339()});
     s.store.save_run("bench", id, "running", &base)?;
-    let cancel = register_cancel(&s, id);
-    let (s2, last) = (
-        s.clone(),
-        Arc::new(Mutex::new(Instant::now() - Duration::from_secs(5))),
-    );
+    let (mut guard, cancel) = RunGuard::start(&s, "bench", "bench", id);
+    let progress = progress_saver(&s, "bench", "bench", id, Duration::from_millis(800));
     tokio::spawn(async move {
-        let s3 = s2.clone();
-        let last2 = last.clone();
-        let c2 = cancel.clone();
-        let fin = nafs_bench::run(s2.orch.clone(), req, cancel, move |v| {
-            let mut l = last2.lock().unwrap();
-            if l.elapsed() < Duration::from_millis(800) {
-                return;
-            }
-            *l = Instant::now();
-            let mut v = v.clone();
-            v["run_id"] = json!(id);
-            v["kind"] = json!("bench");
-            let _ = s3.store.save_run("bench", id, "running", &v);
-        })
-        .await;
-        let mut v = fin;
-        let status = if c2.load(Ordering::Relaxed) {
+        let flag = cancel.clone();
+        let mut v = nafs_bench::run(guard.s.orch.clone(), req, cancel, progress).await;
+        let status = if flag.load(Ordering::Relaxed) {
             "cancelled"
         } else {
             "done"
@@ -1052,9 +1382,9 @@ async fn start_bench(
         v["run_id"] = json!(id);
         v["kind"] = json!("bench");
         v["status"] = json!(status);
-        v["finished_at"] = json!(chrono::Utc::now());
-        let _ = s2.store.save_run("bench", id, status, &v);
-        s2.cancels.lock().unwrap().remove(&id);
+        v["finished_at"] = json!(nafs_types::now_utc().to_rfc3339());
+        let _ = guard.s.store.save_run("bench", id, status, &v);
+        guard.finish();
     });
     Ok((StatusCode::ACCEPTED, Json(base)))
 }
@@ -1096,16 +1426,14 @@ async fn get_run(State(s): State<AppState>, Path(id): Path<Uuid>) -> ApiResult<J
     if run["kind"] == "eval" && run["status"] != "running" && run.get("items").is_some() {
         let orch = s.orch.clone();
         let r2 = run.clone();
-        if let Ok(Some(v)) =
-            tokio::task::spawn_blocking(move || nafs_eval::rebuild(&r2, &orch)).await
-        {
+        if let Ok(Some(v)) = blocking(move || nafs_eval::rebuild(&r2, &orch)).await {
             return Ok(Json(v));
         }
     }
     Ok(Json(run))
 }
 async fn cancel_run(State(s): State<AppState>, Path(id): Path<Uuid>) -> ApiResult<StatusCode> {
-    match s.cancels.lock().unwrap().get(&id) {
+    match s.cancels.locked().get(&id) {
         Some(c) => {
             c.store(true, Ordering::Relaxed);
             Ok(StatusCode::ACCEPTED)
@@ -1153,7 +1481,7 @@ async fn start_eval(
         })
     })?;
     let id = Uuid::new_v4();
-    let base = json!({"run_id": id, "kind": "eval", "status": "running", "request": req, "created_at": chrono::Utc::now(), "progress": {"done": 0, "total": 0}});
+    let base = json!({"run_id": id, "kind": "eval", "status": "running", "request": req, "created_at": nafs_types::now_utc().to_rfc3339(), "progress": {"done": 0, "total": 0}});
     s.store.save_run("eval", id, "running", &base)?;
     spawn_eval(&s, id, req, vec![]);
     Ok((StatusCode::ACCEPTED, Json(base)))
@@ -1166,20 +1494,14 @@ fn spawn_eval(
     req: nafs_eval::EvalRunRequest,
     prior: Vec<nafs_eval::ItemResult>,
 ) {
-    let cancel = register_cancel(s, id);
-    let s2 = s.clone();
+    let (mut guard, cancel) = RunGuard::start(s, "eval", "eval", id);
+    let progress = progress_saver(s, "eval", "eval", id, Duration::ZERO);
     tokio::spawn(async move {
-        let s3 = s2.clone();
         let res = nafs_eval::run_with_prior(
-            s2.orch.clone(),
+            guard.s.orch.clone(),
             req.clone(),
             cancel,
-            move |v| {
-                let mut v = v.clone();
-                v["run_id"] = json!(id);
-                v["kind"] = json!("eval");
-                let _ = s3.store.save_run("eval", id, "running", &v);
-            },
+            move |v| progress(v),
             prior,
         )
         .await;
@@ -1187,17 +1509,18 @@ fn spawn_eval(
             Ok(mut v) => {
                 v["run_id"] = json!(id);
                 v["kind"] = json!("eval");
-                v["finished_at"] = json!(chrono::Utc::now());
+                v["finished_at"] = json!(nafs_types::now_utc().to_rfc3339());
                 v
             }
             Err(e) => {
                 json!({"run_id": id, "kind": "eval", "status": "failed", "error": e.to_string(), "request": req})
             }
         };
-        let _ = s2
+        let _ = guard
+            .s
             .store
             .save_run("eval", id, v["status"].as_str().unwrap_or("done"), &v);
-        s2.cancels.lock().unwrap().remove(&id);
+        guard.finish();
     });
 }
 
@@ -1246,7 +1569,7 @@ async fn calibrate(
     let samples = nafs_eval::calibration_samples(&run)?;
     let opts = body.map(|b| b.0).unwrap_or_default();
     let orch = s.orch.clone();
-    let v = tokio::task::spawn_blocking(move || {
+    let v = blocking(move || {
         if opts.include_ledger {
             orch.recalibrate_from_ledger(samples)
         } else {
@@ -1254,8 +1577,7 @@ async fn calibrate(
             orch.fit_and_maybe_promote(&xs, &ys, Some(id.to_string()))
         }
     })
-    .await
-    .map_err(|e| NafsError::Internal(e.to_string()))??;
+    .await??;
     Ok(Json(v))
 }
 
@@ -1264,34 +1586,29 @@ async fn start_rates(
     Json(req): Json<nafs_eval::rates::RatesRequest>,
 ) -> ApiResult<(StatusCode, Json<Value>)> {
     let id = Uuid::new_v4();
-    let base = json!({"run_id": id, "kind": "rates", "status": "running", "request": req, "created_at": chrono::Utc::now(), "progress": {"done": 0, "total": 0}});
+    let base = json!({"run_id": id, "kind": "rates", "status": "running", "request": req, "created_at": nafs_types::now_utc().to_rfc3339(), "progress": {"done": 0, "total": 0}});
     s.store.save_run("rates", id, "running", &base)?;
-    let cancel = register_cancel(&s, id);
-    let s2 = s.clone();
+    let (mut guard, cancel) = RunGuard::start(&s, "rates", "rates", id);
+    let progress = progress_saver(&s, "rates", "rates", id, Duration::ZERO);
     tokio::spawn(async move {
-        let s3 = s2.clone();
-        let res = nafs_eval::rates::measure(s2.orch.clone(), req.clone(), cancel, move |v| {
-            let mut v = v.clone();
-            v["run_id"] = json!(id);
-            v["kind"] = json!("rates");
-            let _ = s3.store.save_run("rates", id, "running", &v);
-        })
-        .await;
+        let res =
+            nafs_eval::rates::measure(guard.s.orch.clone(), req.clone(), cancel, progress).await;
         let mut v = res.unwrap_or_else(
             |e| json!({"status": "failed", "error": e.to_string(), "request": req}),
         );
         v["run_id"] = json!(id);
         v["kind"] = json!("rates");
-        v["finished_at"] = json!(chrono::Utc::now());
-        let _ = s2
+        v["finished_at"] = json!(nafs_types::now_utc().to_rfc3339());
+        let _ = guard
+            .s
             .store
             .save_run("rates", id, v["status"].as_str().unwrap_or("done"), &v);
-        s2.cancels.lock().unwrap().remove(&id);
+        guard.finish();
     });
     Ok((StatusCode::ACCEPTED, Json(base)))
 }
 async fn get_rates(State(s): State<AppState>) -> Json<Value> {
-    let r = s.orch.hub.rates.read().unwrap().clone();
+    let r = s.orch.hub.rates.read_locked().clone();
     Json(
         json!({"rates": r, "note": if r.is_empty() { "Not measured yet: start a measurement run (FR-032)." } else { "Mutation-measured (r, phi) per verifier, attached to every verdict." }}),
     )
@@ -1309,6 +1626,7 @@ async fn verify_adhoc(
     if let Some(e) = b.verification.validation_error() {
         return Err(NafsError::BadRequest(e).into());
     }
+    s.orch.validate_lean(&b.verification)?;
     if b.answer.len() > 200_000 {
         return Err(NafsError::BadRequest("answer too long".into()).into());
     }
@@ -1333,6 +1651,17 @@ async fn harness_info(State(s): State<AppState>) -> Json<Value> {
             "fanout": c.deliberation.repair_fanout,
             "patch_repair": c.deliberation.patch_repair,
         },
+        // FR-094 / FR-095: concurrent hedged rounds, the System 2 slots they can use, and fused agreement samples.
+        "parallel": {
+            "enabled": c.deliberation.parallel.enabled,
+            "max_width": c.deliberation.parallel.max_width,
+            "hedge_after_failure": c.deliberation.parallel.hedge_after_failure,
+            "system2_slots": s.orch.active().s2.slots(),
+            "cost_factors": c.deliberation.parallel.cost_factors,
+            "fuse_always_samples": c.gate.fuse_always_samples,
+        },
+        // FR-096: System 1 samples drawn and verified before a failed draft is escalated.
+        "rescue": { "samples": c.gate.rescue_samples, "temperature": c.gate.rescue_temperature },
         "code_agent": {
             "enabled": c.harness.code_agent_enabled,
             "model": c.harness.model,
@@ -1346,6 +1675,12 @@ async fn harness_info(State(s): State<AppState>) -> Json<Value> {
             "edit_format": c.harness.edit_format,
             "whole_max_lines": c.harness.whole_max_lines,
             "unstick": c.harness.unstick,
+            "cascade": c.harness.cascade,
+            "cascade_samples": c.harness.cascade_samples,
+            "retries": c.harness.retries,
+            "lint": c.harness.lint,
+            "rollback": c.harness.rollback,
+            "stuck_after": c.harness.stuck_after,
             "thinking_budget": c.harness.thinking_budget,
             "first_step_thinking_budget": c.harness.first_step_thinking_budget,
         },
@@ -1440,9 +1775,7 @@ async fn recalibrate(
         extra.extend(nafs_eval::calibration_samples(&r)?);
     }
     let orch = s.orch.clone();
-    let v = tokio::task::spawn_blocking(move || orch.recalibrate_from_ledger(extra))
-        .await
-        .map_err(|e| NafsError::Internal(e.to_string()))??;
+    let v = blocking(move || orch.recalibrate_from_ledger(extra)).await??;
     Ok(Json(v))
 }
 async fn derive_params(State(s): State<AppState>, Json(b): Json<RunIds>) -> ApiResult<Json<Value>> {
@@ -1511,24 +1844,37 @@ async fn self_model(State(s): State<AppState>) -> ApiResult<Json<Value>> {
 async fn system(State(s): State<AppState>) -> Json<Value> {
     let health = s.orch.health().await;
     let active = s.orch.active().name.clone();
+    let (active1, active2) = nafs_core::config::split_selection(&active);
     let c = &s.cfg;
+    // The engine can be changed while the service runs, so what it cannot honour is worked out now, not at start.
+    let mut warnings = c.key_warnings.clone();
+    warnings.extend(c.inactive_options_for(&active));
     Json(json!({
-        "version": env!("CARGO_PKG_VERSION"), "config_hash": c.hash, "profile": c.assistant.profile, "active_backend": active, "auth_enabled": !s.tokens.is_empty(),
+        "version": env!("CARGO_PKG_VERSION"), "config_hash": c.hash, "config_warnings": warnings, "profile": c.assistant.profile, "active_backend": active, "active_engines": {"system1": active1, "system2": active2}, "auth_enabled": !s.tokens.is_empty(),
         "security": {"auth_enabled": !s.tokens.is_empty(), "bind": c.server.bind, "loopback_only": crate::security::is_loopback(&c.server.bind),
             "sandbox_isolation": nafs_verify::sandbox::isolation_available(), "retention_days": c.storage.retention_days, "tls": "terminate at a reverse proxy (deploy/tls/)", "same_origin_only": true},
         "uptime_s": s.started.elapsed().as_secs(), "inflight": s.orch.inflight.load(Ordering::Relaxed),
         "host": {"os": std::env::consts::OS, "arch": std::env::consts::ARCH, "cpus": std::thread::available_parallelism().map(|n| n.get()).unwrap_or(0)},
-        "backends": health.into_iter().map(|(name, label, kind, a, b)| json!({"name": name, "label": label, "kind": kind, "active": name == active, "system1": a, "system2": b})).collect::<Vec<_>>(),
+        "backends": health.into_iter().map(|(name, label, kind, a, b)| json!({"name": name, "label": label, "kind": kind, "active": name == active, "serves_system1": name == active1, "serves_system2": name == active2, "system1": a, "system2": b})).collect::<Vec<_>>(),
         "gate": {"k_samples": c.gate.k_samples, "lambda_default": c.gate.lambda_default, "cost_unit_s": c.gate.cost_unit_s, "loss_wrong": c.gate.loss_wrong,
                  "fixed": c.gate.fixed, "audit_fraction": c.gate.audit_fraction, "state": gate_view(&s)},
         "judge": c.judge, "audit": {"config": c.audit, "counts": s.store.audit_counts().unwrap_or(Value::Null)},
-        "verifier_rates": s.orch.hub.rates.read().unwrap().clone(),
+        "verifier_rates": s.orch.hub.rates.read_locked().clone(),
+        "knowledge": {"enabled": c.knowledge.enabled, "url": c.knowledge.url, "queue": s.kb.as_ref().map(|k| k.queue())},
         "deliberation": c.deliberation, "server": {"bind": c.server.bind, "request_wall_clock_cap_s": c.server.request_wall_clock_cap_s, "max_prompt_tokens": c.server.max_prompt_tokens},
     }))
 }
 #[derive(Deserialize)]
 struct SetBackend {
-    name: String,
+    /// One engine for both roles (`"smiley"`), or one per role (`"peregrine/smiley"`).
+    #[serde(default)]
+    name: Option<String>,
+    /// Phase 39: the engine for System 1 alone (the other role keeps its engine unless named too).
+    #[serde(default)]
+    system1: Option<String>,
+    /// Phase 39: the engine for System 2 alone.
+    #[serde(default)]
+    system2: Option<String>,
     /// Switch even when the backend's servers do not answer a health check.
     #[serde(default)]
     force: bool,
@@ -1537,29 +1883,59 @@ async fn set_backend(
     State(s): State<AppState>,
     Json(b): Json<SetBackend>,
 ) -> ApiResult<Json<Value>> {
+    let (cur1, cur2) = nafs_core::config::split_selection(&s.orch.active().name);
+    let target = match (&b.name, &b.system1, &b.system2) {
+        (_, Some(_), _) | (_, _, Some(_)) => nafs_core::config::join_selection(
+            b.system1.as_deref().unwrap_or(&cur1),
+            b.system2.as_deref().unwrap_or(&cur2),
+        ),
+        (Some(n), None, None) => n.clone(),
+        (None, None, None) => {
+            return Err(NafsError::BadRequest("name, system1 or system2 is required".into()).into())
+        }
+    };
+    let Some(pair) = s.orch.pair(&target) else {
+        return Err(NafsError::BadRequest(format!("unknown backend '{target}'")).into());
+    };
     // Switching to a backend that is not running sends every request to dead servers (503), so it is
-    // refused unless forced.
+    // refused unless forced. Only the roles that move are checked.
     if !b.force {
-        let health = s.orch.health().await;
-        if let Some((_, label, _, h1, h2)) = health.iter().find(|h| h.0 == b.name) {
-            if !(h1.ok && h2.ok) {
-                let why = [h1, h2]
-                    .iter()
-                    .filter(|h| !h.ok)
-                    .map(|h| format!("{} at {} is not reachable", h.role, h.url))
-                    .collect::<Vec<_>>()
-                    .join("; ");
-                return Err(NafsError::BackendUnavailable(format!(
-                    "{label}: {why}. Start it first (see the System page), or pass \"force\": true."
-                ))
-                .into());
-            }
+        let (h1, h2) = tokio::join!(pair.s1.health(), pair.s2.health());
+        if !(h1.ok && h2.ok) {
+            let why = [&h1, &h2]
+                .iter()
+                .filter(|h| !h.ok)
+                .map(|h| format!("{} at {} is not reachable", h.role, h.url))
+                .collect::<Vec<_>>()
+                .join("; ");
+            return Err(NafsError::BackendUnavailable(format!(
+                "{}: {why}. Start it first (see the System page), or pass \"force\": true.",
+                pair.label
+            ))
+            .into());
         }
     }
     let before = s.orch.active().name.clone();
-    s.orch.set_active(&b.name)?;
-    tracing::info!("active backend switched from '{before}' to '{}'", b.name);
-    Ok(Json(json!({"active_backend": b.name})))
+    // Phase 14: the new pair is warmed before it becomes active, so the first requests on it do not pay a cold
+    // prefill; the swap itself is one atomic pointer exchange, and requests already in flight keep the pair they
+    // started on (they hold it by reference), so nothing is interrupted or re-sent.
+    let t = std::time::Instant::now();
+    let warmed = if before != pair.name {
+        s.orch.warm_pair(&pair).await
+    } else {
+        0
+    };
+    let warm_ms = t.elapsed().as_millis() as u64;
+    s.orch.set_active(&pair.name)?;
+    tracing::info!(
+        "active backend switched from '{before}' to '{}' ({warmed} prefixes warmed in {warm_ms} ms)",
+        pair.name
+    );
+    let (e1, e2) = nafs_core::config::split_selection(&pair.name);
+    Ok(Json(
+        json!({"active_backend": pair.name, "system1_engine": e1, "system2_engine": e2, "previous": before, "warmed_prefixes": warmed, "warm_ms": warm_ms,
+        "in_flight": s.orch.inflight.load(std::sync::atomic::Ordering::SeqCst)}),
+    ))
 }
 async fn activity(State(s): State<AppState>) -> ApiResult<Json<Value>> {
     Ok(Json(json!(s.store.recent_replies(200)?)))
@@ -1624,6 +2000,59 @@ pub fn spawn_background(s: AppState) {
             }
         });
     }
+    // Phase 38: the reasoning cache builder, while no request is in flight (a request that arrives stops a build).
+    if s.cfg.arc.enabled && s.cfg.arc.build {
+        let s2 = s.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(s2.cfg.arc.poll_s.max(1))).await;
+                if s2.orch.inflight.load(Ordering::SeqCst) > 0 {
+                    continue;
+                }
+                let _ = s2.orch.run_one_arc_build(false).await;
+            }
+        });
+    }
+    // Phase 40: the personal harness is built, and rebuilt as the memory grows, while no request is in flight.
+    if s.cfg.persona.enabled && s.cfg.persona.build {
+        let s2 = s.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(s2.cfg.persona.poll_s.max(1))).await;
+                if s2.orch.inflight.load(Ordering::SeqCst) > 0 {
+                    continue;
+                }
+                let _ = s2.orch.run_one_persona_build().await;
+            }
+        });
+    }
+    // Phase 29: save quiet chats as files (transcript and memories), when `[context] commit_idle_minutes` is set.
+    if s.cfg.context.commit_idle_minutes > 0 {
+        let s2 = s.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::time::sleep(Duration::from_secs(60)).await;
+                let quiet = s2
+                    .store
+                    .conversations_to_commit(s2.cfg.context.commit_idle_minutes, 20)
+                    .unwrap_or_default();
+                for c in quiet {
+                    match s2.store.commit_session(c, &[]) {
+                        Ok(r) => {
+                            tracing::info!(conversation = %c, writes = r.diff.len(), "chat saved as a file")
+                        }
+                        Err(e) => {
+                            tracing::debug!(conversation = %c, error = %e, "chat not saved as a file")
+                        }
+                    }
+                }
+            }
+        });
+    }
+    if s.cfg.labels.enabled {
+        let s2 = s.clone();
+        tokio::spawn(async move { label_worker(s2).await });
+    }
     if s.cfg.storage.retention_days > 0 {
         let s2 = s.clone();
         tokio::spawn(async move {
@@ -1672,6 +2101,171 @@ pub fn spawn_background(s: AppState) {
             }
         });
     }
+}
+
+// ---------------- The label stream (Phase 23) ----------------
+
+/// What the label worker has done since the gateway started (reported by `GET /v1/gate/labels`).
+#[derive(Default)]
+struct LabelStats {
+    tasks: usize,
+    cursor: usize,
+    answered: u64,
+    cancelled: u64,
+    errors: u64,
+    last_error: Option<String>,
+}
+static LABELS: std::sync::Mutex<Option<LabelStats>> = std::sync::Mutex::new(None);
+
+fn label_stats<R>(f: impl FnOnce(&mut LabelStats) -> R) -> R {
+    let mut g = LABELS.lock().unwrap_or_else(|e| e.into_inner());
+    f(g.get_or_insert_with(Default::default))
+}
+
+/// FNV-1a: a stable order for a dataset whatever the Rust version.
+fn label_order_key(seed: u64, id: &str) -> u64 {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325 ^ seed;
+    for b in id.bytes() {
+        h ^= b as u64;
+        h = h.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    h
+}
+
+async fn label_worker(s: AppState) {
+    let cfg = s.cfg.labels.clone();
+    let mut tasks = match nafs_eval::load_tasks(&s.cfg.eval.datasets_dir, &cfg.dataset) {
+        Ok(t) => t,
+        Err(e) => {
+            tracing::warn!(
+                "label stream: dataset {}: {e}; the stream is off",
+                cfg.dataset
+            );
+            label_stats(|st| st.last_error = Some(e.to_string()));
+            return;
+        }
+    };
+    tasks.retain(|t| t.verification.is_verifiable());
+    tasks.sort_by_key(|t| label_order_key(cfg.seed, &t.id));
+    let mut cursor: usize = std::fs::read_to_string(&cfg.cursor_file)
+        .ok()
+        .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+        .and_then(|v| v["index"].as_u64())
+        .unwrap_or(0) as usize;
+    label_stats(|st| {
+        st.tasks = tasks.len();
+        st.cursor = cursor;
+    });
+    tracing::info!(
+        "label stream on: {} verifiable tasks of {}, from position {cursor}",
+        tasks.len(),
+        cfg.dataset
+    );
+    let mut recent: std::collections::VecDeque<Instant> = Default::default();
+    loop {
+        tokio::time::sleep(Duration::from_secs(cfg.poll_s.max(1))).await;
+        while recent
+            .front()
+            .is_some_and(|t| t.elapsed() > Duration::from_secs(3600))
+        {
+            recent.pop_front();
+        }
+        if tasks.is_empty()
+            || recent.len() >= cfg.per_hour as usize
+            || s.orch.inflight.load(Ordering::SeqCst) > 0
+        {
+            continue;
+        }
+        let t = &tasks[cursor % tasks.len()];
+        // A user request arriving while the draft is being made cancels it: the stream yields to people.
+        let cancel = Arc::new(AtomicBool::new(false));
+        let watcher = {
+            let (c, orch) = (cancel.clone(), s.orch.clone());
+            tokio::spawn(async move {
+                loop {
+                    tokio::time::sleep(Duration::from_millis(400)).await;
+                    // The probe itself counts once; a second request in flight is a person.
+                    if orch.inflight.load(Ordering::SeqCst) > 1 {
+                        c.store(true, Ordering::SeqCst);
+                        return;
+                    }
+                }
+            })
+        };
+        let req = ChatRequest {
+            messages: vec![nafs_types::Message {
+                role: "user".into(),
+                content: t.prompt.clone(),
+            }],
+            force_mode: Some(nafs_types::ReasoningMode::Fast),
+            gate_probe: Some(true),
+            verification: Some(t.verification.clone()),
+            ephemeral: Some(true),
+            lab: true,
+            show_reasoning: Some(false),
+            audit: Some(false),
+            ..Default::default()
+        };
+        let r = s
+            .orch
+            .handle_with_cancel(req, Emitter(None), Some(cancel))
+            .await;
+        watcher.abort();
+        match r {
+            Ok(_) => {
+                recent.push_back(Instant::now());
+                cursor += 1;
+                let _ = std::fs::write(&cfg.cursor_file, json!({"index": cursor}).to_string());
+                label_stats(|st| {
+                    st.answered += 1;
+                    st.cursor = cursor;
+                });
+            }
+            Err(NafsError::Cancelled) => label_stats(|st| st.cancelled += 1),
+            Err(e) => {
+                // A task the model or the server cannot answer is passed over, or it would block the stream for ever.
+                tracing::debug!("label stream: {}: {e}", t.id);
+                cursor += 1;
+                label_stats(|st| {
+                    st.errors += 1;
+                    st.last_error = Some(e.to_string());
+                    st.cursor = cursor;
+                });
+            }
+        }
+    }
+}
+
+/// `GET /v1/gate/labels`: the label stream and the labelled samples the ledger now holds.
+async fn get_labels(State(s): State<AppState>) -> ApiResult<Json<Value>> {
+    let store = s.store.clone();
+    let (n, wrong) = tokio::task::spawn_blocking(move || {
+        store
+            .labelled_gate_samples(200_000)
+            .map(|v| (v.len(), v.iter().filter(|x| x.2).count()))
+            .unwrap_or((0, 0))
+    })
+    .await
+    .unwrap_or((0, 0));
+    let (st_tasks, st_cursor, answered, cancelled, errors, last_error) = label_stats(|st| {
+        (
+            st.tasks,
+            st.cursor,
+            st.answered,
+            st.cancelled,
+            st.errors,
+            st.last_error.clone(),
+        )
+    });
+    let cal = s.orch.calibration();
+    Ok(Json(json!({
+        "enabled": s.cfg.labels.enabled, "dataset": s.cfg.labels.dataset, "per_hour": s.cfg.labels.per_hour,
+        "tasks": st_tasks, "position": st_cursor, "answered_since_start": answered, "yielded_to_users": cancelled,
+        "errors": errors, "last_error": last_error,
+        "ledger": { "labelled": n, "draft_wrong": wrong },
+        "calibration": { "version": cal.version, "n": cal.n, "ece": cal.ece, "risk_bins": cal.risk_bins },
+        "recalibrate_every_h": s.cfg.gate.recalibrate_every_h,
+    })))
 }
 
 #[cfg(test)]

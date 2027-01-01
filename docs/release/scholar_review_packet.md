@@ -1,5 +1,12 @@
 # Scholar review packet (SR-005, gate G6)
 
+> **Superseded in part on 2026-11-11.** Sections 2.1 to 2.4 quote copy that is no longer shipped. The app no longer
+> shows the Arabic terms on the steps of an answer or under the page titles, and its "About the name" note is one
+> paragraph: the name joins *nafs* (the impulse that acts first) and *ʿaql* (the reason that restrains and corrects
+> it) as a naming analogy. The user guide and the paper say the same in one paragraph each, with no scriptural
+> references and no mapping of further terms. What a reviewer would now read is that paragraph; the slides and the
+> specification PDF still carry the longer analogy. The earlier copy is in the repository history at `1156b5b`.
+
 **Purpose.** SR-005 requires that user-facing copy describe the *nafs* and *ʿaql* terms as analogies, claim no religious authority, and be reviewed by a scholar of the tradition before release. This packet collects every place the vocabulary appears, the sources the team relied on, and the questions we ask the reviewer. Review is blocking for the analogy text only; the engineering behaviour does not depend on it.
 
 ## 1. What the reviewer is asked to judge
@@ -50,7 +57,7 @@
 
 ### 2.4 Documents
 
-- **Technical report:** `docs/report/sections/background.tex`, subsections on the *nafs* and its Qur'anic stages and on al-Ghazālī's account of *qalb*, *rūḥ*, *nafs* and *ʿaql*.
+- **Technical report:** since 2026-11-11 the paper carries one paragraph (`docs/report/sections/intro.tex`, "Inspiration") that names *nafs* and *ʿaql* as a naming analogy and makes no theological statement; the background section this packet was written for was removed (it is in the repository history at `518a374`).
 - **Slides:** `docs/slides/nafs_aql_slides.tex`, the analogy slide.
 - **Research notes:** `docs/research/islamic_sources.md`, with verified sources and a verification log (375 lines).
 

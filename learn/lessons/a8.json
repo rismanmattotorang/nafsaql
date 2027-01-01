@@ -1,0 +1,380 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "a8",
+ "track": "a",
+ "title": "Keeping a run healthy: initialisation, normalisation, regularisation",
+ "mins": 10,
+ "blurb": "A deep network trains only if the signal and the gradient both arrive at every layer at about the size they left. Here is why they usually do not, and the handful of habits that make them.",
+ "keywords": [
+  "initialization",
+  "xavier",
+  "glorot",
+  "he",
+  "kaiming",
+  "batch",
+  "norm",
+  "layer",
+  "norm",
+  "rmsnorm",
+  "dropout",
+  "weight",
+  "decay",
+  "adamw",
+  "gradient",
+  "clipping",
+  "babysitting",
+  "loss",
+  "curve"
+ ],
+ "terms": [
+  "init_scale",
+  "normalisation",
+  "weight_decay",
+  "dropout",
+  "grad_clip"
+ ],
+ "prereq": [
+  "a4",
+  "a6",
+  "a7"
+ ],
+ "concordance": [
+  {
+   "course": "CS231n",
+   "lec": "L3–4 Neural networks and training them"
+  },
+  {
+   "course": "CS231n",
+   "lec": "A2 BatchNorm and dropout by hand"
+  }
+ ],
+ "goals": [
+  "Derive the variance of a layer's output from its fan-in and weight variance, and from that the Xavier and He scales.",
+  "Explain what batch norm, layer norm and RMSNorm each normalise over, and why language models use the last.",
+  "Explain why AdamW decouples weight decay from the gradient, and what dropout and gradient clipping each protect against.",
+  "Diagnose a run from its training and held-out loss curves: step size, over-fitting, a data bug, or nothing wrong."
+ ],
+ "body": [
+  {
+   "md": "Lesson A4 showed how a gradient is computed and A6 how a step is taken. Neither says whether the gradient that arrives at the first layer of a deep network is *usable* — and for most of the history of the subject it was not. Networks deeper than a handful of layers simply did not train, and the reason turned out to be arithmetic about variances, not anything deep."
+  },
+  {
+   "h": "One layer: where the variance goes"
+  },
+  {
+   "md": "Take a linear layer $z_j = \\sum_{i=1}^{n} x_i W_{ij}$ with inputs of variance $\\mathrm{Var}(x)$ and independent zero-mean weights of variance $\\sigma^2$. Each term has variance $\\sigma^2\\mathrm{Var}(x)$, and there are $n$ of them, so\n$$\\mathrm{Var}(z) = n\\,\\sigma^2\\,\\mathrm{Var}(x).$$\nThe factor $n\\sigma^2$ is applied again at every layer. After $L$ layers the signal has been multiplied by $(n\\sigma^2)^{L/2}$ in standard deviation — and the backward pass, which multiplies by $W^\\top$, picks up the same factor in the other direction. Anything other than $n\\sigma^2 \\approx 1$ is geometric decay or geometric growth."
+  },
+  {
+   "md": "- **Xavier / Glorot** (2010): $\\sigma^2 = 1/n$, or $2/(n_{in}+n_{out})$ to balance forward and backward. Right for tanh, which is close to the identity near zero.\n- **He** (2015): $\\sigma^2 = 2/n$. ReLU zeroes half its input, which halves the second moment, so the weights must make up a factor of two.\n- **Transformers** use a small fixed scale (0.02 in GPT-2) and additionally shrink the output projection of every residual branch by $1/\\sqrt{2L}$, because $2L$ branches all add into one stream."
+  },
+  {
+   "anim": "a8-depth"
+  },
+  {
+   "md": "Start at $N(0, 0.01^2)$, the scale people used before 2010: with $n = 64$ each layer multiplies the standard deviation by $0.01 \\times 8 = 0.08$, and by layer 20 the activations are of order $10^{-22}$. The gradient dies the same way on its way down. Switch to Xavier and tanh holds; switch the activation to ReLU and Xavier is a factor $\\sqrt 2$ short per layer — He fixes it. Push the gain to 2 with tanh and the histograms pile up at ±1: **saturation**, where tanh's slope is zero and the gradient stops for the opposite reason."
+  },
+  {
+   "h": "Normalisation: stop relying on the initialisation"
+  },
+  {
+   "md": "Careful scales hold at the start of training and drift as the weights change. A normalisation layer enforces the scale at every step instead. They differ in **what they average over**:\n\n- **Batch norm** (Ioffe and Szegedy, 2015) standardises each feature across the examples in the batch. Excellent for convolutional vision networks; awkward for language, because the statistics depend on the batch, on sequence padding, and on running averages kept for inference.\n- **Layer norm** (Ba, Kiros and Hinton, 2016) standardises each example across its own features: subtract the mean, divide by the standard deviation, then a learned gain and bias.\n- **RMSNorm** (Zhang and Sennrich, 2019) drops the mean subtraction and the bias: $\\mathrm{RMSNorm}(x) = g \\odot x / \\sqrt{\\overline{x^2} + \\epsilon}$. Cheaper, and empirically just as good — it is what every model in Track G uses, before each attention and each MLP (lesson C7)."
+  },
+  {
+   "md": "Turn either norm on in the figure with the worst initialisation: every layer comes back to unit scale and the gradient reaches layer 1. One subtlety the figure also shows: a normalised layer is **scale-invariant**, so the gradient with respect to its weights is inversely proportional to their size. Tiny weights get huge gradients — the network corrects itself, but the effective learning rate now depends on the weight norm, which is one more reason weight decay and normalisation are always discussed together."
+  },
+  {
+   "callout": "note",
+   "md": "**Residual connections are the other half.** A block that computes $x + f(x)$ passes the gradient straight through the $+$, whatever $f$ does. Normalisation keeps each $f$ well-scaled; the residual path guarantees that even a badly-scaled $f$ cannot block the signal. A transformer is a stack of both (lesson C6)."
+  },
+  {
+   "h": "Regularisation: dropout, weight decay, clipping"
+  },
+  {
+   "md": "- **Dropout** (Srivastava et al., 2014) zeroes each activation with probability $p$ during training and multiplies the survivors by $1/(1-p)$, so no single unit can be relied upon and the expected activation is unchanged at inference. Pretraining runs that see each token once mostly set $p = 0$; fine-tuning on small data still uses it.\n- **Weight decay** shrinks every weight a little each step. In SGD it is identical to an L2 penalty. In Adam it is not: Adam divides the gradient by its running scale, so a decay folded into the gradient is divided too, and weights with large gradients are barely decayed. **AdamW** (Loshchilov and Hutter, 2019) applies the shrink directly, $w \\leftarrow w - \\eta(\\hat m/(\\sqrt{\\hat v}+\\epsilon) + \\lambda w)$ — decoupled, as lesson A6 noted. Gains and biases are usually exempt.\n- **Gradient clipping** rescales the whole gradient when its norm exceeds a threshold (1.0 is the usual default): $g \\leftarrow g\\cdot\\min(1, c/\\lVert g\\rVert)$. It is insurance against the single batch whose gradient is a hundred times the others — a spike that would otherwise undo a day of training."
+  },
+  {
+   "h": "Instability peculiar to language models"
+  },
+  {
+   "md": "Large language-model runs fail in a way small networks rarely do: **loss spikes** — the loss jumps sharply mid-run, sometimes recovers, sometimes diverges, and restarting from an earlier checkpoint with the same data often reproduces it. The usual culprits are logits that grow without bound, in two places, and each has a standard guard:\n\n- **Output logits.** Cross-entropy depends only on differences of logits, so nothing stops all of them drifting large together, which makes the softmax brittle in low precision. PaLM adds a **z-loss**, $10^{-4}\\cdot(\\log Z)^2$, a small penalty that keeps the softmax normaliser $\\log Z$ near zero.\n- **Attention logits.** $q\\cdot k$ grows with the norms of the queries and keys; when it grows large, attention collapses onto one position (entropy collapse) and the gradients go with it. **QK-norm** applies an RMSNorm to each head's queries and keys before the dot product, so their size is bounded whatever the weights do. That is why Qwen3, OLMo 2 and others carry a per-head $q$/$k$ RMSNorm — the extra $2d_h$ gains per layer lesson C12 counts.\n- **Soft-capping.** Gemma 2 instead squashes logits smoothly, $c\\tanh(z/c)$, with $c = 50$ for attention and $30$ for the output: bounded, still differentiable.\n\nAdd a lower learning rate, a longer warm-up and gradient clipping, and these are the whole of the standard defence."
+  },
+  {
+   "md": "```python\nimport numpy as np\nrng = np.random.default_rng(0)\nn, depth = 64, 20\nx = rng.normal(size=(128, n))\nfor name, std in [(\"0.01\", 0.01), (\"Xavier\", 1 / np.sqrt(n)), (\"He\", np.sqrt(2 / n))]:\n    h = x\n    for _ in range(depth):\n        h = np.maximum(0, h @ rng.normal(0, std, (n, n)))   # ReLU layer\n    print(f\"{name:7s} layer-{depth} activation std = {h.std():.3g}\")\n\ndef rmsnorm(h, g, eps=1e-6):\n    return g * h / np.sqrt((h * h).mean(-1, keepdims=True) + eps)\n\ndef adamw_step(w, grad, m, v, t, lr=3e-4, b1=0.9, b2=0.95, wd=0.1, eps=1e-8):\n    m[:] = b1 * m + (1 - b1) * grad\n    v[:] = b2 * v + (1 - b2) * grad ** 2\n    update = (m / (1 - b1 ** t)) / (np.sqrt(v / (1 - b2 ** t)) + eps)\n    w -= lr * (update + wd * w)          # decoupled: decay is not divided by sqrt(v)\n\ndef clip(grads, c=1.0):\n    norm = np.sqrt(sum((g * g).sum() for g in grads))\n    return [g * min(1.0, c / (norm + 1e-12)) for g in grads], norm\n```\nRun it and the three ReLU stacks end at about $5\\times10^{-26}$, $5\\times10^{-4}$ and $1.1$: the same contrast as the figure, from the first nine lines. The three functions after them are RMSNorm, the AdamW step and clipping by norm, exactly as described above."
+  },
+  {
+   "h": "Babysitting a run"
+  },
+  {
+   "md": "Most failed training runs announce themselves in the first few hundred steps, to anyone who knows what to look at. The checklist practitioners actually use:\n\n1. **Check the loss at step 0.** A classifier over $K$ classes with small random weights predicts nearly uniformly, so its first loss should be $\\ln K$ — 2.30 for ten classes, 11.93 for Qwen3's 151,936-token vocabulary. If it is far above, the initialisation or the output scale is wrong.\n2. **Over-fit a tiny batch first.** Train on ten examples with regularisation off. The loss must go to almost zero; if it cannot, the bug is in the model or the loss, and no amount of data will help.\n3. **Find the learning rate** by a short sweep: the largest rate whose loss falls smoothly, then a little below it.\n4. **Watch both curves**, training and held-out, from the start. Then read them:"
+  },
+  {
+   "anim": "a8-curves"
+  },
+  {
+   "md": "Each pattern has one standard reading. A loss that **turns upward within a few steps and keeps climbing** is a step too large. Curves that **fall together and are still falling** want a larger step or a longer run. A training curve that **keeps falling below the noise floor** while held-out turns up is over-fitting (lesson A7). A training loss that **barely moves** while held-out gets worse than guessing is almost always a **data bug** — misaligned labels, a shuffled column, the wrong file. And a curve that **flattens at the noise floor** with both curves together is a finished run: run 4's training loss settles at 0.12, which is exactly the variance $0.35^2$ of the noise in its targets, with held-out just above at 0.14."
+  },
+  {
+   "callout": "warn",
+   "md": "A loss curve that looks healthy is necessary, not sufficient. A model can train perfectly on a dataset that does not contain what you think it does. The held-out set, and lesson D9's evaluation, are what tell you whether the model learned the thing you wanted."
+  }
+ ],
+ "anims": [
+  {
+   "id": "a8-depth",
+   "kind": "frames",
+   "title": "Twenty layers deep: what the initialisation does to every layer",
+   "caption": "A stack of $x \\mapsto \\phi(\\mathrm{norm}(xW))$ layers, width 64, on 128 seeded inputs of unit variance; then one seeded gradient sent back down. The weights are the **same random matrices** in every setting, only rescaled — so whatever changes is the scale's doing. Too small and the signal and the gradient both shrink by a constant factor per layer; too large and tanh saturates; the right scale, or a normalisation, holds both near one.",
+   "note": "Computed live in the original figure: about 30 million multiply-adds per setting. The histograms share one horizontal range per activation — tanh on [−1, 1], ReLU on [0, 3], with anything beyond piled into the last bar.",
+   "size": [
+    720,
+    430
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "a8-depth/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "N(0, 0.01²)",
+    "label": "init",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a8-depth/v1-0.webp"
+       }
+      ],
+      "key": "init=xavier",
+      "label": "Xavier 1/√n"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a8-depth/v2-0.webp"
+       }
+      ],
+      "key": "init=he",
+      "label": "He √(2/n)"
+     }
+    ]
+   }
+  },
+  {
+   "id": "a8-curves",
+   "kind": "frames",
+   "title": "Read the loss curve",
+   "caption": "Five real runs of gradient descent on one small regression, each with one thing changed. Solid is training loss, dashed is held-out, both on a log axis. Pick a run, pick a diagnosis, and the figure says whether a practitioner would agree — and **what in the curve gives it away**.",
+   "note": "The runs are computed when the lesson opens: 40 random cosine features, targets sin 3x + x/2 plus noise of σ = 0.35, full-batch gradient descent with the step size stated as a fraction of the stability limit 2/λ_max.",
+   "size": [
+    720,
+    320
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "a8-curves/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "1",
+    "label": "run",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a8-curves/v1-0.webp"
+       }
+      ],
+      "key": "pick=2",
+      "label": "2"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a8-curves/v2-0.webp"
+       }
+      ],
+      "key": "pick=3",
+      "label": "3"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a8-curves/v3-0.webp"
+       }
+      ],
+      "key": "pick=4",
+      "label": "4"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "A linear layer multiplies the variance by $n\\sigma^2$; stacked layers multiply those factors, so anything but $n\\sigma^2 \\approx 1$ vanishes or explodes geometrically — forward and backward.",
+  "Xavier ($1/n$) suits tanh; He ($2/n$) suits ReLU because it halves the second moment. Transformers also scale residual-branch outputs down with depth.",
+  "Normalisation enforces scale every step: batch norm over the batch, layer norm and RMSNorm over each example's features. LLMs use pre-norm RMSNorm.",
+  "AdamW decouples weight decay from Adam's per-weight scaling; dropout rescales survivors by $1/(1-p)$; clipping caps the gradient norm.",
+  "Check the step-0 loss against $\\ln K$, over-fit a tiny batch, then read both loss curves before trusting any run."
+ ],
+ "exercises": [
+  {
+   "q": "A ReLU layer has fan-in $n = 1024$. What standard deviation does He initialisation give its weights?",
+   "answer": {
+    "num": 0.0441942,
+    "tol": 0.01
+   },
+   "hint": "He sets the variance to $2/n$. The standard deviation is its square root.",
+   "solution": "$\\sigma = \\sqrt{2/n} = \\sqrt{2/1024} = \\sqrt{0.001953} = 0.0442$. Compare GPT-2's fixed 0.02 for $d = 768$: smaller, because a transformer's residual stream and normalisation do part of the work."
+  },
+  {
+   "q": "A tanh network of width 64 is initialised with weights of standard deviation 0.01, and inputs of unit variance. Treating tanh as the identity (its values are tiny), by what factor has the activations' standard deviation been multiplied after 20 layers?",
+   "answer": {
+    "num": 1.1529215e-22,
+    "tol": 0.02
+   },
+   "unit": "×",
+   "hint": "Each layer multiplies the standard deviation by $\\sigma\\sqrt{n}$.",
+   "solution": "Per layer: $\\sigma\\sqrt n = 0.01 \\times \\sqrt{64} = 0.08$. Twenty layers: $0.08^{20} = 1.15 \\times 10^{-22}$. The figure, set to N(0, 0.01²) and tanh, measures about $1.5 \\times 10^{-22}$ at layer 20 — the same order, the difference being one finite sample of 128 inputs."
+  },
+  {
+   "q": "AdamW with learning rate $3\\times10^{-4}$ and weight decay $\\lambda = 0.1$ applies $w \\leftarrow w(1 - \\eta\\lambda)$ every step, besides the gradient update. If the gradient never pushed on a particular weight, what fraction of its initial value would remain after 10,000 steps?",
+   "answer": {
+    "num": 0.7408149,
+    "tol": 0.01
+   },
+   "hint": "$(1 - \\eta\\lambda)^{10000}$, and $(1-x)^N \\approx e^{-Nx}$ for small $x$.",
+   "solution": "$\\eta\\lambda = 3\\times10^{-5}$. $(1 - 3\\times10^{-5})^{10000} = 0.7408 \\approx e^{-0.3}$. A quarter of an unused weight decays away over ten thousand steps — which is the point: only weights the data keeps pushing stay large."
+  },
+  {
+   "q": "You start training a model with Qwen3's vocabulary of 151,936 tokens from a small random initialisation. Roughly what should the cross-entropy loss (in nats) be at step 0?",
+   "answer": {
+    "num": 11.9312147,
+    "tol": 0.01
+   },
+   "unit": "nats",
+   "hint": "A near-uniform prediction over $K$ outcomes has cross-entropy $\\ln K$.",
+   "solution": "$\\ln 151{,}936 = 11.93$ nats. If the first logged loss is, say, 40, the output logits are far too large at initialisation — fix the output scale before anything else."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does He initialisation use twice the variance of Xavier for ReLU networks?",
+   "options": [
+    {
+     "label": "ReLU zeroes half its inputs, halving the second moment",
+     "right": true,
+     "why": "For a zero-mean symmetric pre-activation, E[ReLU(z)²] = ½E[z²]. Doubling the weight variance cancels that halving, so nσ² · ½ = 1 per layer."
+    },
+    {
+     "label": "ReLU networks are deeper, so each layer needs extra scale",
+     "why": "Depth decides how many times the per-layer factor is applied, not what the right factor is. The right factor makes each layer's gain exactly one, at any depth."
+    },
+    {
+     "label": "Bigger weights stop ReLU units dying at initialisation",
+     "why": "Whether a unit is active depends on the sign of its pre-activation, and scaling all weights up does not change any sign. Dead units come from large updates and biases, not from the init scale."
+    }
+   ]
+  },
+  {
+   "q": "Your first training loss on a 10-class problem is 2.31 and it never falls, even on a batch of ten examples with regularisation off. What is the most likely problem?",
+   "options": [
+    {
+     "label": "A bug in the model, the loss or the data path",
+     "right": true,
+     "why": "2.31 ≈ ln 10 is the right start, but any network with capacity can over-fit ten examples. If it cannot, gradients are not reaching the weights, the labels are wrong, or the loss is mis-wired."
+    },
+    {
+     "label": "Ten examples are too few for the model to learn from",
+     "why": "Memorising ten examples needs no generalisation at all; that is the point of the test. Too little data shows up as a gap on held-out data, not as a training loss that never moves."
+    },
+    {
+     "label": "The learning rate is too high for so small a batch",
+     "why": "A step that is too large makes the loss jump about or climb; it does not pin it at exactly ln 10. A loss that sits precisely at chance is the signature of no learning signal at all."
+    },
+    {
+     "label": "It needs dropout to get started",
+     "why": "Dropout makes memorising harder, not easier, and the test is run with it off on purpose."
+    }
+   ]
+  },
+  {
+   "q": "What does layer norm normalise over, compared with batch norm?",
+   "options": [
+    {
+     "label": "Each example, across its own features",
+     "right": true,
+     "why": "So its output does not depend on what else is in the batch, which is what sequence models with padding and batch-size-one inference need."
+    },
+    {
+     "label": "Each feature, across the examples in the batch",
+     "why": "That is batch norm itself, the method layer norm was designed to replace for sequence models."
+    },
+    {
+     "label": "The weights of each layer, not its activations",
+     "why": "That is weight normalisation, a different method. Layer norm acts on activations."
+    },
+    {
+     "label": "Every feature of every example in the batch at once",
+     "why": "That would erase the relative scale between examples and is what neither method does."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Understanding the difficulty of training deep feedforward neural networks",
+   "who": "X. Glorot, Y. Bengio",
+   "year": 2010,
+   "url": "https://proceedings.mlr.press/v9/glorot10a.html",
+   "why": "The variance argument, the activation histograms per layer, and the initialisation now named after the first author."
+  },
+  {
+   "title": "Delving Deep into Rectifiers",
+   "who": "K. He, X. Zhang, S. Ren, J. Sun",
+   "year": 2015,
+   "url": "https://arxiv.org/abs/1502.01852",
+   "why": "The factor of two for ReLU, derived for both the forward and the backward pass."
+  },
+  {
+   "title": "Batch Normalization",
+   "who": "S. Ioffe, C. Szegedy",
+   "year": 2015,
+   "url": "https://arxiv.org/abs/1502.03167",
+   "why": "The first normalisation layer; read §3 for training versus inference statistics."
+  },
+  {
+   "title": "Root Mean Square Layer Normalization",
+   "who": "B. Zhang, R. Sennrich",
+   "year": 2019,
+   "url": "https://arxiv.org/abs/1910.07467",
+   "why": "Layer norm (Ba, Kiros and Hinton, 2016) without the mean: why re-centring is not needed."
+  },
+  {
+   "title": "Decoupled Weight Decay Regularization",
+   "who": "I. Loshchilov, F. Hutter",
+   "year": 2019,
+   "url": "https://arxiv.org/abs/1711.05101",
+   "why": "Why L2 and weight decay differ under Adam, and the one-line fix."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-x.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

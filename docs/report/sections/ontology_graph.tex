@@ -1,0 +1,60 @@
+\subsection{An ontology that governs the graph}
+\label{sec:kb:ontology}
+Before Phase~41 the ontology of a base was a list of entity types and nothing
+else. Reading the code against Ontology Anything \cite{ontologyanything2026},
+a Rust service that turns documents into a graph under a user's schema, found
+eleven gaps; the first was a defect. A type the model wrote correctly under a
+person's own ontology (\texttt{ship}, \texttt{port}) was mapped onto one of the
+eight default names, then onto \texttt{concept}, and, where the ontology had no
+\texttt{concept}, onto its \emph{last} type: every entity of a custom base
+could end up with the same wrong type. Relations had no types, so ``part of'',
+``is part of'' and ``belongs to'' were three edges, and nothing checked their
+direction. The quote check was an exact substring after whitespace: a curly
+quote or a full stop added by the model lost a true relation, while a rejected
+fact vanished with no record. Short names (``Okonjo'' after ``Mireille
+Okonjo'') became separate nodes; tables were read by the model like prose; and
+the graph could not be exported or measured. Ontology Anything's own best
+strategies make about twenty calls to a hosted model per document; they were
+not taken. What was taken is the part that needs no model.
+
+\emph{The ontology, version 2.} Each type may carry synonyms and properties;
+each relation type has a name, a definition, a source type, a target type
+(\texttt{*} for any), synonyms and a cardinality. An ontology with relation
+types is \emph{strict}: an entity whose type maps to none is held back, and so
+is a relation whose predicate maps to none. One without them is \emph{open}
+and keeps the Phase~21 prompt byte for byte, so existing bases build as
+before. A type is mapped by name, then by synonym, then by the old built-in
+table only where its target is declared; an unknown type in open mode is left
+untyped rather than forced. A predicate is mapped by name or synonym, then by
+its verb root (``extended by'' finds \texttt{extends}), then as a passive
+(``developed by'' with its ends swapped). A relation whose ends do not fit its
+source and target types is tried reversed and otherwise held back as a type
+conflict; a second target of a relation declared \texttt{one} is held back
+too. Ontology Anything's schema files are accepted as they are.
+
+\emph{Evidence.} Every relation is checked against its passage by a ladder:
+the quote as written (after Unicode normalisation, case folding and
+typographic quotes and dashes made plain, and a trailing full stop
+ignored); else the sentence that contains it, which must name both
+ends; else, when the quote refers to an end by a pronoun, a window of one
+sentence either side; a relation with no quote is accepted from the one
+sentence that names both ends. Each stored relation records its character
+span, which step accepted it and the ontology's hash. A relation that passes
+none, an entity whose name is not in the passage, a reply that is not valid
+JSON and every type conflict go to a \emph{held} table with the reason, the
+quote and the passage, shown in the product as ``Held back'' with a plain
+explanation, never silently dropped. Names are matched on word boundaries
+(``Ann'' is not in ``Annual''); a short form of a name joins its full form
+within one document, as an alias, unless two entities share it.
+
+\emph{Tables without the model.} A Markdown table whose header names a
+declared type (``Ship name''), a property or a relation is read row by row
+with no model call; each row line is the fact's quote, with span and
+\texttt{accepted\_by} set to ``table''. Totals are skipped. A passage that is
+all table is not sent to the model.
+
+\emph{Out of the product.} The graph is exported as JSON, Turtle, JSON-LD,
+GraphML, Mermaid or two Neo4j CSV files, with types, aliases, spans and the
+step that accepted each fact; the ontology editor in the Graph view has four
+templates and offers to rebuild the graph after a change. All checks run in
+Rust in about 1.5\,ms per passage, against 20 to 80\,s of model time.

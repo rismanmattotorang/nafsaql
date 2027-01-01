@@ -1,0 +1,30 @@
+ Nafs-Aql │ Status
+ Status
+ Gateway      http://127.0.0.1:8080
+ State        online
+ Version      0.3.0 · up 90 min · no access token (local use)
+ Machine      macos x86_64 · 4 CPU cores · 0 answers in progress
+ Engine       smiley
+ System 1     Qwen/Qwen3-1.7B
+              running · answers in 4 ms · busy 0/1
+ System 2     Qwen/Qwen3-4B-Thinking-2507
+              running · answers in 4 ms · busy 0/1
+ Knowledge    on
+ This chat    mode auto · knowledge base: none
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ r reload · ↑↓ scroll · Esc back
+ ● online · engine smiley · S1 ● · S2 ● · load 0 · Qwen3-1.7B                                ? help

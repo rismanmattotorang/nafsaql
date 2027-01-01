@@ -1,0 +1,18 @@
+[package]
+name = "nafs-context"
+description = "Context filesystem (Phase 29): nafs:// URIs, memory files and their merge rules, skills, the budgeted context assembler, compile renderers. No I/O."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+homepage.workspace = true
+publish = false
+
+[dependencies]
+nafs-types = { path = "../nafs-types" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+time = { workspace = true }
+regex = { workspace = true }

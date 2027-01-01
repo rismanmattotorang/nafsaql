@@ -1,0 +1,293 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "p5",
+ "track": "p",
+ "title": "Evaluating an application",
+ "mins": 9,
+ "blurb": "Trying a few prompts and liking the answers is a vibe, not a measurement. A test set, a scorer you can trust and an interval around the number are what turn it into one.",
+ "keywords": [
+  "evaluation",
+  "rlaif",
+  "constitutional",
+  "ai",
+  "reward",
+  "model",
+  "dpo",
+  "length",
+  "likelihood",
+  "displacement",
+  "eval",
+  "test",
+  "set",
+  "vibes",
+  "exact",
+  "match",
+  "rubric",
+  "llm",
+  "as",
+  "judge",
+  "position",
+  "bias",
+  "verbosity",
+  "bias",
+  "pairwise",
+  "elo",
+  "bradley",
+  "terry",
+  "confidence",
+  "interval",
+  "regression",
+  "suite"
+ ],
+ "terms": [
+  "llm_judge",
+  "bradley_terry"
+ ],
+ "prereq": [
+  "d9"
+ ],
+ "concordance": [
+  {
+   "course": "CS224G",
+   "lec": "L10 Evals versus vibes"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L11 Evaluation"
+  }
+ ],
+ "goals": [
+  "Choose between **exact match**, a **rubric** and an **LLM judge** for a task, and say what each can miss.",
+  "Measure a judge's **position** and **length** biases, remove the first by swapping, and say what those biases do when the judge becomes a **reward**.",
+  "Turn pairwise wins into ratings with **Bradley–Terry / Elo**, and put a confidence interval on a win rate.",
+  "Build a **regression suite** and compare two versions with a paired test."
+ ],
+ "body": [
+  {
+   "md": "Every change to a prompt, a retriever or a model changes the answers to questions you did not try. The only defence is a fixed **test set**: real questions, written down, with a way to score the answers, run before and after every change. CS224G puts it as *evals versus vibes*: a vibe is three prompts you liked; an eval is a hundred you score the same way every time. [[lesson:d9|Lesson D9]] covered measurement variance and how a benchmark breaks; this lesson is about measuring your own application."
+  },
+  {
+   "h": "Three ways to score an answer"
+  },
+  {
+   "md": "**Exact match** (or a regular expression, a JSON parse, a unit test, a number within tolerance) is cheap, deterministic and unarguable, and works only when the answer has one right form. Nafs-Aql's experiments are built this way: every answer is scored by an exact check, never by opinion ([[lesson:n12|lesson N12]]). **A rubric** — a checklist a person or a model applies (\"cites a source; states the deadline; under 100 words\") — handles open answers, at the cost of judgement. **An [[llm_judge|LLM judge]]** reads the question and the answer (or two answers) and gives a verdict. Zheng et al. (2023) found GPT-4's pairwise judgements agreed with human experts about as often as the experts agreed with each other — and documented the ways it fails."
+  },
+  {
+   "h": "The judge's thumbs on the scale"
+  },
+  {
+   "md": "Three biases are measured again and again. **Position bias**: the judge prefers the answer in one slot, whatever it says. **Verbosity bias**: it prefers the longer answer. **Self-preference**: it prefers answers in its own style. The first is easy to remove — judge every pair in both orders and average, or count disagreement as a tie. The second is not, because it is in the judge, not in the presentation; length-controlled evaluations (Dubois et al. 2024) fit a regression on length and report the win rate it predicts at equal length."
+  },
+  {
+   "anim": "p5-judge"
+  },
+  {
+   "md": "The figure simulates it with known ground truth. The judge's log-odds of preferring the first answer are\n\n$$\\operatorname{logit} P(\\text{first}) = \\kappa\\,(q_1 - q_2) + \\gamma_{\\text{pos}} + \\gamma_{\\text{len}}\\,\\frac{\\ell_1 - \\ell_2}{100}.$$\n\n(The coefficients are written $\\gamma$ because $\\beta$ is the KL weight elsewhere in the course.)\n\nSystem X is better on 61 % of the 200 prompts; Y writes about 90 words more. At the default settings the judge cannot separate the two systems although the truth can; push the verbosity bias to 1.5 and it crowns Y with an interval that excludes one half — a confident, reproducible, wrong answer. Position bias shows up as a share of first-slot wins above one half and as verdicts that flip when the order is swapped; averaging both orders brings the first-slot share back to 50 %."
+  },
+  {
+   "h": "From pairs to a leaderboard"
+  },
+  {
+   "md": "Pairwise wins across many systems are summarised by the [[bradley_terry|Bradley–Terry]] model: each system has a strength $s_i = e^{r_i}$ and $P(i \\text{ beats } j) = s_i/(s_i + s_j) = \\sigma(r_i - r_j)$ — the same model as the reward fit in [[lesson:r5|lesson R5]], with $r$ the score. On a log scale this is **Elo**: a difference of $\\Delta$ points means the stronger side wins with probability $1/(1 + 10^{-\\Delta/400})$ — 64 % at 100 points. Chatbot Arena fits it to millions of human votes. A local evaluation can rank models from measured, checkable probes rather than votes."
+  },
+  {
+   "h": "When the judge becomes the reward"
+  },
+  {
+   "md": "A judge's verdicts can also be used to **train**. RLAIF replaces the human preference labels of RLHF ([[lesson:d5|lesson D5]]) with an LLM's, and Lee et al. (2023) found the resulting policies rated about as well as RLHF ones on summarisation and dialogue. Constitutional AI (Bai et al. 2022) does it with a written list of principles: the model critiques and revises its own answers against them, and an AI judge applying the same principles supplies the preference pairs for the reward model. The catch follows from the figure: **whatever bias the judge has, the policy will learn to exploit**. A judge with a verbosity bias is a reward for length, and optimisation finds it faster than any human would."
+  },
+  {
+   "md": "Direct preference optimisation ([[lesson:d6|lesson D6]]) has two documented failure modes of the same family. **Length exploitation**: DPO-trained models grow markedly longer, because length correlates with \"chosen\" in the preference data and the implicit reward picks it up (Park et al. 2024 regularise it away). **Likelihood displacement**: DPO raises the *margin* between chosen and rejected, and can do it by lowering both — the chosen answer's own probability falls and the mass moves to responses that were in neither set, sometimes ones with the opposite meaning (Razin et al. 2024). Evaluate a preference-tuned model on length-controlled win rates and on the probability of the chosen answers, not only on the margin."
+  },
+  {
+   "h": "Intervals and paired comparisons"
+  },
+  {
+   "md": "A rate measured on $n$ items has a standard error of about $\\sqrt{p(1-p)/n}$: at 200 items and 78 % agreement the 95 % interval is ±5.7 points. Two versions of your application differing by three points on 200 questions are usually not distinguishable — unless you compare them **paired**, on the same questions, and look only at the items where they disagree. If version B wins 58 of the 100 disagreements, the sign test gives $z = (58 - 50)/\\sqrt{100 \\cdot 0.25} = 1.6$: suggestive, not established. HELM's lesson (Liang et al. 2022) is the same one at scale: report several metrics, on several scenarios, with the variance."
+  },
+  {
+   "md": "A **regression suite** is the test set run on every change, with yesterday's answers stored. It turns \"I think the new prompt is better\" into \"it fixed six, broke two, and here they are\" — the two being the ones to read."
+  },
+  {
+   "md": "```python\nimport numpy as np\n\n# Bradley-Terry from pairwise wins: P(i beats j) = s_i / (s_i + s_j).\n# Fitted by the classic MM iteration (Hunter 2004); Elo is the same model in base 10.\nsystems = [\"A\", \"B\", \"C\", \"D\"]\nwins = np.array([[0, 30, 34, 38],        # wins[i, j] = times i beat j\n                 [20, 0, 28, 33],\n                 [16, 22, 0, 29],\n                 [12, 17, 21, 0]], float)\ngames = wins + wins.T\ns = np.ones(len(systems))\nfor _ in range(200):\n    for i in range(len(s)):\n        s[i] = wins[i].sum() / sum(games[i, j] / (s[i] + s[j]) for j in range(len(s)) if j != i)\n    s /= np.exp(np.log(s).mean())\nelo = 400 * np.log10(s) + 1000\nfor name, e in sorted(zip(systems, elo), key=lambda x: -x[1]):\n    print(f\"{name}: Elo {e:7.1f}\")\np = s[0] / (s[0] + s[1])\nn = games[0, 1]\nhalf = 1.96 * np.sqrt(p * (1 - p) / n)\nprint(f\"P(A beats B) = {p:.3f}, 95% interval from {n:.0f} games: ±{half:.3f}\")\n```"
+  },
+  {
+   "md": "A beats B in 30 of 50 games; the fitted strengths give $P(A \\text{ beats } B) = 0.611$ with an interval of ±0.135 — fifty games cannot separate a 61 % system from a coin."
+  }
+ ],
+ "anims": [
+  {
+   "id": "p5-judge",
+   "kind": "frames",
+   "title": "A judge with two thumbs on the scale",
+   "caption": "Two systems answer the same prompts. **X** is slightly better on average; **Y** writes about 90 words more. A simulated judge prefers the answer shown first with log-odds **κ × (quality gap) + γ_pos + γ_len × (length gap / 100)** — skill, position bias and verbosity bias. Each row is a share with its 95 % interval. Raise the verbosity bias until the judge crowns the wrong system; then compare one order with both orders.",
+   "note": "Synthetic pairs from a fixed seed, so the ground truth is known — which is the whole point: on real data you would only see the judge's rows.",
+   "size": [
+    720,
+    472
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "p5-judge/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "0.6",
+    "label": "γ_pos position bias",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "p5-judge/v1-0.webp"
+       }
+      ],
+      "key": "pos=-0.65",
+      "label": "-0.65"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "p5-judge/v2-0.webp"
+       }
+      ],
+      "key": "pos=1.65",
+      "label": "1.65"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "A fixed test set scored the same way every time is the difference between an eval and a vibe; score programmatically wherever an answer has one right form.",
+  "LLM judges have position and verbosity biases: swap orders to remove the first, control for length to address the second.",
+  "Bradley–Terry / Elo turns pairwise wins into ratings: 100 Elo points ≈ 64 % wins.",
+  "A judge used as a reward passes its biases to the policy; DPO adds length exploitation and likelihood displacement of its own.",
+  "Report intervals, compare versions paired on the same items, and keep a regression suite."
+ ],
+ "exercises": [
+  {
+   "q": "A judge agrees with human labels on 78 % of 200 items. What is the half-width of the normal-approximation **95 % interval** on that agreement rate?",
+   "answer": {
+    "num": 0.0574,
+    "tol": 0.02
+   },
+   "hint": "1.96 × √(p(1 − p)/n).",
+   "solution": "1.96 × √(0.78 × 0.22 / 200) = 1.96 × 0.0293 = **0.057**, so the agreement is 78 % ± 5.7 points."
+  },
+  {
+   "q": "Under the Elo model, what is the probability that a system rated **100 points** higher wins a comparison?",
+   "answer": {
+    "num": 0.64,
+    "tol": 0.01
+   },
+   "hint": "1 / (1 + 10^(−Δ/400)).",
+   "solution": "1 / (1 + 10^(−0.25)) = 1 / (1 + 0.5623) = **0.640**."
+  },
+  {
+   "q": "Versions A and B are run on the same 300 questions. They give the same verdict on 200; of the 100 they disagree on, B is better on 58. What is the sign test's z?",
+   "answer": {
+    "num": 1.6,
+    "tol": 0.02
+   },
+   "hint": "Under no difference, B wins each disagreement with probability ½: mean 50, standard deviation √(100 × 0.25).",
+   "solution": "z = (58 − 50) / 5 = **1.6** — below 1.96, so not significant at 5 %. The 200 agreements carry no information about which is better; only the disagreements do."
+  },
+  {
+   "q": "A judge used as a reward has a verbosity coefficient $\\gamma_{\\text{len}} = 1$ per 100 words and no other bias. Two answers are of **equal quality**; one is 200 words longer. With what probability does the judge prefer the longer one?",
+   "answer": {
+    "num": 0.8808,
+    "tol": 0.01
+   },
+   "hint": "The log-odds are γ_len × (length gap / 100); apply the sigmoid.",
+   "solution": "Log-odds = 1 × 200/100 = 2, so σ(2) = 1/(1 + e^(−2)) = **0.881**. A policy trained against this judge gains as much from 200 extra words as from a large real improvement — reward hacking, measured."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Your LLM judge prefers answers from system Y, which are on average 90 words longer than system X's. What should you do before believing it?",
+   "options": [
+    {
+     "label": "Check it against human labels, and compare answers at matched length",
+     "right": true,
+     "why": "Verbosity bias lives in the judge. Swapping orders does not touch it; comparing at matched length (or regressing out length) does, and a sample of human labels tells you whether the judge's verdicts mean what you think."
+    },
+    {
+     "label": "Swap the order of each pair and average, which removes the judge's bias",
+     "why": "That removes position bias only. A judge that prefers longer answers prefers them in either slot."
+    },
+    {
+     "label": "Run more pairs: a narrower interval settles whether the preference is real",
+     "why": "More pairs shrink the interval around a biased estimate — the figure shows a tight interval around the wrong system."
+    }
+   ]
+  },
+  {
+   "q": "Why compare two versions *paired*, on the same questions, rather than comparing their two accuracy figures?",
+   "options": [
+    {
+     "label": "Shared question difficulty cancels; only disagreements carry signal",
+     "right": true,
+     "why": "Two accuracy figures each carry the full sampling noise of their question sets. Pairing removes the variation that comes from which questions happened to be hard — lesson D9's point, applied."
+    },
+    {
+     "label": "Paired tests always give smaller p-values, so differences are easier to show",
+     "why": "They give more powerful tests when items are correlated, which they nearly always are; but they are not a way to manufacture significance."
+    },
+    {
+     "label": "Because an LLM judge can only compare answers in pairs, never score one alone",
+     "why": "Pairing is about the statistics of the comparison, whatever the scorer."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena",
+   "who": "Zheng et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2306.05685",
+   "why": "Agreement with humans, and position, verbosity and self-enhancement biases measured."
+  },
+  {
+   "title": "Holistic Evaluation of Language Models",
+   "who": "Liang et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2211.09110",
+   "why": "Many metrics, many scenarios, standardised — the opposite of a single leaderboard number."
+  },
+  {
+   "title": "Constitutional AI: Harmlessness from AI Feedback",
+   "who": "Bai et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2212.08073",
+   "why": "Principles, self-critique and an AI judge supplying the preference labels."
+  },
+  {
+   "title": "Length-Controlled AlpacaEval: A Simple Way to Debias Automatic Evaluators",
+   "who": "Dubois, Galambosi, Liang, Hashimoto",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2404.04475",
+   "why": "Regressing out length from a judge's win rate."
+  },
+  {
+   "title": "RLAIF vs. RLHF: Scaling Reinforcement Learning from Human Feedback with AI Feedback",
+   "who": "Lee et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2309.00267",
+   "why": "An LLM's preferences in place of people's, compared head to head."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-p.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

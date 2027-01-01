@@ -75,7 +75,8 @@
                 "L",
                 "M",
                 "T",
-                "X"
+                "X",
+                "C"
               ],
               "description": "Automaton states: draft, flagged, deliberate, accepted, abstain"
             },
@@ -244,7 +245,11 @@
                 },
                 "draft_tokens": {
                   "type": "integer"
-                }
+                },
+        "reask": {
+          "type": "boolean",
+          "description": "The question repeats the previous user turn (FR-R3)"
+        }
               }
             },
             "e1_hat": {
@@ -273,7 +278,12 @@
                 "calibrated",
                 "budget",
                 "forced_failed_verification",
-                "forced_override"
+                "forced_override",
+                "uncertified_bin",
+                "unknown_escalate",
+                "unknown_keep",
+                "unsupported_by_sources",
+                "reasoning_cache"
               ]
             },
             "audit": {
@@ -500,7 +510,8 @@
                 "L",
                 "M",
                 "T",
-                "X"
+                "X",
+                "C"
               ],
               "description": "Automaton states: draft, flagged, deliberate, accepted, abstain"
             },
@@ -657,7 +668,8 @@
                   "L",
                   "M",
                   "T",
-                  "X"
+                  "X",
+                  "C"
                 ],
                 "description": "Automaton states: draft, flagged, deliberate, accepted, abstain"
               }
@@ -768,7 +780,11 @@
                     },
                     "draft_tokens": {
                       "type": "integer"
-                    }
+                    },
+        "reask": {
+          "type": "boolean",
+          "description": "The question repeats the previous user turn (FR-R3)"
+        }
                   }
                 },
                 "e1_hat": {
@@ -797,7 +813,12 @@
                     "calibrated",
                     "budget",
                     "forced_failed_verification",
-                    "forced_override"
+                    "forced_override",
+                    "uncertified_bin",
+                    "unknown_escalate",
+                    "unknown_keep",
+                    "unsupported_by_sources",
+                    "reasoning_cache"
                   ]
                 },
                 "audit": {

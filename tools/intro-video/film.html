@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nafs-Aql: the introduction film (source)</title>
+<!-- The film is this page. film.js sets every property from one number, t, in milliseconds.
+     render.py asks for a frame with FILM.seek(t) and takes a picture of the stage. Nothing here uses a clock,
+     except the preview (open this page with ?play). Served from the repository root so that the screenshots
+     in site/assets/img and the terminal screens in docs/shared/tui load by name. -->
+<style>
+:root{
+  --bg:#08111D; --bg2:#0D1A2B; --line:#22344C; --ink:#EEF2F6; --mute:#9FB0C3; --dim:#63768C;
+  --teal:#5FD0D4; --teal-d:#12393F; --amber:#F2B544; --amber-d:#3D2E10; --ok:#6CD08A; --bad:#F08A7C;
+  --sans:-apple-system,BlinkMacSystemFont,"Helvetica Neue","Segoe UI",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000;overflow:hidden;width:100%;height:100%}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden;transform-origin:0 0;-webkit-font-smoothing:antialiased}
+#grid{position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:120px 120px;background-position:-1px -1px;opacity:.22}
+#vig{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,transparent 35%,rgba(4,9,16,.85) 100%)}
+.scene{position:absolute;inset:0;display:none}
+.abs{position:absolute}
+.mono{font-family:var(--mono)}
+.label{font:600 22px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.teal{color:var(--teal)} .amber{color:var(--amber)} .ok{color:var(--ok)} .bad{color:var(--bad)} .mute{color:var(--mute)}
+.h{font-weight:700;letter-spacing:-.035em;line-height:1.02}
+.caption{position:absolute;left:140px;right:140px;bottom:84px;font:500 40px/1.25 var(--sans);letter-spacing:-.012em;color:var(--ink)}
+.caption small{display:block;margin-top:14px;font:500 23px/1.35 var(--mono);letter-spacing:0;color:var(--mute)}
+.chip{display:inline-block;font:600 24px/1 var(--mono);padding:13px 18px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg2);color:var(--ink);white-space:nowrap}
+
+/* prompt bar and chat */
+.bar{position:absolute;height:128px;border-radius:26px;border:2px solid var(--line);background:var(--bg2);display:flex;align-items:center;padding:0 40px;font:500 48px/1 var(--sans);letter-spacing:-.01em;white-space:nowrap}
+.caret{display:inline-block;width:4px;height:54px;background:var(--teal);margin-left:4px;vertical-align:middle}
+.bubble{position:absolute;border-radius:24px;background:#1B3355;padding:26px 34px;font:500 36px/1.3 var(--sans);letter-spacing:-.01em}
+.who{position:absolute;font:650 26px/1 var(--mono);letter-spacing:.02em;white-space:nowrap}
+.dot{display:inline-block;width:16px;height:16px;border-radius:50%;margin-right:14px;vertical-align:1px}
+.diamond{display:inline-block;width:15px;height:15px;transform:rotate(45deg);margin-right:16px;vertical-align:2px}
+
+/* route */
+.node{position:absolute;left:0;width:520px;height:108px;border-radius:18px;border:2px solid var(--line);background:var(--bg2);display:flex;align-items:center;padding:0 28px;gap:22px}
+.node b{font:650 30px/1.1 var(--sans);letter-spacing:-.01em;display:block}
+.node i{font:500 21px/1.2 var(--mono);font-style:normal;color:var(--mute);display:block;margin-top:8px}
+.node .ring{flex:none;width:44px;height:44px;border-radius:50%;border:7px solid var(--dim)}
+.link{position:absolute;left:49px;width:3px;background:var(--line);overflow:hidden}
+.link span{position:absolute;left:0;top:0;width:100%;height:0;background:var(--ink)}
+
+/* screenshots */
+.win{position:absolute;border-radius:18px;overflow:hidden;border:1.5px solid #31465F;box-shadow:0 40px 120px rgba(0,0,0,.6);background:#0d1520;transform-origin:0 0}
+.win img{display:block;width:100%;height:auto;transform-origin:0 0}
+.tag{position:absolute;left:140px;top:84px;font:600 24px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.tag b{color:var(--teal);font-weight:700;margin-right:18px}
+.term{position:absolute;background:#0B1017;border:1.5px solid #31465F;border-radius:18px;box-shadow:0 40px 120px rgba(0,0,0,.6);overflow:hidden;transform-origin:50% 40%}
+.term pre{font:500 23px/1.34 var(--mono);color:#C9D1D9;padding:26px 30px;white-space:pre}
+.term pre b{font-weight:700}
+.tool{position:absolute;font:600 25px/1 var(--mono);padding:14px 18px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg2);white-space:nowrap}
+.core{position:absolute;width:150px;height:150px;border-radius:22px;border:2.5px solid var(--teal);background:var(--teal-d)}
+.core::after{content:"";position:absolute;inset:34px;border-radius:8px;background:var(--teal);opacity:.9}
+#play{position:fixed;left:8px;bottom:8px;font:12px var(--mono);color:#9fb0c3;z-index:9}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="grid"></div>
+  <div id="vig"></div>
+
+  <!-- A: the hook -->
+  <section class="scene" id="A">
+    <div class="bar" id="A-bar" style="left:330px;width:1260px"><span id="A-q"></span><span class="caret" id="A-caret"></span></div>
+    <div class="who teal" id="A-who" style="left:334px;top:458px"><span class="dot" style="background:var(--teal)"></span>System 1 · quick</div>
+    <div class="abs h" id="A-ans" style="left:324px;top:512px;font-size:230px">Paris.</div>
+    <div class="caption" id="A-cap">Ask a simple question. System 1 answers at once.<small>Typical quick answer on the reference machine: 0.49 s</small></div>
+  </section>
+
+  <!-- B: the turn -->
+  <section class="scene" id="B">
+    <div class="tag" id="B-tag"><b>—</b>A harder question</div>
+    <div class="bubble" id="B-q" style="left:140px;top:176px;width:980px"><span id="B-qt"></span><span class="caret" id="B-caret" style="height:36px"></span></div>
+    <div class="who teal" id="B-who1" style="left:140px;top:356px"><span class="dot" style="background:var(--teal)"></span>System 1 · quick draft</div>
+    <div class="abs h" id="B-draft" style="left:140px;top:404px;font-size:84px"><span id="B-draft-t">135 minutes</span><span class="abs" id="B-strike" style="left:0;top:48px;height:6px;background:var(--bad);border-radius:3px"></span></div>
+    <div class="who amber" id="B-who2" style="left:140px;top:546px"><span class="diamond" style="background:var(--amber)"></span>System 2 · thorough</div>
+    <div class="abs mono" id="B-think" style="left:140px;top:596px;font-size:31px;line-height:1.5;color:var(--mute);border-left:3px solid var(--amber-d);padding-left:24px;white-space:pre"></div>
+    <div class="abs h" id="B-final" style="left:140px;top:760px;font-size:120px">145 minutes</div>
+    <div class="abs chip" id="B-checked" style="left:830px;top:800px;border-color:var(--ok);color:var(--ok)">✓ Checked</div>
+
+    <div class="abs" id="B-route" style="left:1260px;top:176px;width:520px;height:700px">
+      <div class="node" id="n-s1" style="top:0"><span class="ring"></span><span><b>System 1</b><i>the quick model drafts</i></span></div>
+      <div class="link" id="l-1" style="top:108px;height:40px"><span></span></div>
+      <div class="node" id="n-c1" style="top:148px"><span class="ring" style="border-radius:8px"></span><span><b>Check</b><i id="n-c1-t">an exact checker decides</i></span></div>
+      <div class="link" id="l-2" style="top:256px;height:40px"><span></span></div>
+      <div class="node" id="n-s2" style="top:296px"><span class="ring"></span><span><b>System 2</b><i>the careful model reasons</i></span></div>
+      <div class="link" id="l-3" style="top:404px;height:40px"><span></span></div>
+      <div class="node" id="n-c2" style="top:444px"><span class="ring" style="border-radius:8px"></span><span><b>Check</b><i id="n-c2-t">before you see the answer</i></span></div>
+      <div class="link" id="l-4" style="top:552px;height:40px"><span></span></div>
+      <div class="node" id="n-a" style="top:592px"><span class="ring" style="border-radius:8px"></span><span><b>Answer</b><i>labelled: Checked</i></span></div>
+    </div>
+    <div class="caption" id="B-cap" style="bottom:64px;font-size:36px"></div>
+  </section>
+
+  <!-- C: the line, and one number -->
+  <section class="scene" id="C">
+    <div class="abs h" id="C-1" style="left:140px;top:300px;font-size:150px">Fast when it can.</div>
+    <div class="abs" id="C-1u" style="left:146px;top:466px;height:8px;background:var(--teal);border-radius:4px"></div>
+    <div class="abs h" id="C-2" style="left:140px;top:520px;font-size:150px">Careful when it must.</div>
+    <div class="abs" id="C-2u" style="left:146px;top:686px;height:8px;background:var(--amber);border-radius:4px"></div>
+    <div class="abs h teal" id="C-n" style="left:132px;top:250px;font-size:420px;letter-spacing:-.05em">36<span style="font-size:.5em;letter-spacing:0;margin-left:.06em">%</span></div>
+    <div class="abs" id="C-w" style="left:140px;top:690px;width:1300px;font:600 58px/1.14 var(--sans);letter-spacing:-.02em">of the cost of always reasoning,<br>at the same accuracy.</div>
+    <div class="abs mono mute" id="C-c" style="left:140px;top:866px;font-size:27px;line-height:1.5">The gate with an exact checker, against always using System 2.<br>6 mixed tasks, 6 of 6 right each way, on the reference machine. A small sample: it shows direction.</div>
+  </section>
+
+  <!-- D: where it runs -->
+  <section class="scene" id="D">
+    <div class="tag" id="D-tag"><b>—</b>Where it runs</div>
+    <div id="D-cores"></div>
+    <div class="abs h" id="D-h" style="left:140px;top:438px;font-size:132px">Four CPU cores.</div>
+    <div class="abs h mute" id="D-1" style="left:140px;top:610px;font-size:84px">No GPU.</div>
+    <div class="abs h mute" id="D-2" style="left:520px;top:610px;font-size:84px">No API key.</div>
+    <div class="abs h" id="D-3" style="left:140px;top:724px;font-size:84px">Nothing leaves the machine.</div>
+    <div class="abs mono mute" id="D-c" style="left:140px;top:888px;font-size:25px;line-height:1.5">Reference machine for every number: one shared 4-core Intel i3-8100, 32 GB of memory.<br>Models: Qwen3-1.7B (quick) and Qwen3-4B-Thinking (careful), 4-bit.</div>
+  </section>
+
+  <!-- E: the surfaces -->
+  <section class="scene" id="E">
+    <div class="abs h" id="E-h" style="left:140px;top:360px;font-size:150px">One assistant.<br>Four ways in.</div>
+    <div class="abs" id="E-list" style="left:146px;top:740px;font:600 34px/1 var(--mono);letter-spacing:.06em"></div>
+
+    <div class="tag" id="E-tag"></div>
+    <div class="win" id="E-web"><img id="img-web" alt=""></div>
+    <div class="win" id="E-desk"><img id="img-desk" alt=""></div>
+    <div class="term" id="E-term"><pre id="E-pre"></pre></div>
+    <div id="E-mcp">
+      <div class="abs h" id="M-h" style="left:140px;top:230px;font-size:104px">An MCP server.</div>
+      <div class="abs" id="M-s" style="left:140px;top:372px;width:760px;font:500 38px/1.3 var(--sans);letter-spacing:-.01em;color:var(--mute)">Other AI tools can ask Nafs-Aql, search its knowledge and run its checks.</div>
+      <div class="abs mono" id="M-f" style="left:140px;top:566px;font-size:27px;line-height:1.75"><span class="teal">23</span> tools<br>stdio and Streamable HTTP<br>read-only unless you allow writes</div>
+      <div id="M-tools"></div>
+    </div>
+    <div class="caption" id="E-cap"></div>
+  </section>
+
+  <!-- F: knowledge -->
+  <section class="scene" id="F">
+    <div class="tag" id="F-tag"></div>
+    <div class="win" id="F-chat"><img id="img-kchat" alt=""></div>
+    <div class="win" id="F-graph"><img id="img-graph" alt=""></div>
+    <div class="caption" id="F-cap"></div>
+  </section>
+
+  <!-- G: the call to action -->
+  <section class="scene" id="G">
+    <svg class="abs" id="G-mark" style="left:140px;top:236px" width="300" height="190" viewBox="0 0 300 190" fill="none">
+      <circle id="G-r1" cx="100" cy="95" r="70" stroke="#5FD0D4" stroke-width="22" stroke-dasharray="440" stroke-linecap="butt" transform="rotate(-90 100 95)"/>
+      <circle id="G-r2" cx="200" cy="95" r="70" stroke="#F2B544" stroke-width="22" stroke-dasharray="440" transform="rotate(-90 200 95)"/>
+      <path id="G-over" d="M 141.4 38.5 A 70 70 0 0 1 170 95" stroke="#5FD0D4" stroke-width="22"/>
+    </svg>
+    <div class="abs h" id="G-name" style="left:140px;top:452px;font-size:170px">Nafs-Aql</div>
+    <div class="abs" id="G-sub" style="left:146px;top:650px;font:500 44px/1.25 var(--sans);letter-spacing:-.012em;color:var(--mute)">Open source, under the Apache-2.0 licence.</div>
+    <div class="abs mono teal" id="G-url" style="left:146px;top:756px;font-size:44px;font-weight:600">github.com/rismanmattotorang/nafsaql</div>
+    <div class="abs mono mute" id="G-cmd" style="left:146px;top:856px;font-size:27px;line-height:1.6"><span class="teal">$</span> git clone https://github.com/rismanmattotorang/nafsaql.git &amp;&amp; cd nafsaql<br><span class="teal">$</span> make models &nbsp;<span class="teal">$</span> make up</div>
+    <div class="abs mono" id="G-by" style="right:140px;top:300px;font-size:24px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);text-align:right;line-height:1.8">Version 0.4.0<br>A research preview<br>Dirac R&amp;D Team · dirac.id</div>
+  </section>
+</div>
+<div id="play"></div>
+<script src="film.js"></script>
+</body>
+</html>

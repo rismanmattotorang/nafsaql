@@ -1,0 +1,17 @@
+Mobile Squad stand-up - Tuesday 3 November 2026
+Facilitator: Owen Price
+Attendees: Owen Price, Sakura Mori, Greta Lund
+Absent: Bilal Haddad (out this week)
+
+Owen Price, Sakura Mori and Bilal Haddad are on the Mobile Squad. Greta Lund is a member of the Design Guild and joined to review screens. The Mobile Squad owns Project Kite; Halo Web is owned by the Web Platform Team.
+
+Updates
+Sakura Mori reported that offline mode for Project Kite is blocked by the sync library, which drops edits made on two devices at once. She took over AI-7: fix offline sync conflicts in Project Kite from Bilal Haddad.
+
+Greta Lund showed the new onboarding screens. Both squads liked the shorter sign-up form, and nobody objected to dropping the tutorial carousel.
+
+Decision 4: Halo Web ships its new onboarding in December.
+
+Action items
+AI-7: fix offline sync conflicts in Project Kite - Sakura Mori - due Friday
+AI-8: write the onboarding release notes - Greta Lund - due 1 December (Halo Web)

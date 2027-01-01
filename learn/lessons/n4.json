@@ -1,0 +1,513 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "n4",
+ "track": "n",
+ "title": "Escalation and hand-off",
+ "mins": 8,
+ "blurb": "When the gate passes a question on: what the thorough model is given and what it is not, and what escalation costs on average, E[T] = T₁ + T_gate + p_esc·T₂.",
+ "keywords": [
+  "escalation",
+  "hand-off",
+  "draft-blind",
+  "anchoring",
+  "collision probability",
+  "expected latency",
+  "escalation rate",
+  "rescue samples",
+  "coupling test"
+ ],
+ "terms": [
+  "escalation",
+  "draft_blind"
+ ],
+ "prereq": [
+  "n1",
+  "n3",
+  "p4"
+ ],
+ "goals": [
+  "List what the thorough model receives on escalation, and explain why the draft is withheld.",
+  "Compute the mean time per question from T₁, T_gate, T₂ and the escalation share.",
+  "Size a coupling test: the trials needed to certify a low adoption rate with zero failures."
+ ],
+ "body": [
+  {
+   "md": "When the gate decides that a draft cannot be kept, the question is [[escalation|escalated]] to the thorough model. Two design questions follow. What does the thorough model receive? And what does escalation cost on average, given that most questions are never escalated? The first is about correctness, the second about time."
+  },
+  {
+   "h": "What is handed over"
+  },
+  {
+   "md": "The obvious hand-off passes everything, the draft included, and asks the thorough model to check or improve it. Nafs-Aql deliberately does not. The thorough model receives:\n\n- **the question and the conversation**, laid out so that a cache can reuse them (lesson [[lesson:n6|n6]]);\n- **retrieved context**: passages from a selected knowledge base and memory notes, each with its source, placed before the question;\n- **on a retry, the verifier's evidence**: the failing test, the counterexample or the schema error from the previous attempt.\n\nThe *reason* for escalating (`failed_verification`, `uncertified_bin`, a re-asked question, a missing feature) goes into the decision record, where a person and a later refit can read it. The **draft does not go**: the slow path is [[draft_blind|draft-blind]]."
+  },
+  {
+   "md": "The reason is a small theorem in the report (`docs/report/sections/model.tex`). If the thorough model does not see the draft, the chance that both models give the same wrong answer is the *collision probability* $\\sum_{y\\ \\mathrm{wrong}} \\pi_1(y\\mid x)\\,\\pi_2(y\\mid x)$. Showing it the draft can only add *anchoring* on top: a plausible wrong answer in the prompt pulls the second opinion towards it. Draft-conditioned deliberation exists only as an ablation, and a coupling test measures how often a wrong draft is adopted. Certifying an adoption rate below 5 % at 95 % confidence with no adoptions observed needs $\\lceil \\ln 0.05 / \\ln 0.95 \\rceil = 59$ trials; the requirement asks for 200."
+  },
+  {
+   "anim": "n4-handoff"
+  },
+  {
+   "h": "What escalation costs"
+  },
+  {
+   "md": "Every question pays for the draft and the gate; only an escalated one pays for the thorough model. With an escalation share $p_{esc}$ the mean time per question is\n\n$$E[T] = T_1 + T_{gate} + p_{esc}\\,T_2 .$$\n\nFrom the 100-prompt run (`docs/research/perf_100.md`): a quick draft averaged $T_1 \\approx 15$ s, the gate takes $T_{gate} \\approx 0.08$ s (decision 011), and a thorough answer averaged 383 s including its draft, so $T_2 \\approx 368$ s. With the run's 19 escalations in 98, $E[T] = 15 + 0.08 + 0.19 \\times 368 = 85.0$ s; the run measured 86.1 s. $T_2$ is 25 times $T_1$, so the escalation share dominates: each point of it costs 3.7 s on every question. The share is not a constant. It was about one in ten over all requests in the ledger, one in five on the 100-prompt run and about one in four in real chats (`docs/research/shadow_prefill.md`, decision 023)."
+  },
+  {
+   "md": "Two mechanisms keep $p_{esc}$ down before the thorough model is called. A verifiable draft that fails its check gets four cheap quick samples first, drawn in one request, and the first that passes is returned: over 40 items escalations fell from 22 to 20 (3 avoided, 1 added), at a median cost of 14.5 s when the rescue runs, against 250 to 580 s per escalation. And an unconfident open-ended draft is stopped after 32 tokens rather than finished, saving about 116 tokens each time (`docs/features_and_results.md`)."
+  },
+  {
+   "h": "The switch itself"
+  },
+  {
+   "md": "The hand-off is fast on an idle cache: 0.08 s of gate time and 0.4 to 1.4 s (median 0.85 s) to the first reasoning token on Smiley Core, against 1.5 s on llama.cpp (decision 011). Nothing has to be frozen, because each model is its own process with its own weights. The expensive part is that the thorough model has not read the conversation: after three quick turns a cold switch took a median of 36.6 s. Lesson [[lesson:n6|n6]] is about removing that."
+  },
+  {
+   "callout": "warn",
+   "md": "A mean hides the tail. On the 100-prompt run the median answer took 15.9 s but the slowest 5 % took 445 s or more, and 6 prompts used 52 % of all model time without a checked answer. A cap on thorough attempts bounds that waste; whether it loses answers is a measurement, not a guess."
+  }
+ ],
+ "anims": [
+  {
+   "id": "n4-handoff",
+   "kind": "scene",
+   "title": "What the thorough model is handed, and what it costs",
+   "caption": "One escalated request. The hand-off carries the question, the conversation, any passages and, on a retry, the verifier's evidence; the draft stays behind. The bars give the mean time per question, $E[T] = T_1 + T_{gate} + p_{esc} T_2$, with T₁ = 15 s and T₂ = 368 s from the 100-prompt run. Change the escalation share.",
+   "view": [
+    760,
+    300
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "controls": [
+    {
+     "key": "p",
+     "type": "seg",
+     "label": "escalation share",
+     "options": [
+      "0.10",
+      "0.19",
+      "0.25"
+     ],
+     "value": "0.19"
+    }
+   ],
+   "elements": [
+    {
+     "id": "s1",
+     "box": {
+      "x": 20,
+      "y": 16,
+      "w": 180,
+      "h": 46,
+      "text": "quick model",
+      "sub": "draft ≈ 15 s",
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "g",
+     "box": {
+      "x": 300,
+      "y": 16,
+      "w": 150,
+      "h": 46,
+      "text": "gate",
+      "sub": "0.08 s",
+      "tone": "accent"
+     }
+    },
+    {
+     "id": "s2",
+     "box": {
+      "x": 560,
+      "y": 16,
+      "w": 180,
+      "h": 46,
+      "text": "thorough model",
+      "sub": "thinks ≈ 368 s",
+      "tone": "purple"
+     }
+    },
+    {
+     "id": "a1",
+     "arrow": {
+      "from": "s1",
+      "to": "g",
+      "progress": 0,
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "a2",
+     "arrow": {
+      "from": "g",
+      "to": "s2",
+      "progress": 0,
+      "tone": "purple",
+      "label": "escalate"
+     }
+    },
+    {
+     "id": "lr",
+     "label": {
+      "x": 20,
+      "y": 82,
+      "text": "the thorough model reads:",
+      "size": 11,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "tq",
+     "token": {
+      "x": 20,
+      "y": 94,
+      "text": "question",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "tc",
+     "token": {
+      "x": 112,
+      "y": 94,
+      "text": "conversation",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "tp",
+     "token": {
+      "x": 236,
+      "y": 94,
+      "text": "passages",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "te",
+     "token": {
+      "x": 328,
+      "y": 94,
+      "text": "evidence on retry",
+      "tone": "green",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "td",
+     "token": {
+      "x": 493,
+      "y": 94,
+      "text": "draft",
+      "tone": "red",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "ld",
+     "label": {
+      "x": 560,
+      "y": 107,
+      "text": "not sent: draft-blind",
+      "size": 11,
+      "tone": "red",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "b",
+     "bars": {
+      "x": 150,
+      "y": 140,
+      "w": 500,
+      "h": 110,
+      "orient": "h",
+      "values": [
+       15.0,
+       85.0,
+       368.0
+      ],
+      "labels": [
+       "quick only",
+       "Duo: E[T]",
+       "thorough only"
+      ],
+      "max": 400,
+      "format": 1,
+      "tones": [
+       "blue",
+       "accent",
+       "purple"
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "f",
+     "label": {
+      "x": 20,
+      "y": 278,
+      "text": "",
+      "size": 12,
+      "mono": true,
+      "tone": "accent",
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "draft",
+     "ms": 700,
+     "caption": "The quick model drafts; the draft's log-probabilities and any cheap samples are the gate's features.",
+     "set": {
+      "a1": {
+       "progress": 1
+      }
+     }
+    },
+    {
+     "label": "escalate",
+     "ms": 700,
+     "caption": "The gate decides in about 0.08 s and records the rule that decided (for example `failed_verification` or `uncertified_bin`).",
+     "set": {
+      "a2": {
+       "progress": 1
+      },
+      "g": {
+       "tone": "red"
+      }
+     }
+    },
+    {
+     "label": "hand-off",
+     "ms": 900,
+     "caption": "The thorough model gets the question, the conversation and any retrieved passages; after a failed check, the verifier's evidence. Not the draft.",
+     "set": {
+      "lr": {
+       "opacity": 1
+      },
+      "tq": {
+       "opacity": 1
+      },
+      "tc": {
+       "opacity": 1
+      },
+      "tp": {
+       "opacity": 1
+      },
+      "te": {
+       "opacity": 1
+      },
+      "td": {
+       "opacity": 0.45
+      },
+      "ld": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "mean time",
+     "ms": 900,
+     "caption": "Every question pays the draft and the gate; only the escalated share pays the thorough model.",
+     "set": {
+      "b": {
+       "opacity": 1
+      },
+      "f": {
+       "opacity": 1
+      }
+     }
+    }
+   ],
+   "variants": {
+    "p=0.10": {
+     "set": {
+      "b": {
+       "values": [
+        15.0,
+        51.9,
+        368.0
+       ]
+      },
+      "f": {
+       "text": "E[T] = 15 + 0.08 + 0.10 × 368 = 51.9 s"
+      }
+     }
+    },
+    "p=0.19": {
+     "set": {
+      "b": {
+       "values": [
+        15.0,
+        85.0,
+        368.0
+       ]
+      },
+      "f": {
+       "text": "E[T] = 15 + 0.08 + 0.19 × 368 = 85.0 s"
+      }
+     }
+    },
+    "p=0.25": {
+     "set": {
+      "b": {
+       "values": [
+        15.0,
+        107.1,
+        368.0
+       ]
+      },
+      "f": {
+       "text": "E[T] = 15 + 0.08 + 0.25 × 368 = 107.1 s"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "takeaways": [
+  "On escalation the thorough model gets the question, the conversation, retrieved passages and, on a retry, the verifier's evidence; the reason goes to the decision record.",
+  "The draft is withheld (draft-blind): seeing it can only add anchoring to the two models' chance of the same wrong answer.",
+  "Mean time is E[T] = T₁ + T_gate + p_esc·T₂; with 15 s, 0.08 s, 368 s and p_esc = 0.19 that is 85 s, against 86 s measured.",
+  "Because T₂ is 25 times T₁, the escalation share sets the mean: each point costs about 3.7 s per question."
+ ],
+ "exercises": [
+  {
+   "q": "With $T_1 = 15$ s, $T_{gate} = 0.08$ s and $T_2 = 368$ s, what is the mean time per question at an escalation share of 0.25, the share seen in real chats?",
+   "answer": {
+    "num": 107.08,
+    "tol": 0.01
+   },
+   "unit": "s",
+   "hint": "E[T] = T₁ + T_gate + p·T₂.",
+   "solution": "$15 + 0.08 + 0.25 \\times 368 = 15.08 + 92 = 107.1$ s."
+  },
+  {
+   "q": "Keeping $T_1$, $T_{gate}$ and $T_2$ as above, what is the largest escalation share that keeps the mean time per question at or under 60 s?",
+   "answer": {
+    "num": 0.1221,
+    "tol": 0.02
+   },
+   "hint": "Solve 15.08 + p × 368 = 60.",
+   "solution": "$p = (60 - 15.08)/368 = 44.92/368 = 0.122$: about one question in eight."
+  },
+  {
+   "q": "A coupling test shows the thorough model wrong drafts and counts how often it adopts them. With zero adoptions observed, how many trials certify an adoption rate below 5 % at 95 % confidence? ($n \\ge \\ln\\delta/\\ln(1-\\varepsilon)$, rounded up.)",
+   "answer": {
+    "num": 59,
+    "tol": 0.001,
+    "abs": 0.5
+   },
+   "unit": "trials",
+   "hint": "ln 0.05 = −2.996; ln 0.95 = −0.0513.",
+   "solution": "$-2.996 / -0.0513 = 58.4$, so 59 trials. The requirement (ER-004) asks for 200, which leaves room for a few adoptions."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does Nafs-Aql not show the thorough model the quick model's draft?",
+   "options": [
+    {
+     "label": "Seeing a plausible wrong draft can only add anchoring to the chance that both models give the same wrong answer",
+     "right": true,
+     "why": "Without the draft that chance is the collision probability of two independent attempts; with it, the second attempt is pulled towards the first."
+    },
+    {
+     "label": "The draft is too long for the thorough model's context",
+     "why": "Drafts are tens to hundreds of tokens; the thorough model reads 262,144."
+    },
+    {
+     "label": "To save prefill time",
+     "why": "A draft costs a few seconds of prefill at most; the decision is about correctness."
+    },
+    {
+     "label": "Because the draft is always wrong when the gate escalates",
+     "why": "Many escalated drafts are right; the gate escalates when it cannot be sure, which is why anchoring on them would be dangerous rather than helpful."
+    }
+   ]
+  },
+  {
+   "q": "E[T] = T₁ + T_gate + p_esc·T₂, with T₁ = 15 s and T₂ = 368 s. Which change lowers the mean time most?",
+   "options": [
+    {
+     "label": "Cutting the escalation share from 0.25 to 0.15 without losing answers",
+     "right": true,
+     "why": "That saves 0.10 × 368 = 36.8 s per question, more than the whole draft."
+    },
+    {
+     "label": "Halving the gate's time",
+     "why": "The gate takes 0.08 s; halving it saves 0.04 s."
+    },
+    {
+     "label": "Making the quick draft 20 % faster",
+     "why": "That saves 3 s per question: worth having, but an order of magnitude less."
+    }
+   ]
+  },
+  {
+   "q": "What does the thorough model receive on a second attempt after its first answer failed the code tests?",
+   "options": [
+    {
+     "label": "The question, the conversation and the failing test's output from the verifier",
+     "right": true,
+     "why": "Evidence-fed retry: the next round sees what failed, not just that something did."
+    },
+    {
+     "label": "Its first answer and the quick draft, to compare",
+     "why": "The slow path stays draft-blind; what carries over is the verifier's evidence."
+    },
+    {
+     "label": "Nothing new; it simply samples again",
+     "why": "A blind resample would waste the information the verifier produced."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Large Language Models Cannot Self-Correct Reasoning Yet",
+   "who": "Huang et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2310.01798",
+   "why": "Asking a model to review an answer without external feedback often makes it worse: why the retry carries the verifier's evidence."
+  },
+  {
+   "title": "Large Language Model Cascades with Mixture of Thoughts Representations for Cost-Efficient Reasoning",
+   "who": "Yue et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2310.03094",
+   "why": "A cheap-then-expensive cascade decided by answer consistency, measured on reasoning tasks."
+  },
+  {
+   "title": "FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance",
+   "who": "Chen, Zaharia and Zou",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.05176",
+   "why": "Cascade cost as expected cost over the escalation path, the same arithmetic as E[T]."
+  },
+  {
+   "title": "The model (report section): Anchoring and collision",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/report/sections/model.tex`: the proposition behind draft-blind deliberation and the coupling test."
+  }
+ ],
+ "source": {
+  "from": "nafs-aql",
+  "grounding": [
+   "docs/decisions/011-engine-switching-costs.md",
+   "docs/decisions/023-shadow-prefill-phase30.md",
+   "docs/research/perf_100.md",
+   "docs/research/shadow_prefill.md",
+   "data/requirements.csv",
+   "docs/report/sections/model.tex",
+   "docs/report/sections/architecture.tex",
+   "docs/report/sections/gate.tex",
+   "docs/features_and_results.md"
+  ]
+ }
+}

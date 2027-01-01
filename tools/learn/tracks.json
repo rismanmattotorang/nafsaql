@@ -1,0 +1,33 @@
+{
+ "title": "How a language model works",
+ "blurb": "A course from a single multiplication, through attention, reinforcement learning, the GPU and the data pipeline, to the models this app runs and the two-model design it is built on. Ported from the Smiley course; the last track, The Semantic Duo, is about Nafs-Aql itself. Each lesson ends with problems checked on this computer. Nothing is sent anywhere.",
+ "tracks": [
+  {"id": "a", "title": "Foundations", "sub": "What a neural network is, and how it learns", "tone": "blue",
+   "blurb": "Vectors, neurons, gradients, the loss, optimisers, and what keeps a run healthy. Nothing here is about language yet — it is the arithmetic every later lesson stands on."},
+  {"id": "b", "title": "Language into numbers", "sub": "Tokens, embeddings, recurrence, and predicting what comes next", "tone": "c6",
+   "blurb": "How text becomes something a network can multiply, what came before the transformer and why it stalled, and what it means to say a model 'predicts the next token'."},
+  {"id": "c", "title": "Attention and the transformer", "sub": "The architecture, taken apart and rebuilt", "tone": "purple",
+   "blurb": "The heart of the course. A real transformer — small enough to train in a browser, honest in every detail — opened one component at a time, then written out from scratch."},
+  {"id": "r", "title": "Reinforcement learning", "sub": "Decisions, rewards, and learning from what happened", "tone": "red",
+   "blurb": "The theory alignment stands on. Markov decision processes, value and the Bellman equation, Q-learning, policy gradients, exploration, learning from people, and search — each one run on a problem small enough to watch."},
+  {"id": "d", "title": "Training and alignment", "sub": "Pretraining, fine-tuning, and teaching a model what to prefer", "tone": "accent",
+   "blurb": "Where the weights come from. Pretraining, scaling, LoRA, instruction tuning, the reinforcement-learning family (PPO, TRPO, DPO, GRPO), reasoning with checkable rewards, distillation, and honest evaluation."},
+  {"id": "s", "title": "Systems, compute and data", "sub": "What it costs to build one, and where the bytes go", "tone": "c7",
+   "blurb": "The accounting a model builder does before spending a cent: FLOPs and memory, the GPU and its kernels, number formats, the four kinds of parallelism, the data pipeline from crawl to corpus, and fitting a scaling law yourself."},
+  {"id": "e", "title": "Making it fit, making it fast", "sub": "Quantisation, cache, experts, speculation, serving", "tone": "c7",
+   "blurb": "Everything between a model that exists and a model that answers you on a laptop. These are the techniques a local assistant such as Nafs-Aql is built out of."},
+  {"id": "p", "title": "Building with language models", "sub": "Prompts, retrieval, agents, evaluation and safety", "tone": "green",
+   "blurb": "What happens after the weights are fixed: in-context learning, reasoning at test time, retrieval, agents and tool loops, evaluating an application, and defending it against the text it reads."},
+  {"id": "g", "title": "Modern open models", "sub": "What today's open weights do differently", "tone": "green",
+   "blurb": "Three mechanisms found in the open models you can run on your own computer: shrinking the cache, thinking modes and their switches, and drafting several tokens at once."},
+  {"id": "f", "title": "Opening a real model", "sub": "From the course to a model file", "tone": "c8",
+   "blurb": "The bridge to a real file: what is inside a GGUF, and whether a model's confidence means anything."},
+  {"id": "n", "title": "The Semantic Duo", "sub": "How Nafs-Aql pairs a quick model with a thorough one", "tone": "accent",
+   "blurb": "The design this app is built on, measured on this kind of computer: two models, a calibrated rule that decides when to think longer, the hand-off, speculative decoding and caches on four processor cores, retrieval over a governed knowledge graph, the reasoning cache, the harness and its checks, memory, and how to measure all of it honestly."}
+ ],
+ "paths": [
+  {"id": "builder", "title": "Build one", "who": "You want to train and serve a model yourself", "tracks": ["a", "b", "c", "d", "s", "e"]},
+  {"id": "practitioner", "title": "Use one well", "who": "You build products on models other people trained", "tracks": ["b", "c", "p", "g", "e", "n"]},
+  {"id": "duo", "title": "How this app works", "who": "You want to know what Nafs-Aql does with your question", "tracks": ["e", "p", "n"]}
+ ]
+}

@@ -1,0 +1,249 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "r2",
+ "track": "r",
+ "title": "Learning from experience: TD and Q-learning",
+ "mins": 9,
+ "blurb": "The same values as R1, learned from nothing but what happened — one step at a time, without ever seeing the rules of the world.",
+ "keywords": [
+  "monte",
+  "carlo",
+  "temporal",
+  "difference",
+  "td(0)",
+  "q-learning",
+  "sarsa",
+  "on-policy",
+  "off-policy",
+  "epsilon",
+  "greedy",
+  "function",
+  "approximation",
+  "dqn"
+ ],
+ "terms": [
+  "td",
+  "qlearning",
+  "value_fn"
+ ],
+ "prereq": [
+  "r1"
+ ],
+ "concordance": [
+  {
+   "course": "CS234",
+   "lec": "L3 Model-free policy evaluation"
+  },
+  {
+   "course": "CS234",
+   "lec": "L4 Q-learning and function approximation"
+  }
+ ],
+ "goals": [
+  "Contrast Monte Carlo and TD(0) estimates of a value: what each waits for, and where each gets its bias and variance.",
+  "Perform a Q-learning and a SARSA update by hand, and say which policy each one learns the value of.",
+  "Explain what ε and α do in the figure, and why tabular Q-learning converges to Q*.",
+  "State what changes with function approximation, and name the 'deadly triad'."
+ ],
+ "body": [
+  {
+   "md": "R1 computed values with the rules of the world in hand. Usually they are not: an agent can act and observe, and that is all. The values are still defined the same way — expected returns — so the question is how to estimate them from samples."
+  },
+  {
+   "h": "Monte Carlo: wait, then average"
+  },
+  {
+   "md": "The most direct estimate is to play an episode to the end, compute the return $G_t$ from each visited state, and average. $V(s)\\leftarrow V(s)+\\alpha\\,[G_t - V(s)]$ moves the estimate a fraction α towards each new sample. It is **unbiased** — $G_t$ is a sample of exactly the quantity being estimated — but its variance is that of a whole episode's rewards, and nothing can be learned until the episode ends."
+  },
+  {
+   "h": "Temporal difference: bootstrap on your own guess"
+  },
+  {
+   "md": "The Bellman equation says $V(s)=\\mathbb E[r+\\gamma V(s')]$. So one observed step $(s, r, s')$ already gives a sample of the right-hand side — if you are willing to use your current estimate of $V(s')$ in place of the true one. That is [[td|TD(0)]]:\n$$V(s)\\leftarrow V(s)+\\alpha\\,\\big[\\underbrace{r+\\gamma V(s')-V(s)}_{\\delta,\\ \\text{the TD error}}\\big].$$\nIt learns after every step and its target has the variance of one reward and one transition, not of a whole episode. The price is **bias**: the target leans on an estimate that may be wrong. In practice the lower variance usually wins, which is why nearly everything after this point bootstraps."
+  },
+  {
+   "h": "Control: learn Q, act on it"
+  },
+  {
+   "md": "To *improve* a policy without a model you need action values: with only $V$ you would need $P$ to know which action leads where. Apply the TD idea to $Q$, and there are two choices of target:"
+  },
+  {
+   "md": "- **SARSA** uses the action actually taken next: $Q(s,a)\\leftarrow Q(s,a)+\\alpha[r+\\gamma Q(s',a')-Q(s,a)]$. It learns the value of the policy it is following, exploration included — **on-policy**.\n- **[[qlearning|Q-learning]]** uses the best next action: $Q(s,a)\\leftarrow Q(s,a)+\\alpha[r+\\gamma\\max_{a'}Q(s',a')-Q(s,a)]$. It learns the value of the greedy policy while behaving some other way — **off-policy**. With every state–action pair tried infinitely often and step sizes that decay suitably, tabular Q-learning converges to $Q^*$ (Watkins and Dayan, 1992)."
+  },
+  {
+   "md": "Both act **ε-greedily**: the greedy action with probability $1-\\varepsilon$, a random one otherwise. Without the random moves an agent that has found one route to the goal never discovers a better one."
+  },
+  {
+   "anim": "r2-qlearn"
+  },
+  {
+   "md": "Things to try. Set ε to 0 and press **Reset** then **Run**: the agent settles on whatever it first found and some cells are never visited — their arrows are missing or wrong. Raise α to 1 and the curve is jumpier, because each update throws away all previous information about that pair; the slip makes outcomes random, and a large α chases the noise. Switch between the two rules: SARSA's values include the cost of its own exploration, so they sit a little below Q-learning's wherever a random move is expensive. (The difference is starkest on Sutton and Barto's *cliff walk*, where SARSA learns a safe path and Q-learning the edge.)"
+  },
+  {
+   "md": "```python\nimport numpy as np\n\nW, H = 5, 4\nwalls, goal, pit, start = {6, 13}, 4, 9, 15\nmoves = [(-1, 0), (0, 1), (1, 0), (0, -1)]\ngamma, slip, step = 0.9, 0.2, -0.04\nalpha, eps = 0.3, 0.1\nrng = np.random.default_rng(0)\n\ndef go(s, a):\n    r, c = divmod(s, W)\n    r2, c2 = r + moves[a][0], c + moves[a][1]\n    if not (0 <= r2 < H and 0 <= c2 < W) or r2 * W + c2 in walls:\n        return s\n    return r2 * W + c2\n\ndef env_step(s, a):                     # the agent never sees P, only samples of it\n    u = rng.random()\n    b = a if u < 1 - slip else (a + 1) % 4 if u < 1 - slip / 2 else (a + 3) % 4\n    s2 = go(s, b)\n    r = 1.0 if s2 == goal else -1.0 if s2 == pit else step\n    return s2, r, s2 in (goal, pit)\n\nQ = np.zeros((W * H, 4))\nreturns = []\nfor episode in range(2000):\n    s, G = start, 0.0\n    for t in range(100):\n        a = rng.integers(4) if rng.random() < eps else int(np.argmax(Q[s]))\n        s2, r, done = env_step(s, a)\n        target = r if done else r + gamma * Q[s2].max()     # Q-learning: max over a'\n        Q[s, a] += alpha * (target - Q[s, a])\n        G += r\n        s = s2\n        if done:\n            break\n    returns.append(G)\n\nprint(\"mean return, first 100 episodes:\", round(np.mean(returns[:100]), 3))\nprint(\"mean return, last 100 episodes: \", round(np.mean(returns[-100:]), 3))\n```"
+  },
+  {
+   "md": "It prints a mean return of about 0.36 over the first hundred episodes and about 0.63 over the last hundred — close to the optimal policy's 0.65 in the figure, less the cost of still exploring at ε = 0.1."
+  },
+  {
+   "h": "When the table is too big"
+  },
+  {
+   "md": "A table has one entry per state–action pair; a game screen or a conversation has more states than atoms. **Function approximation** replaces the table with a parameterised $Q_w(s,a)$ — a neural network — and the update becomes a gradient step on $\\big(r+\\gamma\\max_{a'}Q_{w^-}(s',a')-Q_w(s,a)\\big)^2$. DQN (Mnih et al., 2015) made this work on Atari with two stabilisers: a **replay buffer** of past transitions, sampled at random to break correlations, and a slowly updated **target network** $w^-$ so the target does not chase itself. The convergence guarantee is gone: the combination of function approximation, bootstrapping and off-policy learning — Sutton and Barto's *deadly triad* — can diverge, and much of deep RL engineering is about keeping it from doing so."
+  },
+  {
+   "callout": "note",
+   "md": "**Where this reappears.** PPO's *value head* (lesson D5) is a learned $V_w(s)$ trained by exactly this kind of regression, used to judge how much better than expected each token turned out to be. GRPO (D6) removes it — and so removes the bootstrapping, at the cost of sampling several answers per prompt."
+  }
+ ],
+ "anims": [
+  {
+   "id": "r2-qlearn",
+   "kind": "frames",
+   "title": "Q-learning on the same grid, from experience alone",
+   "caption": "The agent never sees the transition probabilities. It acts ε-greedily, and after every step moves $Q(s,a)$ a fraction α towards $r+\\gamma\\max_{a^\\prime}Q(s^\\prime,a^\\prime)$ (or, for SARSA, towards $r+\\gamma Q(s^\\prime,a^\\prime)$ with the action it actually takes next). The cells show $\\max_a Q$, the arrows its greedy action, the thin line the last episode's path; the plot is the return of each episode.",
+   "note": "γ = 0.9, slip 0.2 and step reward −0.04, as in R1's defaults. The dashed line is the average return of the *optimal* policy from value iteration, estimated over 4,000 simulated episodes — a learner that only exploits could at best reach it; one still exploring at rate ε sits below it. Every run is seeded, so the same settings always give the same picture.",
+   "size": [
+    720,
+    340
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "0 episodes",
+     "src": "r2-qlearn/0.webp"
+    },
+    {
+     "label": "50 episodes",
+     "src": "r2-qlearn/1.webp"
+    },
+    {
+     "label": "200 episodes",
+     "src": "r2-qlearn/2.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "Monte Carlo targets the full return: unbiased, high variance, waits for the episode to end.",
+  "TD(0) targets r + γ·V(s′): it learns every step with lower variance, biased by its own estimate.",
+  "SARSA learns the value of the policy it follows (on-policy); Q-learning learns the greedy policy's value while exploring (off-policy).",
+  "ε keeps the agent exploring; α trades speed of learning against sensitivity to noise.",
+  "With a neural network in place of the table the guarantees go; replay buffers and target networks are the usual stabilisers."
+ ],
+ "exercises": [
+  {
+   "q": "A TD(0) update. $V(s)=0.5$, the agent moves to $s'$ with $V(s')=0.7$ and receives $r=-0.04$. With $\\gamma=0.9$ and $\\alpha=0.1$, what is the new $V(s)$?",
+   "answer": {
+    "num": 0.509,
+    "tol": 0.005
+   },
+   "hint": "First the TD error $\\delta=r+\\gamma V(s')-V(s)$, then $V(s)+\\alpha\\delta$.",
+   "solution": "$\\delta = -0.04 + 0.9\\cdot0.7 - 0.5 = 0.09$; $V(s) \\leftarrow 0.5 + 0.1\\cdot0.09 = 0.509$."
+  },
+  {
+   "q": "A Q-learning update. $Q(s,a)=0.2$, $r=0$, $\\gamma=0.9$, $\\alpha=0.5$. In the next state the four action values are $(0.5,\\ 0.1,\\ 0.3,\\ 0.0)$, and the ε-greedy agent happens to pick the second action (value 0.1) next. What is the new $Q(s,a)$?",
+   "answer": {
+    "num": 0.325,
+    "tol": 0.005
+   },
+   "hint": "Q-learning's target uses the maximum over next actions, whatever is actually taken.",
+   "solution": "Target $= 0 + 0.9\\cdot\\max(0.5,0.1,0.3,0.0) = 0.45$. $Q \\leftarrow 0.2 + 0.5\\,(0.45-0.2) = 0.325$."
+  },
+  {
+   "q": "The same step under SARSA, which uses the action actually taken next (value 0.1). What is the new $Q(s,a)$?",
+   "answer": {
+    "num": 0.145,
+    "tol": 0.005
+   },
+   "hint": "Target $= r+\\gamma Q(s',a')$ with the $a'$ that was chosen.",
+   "solution": "Target $= 0 + 0.9\\cdot0.1 = 0.09$. $Q \\leftarrow 0.2 + 0.5\\,(0.09-0.2) = 0.145$. The exploratory choice lowered SARSA's estimate; Q-learning ignored it."
+  },
+  {
+   "q": "A Monte Carlo return. An episode's rewards are $-0.04, -0.04, -0.04, +1$ and then it ends. With $\\gamma=0.9$, what is $G_0$?",
+   "answer": {
+    "num": 0.6206,
+    "tol": 0.005
+   },
+   "hint": "$G_0=r_1+\\gamma r_2+\\gamma^2 r_3+\\gamma^3 r_4$.",
+   "solution": "$-0.04\\,(1+0.9+0.81) + 0.729 = -0.1084 + 0.729 = 0.6206$."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Q-learning behaves ε-greedily but its update uses max over a′ of Q(s′, a′). Which policy's values does it learn?",
+   "options": [
+    {
+     "label": "The greedy policy's — the max makes it off-policy",
+     "right": true,
+     "why": "The max in the target is the value of acting greedily from s′, whatever the agent actually does next. That is what lets Q-learning learn from exploratory, or even someone else's, behaviour."
+    },
+    {
+     "label": "The ε-greedy policy's, because that is the policy that generated every transition",
+     "why": "That is SARSA, whose target uses the action actually taken next. Which policy generated the data decides what gets visited, not what the target measures."
+    },
+    {
+     "label": "A uniformly random policy's, because exploration is random",
+     "why": "Exploration decides which pairs get visited; the target decides what is learned about them."
+    }
+   ]
+  },
+  {
+   "q": "Why does TD learning usually have lower variance than Monte Carlo?",
+   "options": [
+    {
+     "label": "Its target holds one reward and one transition, not a whole episode's worth",
+     "right": true,
+     "why": "The Monte Carlo return sums the randomness of the entire remaining episode. TD replaces everything after one step with the current estimate — which is also where its bias comes from."
+    },
+    {
+     "label": "It uses a smaller learning rate, so each update moves the estimate by less",
+     "why": "Both use the same kind of step size α. The difference in variance is in the target, not in how far each update moves."
+    },
+    {
+     "label": "It averages over all the actions available in the next state",
+     "why": "TD(0) for V uses the action actually taken; it does not average over actions. (Expected SARSA does, as a further variance reduction.)"
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Learning to predict by the methods of temporal differences",
+   "who": "Richard S. Sutton",
+   "year": 1988,
+   "url": "https://link.springer.com/article/10.1007/BF00115009",
+   "why": "TD learning, introduced and analysed."
+  },
+  {
+   "title": "Q-learning",
+   "who": "Christopher J. C. H. Watkins, Peter Dayan",
+   "year": 1992,
+   "url": "https://link.springer.com/article/10.1007/BF00992698",
+   "why": "The convergence proof for tabular Q-learning, from the algorithm's inventor."
+  },
+  {
+   "title": "Human-level control through deep reinforcement learning",
+   "who": "Volodymyr Mnih et al.",
+   "year": 2015,
+   "url": "https://www.nature.com/articles/nature14236",
+   "why": "DQN: Q-learning with a convolutional network, a replay buffer and a target network."
+  },
+  {
+   "title": "Reinforcement Learning: An Introduction (2nd ed.), chapters 5–6 and 11",
+   "who": "Richard S. Sutton, Andrew G. Barto",
+   "year": 2018,
+   "url": "http://incompleteideas.net/book/the-book-2nd.html",
+   "why": "Monte Carlo, TD, SARSA and Q-learning (with the cliff walk), and the deadly triad."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-r.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped"
+ }
+}

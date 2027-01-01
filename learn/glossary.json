@@ -1,0 +1,1694 @@
+{
+ "schema": "nafs-learn/1",
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/glossary.js",
+   "ui/js/tutorlessons*.js (Tutor.terms)"
+  ],
+  "also": "tools/learn/glossary_n*.json (Track N)"
+ },
+ "terms": {
+  "acceptance_rate": {
+   "term": "Acceptance rate",
+   "short": "The share of drafted tokens the target model accepts.",
+   "body": "With k drafts and acceptance a, a step commits 1 + k·a tokens on average. EAGLE-3 reached about 50 % on Nafs-Aql's models; DSpark 45 % on maths and 20 % on factual prompts.",
+   "see": [
+    "speculative_decoding"
+   ],
+   "tab": "course",
+   "lesson": "n5"
+  },
+  "activation": {
+   "term": "Activation",
+   "short": "How strongly a neuron fired on a given input.",
+   "body": "Weights are fixed; activations change with every token. Smiley Core can record them while it runs a prompt — the mean, the peak, or the difference between two sets of prompts — and paint them on the Map.",
+   "see": [
+    "neuron",
+    "calibration"
+   ],
+   "tab": "map",
+   "lesson": "a2"
+  },
+  "advantage": {
+   "term": "Advantage A(s,a)",
+   "short": "How much better an action is than the policy's average in that state: Q(s,a) − V(s).",
+   "body": "Using the advantage in place of the return is the policy gradient with the best simple baseline, V(s). Actor-critic methods learn V to estimate it; PPO uses generalised advantage estimation (GAE); GRPO uses the reward minus the mean of a group of samples for the same prompt.",
+   "see": [
+    "policy_gradient",
+    "baseline_rl"
+   ],
+   "tab": "course",
+   "lesson": "r3"
+  },
+  "agent_loop": {
+   "term": "Agent loop",
+   "short": "A model called repeatedly: it asks for a tool, the result is appended, it is called again, until it answers.",
+   "body": "Think, act, observe (ReAct). Every round adds to the context, so a long episode runs into the window; every round is a chance to repeat a failing call. Real loops carry a round limit, a guard against repeats, and a compaction step. Smiley's runs at most eight tool rounds per message.",
+   "see": [
+    "tool_call",
+    "prompt_injection"
+   ],
+   "tab": "course",
+   "lesson": "n10"
+  },
+  "allreduce": {
+   "term": "All-reduce",
+   "short": "Every GPU ends up with the sum of every GPU's tensor.",
+   "body": "Done as a ring, each GPU sends and receives 2(n−1)/n times the tensor's size, nearly independent of n. It is a reduce-scatter followed by an all-gather, which is how ZeRO splits it.",
+   "see": [
+    "zero"
+   ],
+   "tab": "course",
+   "lesson": "s4"
+  },
+  "bandit": {
+   "term": "Multi-armed bandit",
+   "short": "An MDP with one state: pick an arm, get a random reward, learn which arm is best while paying for the lessons.",
+   "body": "K arms with unknown mean rewards μ_i. The quality of a strategy is its regret: the reward lost relative to always pulling the best arm. Bandits isolate the exploration–exploitation trade-off with nothing else in the way.",
+   "see": [
+    "regret",
+    "ucb",
+    "thompson"
+   ],
+   "tab": "course",
+   "lesson": "r4"
+  },
+  "baseline_rl": {
+   "term": "Baseline",
+   "short": "A number subtracted from the return in a policy gradient. Unbiased if it does not depend on the action; it cuts variance.",
+   "body": "E[∇log π(a) · b] = b · ∇Σπ(a) = b · ∇1 = 0, so subtracting b changes no expectation. It changes the spread: rewards that are all large and positive otherwise push every sampled action up, and the gradient is the small difference of large noisy numbers. A learned value V(s), a batch mean, or GRPO's group mean are all baselines.",
+   "see": [
+    "policy_gradient",
+    "advantage"
+   ],
+   "tab": "course",
+   "lesson": "r3"
+  },
+  "behaviour_cloning": {
+   "term": "Behaviour cloning",
+   "short": "Supervised learning on an expert's (state, action) pairs. Fast, and fragile off the expert's path.",
+   "body": "Fit π(a|s) to demonstrations by maximum likelihood. Its weakness is distribution shift: the learner's small mistakes take it to states the expert never visited, where it has no data, and errors compound — the bound grows with T² rather than T. Supervised fine-tuning of a language model is behaviour cloning on text.",
+   "see": [
+    "dagger",
+    "offline_rl"
+   ],
+   "tab": "course",
+   "lesson": "r5"
+  },
+  "bellman": {
+   "term": "Bellman equation",
+   "short": "Value now = expected reward now + γ × value of where you land. The recursion every RL method uses.",
+   "body": "V*(s) = max_a Σ_{s′} P(s′|s,a) [R(s,a,s′) + γ V*(s′)]. Applying the right-hand side to any guess V is a 'Bellman backup'. The backup is a γ-contraction in the max norm, so repeating it (value iteration) converges to the unique fixed point V* from any start.",
+   "see": [
+    "value_fn",
+    "discount"
+   ],
+   "tab": "course",
+   "lesson": "r1"
+  },
+  "bf16": {
+   "term": "bfloat16",
+   "short": "A 16-bit float with fp32's 8-bit exponent and only 7 mantissa bits.",
+   "body": "Same range as fp32, much less precision. Gradients that would underflow in fp16 survive, so training needs no loss scaling — which is why it became the default training format.",
+   "see": [
+    "lossscale"
+   ],
+   "tab": "course",
+   "lesson": "s3"
+  },
+  "bm25": {
+   "term": "BM25",
+   "short": "The standard lexical ranking function: term overlap, weighted by rarity, saturated and length-normalised.",
+   "body": "score(q, d) = Σ over query terms of idf(t) · tf·(k1+1) / (tf + k1·(1 − b + b·|d|/avgdl)). A rare term counts for more; a second occurrence counts for less than the first; long documents are discounted. Fast, needs no training, and strong on exact names, codes and numbers.",
+   "see": [
+    "dense_retrieval",
+    "rag"
+   ],
+   "tab": "course",
+   "lesson": "n11"
+  },
+  "bptt": {
+   "term": "Back-propagation through time",
+   "short": "Ordinary back-propagation applied to a recurrent network unrolled over its time steps.",
+   "body": "The gradient that reaches step T−k is the product of k step Jacobians, each W^T diag(φ′). Its size therefore behaves roughly like the k-th power of the recurrent matrix's spectral radius times the activation's slope — vanishing below one, exploding above. Truncated BPTT stops the product after a fixed number of steps.",
+   "see": [],
+   "tab": "course",
+   "lesson": "b5"
+  },
+  "bpw": {
+   "term": "Bits per weight",
+   "short": "The file's average storage cost per parameter. 16 is unquantised; 4–5 is typical.",
+   "body": "It is the honest size measure across formats: a 'Q4_K_M' file is about 4.9 bits per weight because it mixes types.",
+   "see": [
+    "quantisation",
+    "types",
+    "bytespertoken"
+   ],
+   "tab": "structure",
+   "lesson": "e1"
+  },
+  "bradley_terry": {
+   "term": "Bradley–Terry model",
+   "short": "P(i preferred to j) = σ(r_i − r_j). How a reward model is fitted from pairwise preferences.",
+   "body": "Bradley and Terry (1952). Each item has a scalar score; the probability that one beats another is the logistic function of the difference. Maximising the log-likelihood of observed preferences fits the scores, up to an additive constant. RLHF reward models are this with r given by a neural network.",
+   "see": [
+    "rlhf"
+   ],
+   "tab": "course",
+   "lesson": "p5"
+  },
+  "bubble": {
+   "term": "Pipeline bubble",
+   "short": "Time a pipeline stage spends idle, waiting for its neighbours.",
+   "body": "With p stages and m micro-batches, the idle share is (p−1)/(m+p−1) for both GPipe and 1F1B. More micro-batches shrink it; 1F1B keeps fewer of them in memory at once.",
+   "see": [
+    "zero"
+   ],
+   "tab": "course",
+   "lesson": "s4"
+  },
+  "bytespertoken": {
+   "term": "Bytes per token",
+   "short": "How many bytes of weights the CPU must read to produce one token — the figure that sets decode speed.",
+   "body": "A CPU decoding one token reads nearly every weight once, and memory bandwidth, not arithmetic, is the limit. Halving the bytes roughly doubles the speed, which no load on the machine can blur the way a tokens-per-second figure can.",
+   "see": [
+    "quantisation",
+    "slim",
+    "moe"
+   ],
+   "tab": "slim"
+  },
+  "calibration": {
+   "term": "Calibration text",
+   "short": "The text a method measures the model on to decide what matters.",
+   "body": "Slim, GPTQ and the importance matrix all need one. What it is like decides what the result is good at: a cut calibrated on prose costs more on code. Use text like what the model will serve, and judge on text it never saw.",
+   "see": [
+    "heldout",
+    "imatrix"
+   ],
+   "tab": "slim"
+  },
+  "certified_bin": {
+   "term": "Certified bin",
+   "short": "A score bin whose error rate has an upper bound, at a stated confidence, under the configured risk.",
+   "body": "The bound is the one-sided Clopper–Pearson limit at α/B from the bin's held-out counts. With probability at least 1 − α, every certified bin's true error rate is at most its bound. The gate keeps a calibrated draft only in a certified bin (`rule: uncertified_bin` otherwise).",
+   "see": [
+    "clopper_pearson",
+    "risk_coverage",
+    "ece"
+   ],
+   "tab": "course",
+   "lesson": "n3"
+  },
+  "chunking": {
+   "term": "Chunking",
+   "short": "Cutting documents into passages small enough to embed, rank and read.",
+   "body": "Nafs-Aql cuts 1,200-character passages with 150 characters of overlap and a heading path; at a fixed prompt budget, 600 bought nothing and 2,400 lost recall (decision 016).",
+   "see": [
+    "rag"
+   ],
+   "tab": "course",
+   "lesson": "n7"
+  },
+  "clopper_pearson": {
+   "term": "Clopper–Pearson bound",
+   "short": "The exact binomial confidence limit for an error rate from k errors in n trials.",
+   "body": "The one-sided upper limit is the u with I_u(k+1, n−k) = 1 − α. With no errors it is 1 − α^(1/n): twenty error-free drafts at α = 0.01 still allow an error rate of 0.21.",
+   "see": [
+    "certified_bin"
+   ],
+   "tab": "course",
+   "lesson": "n3"
+  },
+  "confidence_calibration": {
+   "term": "Calibration (of a confidence)",
+   "short": "A score is calibrated when it means what it says: of the answers scored 0.9, about nine in ten are right.",
+   "body": "Separate from ranking: a score can order right and wrong answers well and still state the wrong probabilities. Token log-probabilities over-state: maths drafts averaged 0.97 as a confidence and 79 % were right. Not the same as Smiley's *calibration text*, the sample a quantiser measures on.",
+   "see": [
+    "reliability_diagram",
+    "ece"
+   ],
+   "tab": "course",
+   "lesson": "n2"
+  },
+  "contamination": {
+   "term": "Contamination",
+   "short": "Test-set text that leaked into the training data.",
+   "body": "A model that has read the benchmark's questions scores well without the ability being measured. Decontamination drops training documents that share long n-grams with any evaluation set.",
+   "see": [
+    "dedup"
+   ],
+   "tab": "course",
+   "lesson": "s5"
+  },
+  "cot": {
+   "term": "Chain of thought",
+   "short": "Asking a model to write its intermediate steps before the answer.",
+   "body": "Each generated step becomes context for the next, so the model spends more computation — more forward passes — on the problem. It helps most on multi-step arithmetic and logic, and mostly in larger models. The written steps are not guaranteed to be the reason for the answer.",
+   "see": [
+    "self_consistency",
+    "test_time"
+   ],
+   "tab": "course",
+   "lesson": "p2"
+  },
+  "cvec": {
+   "term": "Control vector",
+   "short": "A steering direction saved as a small file llama.cpp can apply.",
+   "body": "llama.cpp loads it with --control-vector-scaled FILE:STRENGTH. A find in Smiley becomes something any llama.cpp-based app can use.",
+   "see": [
+    "steer",
+    "vector"
+   ],
+   "tab": "weights"
+  },
+  "dagger": {
+   "term": "DAgger",
+   "short": "Run the learner, ask the expert what it should have done in the states it actually reached, retrain on everything.",
+   "body": "Dataset Aggregation (Ross, Gordon and Bagnell, 2011). By collecting labels on the learner's own state distribution it removes the compounding-error term of behaviour cloning; the bound becomes linear in the horizon. It needs an expert that can be queried, which is the price.",
+   "see": [
+    "behaviour_cloning"
+   ],
+   "tab": "course",
+   "lesson": "r5"
+  },
+  "deci": {
+   "term": "deci architecture",
+   "short": "The llama.cpp model type that allows a different width per layer.",
+   "body": "llama, qwen2 and qwen3 loaders build every layer at one width, so a per-layer pruned file is written as 'deci' instead. llama.cpp loads it unmodified, and Smiley Core runs it too.",
+   "see": [
+    "slim"
+   ],
+   "tab": "slim"
+  },
+  "dedup": {
+   "term": "Deduplication",
+   "short": "Removing exact and near-duplicate documents from a training corpus.",
+   "body": "Duplicates waste compute, encourage memorisation and distort the data mixture. Exact copies are found by hashing the text; near copies by MinHash and LSH over shingles.",
+   "see": [
+    "minhash",
+    "contamination"
+   ],
+   "tab": "course",
+   "lesson": "s5"
+  },
+  "delta": {
+   "term": "Delta",
+   "short": "A version stored as its difference from its parent.",
+   "body": "An edit to a 271 MB model was kept in 30 KB. Checkout rebuilds the full file exactly.",
+   "see": [
+    "version"
+   ],
+   "tab": "versions"
+  },
+  "dense_retrieval": {
+   "term": "Dense retrieval",
+   "short": "Ranking passages by the cosine similarity of learned vectors for the query and each passage.",
+   "body": "An encoder maps text to a vector; texts with similar meaning land close together, so 'kids' finds 'children'. Weaker than BM25 on exact identifiers. Hybrid systems combine both, often by reciprocal rank fusion or a weighted sum of normalised scores.",
+   "see": [
+    "bm25",
+    "embedding"
+   ],
+   "tab": "course",
+   "lesson": "n7"
+  },
+  "deploy": {
+   "term": "Chat with it · Add to library",
+   "short": "Use a model the lab wrote like any other model.",
+   "body": "'Add to library' registers the file in Models, where every picker, benchmark and sweep can use it. 'Chat with it' does that and opens a new chat on it — on Smiley Core when it can run the file, otherwise on llama.cpp.",
+   "see": [
+    "version"
+   ],
+   "tab": "versions"
+  },
+  "discount": {
+   "term": "Discount factor γ",
+   "short": "How much a reward one step later is worth, as a fraction of the same reward now.",
+   "body": "The return is r₀ + γ r₁ + γ² r₂ + …. With γ < 1 an infinite sum of bounded rewards is finite (at most r_max / (1 − γ)), and value iteration converges geometrically at rate γ. A γ of 0.9 gives an effective horizon of about 1 / (1 − γ) = 10 steps.",
+   "see": [
+    "mdp",
+    "bellman"
+   ],
+   "tab": "course",
+   "lesson": "r1"
+  },
+  "dkw_bound": {
+   "term": "DKW bound",
+   "short": "How many samples pin an empirical distribution, and so a quantile threshold, to within ε.",
+   "body": "Dvoretzky–Kiefer–Wolfowitz, with Massart's constant: n ≥ ln(2/δ)/(2ε²) samples keep the realised rate within ε of its target with probability 1 − δ. ε = 0.025, δ = 0.05 gives 2,952.",
+   "see": [
+    "risk_coverage",
+    "certified_bin"
+   ],
+   "tab": "course",
+   "lesson": "n3"
+  },
+  "dla": {
+   "term": "Direct logit attribution",
+   "short": "Who wrote the next token: the logit split into what each layer's heads and neurons added.",
+   "body": "At the last position, every head and neuron wrote something into the residual stream; pushing each write through the output head gives its share of a token's score. The shares must add up to the logit — Smiley shows the gap, which is the engine's rounding (about 0.4 %).",
+   "see": [
+    "logit",
+    "residual",
+    "ov"
+   ],
+   "tab": "weights"
+  },
+  "domain_range": {
+   "term": "Domain and range",
+   "short": "The type allowed at a relation's source (domain) and at its target (range).",
+   "body": "`works_at (person → organisation)`: a fact that fits is kept, one that fits reversed is swapped and kept, one that fits neither way is held as a type conflict.",
+   "see": [
+    "ontology"
+   ],
+   "tab": "course",
+   "lesson": "n8"
+  },
+  "dose": {
+   "term": "Dose–response",
+   "short": "One edit at several strengths, to see whether more of it does more.",
+   "body": "A real effect usually grows and then breaks; noise wanders. {k} in the program is replaced by each strength.",
+   "see": [
+    "holm",
+    "gate"
+   ],
+   "tab": "weights"
+  },
+  "draft_blind": {
+   "term": "Draft-blind",
+   "short": "The thorough model is not shown the quick model's draft.",
+   "body": "Seeing a plausible wrong draft can only add anchoring to the chance that both models give the same wrong answer. The thorough model gets the question, the conversation, retrieved passages and, on a retry, the verifier's evidence (FR-023, FR-025).",
+   "see": [
+    "escalation"
+   ],
+   "tab": "course",
+   "lesson": "n4"
+  },
+  "dropout": {
+   "term": "Dropout",
+   "short": "Zeroing a random fraction of activations during training, and scaling the rest up to compensate.",
+   "body": "With drop probability p the survivors are multiplied by 1/(1−p) so the expected activation is unchanged and nothing needs rescaling at inference. Large pretraining runs mostly use none, because they see each token about once; fine-tuning on small data still uses it.",
+   "see": [],
+   "tab": "course",
+   "lesson": "a8"
+  },
+  "dual_process": {
+   "term": "System 1 and System 2",
+   "short": "Kahneman's two modes of thought: fast and automatic, slow and deliberate.",
+   "body": "Nafs-Aql borrows the idea as a design: a quick model answers every question at once, and a thorough model that reasons first is called in only when the quick answer cannot be trusted. The product says *quick* and *thorough*.",
+   "see": [
+    "quick_model",
+    "thorough_model",
+    "escalation"
+   ],
+   "tab": "course",
+   "lesson": "n1"
+  },
+  "ece": {
+   "term": "Expected calibration error (ECE)",
+   "short": "The size-weighted mean gap between predicted and observed rates over a reliability diagram's bins.",
+   "body": "ECE = Σ |B_j|/n · |observed − predicted|. Nafs-Aql promotes a fitted gate only with held-out ECE ≤ 0.05 on at least 2,900 drafts; its refit scored 0.023 on 1,294 (0.007 in-sample, which is why it is measured held out).",
+   "see": [
+    "reliability_diagram",
+    "certified_bin"
+   ],
+   "tab": "course",
+   "lesson": "n2"
+  },
+  "edit": {
+   "term": "Edit program · address",
+   "short": "A few lines naming what to change: L15.mlp.neuron[3].out *= 0.5.",
+   "body": "An address names a unit — a neuron's write column, a head's output, its queries. Verbs scale, zero, add or project. Only the blocks an edit touches are re-encoded, so the rest of the file keeps its bytes and the change stays small.",
+   "see": [
+    "neuron",
+    "head",
+    "patch"
+   ],
+   "tab": "weights"
+  },
+  "embedding": {
+   "term": "Embedding",
+   "short": "The lookup table that turns each token into its starting list of numbers.",
+   "body": "token_embd.weight has one row per vocabulary entry. In many small models the same table, read in the other direction, is also the output head that scores the next token — a 'tied' head.",
+   "see": [
+    "vocabulary",
+    "head_out",
+    "residual"
+   ],
+   "tab": "structure",
+   "lesson": "b2"
+  },
+  "escalation": {
+   "term": "Escalation",
+   "short": "Passing a question from the quick model to the thorough one, when the gate will not keep the draft.",
+   "body": "The gate escalates when L(ê₁ − ê₂) > λΔc, when a verifiable draft fails its check, or when the draft's bin is not certified. The mean time per question is E[T] = T₁ + T_gate + p_esc·T₂, so the escalation share sets it.",
+   "see": [
+    "draft_blind",
+    "certified_bin",
+    "thorough_model"
+   ],
+   "tab": "course",
+   "lesson": "n4"
+  },
+  "exact_verifier": {
+   "term": "Exact verifier",
+   "short": "A checker whose verdict does not depend on a model: unit tests, an exact maths comparison, Lean, a JSON Schema.",
+   "body": "Nafs-Aql's rule: where one exists, it decides, not the model's confidence. Only its acceptance ends a code-agent run as verified.",
+   "see": [
+    "sandbox",
+    "verifier_exit"
+   ],
+   "tab": "course",
+   "lesson": "n10"
+  },
+  "f1_score": {
+   "term": "F1 score",
+   "short": "The harmonic mean of precision and recall, 2PR/(P + R): high only when both are.",
+   "body": "Precision is the share of what was extracted that is right; recall the share of what is right that was extracted. Phase 41 raised entity F1 from 0.183 to 0.676 (decision 031).",
+   "see": [
+    "recall_at_k"
+   ],
+   "tab": "course",
+   "lesson": "n8"
+  },
+  "ffn": {
+   "term": "Feed-forward network (FFN / MLP)",
+   "short": "The half of each layer that is not attention: a wide bank of neurons.",
+   "body": "Three matrices: gate and up read the residual stream, down writes back. It holds about two thirds of a dense model's weights, which is why Slim's width cut works there.",
+   "see": [
+    "neuron",
+    "slim",
+    "layer"
+   ],
+   "tab": "slim",
+   "lesson": "c6"
+  },
+  "flops": {
+   "term": "FLOPs",
+   "short": "Floating-point operations: one multiply or one add. A multiply-add is two.",
+   "body": "The unit of compute. A matrix product of an m×k by a k×n matrix costs 2mnk FLOPs. Training a dense model costs about 6 FLOPs per parameter per token. Not to be confused with FLOP/s, a rate.",
+   "see": [
+    "mfu",
+    "parameter"
+   ],
+   "tab": "course",
+   "lesson": "s1"
+  },
+  "fusion": {
+   "term": "Kernel fusion",
+   "short": "Doing several operations in one GPU kernel so intermediates never touch main memory.",
+   "body": "Each unfused kernel reads its inputs from HBM and writes its result back. Fusing a chain of elementwise operations reads once and writes once. FlashAttention is fusion taken to its limit: the whole attention computation in one kernel, tiled through SRAM.",
+   "see": [
+    "hbm",
+    "intensity"
+   ],
+   "tab": "course",
+   "lesson": "s2"
+  },
+  "gate": {
+   "term": "The gate · verdict",
+   "short": "The referee: did the edit help, hurt, or do nothing you could tell from chance?",
+   "body": "It scores the original and the edited model on the same items, compares them item by item, and answers confirmed, not significant, regressed or no fix found. The editor does not get a vote.",
+   "see": [
+    "heldout",
+    "randomnull",
+    "zscore",
+    "teacher"
+   ],
+   "tab": "weights"
+  },
+  "gguf": {
+   "term": "GGUF",
+   "short": "The file format a local model ships in.",
+   "body": "One file holding everything needed to run a model: its settings (metadata), its vocabulary, and its weights as a list of named tensors. llama.cpp defined it; most local engines read it. Smiley opens it without loading the model into memory.",
+   "see": [
+    "tensor",
+    "metadata",
+    "quantisation"
+   ],
+   "tab": "structure",
+   "lesson": "f1"
+  },
+  "gptq": {
+   "term": "GPTQ",
+   "short": "Quantising one column at a time and letting the columns not yet rounded absorb each error.",
+   "body": "It minimises the layer's output error on a calibration text rather than each weight's error. At Q4_0 it recovered most of what round-to-nearest lost; against llama.cpp's own weighted K-quant search it fitted the calibration better but did worse on new text — both results are shown.",
+   "see": [
+    "rtn",
+    "calibration",
+    "heldout",
+    "kquant"
+   ],
+   "tab": "quantise"
+  },
+  "grad_clip": {
+   "term": "Gradient clipping",
+   "short": "Rescaling the gradient whenever its norm exceeds a threshold, so one bad batch cannot throw the weights far.",
+   "body": "Clip-by-norm keeps the direction and caps the length: g ← g · min(1, c/‖g‖). A threshold of 1.0 is the usual default for transformers. It was introduced for recurrent networks, whose gradients can grow geometrically with sequence length.",
+   "see": [],
+   "tab": "course",
+   "lesson": "a8"
+  },
+  "graph_arm": {
+   "term": "Graph expansion (graph arm)",
+   "short": "Reaching further passages by walking from the found ones through shared terms or relations.",
+   "body": "In Nafs-Aql a rank-fused arm over a graph built by rule. It raised recall at 20 on reworded questions but left the first 8 unchanged, so it is off by default (decision 018).",
+   "see": [
+    "rrf",
+    "rag"
+   ],
+   "tab": "course",
+   "lesson": "n7"
+  },
+  "hbm": {
+   "term": "HBM (high-bandwidth memory)",
+   "short": "A GPU's main memory: tens of gigabytes, a few terabytes a second.",
+   "body": "Stacked DRAM next to the GPU die. Large but, relative to the arithmetic units, slow: an H100 can do about 295 FLOPs in the time it takes to read one byte from HBM. On-chip SRAM is a thousand times smaller and much faster.",
+   "see": [
+    "intensity",
+    "fusion"
+   ],
+   "tab": "course",
+   "lesson": "s2"
+  },
+  "head": {
+   "term": "Attention head",
+   "short": "One of a layer's parallel 'lookers': it decides which earlier tokens to read from, and what to copy.",
+   "body": "Each layer has several heads (15 in SmolLM2-360M). A head scores every earlier token for relevance, then moves information from the ones it picked into the current position. Different heads learn different jobs — one attends to the previous token, another finds where a pattern occurred before.",
+   "see": [
+    "pattern",
+    "induction",
+    "ov"
+   ],
+   "tab": "weights",
+   "lesson": "c2"
+  },
+  "head_out": {
+   "term": "Output head",
+   "short": "The last matrix: it turns the final state into a score for every token.",
+   "body": "On a small model the tied embedding and output head are a fifth to a third of the file, and no pruning of layers touches them. The Quantise tab can store them more compactly on their own and measure the cost.",
+   "see": [
+    "embedding",
+    "logit"
+   ],
+   "tab": "quantise",
+   "lesson": "c8"
+  },
+  "held_fact": {
+   "term": "Held-back fact",
+   "short": "An extracted fact that failed a check, kept with its reason and quote instead of being stored or dropped.",
+   "body": "Reasons include a type conflict, weak evidence and evidence not found. Held facts are listed on the Knowledge page as *Held back* and deleted with their document.",
+   "see": [
+    "ontology"
+   ],
+   "tab": "course",
+   "lesson": "n8"
+  },
+  "heldout": {
+   "term": "Held-out half",
+   "short": "Test items the edit was never tuned on.",
+   "body": "Items are split in two by a hash. You choose and tune on the selection half and are judged on the other. A gain that was only fitted to the practice items vanishes here — one framework saw 50.8 % fall to 30.5 %.",
+   "see": [
+    "gate",
+    "calibration"
+   ],
+   "tab": "weights",
+   "lesson": "d9"
+  },
+  "holm": {
+   "term": "Holm correction",
+   "short": "Fair p-values when you tried several strengths.",
+   "body": "Try six doses and one will look good by luck. The correction raises the bar in proportion to how many you tried.",
+   "see": [
+    "dose",
+    "zscore"
+   ],
+   "tab": "weights"
+  },
+  "icl": {
+   "term": "In-context learning",
+   "short": "A model doing a new task from examples placed in its prompt, with no change to its weights.",
+   "body": "Few-shot prompting: a handful of input–output pairs, then a new input. The weights are fixed, so whatever is learned lives in the activations for that one prompt. One reading (Xie et al. 2022) is that the examples are evidence about which of the tasks seen in pretraining is meant. It is sensitive to the order, the format and the label words of the examples.",
+   "see": [
+    "induction",
+    "template"
+   ],
+   "tab": "course",
+   "lesson": "p1"
+  },
+  "imatrix": {
+   "term": "Importance matrix",
+   "short": "How much each input of a matrix matters, measured by running real text.",
+   "body": "An input that is usually large deserves a more careful rounding of the weights that multiply it. Smiley can collect one by running the model over a calibration text, or read llama.cpp's.",
+   "see": [
+    "calibration",
+    "kquant"
+   ],
+   "tab": "quantise",
+   "lesson": "e1"
+  },
+  "induction": {
+   "term": "Induction head",
+   "short": "A head that completes repeats: seeing 'A B … A', it looks at what followed A last time.",
+   "body": "It is the best-understood circuit in language models and a good test that a tool reads attention correctly. Head classes ranks every head by this behaviour on a random sequence repeated twice, where nothing else can explain the pattern.",
+   "see": [
+    "pattern",
+    "head"
+   ],
+   "tab": "weights",
+   "lesson": "c4"
+  },
+  "init_scale": {
+   "term": "Initialisation scale",
+   "short": "The standard deviation the weights start with — chosen so a signal neither shrinks nor grows layer to layer.",
+   "body": "A linear layer with fan-in n and weights of variance σ² multiplies the variance of its input by nσ². Xavier/Glorot sets σ² = 1/n (or 2/(n_in+n_out)) for tanh-like units; He sets σ² = 2/n for ReLU, which zeroes half its input. Transformers additionally scale the output projections of each block down with depth.",
+   "see": [],
+   "tab": "course",
+   "lesson": "a8"
+  },
+  "instruction_hierarchy": {
+   "term": "Instruction hierarchy",
+   "short": "Training a model to rank instructions by source: system above user above tool output and retrieved data.",
+   "body": "Wallace et al. (2024): a lower-privilege message may not override a higher one, and instructions inside data are treated as data. It raises robustness a great deal and is not a guarantee: a forged turn, or an instruction phrased as information, can still get through.",
+   "see": [
+    "prompt_injection"
+   ],
+   "tab": "course",
+   "lesson": "p6"
+  },
+  "intensity": {
+   "term": "Arithmetic intensity",
+   "short": "FLOPs done per byte moved from memory.",
+   "body": "Below the machine's ridge point (peak FLOP/s ÷ bandwidth) an operation is memory-bound; above it, compute-bound. Elementwise operations sit near 0.2 FLOP/byte; a large matrix product in the hundreds or thousands.",
+   "see": [
+    "hbm",
+    "fusion"
+   ],
+   "tab": "course",
+   "lesson": "s2"
+  },
+  "interleaved_ab": {
+   "term": "Interleaved A/B",
+   "short": "A comparison that alternates the arms (A, B, A, B, or per item) so that drift in the machine hits both equally.",
+   "body": "The project's rule for every measurement on its shared machine; it removed a false 30 % speed-up that a sequential run had shown (A-044).",
+   "see": [
+    "ordering_effect",
+    "paired_test"
+   ],
+   "tab": "course",
+   "lesson": "n12"
+  },
+  "isoflop": {
+   "term": "IsoFLOP curve",
+   "short": "Loss against model size for runs that all cost the same compute.",
+   "body": "Along C = 6ND a bigger model sees fewer tokens. Each IsoFLOP curve has a minimum, the compute-optimal size for that budget; how the minimum moves with C is the scaling law for N*.",
+   "see": [
+    "scalinglaw"
+   ],
+   "tab": "course",
+   "lesson": "s6"
+  },
+  "kquant": {
+   "term": "K-quant",
+   "short": "llama.cpp's better 4–6 bit formats: finer scales chosen by a search.",
+   "body": "The search tries several scales per sub-block and keeps the one with the least error, optionally weighted by an importance matrix. It is a strong baseline: on held-out text it beat GPTQ in Smiley's measurements.",
+   "see": [
+    "types",
+    "imatrix",
+    "gptq"
+   ],
+   "tab": "quantise",
+   "lesson": "e1"
+  },
+  "kv_cache": {
+   "term": "KV cache",
+   "short": "The keys and values of every token already read, kept so later tokens do not recompute them.",
+   "body": "Its size per token is 2 × layers × KV heads × head dimension × bytes per value: 112 KiB for Qwen3-1.7B and 144 KiB for Qwen3-4B at 16 bits. A cache belongs to one model.",
+   "see": [
+    "prefill",
+    "prefix_cache"
+   ],
+   "tab": "course",
+   "lesson": "e2"
+  },
+  "layer": {
+   "term": "Layer",
+   "short": "One repeat of the model's basic block: attention, then a feed-forward network.",
+   "body": "A model is the same block stacked 12 to 80 times. Each layer reads the running state (the residual stream), adds something to it, and passes it on. Early layers tend to handle wording; late layers decide the next token.",
+   "see": [
+    "residual",
+    "head",
+    "neuron"
+   ],
+   "tab": "map",
+   "lesson": "c8"
+  },
+  "lens": {
+   "term": "Logit lens",
+   "short": "Reading what a neuron 'says' by pushing its write vector straight through the output head.",
+   "body": "The result is the tokens that neuron pushes up and down. Many neurons read as noise, so Smiley compares against random directions pushed the same way and tells you when a word does not beat that null.",
+   "see": [
+    "neuron",
+    "null",
+    "zscore"
+   ],
+   "tab": "lens",
+   "lesson": "f4"
+  },
+  "llm_judge": {
+   "term": "LLM-as-judge",
+   "short": "Using a language model to grade or compare other models' answers.",
+   "body": "Cheap and scalable, and it agrees with people often enough to be useful (Zheng et al. 2023). It also prefers the answer in a particular position, prefers longer answers, and can prefer its own style. Swap the order and average; control for length; check it against human labels on a sample.",
+   "see": [
+    "bradley_terry"
+   ],
+   "tab": "course",
+   "lesson": "p5"
+  },
+  "logit": {
+   "term": "Logit",
+   "short": "The raw score the model gives a token before scores are turned into probabilities.",
+   "body": "Higher means more likely. A difference of 1 in logit is a factor of about 2.7 in odds. Attribution splits one token's logit into the parts each layer contributed.",
+   "see": [
+    "logprob",
+    "dla",
+    "head_out"
+   ],
+   "tab": "weights",
+   "lesson": "c9"
+  },
+  "logprob": {
+   "term": "Log-probability",
+   "short": "The natural log of a probability: 0 is certain, −0.69 is one in two, −2.3 is one in ten.",
+   "body": "Smiley reports log-probabilities because differences between them are meaningful and they average sensibly over a text. 'Mean log p' of −0.24 on an answer means the model gave it about a 79 % chance.",
+   "see": [
+    "logit",
+    "perplexity",
+    "teacher"
+   ],
+   "tab": "weights",
+   "lesson": "b3"
+  },
+  "lora": {
+   "term": "LoRA adapter",
+   "short": "A small add-on file that changes a model without rewriting it.",
+   "body": "It stores a low-rank correction per matrix. The base file stays untouched, the change can be switched off, and one base serves many adapters. Smiley can export an edit program as one.",
+   "see": [
+    "spectrum",
+    "edit",
+    "patch"
+   ],
+   "tab": "weights",
+   "lesson": "d3"
+  },
+  "lossscale": {
+   "term": "Loss scaling",
+   "short": "Multiplying the loss by a large constant so small fp16 gradients do not round to zero.",
+   "body": "Backpropagation is linear, so every gradient is scaled by the same factor. The optimiser divides it out in fp32. Dynamic loss scaling halves the scale whenever a gradient overflows to infinity and skips that step.",
+   "see": [
+    "bf16"
+   ],
+   "tab": "course",
+   "lesson": "s3"
+  },
+  "lstm": {
+   "term": "LSTM",
+   "short": "Long short-term memory: a recurrent cell with gates and an additive memory path that carries gradient across many steps.",
+   "body": "c_t = f_t ⊙ c_{t−1} + i_t ⊙ g_t and h_t = o_t ⊙ tanh(c_t). Along the cell path each step multiplies the gradient by the forget gate f, not by a weight matrix, so with f near one it survives hundreds of steps. The GRU is a lighter variant with two gates.",
+   "see": [],
+   "tab": "course",
+   "lesson": "b5"
+  },
+  "mcnemar": {
+   "term": "McNemar's exact test",
+   "short": "A paired test for right/wrong outcomes that looks only at the items the two arms disagree on.",
+   "body": "With $b$ and $c$ discordant items, $p = 2\\sum_{k \\le \\min(b,c)} \\binom{b+c}{k} 2^{-(b+c)}$. 12 gained against 3 lost gives 0.035; 2 against 0 gives 0.5.",
+   "see": [
+    "paired_test",
+    "sign_test"
+   ],
+   "tab": "course",
+   "lesson": "n12"
+  },
+  "mcts": {
+   "term": "Monte Carlo tree search (MCTS)",
+   "short": "Grow a search tree by repeated simulations: select by UCT, expand one node, roll out, back up the result.",
+   "body": "Each iteration spends effort where the statistics say the decision is still open. The visit counts at the root converge on the best move. AlphaGo replaced the random rollout with a value network and biased selection with a policy network; the same select–expand–evaluate–backup loop is one form of test-time search for language models.",
+   "see": [
+    "ucb",
+    "bandit"
+   ],
+   "tab": "course",
+   "lesson": "r6"
+  },
+  "mdp": {
+   "term": "Markov decision process (MDP)",
+   "short": "States, actions, transition probabilities, rewards and a discount: the standard statement of a sequential decision problem.",
+   "body": "An MDP is a tuple (S, A, P, R, γ). In state s the agent picks action a, the world moves to s′ with probability P(s′|s,a) and pays reward r. 'Markov' means the next state depends only on the current state and action, not on the history. Everything in Track R is a way of solving one, exactly or approximately.",
+   "see": [
+    "bellman",
+    "discount",
+    "policy_rl"
+   ],
+   "tab": "course",
+   "lesson": "r1"
+  },
+  "memory_file": {
+   "term": "Memory file",
+   "short": "A typed Markdown file under `nafs://memory` (profile, preferences, entities, events, notes), merged by kind.",
+   "body": "Every write is logged as a diff with the body before and after and the reason, and can be undone (decision 022).",
+   "see": [
+    "recall_memory"
+   ],
+   "tab": "course",
+   "lesson": "n11"
+  },
+  "metadata": {
+   "term": "Metadata",
+   "short": "The settings stored in the file: architecture, sizes, tokenizer, chat template.",
+   "body": "Key–value pairs the engine reads before it touches a weight: how many layers, how wide, which tokenizer, how a chat is formatted. A wrong value here produces fluent nonsense rather than an error, which is why Smiley shows all of it.",
+   "see": [
+    "gguf",
+    "token",
+    "template"
+   ],
+   "tab": "metadata",
+   "lesson": "f1"
+  },
+  "mfu": {
+   "term": "MFU (model FLOPs utilisation)",
+   "short": "The share of the hardware's peak that goes into the model's own arithmetic.",
+   "body": "MFU = (6·N·tokens per second) ÷ (peak FLOP/s). Recomputed activations and padding do not count, which is what separates it from hardware FLOPs utilisation. Large dense training runs report 35–55%.",
+   "see": [
+    "flops"
+   ],
+   "tab": "course",
+   "lesson": "s1"
+  },
+  "minhash": {
+   "term": "MinHash",
+   "short": "A short signature of a set whose agreement estimates the Jaccard similarity.",
+   "body": "For each of k hash functions, keep the minimum hash over the document's shingles. Two documents' minima agree with probability equal to their Jaccard similarity. Locality-sensitive hashing then buckets signatures in bands so similar pairs are found without comparing every pair.",
+   "see": [
+    "dedup"
+   ],
+   "tab": "course",
+   "lesson": "s5"
+  },
+  "moe": {
+   "term": "Mixture of experts (MoE)",
+   "short": "A model whose feed-forward part is split into many 'experts', only a few of which run per token.",
+   "body": "Qwen3-Coder-30B has 128 experts per layer and uses 8 per token, so it reads a fraction of its 18 GB for each token — which is how it runs in a few gigabytes on a CPU.",
+   "see": [
+    "router",
+    "prune",
+    "bytespertoken"
+   ],
+   "tab": "weights",
+   "lesson": "e3"
+  },
+  "mrr": {
+   "term": "Mean reciprocal rank (MRR)",
+   "short": "The average over questions of 1/(rank of the first right passage): 1 if it is always first, 0.5 if always second.",
+   "body": "Rewards putting the answer near the top, which is what a prompt that reads four passages needs. Nafs-Aql's retrieval sweeps report MRR beside recall@k.",
+   "see": [
+    "recall_at_k",
+    "rrf"
+   ],
+   "tab": "course",
+   "lesson": "n7"
+  },
+  "neuron": {
+   "term": "Neuron",
+   "short": "One unit of a layer's feed-forward network: it switches on for some inputs and writes one fixed direction when it does.",
+   "body": "A layer has thousands (2,560 in SmolLM2-360M). Each neuron reads the residual stream through one row of weights, fires more or less strongly, and adds its own write vector, scaled by how strongly it fired. The Map draws one point per neuron.",
+   "see": [
+    "ffn",
+    "lens",
+    "activation"
+   ],
+   "tab": "map",
+   "lesson": "a2"
+  },
+  "normalisation": {
+   "term": "Normalisation layer",
+   "short": "Rescales activations to a fixed size inside the network: batch norm, layer norm, RMSNorm.",
+   "body": "Batch norm standardises each feature over the batch (and needs running averages at inference); layer norm standardises each example over its features; RMSNorm divides by the root mean square without subtracting the mean. Language models use the per-example kinds, almost always RMSNorm before each sub-layer.",
+   "see": [],
+   "tab": "course",
+   "lesson": "a8"
+  },
+  "null": {
+   "term": "Null (control)",
+   "short": "What you would see by chance. A finding only counts if it beats it.",
+   "body": "For the lens, random directions; for an edit, a random edit of the same size. Without a null, any tool that produces words or numbers will look like it found something.",
+   "see": [
+    "zscore",
+    "randomnull",
+    "gate"
+   ],
+   "tab": "lens"
+  },
+  "offline_rl": {
+   "term": "Offline RL",
+   "short": "Learning a policy from a fixed log of past experience, with no further interaction.",
+   "body": "The danger is acting where the log has no data: a learned Q is wrong there, and a max over actions picks exactly the actions it over-estimates. Offline methods constrain the policy to stay near the data (as the KL leash in RLHF keeps a model near its reference) or penalise uncertain values.",
+   "see": [
+    "behaviour_cloning",
+    "rlhf"
+   ],
+   "tab": "course",
+   "lesson": "r5"
+  },
+  "ontology": {
+   "term": "Ontology",
+   "short": "A schema of the kinds of thing that exist and the typed relations allowed between them.",
+   "body": "In Nafs-Aql, data attached to a knowledge base: types with synonyms, and relation types with a source type, a target type, synonyms and a cardinality. Extracted facts are checked against it in code (decision 031).",
+   "see": [
+    "domain_range",
+    "held_fact"
+   ],
+   "tab": "course",
+   "lesson": "n8"
+  },
+  "ordering_effect": {
+   "term": "Ordering effect",
+   "short": "A difference between arms caused by when each ran, not by what each was.",
+   "body": "On a shared machine the load drifts, so running all of A and then all of B hands the drift to one arm. Interleaving removes it.",
+   "see": [
+    "interleaved_ab"
+   ],
+   "tab": "course",
+   "lesson": "n12"
+  },
+  "ov": {
+   "term": "OV lens",
+   "short": "What a head can write, read from its weights alone.",
+   "body": "A head's output-value matrices decide what it copies. Their strongest directions, pushed through the output head, read as two lists of words each — a direction has no natural sign, so both ends are shown.",
+   "see": [
+    "head",
+    "lens",
+    "spectrum"
+   ],
+   "tab": "weights",
+   "lesson": "c10"
+  },
+  "paired_test": {
+   "term": "Paired difference, SE and z",
+   "short": "Score both models on the same items, subtract item by item, and divide the mean difference by its standard error.",
+   "body": "Whatever makes one item harder than another is in both scores and cancels. SE = sd/√n of the differences; z = mean/SE. The gate calls z ≥ 2 on the held-out half a candidate for confirmed, and z ≤ −2 regressed.",
+   "see": [
+    "gate",
+    "zscore",
+    "heldout"
+   ],
+   "tab": "course",
+   "lesson": "n12"
+  },
+  "parameter": {
+   "term": "Parameter",
+   "short": "One learned number. A 4B model has four billion of them.",
+   "body": "Every weight in every tensor is a parameter. The count is the usual measure of a model's size; how many bytes each one takes on disk depends on the quantisation.",
+   "see": [
+    "bpw",
+    "quantisation"
+   ],
+   "tab": "structure",
+   "lesson": "a1"
+  },
+  "patch": {
+   "term": "Patch (.smpatch)",
+   "short": "Only the changed blocks of an edit, with checksums of before and after.",
+   "body": "111 KB can carry an edit to a 271 MB model. It applies only to the exact file it was made from, and applying it gives exactly the edited file.",
+   "see": [
+    "version",
+    "lora",
+    "edit"
+   ],
+   "tab": "weights"
+  },
+  "pattern": {
+   "term": "Attention pattern",
+   "short": "A picture of where a head looks: for each token, how much weight it puts on each earlier token.",
+   "body": "Rows are the token doing the reading, columns the tokens being read; each row adds up to one. A bright diagonal just below the main one means 'look at the previous token'; a bright first column is a head parking its attention on the start of the text.",
+   "see": [
+    "head",
+    "induction"
+   ],
+   "tab": "weights",
+   "lesson": "c3"
+  },
+  "perplexity": {
+   "term": "Perplexity",
+   "short": "How surprised a model is by a text. Lower is better; it is the usual yardstick for 'did this change hurt?'.",
+   "body": "Formally exp(−mean log-probability per token): a perplexity of 10 means the model was, on average, as unsure as if choosing among 10 equally likely tokens. It depends on the text, so two numbers are only comparable on the same text by the same method — Smiley uses llama-perplexity's.",
+   "see": [
+    "logprob",
+    "heldout",
+    "calibration"
+   ],
+   "tab": "quantise",
+   "lesson": "b3"
+  },
+  "policy_gradient": {
+   "term": "Policy gradient (REINFORCE)",
+   "short": "Raise the log-probability of each action in proportion to the return that followed it.",
+   "body": "∇J(θ) = E[∇log π_θ(a|s) · (G − b)]. The log-derivative trick turns the gradient of an expectation into an expectation of something you can sample. Any baseline b that does not depend on the action leaves it unbiased and can cut its variance a great deal. PPO, GRPO and RLHF are all built on this estimator.",
+   "see": [
+    "baseline_rl",
+    "advantage"
+   ],
+   "tab": "course",
+   "lesson": "r3"
+  },
+  "policy_rl": {
+   "term": "Policy",
+   "short": "The agent's rule for choosing an action in each state, π(a|s).",
+   "body": "A policy may be deterministic (one action per state) or stochastic (a distribution over actions). In a language model the policy is the model itself: the state is the text so far, the action is the next token, and π(a|s) is the softmax over the vocabulary.",
+   "see": [
+    "mdp",
+    "value_fn"
+   ],
+   "tab": "course",
+   "lesson": "r1"
+  },
+  "prefill": {
+   "term": "Prefill",
+   "short": "Reading a prompt: computing the keys and values of all its tokens before the first new one.",
+   "body": "Compute-heavy and parallel across the prompt's tokens. On four cores the quick model reads about 61 tokens a second and the thorough one about 23, so re-reading a long conversation is expensive.",
+   "see": [
+    "kv_cache",
+    "prefix_cache"
+   ],
+   "tab": "course",
+   "lesson": "e2"
+  },
+  "prefix_cache": {
+   "term": "Prefix cache (prefix store)",
+   "short": "Stored caches of earlier prompts, restored for a new prompt that begins the same way.",
+   "body": "Smiley Core keeps 768 MB of snapshots per model and restores the longest shared beginning; switching kinds of prompt fell from 14.1 s to 0.2 s on the thorough model, with byte-identical answers. It helps only if the new prompt matches token for token.",
+   "see": [
+    "kv_cache",
+    "shadow_prefill"
+   ],
+   "tab": "course",
+   "lesson": "n6"
+  },
+  "prompt_injection": {
+   "term": "Prompt injection",
+   "short": "Text that the model reads as data but obeys as an instruction.",
+   "body": "Direct: the user types it. Indirect: it arrives inside a retrieved page, an email or a tool result, written by someone else (Greshake et al. 2023). A model has no hard boundary between instructions and data — both are tokens in one context — so every defence lowers the success rate and none removes it.",
+   "see": [
+    "instruction_hierarchy",
+    "rag",
+    "agent_loop"
+   ],
+   "tab": "course",
+   "lesson": "p6"
+  },
+  "prune": {
+   "term": "Pruning",
+   "short": "Removing parts of a model that do little: neurons, attention blocks, layers, or experts.",
+   "body": "Smiley's cuts are training-free — chosen by measurement on a calibration text — and written as files unmodified llama.cpp loads. What a cut costs depends on the text, so measure it with the gate or perplexity before trusting it.",
+   "see": [
+    "slim",
+    "calibration",
+    "gate"
+   ],
+   "tab": "slim"
+  },
+  "qlearning": {
+   "term": "Q-learning",
+   "short": "Off-policy TD control: move Q(s,a) towards r + γ max_a′ Q(s′,a′).",
+   "body": "Watkins (1989). Because the target uses the max rather than the action actually taken next, Q-learning learns the value of the greedy policy while behaving exploratorily. SARSA uses the action actually taken (on-policy). With every pair visited infinitely often and suitably decaying step sizes, tabular Q-learning converges to Q*.",
+   "see": [
+    "td",
+    "value_fn"
+   ],
+   "tab": "course",
+   "lesson": "r2"
+  },
+  "quantisation": {
+   "term": "Quantisation",
+   "short": "Storing each weight in fewer bits. Smaller and faster, at some cost in accuracy.",
+   "body": "Weights are trained as 16- or 32-bit numbers. Rounding them to 4–8 bits shrinks the file four- to eight-fold, and on a CPU a smaller file is a faster one because decoding speed is limited by how many bytes must be read per token.",
+   "see": [
+    "bpw",
+    "types",
+    "rtn",
+    "gptq"
+   ],
+   "tab": "quantise",
+   "lesson": "e1"
+  },
+  "quick_model": {
+   "term": "Quick model",
+   "short": "The model that answers first: Qwen3-1.7B, thinking off (System 1).",
+   "body": "Every question goes to it. It decodes about twice as fast as the thorough model (22.9 against 10.3 tokens/s idle) because it reads 1,094 MB of weights per token against 2,503 MB, and it writes no reasoning.",
+   "see": [
+    "thorough_model",
+    "dual_process"
+   ],
+   "tab": "course",
+   "lesson": "n1"
+  },
+  "rag": {
+   "term": "Retrieval-augmented generation (RAG)",
+   "short": "Fetch passages relevant to the question and put them in the prompt before the model answers.",
+   "body": "It gives a model facts it was never trained on — private documents, today's news — and lets the answer cite them. It does not make the model reason better, and it cannot settle two sources that contradict each other. Smiley chunks an attached document, embeds the chunks and hands the four most similar to the model as numbered sources.",
+   "see": [
+    "bm25",
+    "dense_retrieval",
+    "recall_at_k"
+   ],
+   "tab": "course",
+   "lesson": "n7"
+  },
+  "randomnull": {
+   "term": "Random-edit null",
+   "short": "The same amount of change, scrambled. A real edit must beat it.",
+   "body": "If a random edit of the same size moves the score as much as yours did, yours found nothing.",
+   "see": [
+    "null",
+    "gate"
+   ],
+   "tab": "weights"
+  },
+  "reasoning_cache": {
+   "term": "Reasoning cache",
+   "short": "A store of checked programs, built from solved problems, that recompute the answer for new values with no model call.",
+   "body": "After CPU-ARC. The thorough model writes a template, parameters and code once, while idle; a re-numbered question is then answered in about 0.1 s. Entries start as candidates and are trusted after agreeing with the models twice (decision 028).",
+   "see": [
+    "semantic_function",
+    "similarity_floor"
+   ],
+   "tab": "course",
+   "lesson": "n9"
+  },
+  "recall_at_k": {
+   "term": "Recall@k",
+   "short": "The share of the relevant passages that appear among the top k retrieved.",
+   "body": "The retrieval number that matters for RAG: the model can only use what it is handed. Measured against a set of questions with known answer passages. It rises with k and with chunk size, and so does the number of tokens the model must read.",
+   "see": [
+    "rag"
+   ],
+   "tab": "course",
+   "lesson": "n7"
+  },
+  "recall_memory": {
+   "term": "Recall memory",
+   "short": "Notes of earlier conversations, read back only when a question speaks in the first person or points back.",
+   "body": "Searched by words and meaning with a polarity guard, an elbow cut, a 30-day half-life and number-aware duplicates; at most three notes. Private chats, rooms and the Lab neither write nor read it (decision 019).",
+   "see": [
+    "memory_file",
+    "rrf"
+   ],
+   "tab": "course",
+   "lesson": "n11"
+  },
+  "regret": {
+   "term": "Regret",
+   "short": "Reward lost, in total, compared with always making the best choice.",
+   "body": "After T rounds, regret = Σ_t (μ* − μ_{a_t}). A strategy that explores at a fixed rate has regret that grows linearly in T; the best possible grows like log T (Lai and Robbins, 1985). UCB1 and Thompson sampling both achieve logarithmic regret.",
+   "see": [
+    "bandit",
+    "ucb"
+   ],
+   "tab": "course",
+   "lesson": "r4"
+  },
+  "reliability_diagram": {
+   "term": "Reliability diagram",
+   "short": "Predicted probability against observed frequency, bin by bin.",
+   "body": "Sort held-out predictions into bins, then plot or list each bin's mean prediction beside the share that came true. A calibrated score sits on the diagonal. Nafs-Aql uses five bins of equal size.",
+   "see": [
+    "ece",
+    "confidence_calibration"
+   ],
+   "tab": "course",
+   "lesson": "n2"
+  },
+  "repair": {
+   "term": "Repair",
+   "short": "After a cut, refit the neurons that remain so they cover for the ones removed.",
+   "body": "A least-squares fit on the calibration's activations. It needs far more calibration tokens than neurons, or it memorises the text; with the long text it helped.",
+   "see": [
+    "slim",
+    "calibration"
+   ],
+   "tab": "slim"
+  },
+  "residual": {
+   "term": "Residual stream",
+   "short": "The model's running state: one list of numbers per token that every layer reads and adds to.",
+   "body": "Think of it as a shared whiteboard. Each layer reads the board, writes an update, and the next layer sees the sum. Its width is the model's embedding length (960 for SmolLM2-360M, 2,560 for Qwen3-4B). Steering adds a vector to it; attribution asks which layer wrote what.",
+   "see": [
+    "layer",
+    "steer",
+    "dla"
+   ],
+   "tab": "weights",
+   "lesson": "c6"
+  },
+  "retry_guard": {
+   "term": "Retry and time guard",
+   "short": "Rules that bound retries: no attempt starts that cannot finish before the cap, and budgets may shrink per retry.",
+   "body": "The next attempt's budget is fitted to the time left at the previous attempt's measured token rate; optional decay gives retry $r$ $\\max(96, \\text{budget}\\cdot\\text{decay}^r)$ tokens (decision 003).",
+   "see": [
+    "verifier_exit",
+    "agent_loop"
+   ],
+   "tab": "course",
+   "lesson": "n10"
+  },
+  "risk_coverage": {
+   "term": "Risk and coverage",
+   "short": "Coverage: the share of answers a selective system keeps. Risk: the share of the kept that are wrong.",
+   "body": "Moving the threshold trades one for the other; the curve of risk against coverage describes a gate. On 203 labelled drafts the fixed rule kept 78.2 % at 10.1 % wrong; keeping everything gave 25.1 % wrong.",
+   "see": [
+    "certified_bin",
+    "escalation"
+   ],
+   "tab": "course",
+   "lesson": "n3"
+  },
+  "rlhf": {
+   "term": "RLHF",
+   "short": "Fit a reward model to human preferences, then maximise it with RL under a KL penalty to the starting model.",
+   "body": "Reinforcement learning from human feedback (Christiano et al., 2017; Ouyang et al., 2022). Objective: max E[r(x,y)] − β KL(π ‖ π_ref). Its optimum has a closed form, π*(y|x) ∝ π_ref(y|x) exp(r(x,y)/β), which is the identity DPO uses to skip the reward model.",
+   "see": [
+    "bradley_terry",
+    "policy_gradient"
+   ],
+   "tab": "course",
+   "lesson": "r5"
+  },
+  "rnn": {
+   "term": "Recurrent neural network",
+   "short": "A network that reads a sequence one step at a time, carrying a hidden state from step to step.",
+   "body": "h_t = tanh(W h_{t−1} + U x_t). The same weights are used at every step, so it handles any length — but step t cannot be computed before step t−1, and the gradient to early steps is a long product of Jacobians.",
+   "see": [],
+   "tab": "course",
+   "lesson": "b5"
+  },
+  "rope": {
+   "term": "RoPE",
+   "short": "Rotary position embedding: position is encoded by rotating pairs of query and key coordinates by a position-dependent angle.",
+   "body": "Rotating q at position m and k at position n makes their dot product depend only on m − n, so attention sees relative position with no learned parameters. Pairs rotate at geometrically spaced frequencies, base 10,000 in the original.",
+   "see": [],
+   "tab": "course",
+   "lesson": "c12"
+  },
+  "router": {
+   "term": "Router",
+   "short": "The small matrix that picks which experts handle a token.",
+   "body": "The expert map counts its choices over a text, layer by layer. Experts it never picks are candidates for removal.",
+   "see": [
+    "moe",
+    "prune"
+   ],
+   "tab": "weights",
+   "lesson": "e3"
+  },
+  "rrf": {
+   "term": "Reciprocal rank fusion (RRF)",
+   "short": "Merge ranked lists by adding w/(k + rank) for each list a passage appears in; k is usually 60.",
+   "body": "Ranks need no common scale, so a BM25 list and a vector list can be fused without normalising their scores. The constant $k = 60$ flattens the top: first place is worth $1/61$, third $1/63$. Nafs-Aql weights its meaning arm 0.1 against the words' 1.0 (decisions 016, 018).",
+   "see": [
+    "bm25",
+    "dense_retrieval",
+    "mrr"
+   ],
+   "tab": "course",
+   "lesson": "n7"
+  },
+  "rtn": {
+   "term": "Round-to-nearest",
+   "short": "The plain way to quantise: round each weight to the closest value on the grid.",
+   "body": "It minimises each weight's own error and ignores how weights combine. Everything cleverer is compared against it.",
+   "see": [
+    "gptq",
+    "quantisation"
+   ],
+   "tab": "quantise",
+   "lesson": "e1"
+  },
+  "sandbox": {
+   "term": "Sandbox",
+   "short": "An operating-system jail in which generated code runs without network access or reach outside its workspace.",
+   "body": "On macOS, Seatbelt. Tests, reasoning-cache code and verifier runs all execute in it; the code agent cannot run a shell, only Python files of its own workspace.",
+   "see": [
+    "exact_verifier"
+   ],
+   "tab": "course",
+   "lesson": "n10"
+  },
+  "scalinglaw": {
+   "term": "Scaling law",
+   "short": "A fitted power law predicting loss from parameters, data or compute.",
+   "body": "The common form is L(N, D) = E + A/N^α + B/D^β. Fitted on small runs and extrapolated, it chooses the size and token count of the large run. Its constants depend on the data, the architecture and the fitting procedure.",
+   "see": [
+    "isoflop"
+   ],
+   "tab": "course",
+   "lesson": "s6"
+  },
+  "self_consistency": {
+   "term": "Self-consistency",
+   "short": "Sample several reasoning chains and take the most common final answer.",
+   "body": "Majority vote over sampled answers (Wang et al. 2023). It works when the right answer is the single most likely one; with only one wrong alternative and a per-sample accuracy below a half it makes things worse. Cost is linear in the number of samples.",
+   "see": [
+    "cot",
+    "test_time"
+   ],
+   "tab": "course",
+   "lesson": "p2"
+  },
+  "semantic_function": {
+   "term": "Semantic function",
+   "short": "A plain Python function in a reasoning-cache entry: it reads named inputs, computes, narrates each step and returns the answer.",
+   "body": "Runs in the sandbox with the standard library only; the narration becomes the reply's working.",
+   "see": [
+    "reasoning_cache",
+    "sandbox"
+   ],
+   "tab": "course",
+   "lesson": "n9"
+  },
+  "shadow_prefill": {
+   "term": "ShadowPrefill",
+   "short": "Keeping the model you did not use warm, by letting it read the conversation in idle time.",
+   "body": "After Qiu et al. (2026). In Nafs-Aql the model that did not answer reads the conversation between turns at the lowest priority; with a stable prompt beginning the switch to the thorough model fell from 36.6 s to 2.0 s.",
+   "see": [
+    "prefix_cache",
+    "escalation"
+   ],
+   "tab": "course",
+   "lesson": "n6"
+  },
+  "sign_test": {
+   "term": "Sign test",
+   "short": "Count how many paired differences go each way and ask how likely that split is from fair coins.",
+   "body": "Six wins in six pairs gives a two-sided $p = 2 \\times 2^{-6} = 0.031$. It ignores the sizes of the differences, so it needs few assumptions.",
+   "see": [
+    "mcnemar",
+    "paired_test"
+   ],
+   "tab": "course",
+   "lesson": "n12"
+  },
+  "similarity_floor": {
+   "term": "Similarity floor",
+   "short": "The cosine a new question must reach for a cache entry to count as a meaning-tier match.",
+   "body": "Per entry: $\\max(0.80, \\min(0.85, s_{\\text{agreed}}), s_{\\text{disagreed}} + 0.005)$, so it falls to where the entry has agreed and stays above where it was wrong (after vCache).",
+   "see": [
+    "reasoning_cache"
+   ],
+   "tab": "course",
+   "lesson": "n9"
+  },
+  "slim": {
+   "term": "Slim",
+   "short": "Making a file smaller by cutting structure — so there are fewer bytes to read per token.",
+   "body": "Three cuts: narrower feed-forward layers, attention blocks removed, whole layers removed. Small models have little to spare; expect a few percent of speed for a measurable cost, and measure both.",
+   "see": [
+    "prune",
+    "bytespertoken",
+    "repair",
+    "deci"
+   ],
+   "tab": "slim"
+  },
+  "spectrum": {
+   "term": "Singular spectrum · stable rank",
+   "short": "How many independent directions a matrix really uses.",
+   "body": "Any matrix can be written as a sum of simple pieces, strongest first; the spectrum is their strengths. The stable rank summarises it: a 2,048-wide matrix with stable rank 186 does most of its work in about 186 directions. Low rank is what makes LoRA and compression possible.",
+   "see": [
+    "lora",
+    "tensor"
+   ],
+   "tab": "quality"
+  },
+  "speculative_decoding": {
+   "term": "Speculative decoding",
+   "short": "A cheap drafter guesses several tokens; the target checks them in one pass and keeps the matching prefix.",
+   "body": "The output is identical to plain decoding. The speed-up is (1 + k·a)/c(k): tokens committed per step over the step's cost in decode steps. On four CPU cores c(k) is large (3.82 for 8 positions), and no drafter measured here reached 1.2×.",
+   "see": [
+    "acceptance_rate",
+    "kv_cache"
+   ],
+   "tab": "course",
+   "lesson": "e4"
+  },
+  "steer": {
+   "term": "Steering",
+   "short": "Nudging a model while it writes, by adding a direction to its internal state at one layer.",
+   "body": "Nothing in the file changes. The strength α is in multiples of the state's own size at that layer, so 1 is 'as large as everything else there'. Too much and the model repeats one word.",
+   "see": [
+    "residual",
+    "vector",
+    "cvec"
+   ],
+   "tab": "weights"
+  },
+  "support_check": {
+   "term": "Support check",
+   "short": "A per-sentence test that an answer's content words and numbers are in its source passages.",
+   "body": "No model, microseconds. It flagged 38 of 44 made-up answers, but passes a wrong number that is present in the passages: it finds unsupported sentences, not false ones (decision 019).",
+   "see": [
+    "rag"
+   ],
+   "tab": "course",
+   "lesson": "n11"
+  },
+  "swiglu": {
+   "term": "SwiGLU",
+   "short": "The gated feed-forward network of modern LLMs: (SiLU(x W₁) ⊙ x W₃) W₂.",
+   "body": "Three matrices instead of two, so to keep the parameter count of a 4d-wide two-matrix MLP the hidden width is usually set near 8d/3. Shazeer (2020) found the gated variants train to lower loss at equal compute.",
+   "see": [],
+   "tab": "course",
+   "lesson": "c12"
+  },
+  "td": {
+   "term": "Temporal-difference (TD) learning",
+   "short": "Update a value towards one observed reward plus the current estimate of the next state's value.",
+   "body": "TD(0): V(s) ← V(s) + α [r + γ V(s′) − V(s)]. The bracket is the TD error δ. Unlike Monte Carlo it needs no complete episode and has lower variance, at the price of bias from bootstrapping on its own estimate.",
+   "see": [
+    "qlearning",
+    "bellman"
+   ],
+   "tab": "course",
+   "lesson": "r2"
+  },
+  "teacher": {
+   "term": "Teacher forcing",
+   "short": "Scoring a known answer instead of generating one: how likely does the model find each token of it?",
+   "body": "One fast pass per item and no randomness, which is what makes a gate affordable on a CPU. The original frameworks generate long answers instead; Smiley records that it substituted this.",
+   "see": [
+    "logprob",
+    "gate"
+   ],
+   "tab": "weights"
+  },
+  "template": {
+   "term": "Chat template",
+   "short": "The recipe that turns a conversation into the exact text the model was trained on.",
+   "body": "Models expect roles and turns marked with specific control tokens. The template stored in the file writes them. Using the wrong one is the commonest reason a local model answers badly.",
+   "see": [
+    "metadata",
+    "token"
+   ],
+   "tab": "metadata",
+   "lesson": "d4"
+  },
+  "tensor": {
+   "term": "Tensor",
+   "short": "A named block of numbers — one of the model's weight tables.",
+   "body": "A model is a few hundred tensors. Most are matrices: rows and columns of weights that turn one list of numbers into another. The name says where it sits, for example blk.12.ffn_down.weight is the feed-forward output matrix of layer 12.",
+   "see": [
+    "layer",
+    "parameter"
+   ],
+   "tab": "structure",
+   "lesson": "a1"
+  },
+  "test_time": {
+   "term": "Test-time compute",
+   "short": "Spending more computation per question at inference: longer reasoning, more samples, search, verification.",
+   "body": "The alternative to a bigger model. Snell et al. (2024) found that, for a fixed budget, how the compute is spent (revising, voting, searching against a verifier) matters as much as how much there is, and that the best strategy depends on the question's difficulty.",
+   "see": [
+    "self_consistency",
+    "cot"
+   ],
+   "tab": "course",
+   "lesson": "p2"
+  },
+  "thompson": {
+   "term": "Thompson sampling",
+   "short": "Draw a plausible mean for each arm from its posterior, pull the arm whose draw is highest.",
+   "body": "Thompson (1933). An arm is chosen with exactly the probability that it is the best one under the current belief. For win/lose rewards the posterior is Beta(1 + wins, 1 + losses). It is simple, has logarithmic regret, and in practice usually beats UCB1.",
+   "see": [
+    "bandit",
+    "regret"
+   ],
+   "tab": "course",
+   "lesson": "r4"
+  },
+  "thorough_model": {
+   "term": "Thorough model",
+   "short": "The model that thinks before answering: Qwen3-4B-Thinking-2507 (System 2).",
+   "body": "It writes its reasoning, then the answer. It is called only when the gate escalates; on the 100-prompt run that was 19 of 98 answers, at a median of 277 s against 10.1 s for the quick ones.",
+   "see": [
+    "quick_model",
+    "escalation",
+    "draft_blind"
+   ],
+   "tab": "course",
+   "lesson": "n1"
+  },
+  "tied_embeddings": {
+   "term": "Tied embeddings",
+   "short": "Using the input embedding matrix, transposed, as the output head.",
+   "body": "Saves V × d parameters — a large share for a small model with a big vocabulary (a quarter of Qwen3-0.6B) and almost nothing for a large one, which is why small models tie and large ones usually do not.",
+   "see": [],
+   "tab": "course",
+   "lesson": "c12"
+  },
+  "token": {
+   "term": "Token",
+   "short": "A piece of text the model reads and writes — a word, part of a word, or a symbol.",
+   "body": "Text is cut into tokens before the model sees it, and the model answers one token at a time. Speed is counted in tokens per second. A common English word is one token; a rare one may be three.",
+   "see": [
+    "vocabulary",
+    "logit"
+   ],
+   "tab": "metadata",
+   "lesson": "b1"
+  },
+  "tool_call": {
+   "term": "Tool call (function calling)",
+   "short": "The model emits a structured request — a tool name and JSON arguments — that the host program executes.",
+   "body": "The tools are described to the model as JSON schemas in the prompt; the chat template formats them. The host decides what actually runs: Smiley asks the user before any tool that writes, and refuses paths outside the workspace.",
+   "see": [
+    "agent_loop",
+    "template"
+   ],
+   "tab": "course",
+   "lesson": "n10"
+  },
+  "types": {
+   "term": "Storage types (Q4_0, Q8_0, Q4_K …)",
+   "short": "ggml's ways of packing weights: the number is the bits, the suffix the scheme.",
+   "body": "_0 types use one scale per block of 32 weights. K-quants (Q4_K, Q6_K) use 256-weight super-blocks with a scale and an offset per 16 or 32, which is more accurate at the same size. IQ types add a codebook. Smiley decodes all of them.",
+   "see": [
+    "kquant",
+    "quantisation"
+   ],
+   "tab": "quantise"
+  },
+  "ucb": {
+   "term": "UCB1 (upper confidence bound)",
+   "short": "Pull the arm whose plausible best case is highest: mean + √(2 ln t / n).",
+   "body": "Optimism in the face of uncertainty. An arm pulled rarely has a wide interval and gets tried; an arm pulled often has a tight one and is judged on its mean. Auer, Cesa-Bianchi and Fischer (2002) proved logarithmic regret for every horizon. The same rule, applied at each node of a tree, is UCT — the selection step of Monte Carlo tree search.",
+   "see": [
+    "regret",
+    "mcts"
+   ],
+   "tab": "course",
+   "lesson": "r4"
+  },
+  "value_fn": {
+   "term": "Value function V, Q",
+   "short": "The expected discounted return from a state (V) or from a state and a first action (Q), following a policy.",
+   "body": "V^π(s) = E[Σ γ^t r_t | s₀ = s] and Q^π(s,a) is the same with the first action fixed to a. The optimal V* and Q* are the largest achievable, and the greedy policy with respect to Q* is optimal. V(s) = max_a Q(s,a) for the optimal pair.",
+   "see": [
+    "bellman",
+    "qlearning"
+   ],
+   "tab": "course",
+   "lesson": "r1"
+  },
+  "vanishing_gradient": {
+   "term": "Vanishing gradient",
+   "short": "A gradient that shrinks geometrically as it is sent back through many layers or time steps, so early parts barely learn.",
+   "body": "Each layer multiplies the backward signal by its Jacobian; if those typically shrink a vector, a hundred of them shrink it to nothing. The cures are all ways of keeping that product near one: careful initialisation, normalisation, gated or residual (additive) paths.",
+   "see": [],
+   "tab": "course",
+   "lesson": "b5"
+  },
+  "vector": {
+   "term": "Direction (vector)",
+   "short": "A named arrow in the model's internal space, usually 'more of X, less of Y'.",
+   "body": "Made from words (happy, joy − sad, awful) through the output head, or from the difference in internal state between two sets of prompts. Steering adds it; PROJECT removes or amplifies it in weights.",
+   "see": [
+    "steer",
+    "edit"
+   ],
+   "tab": "weights"
+  },
+  "verifier_exit": {
+   "term": "Verifier exit",
+   "short": "Stopping a reasoning model early when a full answer probed from its partial reasoning passes the verifier.",
+   "body": "P7-T11: every 512 reasoning tokens a full answer is requested and tested; a pass is the final answer. Mean wall time 428 s to 164 s on 10 MBPP+ items with identical verdicts (decision 003).",
+   "see": [
+    "exact_verifier",
+    "retry_guard"
+   ],
+   "tab": "course",
+   "lesson": "n10"
+  },
+  "version": {
+   "term": "Version · commit · lineage",
+   "short": "Every model the lab writes is recorded: what it came from, what was done, what the gate said.",
+   "body": "Like source control for weights. Tensors are stored by content, so a version that changed one tensor costs one tensor — or less, as a delta. Any version can be written back out byte-identical, chatted with, compared, tagged or undone.",
+   "see": [
+    "delta",
+    "patch",
+    "deploy"
+   ],
+   "tab": "versions"
+  },
+  "vocabulary": {
+   "term": "Vocabulary",
+   "short": "The list of every token the model knows — typically 30,000 to 150,000.",
+   "body": "At each step the model scores every entry of its vocabulary and one is chosen. The Metadata tab lets you browse it, decoded, so a byte-level token reads as the text it stands for.",
+   "see": [
+    "token",
+    "logit",
+    "embedding"
+   ],
+   "tab": "metadata",
+   "lesson": "b1"
+  },
+  "weight_decay": {
+   "term": "Weight decay",
+   "short": "Shrinking every weight a little each step, so only weights the data keeps pushing stay large.",
+   "body": "In plain SGD it is the same as an L2 penalty. In Adam it is not, because Adam divides the penalty's gradient by its running scale; AdamW applies the shrink directly to the weights instead — decoupled — which is what every large model is trained with.",
+   "see": [],
+   "tab": "course",
+   "lesson": "a8"
+  },
+  "zero": {
+   "term": "ZeRO / FSDP",
+   "short": "Data parallelism that shards the optimiser state, gradients and weights across the data-parallel GPUs.",
+   "body": "Stage 1 shards the optimiser state, stage 2 the gradients as well, stage 3 the weights too, gathering each layer just before use. PyTorch's FSDP is stage 3. Memory per GPU falls by up to the data-parallel degree; communication rises by half at stage 3.",
+   "see": [
+    "allreduce"
+   ],
+   "tab": "course",
+   "lesson": "s4"
+  },
+  "zscore": {
+   "term": "z-score",
+   "short": "How many standard deviations away from 'nothing happened'. Above about 2 is unlikely to be chance.",
+   "body": "Smiley uses it for the lens (a token against the vocabulary) and for the gate (the mean change against its standard error). It is evidence, not proof: twenty tries will produce one z of 2 by luck, which is what the Holm correction is for.",
+   "see": [
+    "null",
+    "gate",
+    "holm"
+   ],
+   "tab": "lens"
+  }
+ }
+}

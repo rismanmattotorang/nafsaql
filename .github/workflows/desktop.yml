@@ -1,0 +1,81 @@
+# The GPUI desktop app (Phase 42) and its installers (Phase 45): tests on macOS and Windows, a macOS disk image with
+# the gateway and Smiley Core inside, and a Windows installer (NSIS) for the desktop client. Both are kept as run
+# artifacts; a tag v* also attaches them to the GitHub release.
+name: desktop
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths: ["desktop/**", "learn/**", "rust/**", "config/**", "scripts/package_desktop_macos.sh", ".github/workflows/desktop.yml"]
+  pull_request:
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # desktop/rust-toolchain.toml pins the toolchain GPUI needs; rust/ uses the stable one.
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with: { workspaces: "rust\ndesktop" }
+      - run: cargo test --locked
+        working-directory: desktop
+      - run: cargo build --release --locked
+        working-directory: desktop
+      # Every Learn animation: the Web and desktop scene players agree at 2,000 instants; frame data in budget.
+      - run: node scripts/learn_anim_check.mjs
+      - run: cargo build --release --locked -p nafs-gateway -p nafs-smiley-server
+        working-directory: rust
+      - run: scripts/package_desktop_macos.sh --skip-build
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nafs-aql-macos
+          path: |
+            dist/Nafs-Aql-*-macos-*.dmg
+            dist/Nafs-Aql-*-macos-*.dmg.sha256
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with: { workspaces: desktop }
+      - run: cargo test --locked
+        working-directory: desktop
+      - run: cargo build --release --locked
+        working-directory: desktop
+      - name: Installer (NSIS)
+        shell: pwsh
+        run: |
+          $ver = (Select-String -Path desktop/Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches.Groups[1].Value
+          $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $nsis)) { choco install nsis -y --no-progress; $nsis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+          Push-Location desktop/packaging/windows
+          & $nsis /DVERSION=$ver /DSRC=..\..\target\release nafs-aql.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Pop-Location
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Move-Item desktop/packaging/windows/Nafs-Aql-*-setup.exe dist/
+          Get-ChildItem dist/*.exe | ForEach-Object { (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower() + "  " + $_.Name | Out-File "$($_.FullName).sha256" -Encoding ascii }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nafs-aql-windows
+          path: |
+            dist/Nafs-Aql-*-setup.exe
+            dist/Nafs-Aql-*-setup.exe.sha256
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [macos, windows]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { path: dist, merge-multiple: true }
+      - run: gh release upload "${GITHUB_REF_NAME}" dist/* --clobber --repo "${GITHUB_REPOSITORY}"
+        env: { GH_TOKEN: "${{ github.token }}" }

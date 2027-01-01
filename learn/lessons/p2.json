@@ -1,0 +1,264 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "p2",
+ "track": "p",
+ "title": "Reasoning at test time",
+ "mins": 9,
+ "blurb": "A model can be made more accurate without retraining it, by letting it write more, sample more and check more — at a cost that is easy to compute and easy to waste.",
+ "keywords": [
+  "chain",
+  "of",
+  "thought",
+  "self-consistency",
+  "majority",
+  "vote",
+  "best-of-n",
+  "verifier",
+  "process",
+  "reward",
+  "outcome",
+  "reward",
+  "test-time",
+  "compute",
+  "scaling",
+  "pass@k"
+ ],
+ "terms": [
+  "cot",
+  "self_consistency",
+  "test_time"
+ ],
+ "prereq": [
+  "p1",
+  "d7"
+ ],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L12–13 Reasoning and test-time compute"
+  }
+ ],
+ "goals": [
+  "Explain why writing intermediate steps (**chain of thought**) gives the model more computation per answer.",
+  "Compute the exact accuracy of **majority vote** and of **pass@n** from a per-sample accuracy, and say when voting hurts.",
+  "Compare self-consistency with **best-of-n against a verifier**, and distinguish outcome from process rewards.",
+  "Put test-time compute on a budget: tokens spent per point of accuracy."
+ ],
+ "body": [
+  {
+   "md": "A transformer does a fixed amount of work per token: one pass through every layer. If a question needs more computation than one pass can hold — a five-step sum, a chain of deductions — the only way to get it is to generate more tokens, each of which is another pass that can read the ones before. That is all [[cot|chain of thought]] is, mechanically: the scratch work becomes context. Wei et al. (2022) showed that a few worked examples with their steps written out lifted large models on arithmetic and logic benchmarks by tens of points, and did little for small ones."
+  },
+  {
+   "md": "The written steps are an aid to the computation, not a transcript of it. A model can reach a right answer through wrong steps and a wrong one through plausible steps — which matters as soon as something downstream trusts the steps."
+  },
+  {
+   "h": "Sampling more than once"
+  },
+  {
+   "md": "Sample a chain of thought at a non-zero temperature and you get a different chain each time, with possibly a different final answer. [[self_consistency|Self-consistency]] (Wang et al. 2023) samples n of them and returns the most common final answer. Whether that helps is a question about the distribution of answers, and it has an exact answer. If each sample is right with probability $p$ and there is only one wrong answer, the vote is right when more than half are:\n\n$$P_{\\text{maj}} = \\sum_{c > n/2} \\binom{n}{c} p^{c}(1-p)^{n-c}.$$\n\nAt $p = 0.6$ and $n = 5$ that is 0.683; at $p = 0.4$ it is 0.317 — **worse than one sample**. With several wrong answers that disagree with each other, the right answer only has to be the most common one, which is a much lower bar."
+  },
+  {
+   "anim": "p2-vote"
+  },
+  {
+   "md": "The figure computes the plurality case exactly with a dynamic programme over the wrong answers. Three curves:\n\n- **Majority vote** needs the right answer to be the mode of the distribution. With ten scattered wrong answers, $p = 0.3$ is enough and the curve climbs towards one.\n- **Best-of-n with a verifier** scores every sample and keeps the top one. It can pick a right answer that is in the minority — but only as well as the verifier separates right from wrong ($d'$, in standard deviations). At $d' = 0$ it is a random pick and stays at $p$.\n- **pass@n**, $1-(1-p)^n$, is the chance any sample is right: the ceiling a perfect verifier would reach."
+  },
+  {
+   "h": "Outcome and process rewards"
+  },
+  {
+   "md": "A verifier can grade the final answer (an **outcome** reward) or every step (a **process** reward). Lightman et al. (2023) trained both on maths and found process supervision picked right solutions markedly more often in best-of-n, because it catches the step where a chain went wrong rather than judging only where it ended. Where the answer can be checked exactly — a unit test, a proof checker, a number — the verifier is perfect and the whole game becomes coverage: [[lesson:d7|lesson D7]]'s rewards you can check, and Nafs-Aql's exact checks ([[lesson:n10|lesson N10]]), which decide an answer whenever one can be checked."
+  },
+  {
+   "h": "Spending the budget"
+  },
+  {
+   "md": "Every method here multiplies tokens: n samples of L tokens cost $nL$. Snell et al. (2024) asked how best to spend a fixed inference budget and found the answer depends on the question: on easy questions, sequential revision of one answer did best; on hard ones, parallel sampling against a verifier; and a model allowed to choose per question matched a model fourteen times larger on the problems where a small model had a non-trivial success rate. Reasoning models such as DeepSeek-R1 move this inside the model: reinforcement learning on checkable answers teaches it to write long chains, so the compute is spent without an outer loop."
+  },
+  {
+   "callout": "note",
+   "md": "On this machine, tokens are seconds. At 10 tokens a second, eight samples of 400 tokens is five minutes. The figure's **vote gain per 1 000 extra tokens** is the number to watch: past a point every further sample buys almost nothing."
+  },
+  {
+   "md": "```python\nimport numpy as np\nfrom math import comb\n\ndef majority_binary(p, n):\n    \"\"\"Exact: P(more than half of n samples are right), ties split evenly.\"\"\"\n    win = sum(comb(n, c) * p**c * (1 - p)**(n - c) for c in range(n // 2 + 1, n + 1))\n    if n % 2 == 0:\n        win += 0.5 * comb(n, n // 2) * (p * (1 - p))**(n // 2)\n    return win\n\ndef simulate(p, n, m, trials=200_000, seed=0):\n    \"\"\"Plurality vote with m wrong answers, by sampling. Answer 0 is right.\"\"\"\n    rng = np.random.default_rng(seed)\n    right = rng.random((trials, n)) < p\n    wrong = rng.integers(1, m + 1, (trials, n))\n    votes = np.where(right, 0, wrong)\n    counts = np.stack([(votes == a).sum(1) for a in range(m + 1)], 1)\n    top = counts.max(1, keepdims=True)\n    leaders = (counts == top).sum(1)\n    return np.mean((counts[:, 0] == top[:, 0]) / leaders)\n\nprint(\"p=0.6, n=5, exact:\", round(majority_binary(0.6, 5), 5))\nprint(\"p=0.6, n=5, sim:  \", round(simulate(0.6, 5, 1), 4))\nprint(\"p=0.4, n=5, exact:\", round(majority_binary(0.4, 5), 5))\nprint(\"p=0.4, n=9, three wrong answers, sim:\", round(simulate(0.4, 9, 3), 4))\n```"
+  },
+  {
+   "md": "The exact sum and the simulation agree (0.683 and 0.682), and the simulation with three wrong answers at $p = 0.4$, $n = 9$ gives 0.599 — the figure's dynamic programme gives 0.5986."
+  }
+ ],
+ "anims": [
+  {
+   "id": "p2-vote",
+   "kind": "frames",
+   "title": "Sampling n answers: vote, verify, or just hope",
+   "caption": "Each sample is right with probability **p**; a wrong one lands on one of **m** wrong answers. The amber curve is **majority vote** (self-consistency), exact from the multinomial. The blue curve is **best-of-n** with a verifier that scores right answers d′ standard deviations higher. The green dashed curve is the ceiling: the chance that *any* sample is right. Cost grows linearly in n for all three.",
+   "note": "Exact sums, not simulation. Majority-vote ties are broken at random. With m = 1 and p below one half, voting makes things worse, and more samples make it worse faster.",
+   "size": [
+    720,
+    554
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "p2-vote/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "3",
+    "label": "wrong answers",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "p2-vote/v1-0.webp"
+       }
+      ],
+      "key": "m=1",
+      "label": "1"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "p2-vote/v2-0.webp"
+       }
+      ],
+      "key": "m=10",
+      "label": "10"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Chain of thought buys computation: each generated token is another pass through the model that can read the earlier ones.",
+  "Majority vote helps only when the right answer is the most likely one; with one wrong alternative and p < ½ it makes things worse.",
+  "Best-of-n is bounded by pass@n = 1 − (1 − p)ⁿ and limited by how well the verifier separates right from wrong.",
+  "Test-time compute is linear in samples and has diminishing returns; spend it where the question is hard and the answer can be checked."
+ ],
+ "exercises": [
+  {
+   "q": "Each sample is right with probability 0.6 and there is a single wrong alternative. What is the accuracy of a **majority vote over 5 samples**?",
+   "answer": {
+    "num": 0.68256,
+    "tol": 0.005
+   },
+   "hint": "Sum the binomial probabilities of 3, 4 and 5 right answers.",
+   "solution": "C(5,3)·0.6³·0.4² + C(5,4)·0.6⁴·0.4 + 0.6⁵ = 10·0.216·0.16 + 5·0.1296·0.4 + 0.07776 = 0.3456 + 0.2592 + 0.07776 = **0.6826**."
+  },
+  {
+   "q": "A model solves a problem with probability 0.2 per sample, and the answer can be checked exactly. What is the probability that **at least one of 8 samples** is right?",
+   "answer": {
+    "num": 0.8322,
+    "tol": 0.005
+   },
+   "hint": "pass@n = 1 − (1 − p)ⁿ.",
+   "solution": "1 − 0.8⁸ = 1 − 0.1678 = **0.832**. With a perfect checker, best-of-8 reaches this; majority vote, at p = 0.2, would not."
+  },
+  {
+   "q": "Same model (p = 0.2 per sample, exact checker), 400 tokens per sample. How many **tokens** must you generate, at minimum, to have at least a 90 % chance of one right answer?",
+   "answer": {
+    "num": 4400,
+    "tol": 0
+   },
+   "unit": "tokens",
+   "hint": "Find the smallest n with 1 − 0.8ⁿ ≥ 0.9, then multiply by 400.",
+   "solution": "0.8ⁿ ≤ 0.1 ⇒ n ≥ ln 0.1 / ln 0.8 = 10.3, so n = 11, and 11 × 400 = **4 400 tokens**. At 10 tokens a second that is over seven minutes on a laptop — the arithmetic behind choosing where to spend test-time compute."
+  },
+  {
+   "q": "Each sample is right with probability 0.4, one wrong alternative. What is the majority-vote accuracy over **5** samples? (Compare it with one sample.)",
+   "answer": {
+    "num": 0.31744,
+    "tol": 0.005
+   },
+   "hint": "Same sum as problem 1 with p = 0.4.",
+   "solution": "10·0.064·0.36 + 5·0.0256·0.6 + 0.01024 = 0.2304 + 0.0768 + 0.01024 = **0.3174** — below the 0.4 a single sample gets. Voting amplifies whichever answer is most likely, right or wrong."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "When can self-consistency make a model *less* accurate than a single sample?",
+   "options": [
+    {
+     "label": "When one wrong answer is more likely than the right one",
+     "right": true,
+     "why": "The vote converges on the mode of the answer distribution. If that is wrong, more samples make the wrong answer more certain; the figure shows it with one wrong answer and p below a half."
+    },
+    {
+     "label": "Never: averaging more samples can only reduce the error rate",
+     "why": "Only if the right answer is the most likely one. The exact sum at p = 0.4, n = 5 gives 0.317."
+    },
+    {
+     "label": "Only at temperature zero, where every sample makes the same mistake",
+     "why": "At temperature zero every sample is identical and the vote equals one sample: it neither helps nor hurts."
+    }
+   ]
+  },
+  {
+   "q": "Best-of-n with a verifier can beat majority vote. When?",
+   "options": [
+    {
+     "label": "When the right answer is in the minority but still scores highest",
+     "right": true,
+     "why": "The vote needs the right answer to be the most common; the verifier only needs one right sample and a score that ranks it first. With d′ = 0 it is a random pick and gains nothing."
+    },
+    {
+     "label": "Whenever n is large enough, however poorly the verifier separates answers",
+     "why": "A verifier that cannot separate right from wrong stays at p however many samples there are."
+    },
+    {
+     "label": "When the samples are generated greedily, so the verifier sees clean answers",
+     "why": "Greedy samples are all the same; there is nothing to choose between."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
+   "who": "Wei et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2201.11903",
+   "why": "The original demonstration, and the scale at which it appears."
+  },
+  {
+   "title": "Self-Consistency Improves Chain of Thought Reasoning in Language Models",
+   "who": "Wang et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2203.11171",
+   "why": "Sample many chains, vote on the answer."
+  },
+  {
+   "title": "Let's Verify Step by Step",
+   "who": "Lightman et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.20050",
+   "why": "Process versus outcome supervision for verifiers, on competition maths."
+  },
+  {
+   "title": "Scaling LLM Test-Time Compute Optimally can be More Effective than Scaling Model Parameters",
+   "who": "Snell, Lee, Xu, Kumar",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2408.03314",
+   "why": "How to spend an inference budget, and when it substitutes for a bigger model."
+  },
+  {
+   "title": "Training Verifiers to Solve Math Word Problems",
+   "who": "Cobbe et al.",
+   "year": 2021,
+   "url": "https://arxiv.org/abs/2110.14168",
+   "why": "GSM8K and the first large-scale best-of-n with a trained verifier."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-p.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

@@ -17,7 +17,9 @@
 use nafs_core::calibration::{ece, reliability};
 use nafs_core::config::Caps;
 use nafs_core::orchestrator::{DerivedParams, Emitter, Orchestrator};
-use nafs_types::{ChatRequest, Domain, GateFeatures, Message, ReasoningMode, VerificationInputs};
+use nafs_types::{
+    ChatRequest, Domain, GateFeatures, Message, ReasoningMode, Rfc3339Ext, VerificationInputs,
+};
 use nafs_verify::mutation::clopper_pearson;
 use nafs_verify::normalize_answer;
 use serde::{Deserialize, Serialize};
@@ -64,10 +66,11 @@ fn d_systems() -> Vec<String> {
     vec!["nafs_aql".into(), "fast_only".into(), "slow_only".into()]
 }
 
-pub const FIXED_SYSTEMS: [&str; 10] = [
+pub const FIXED_SYSTEMS: [&str; 11] = [
     "nafs_aql",
     "nafs_blind",
     "fast_only",
+    "fast_probe",
     "slow_only",
     "slow_conditioned",
     "slow_noexit",
@@ -91,6 +94,9 @@ pub fn gated(system: &str) -> Option<(bool, Option<f32>)> {
     match base {
         "nafs_aql" => Some((false, lam)),
         "nafs_blind" => Some((true, lam)),
+        // A forced-fast draft with its agreement samples and no System 2 call: labelled gate samples at the cost of
+        // the draft alone (the verifier is hidden from the gate, as in `nafs_blind`).
+        "fast_probe" => Some((true, None)),
         _ => None,
     }
 }
@@ -284,7 +290,7 @@ pub async fn run_item(
         }],
         domain_hint: if blind { task_domain(t) } else { None },
         force_mode: match sys {
-            "fast_only" => Some(ReasoningMode::Fast),
+            "fast_only" | "fast_probe" => Some(ReasoningMode::Fast),
             "slow_only"
             | "slow_conditioned"
             | "slow_noexit"
@@ -303,6 +309,7 @@ pub async fn run_item(
             Some(t.verification.clone())
         },
         ephemeral: Some(true),
+        gate_probe: (sys == "fast_probe").then_some(true),
         lab: true,
         show_reasoning: Some(false),
         audit: Some(false),
@@ -436,7 +443,7 @@ pub async fn run_with_prior(
         .skip(off)
         .take(req.max_items.unwrap_or(20))
         .collect();
-    let started = chrono::Utc::now();
+    let started = nafs_types::now_utc();
     let done: std::collections::HashSet<(String, String)> = prior
         .iter()
         .filter(|i| i.error.is_none())
@@ -536,7 +543,7 @@ pub fn report(
     req: &EvalRunRequest,
     results: &[ItemResult],
     total: usize,
-    started: chrono::DateTime<chrono::Utc>,
+    started: nafs_types::OffsetDateTime,
     status: &str,
     orch: &Orchestrator,
     full: bool,
@@ -569,7 +576,7 @@ pub fn report(
         let k_correct = scored.iter().filter(|r| r.correct == Some(true)).count() as u64;
         let ci = (!scored.is_empty()).then(|| clopper_pearson(k_correct, scored.len() as u64));
         systems.insert(sys.clone(), json!({"n": rs.len(), "n_scored": scored.len(), "accuracy": acc, "accuracy_ci95": ci.map(|(a, b)| [a, b]), "selective_accuracy": sel,
-            "coverage": (!scored.is_empty()).then(|| answered.len() as f64 / scored.len() as f64),
+            "coverage": (!scored.is_empty()).then_some(answered.len() as f64 / scored.len() as f64),
             // Escalation from the gate's decision, so degraded escalations count (review L3).
             "escalation_rate": (!ok.is_empty()).then(|| ok.iter().filter(|r| r.escalated).count() as f64 / ok.len() as f64),
             "mean_wall_ms": mean(&walls), "p50_wall_ms": quantile(&mut walls.clone(), 0.5), "p95_wall_ms": quantile(&mut walls, 0.95),
@@ -790,7 +797,7 @@ pub fn report(
     };
     let budget_curve = budget_curve(req, results, orch);
     let frontier = frontier(&systems);
-    json!({"status": status, "request": req, "started_at": started, "progress": {"done": results.len(), "total": total},
+    json!({"status": status, "request": req, "started_at": started.to_rfc3339(), "progress": {"done": results.len(), "total": total},
         "systems": systems, "paired": paired, "routing": routing, "calibration": calibration, "coupling": coupling, "budget_curve": budget_curve, "frontier": frontier,
         "calibration_in_use": orch.calibration().version, "items": results})
 }
@@ -878,8 +885,9 @@ pub fn rebuild(run: &Value, orch: &Orchestrator) -> Option<Value> {
     let items: Vec<ItemResult> = serde_json::from_value(run.get("items")?.clone()).ok()?;
     let started = run
         .get("started_at")
-        .and_then(|v| serde_json::from_value(v.clone()).ok())
-        .unwrap_or_else(chrono::Utc::now);
+        .and_then(Value::as_str)
+        .and_then(|s| nafs_types::parse_rfc3339(s).ok())
+        .unwrap_or_else(nafs_types::now_utc);
     let total = run["progress"]["total"]
         .as_u64()
         .unwrap_or(items.len() as u64) as usize;
@@ -1041,7 +1049,7 @@ pub fn derive_params(
     let cfg = &orch.cfg;
     let mut p = DerivedParams {
         source_runs: ids,
-        derived_at: Some(chrono::Utc::now().to_rfc3339()),
+        derived_at: Some(nafs_types::now_utc().to_rfc3339()),
         ..Default::default()
     };
     let mut details = serde_json::Map::new();
@@ -1569,7 +1577,7 @@ mod tests {
             &req,
             &items,
             items.len(),
-            chrono::Utc::now(),
+            nafs_types::now_utc(),
             "done",
             &o,
             true,

@@ -1,0 +1,1618 @@
+{
+ "docs": [
+  {
+   "category": "meetings",
+   "content_type": "text/markdown",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 22,
+      "char_start": 2
+     },
+     "key": "q4 platform planning",
+     "name": "Q4 Platform Planning",
+     "type": "Meeting"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 79,
+      "char_start": 66
+     },
+     "key": "leona fischer",
+     "name": "Leona Fischer",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 120,
+      "char_start": 108
+     },
+     "key": "dev malhotra",
+     "name": "Dev Malhotra",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 133,
+      "char_start": 122
+     },
+     "key": "tomasz wilk",
+     "name": "Tomasz Wilk",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 157,
+      "char_start": 146
+     },
+     "key": "ines duarte",
+     "name": "Ines Duarte",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 233,
+      "char_start": 220
+     },
+     "key": "platform team",
+     "name": "Platform Team",
+     "type": "Team"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 278,
+      "char_start": 266
+     },
+     "key": "billing team",
+     "name": "Billing Team",
+     "type": "Team"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 352,
+      "char_start": 339
+     },
+     "key": "project atlas",
+     "name": "Project Atlas",
+     "type": "Project"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 309,
+      "char_start": 298
+     },
+     "key": "ledger sync",
+     "name": "Ledger Sync",
+     "type": "Project"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 465,
+      "char_start": 409
+     },
+     "key": "decision d1: move project atlas to the new cluster in q1",
+     "name": "Decision D1: move Project Atlas to the new cluster in Q1",
+     "type": "Decision"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 583,
+      "char_start": 521
+     },
+     "key": "decision d2: pause ledger sync until the external audit closes",
+     "name": "Decision D2: pause Ledger Sync until the external audit closes",
+     "type": "Decision"
+    },
+    {
+     "aliases": [
+      "AI-1"
+     ],
+     "evidence": {
+      "char_end": 608,
+      "char_start": 604
+     },
+     "key": "ai-1: draft the atlas migration plan",
+     "name": "AI-1: draft the Atlas migration plan",
+     "type": "ActionItem"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 742,
+      "char_start": 696
+     },
+     "key": "ai-2: tell finance about the ledger sync pause",
+     "name": "AI-2: tell finance about the Ledger Sync pause",
+     "type": "ActionItem"
+    }
+   ],
+   "file": "files/meetings_01.md",
+   "id": "meetings_01",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 79,
+      "char_start": 0
+     },
+     "source": "Leona Fischer",
+     "target": "Q4 Platform Planning",
+     "type": "CHAIRED"
+    },
+    {
+     "evidence": {
+      "char_end": 133,
+      "char_start": 0
+     },
+     "source": "Leona Fischer",
+     "target": "Q4 Platform Planning",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 133,
+      "char_start": 0
+     },
+     "source": "Dev Malhotra",
+     "target": "Q4 Platform Planning",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 133,
+      "char_start": 0
+     },
+     "source": "Tomasz Wilk",
+     "target": "Q4 Platform Planning",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 234,
+      "char_start": 170
+     },
+     "source": "Leona Fischer",
+     "target": "Platform Team",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 234,
+      "char_start": 170
+     },
+     "source": "Dev Malhotra",
+     "target": "Platform Team",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 315,
+      "char_start": 235
+     },
+     "source": "Tomasz Wilk",
+     "target": "Billing Team",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 392,
+      "char_start": 316
+     },
+     "source": "Platform Team",
+     "target": "Project Atlas",
+     "type": "OWNS"
+    },
+    {
+     "evidence": {
+      "char_end": 392,
+      "char_start": 316
+     },
+     "source": "Billing Team",
+     "target": "Ledger Sync",
+     "type": "OWNS"
+    },
+    {
+     "evidence": {
+      "char_end": 466,
+      "char_start": 407
+     },
+     "source": "Decision D1: move Project Atlas to the new cluster in Q1",
+     "target": "Project Atlas",
+     "type": "CONCERNS"
+    },
+    {
+     "evidence": {
+      "char_end": 584,
+      "char_start": 519
+     },
+     "source": "Decision D2: pause Ledger Sync until the external audit closes",
+     "target": "Ledger Sync",
+     "type": "CONCERNS"
+    },
+    {
+     "evidence": {
+      "char_end": 693,
+      "char_start": 602
+     },
+     "source": "AI-1: draft the Atlas migration plan",
+     "target": "Dev Malhotra",
+     "type": "ASSIGNED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 693,
+      "char_start": 602
+     },
+     "source": "AI-1: draft the Atlas migration plan",
+     "target": "Project Atlas",
+     "type": "ACTION_FOR"
+    },
+    {
+     "evidence": {
+      "char_end": 792,
+      "char_start": 694
+     },
+     "source": "AI-2: tell finance about the Ledger Sync pause",
+     "target": "Tomasz Wilk",
+     "type": "ASSIGNED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 792,
+      "char_start": 694
+     },
+     "source": "AI-2: tell finance about the Ledger Sync pause",
+     "target": "Ledger Sync",
+     "type": "ACTION_FOR"
+    }
+   ],
+   "source": "self-authored-meetings"
+  },
+  {
+   "category": "meetings",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 21,
+      "char_start": 0
+     },
+     "key": "mobile squad stand-up",
+     "name": "Mobile Squad stand-up",
+     "type": "Meeting"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 71,
+      "char_start": 61
+     },
+     "key": "owen price",
+     "name": "Owen Price",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 106,
+      "char_start": 95
+     },
+     "key": "sakura mori",
+     "name": "Sakura Mori",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 118,
+      "char_start": 108
+     },
+     "key": "greta lund",
+     "name": "Greta Lund",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 139,
+      "char_start": 127
+     },
+     "key": "bilal haddad",
+     "name": "Bilal Haddad",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 221,
+      "char_start": 209
+     },
+     "key": "mobile squad",
+     "name": "Mobile Squad",
+     "type": "Team"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 265,
+      "char_start": 253
+     },
+     "key": "design guild",
+     "name": "Design Guild",
+     "type": "Team"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 374,
+      "char_start": 357
+     },
+     "key": "web platform team",
+     "name": "Web Platform Team",
+     "type": "Team"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 330,
+      "char_start": 318
+     },
+     "key": "project kite",
+     "name": "Project Kite",
+     "type": "Project"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 340,
+      "char_start": 332
+     },
+     "key": "halo web",
+     "name": "Halo Web",
+     "type": "Project"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 806,
+      "char_start": 749
+     },
+     "key": "decision 4: halo web ships its new onboarding in december",
+     "name": "Decision 4: Halo Web ships its new onboarding in December",
+     "type": "Decision"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 582,
+      "char_start": 534
+     },
+     "key": "ai-7: fix offline sync conflicts in project kite",
+     "name": "AI-7: fix offline sync conflicts in Project Kite",
+     "type": "ActionItem"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 938,
+      "char_start": 898
+     },
+     "key": "ai-8: write the onboarding release notes",
+     "name": "AI-8: write the onboarding release notes",
+     "type": "ActionItem"
+    }
+   ],
+   "file": "files/meetings_02.txt",
+   "id": "meetings_02",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 71,
+      "char_start": 0
+     },
+     "source": "Owen Price",
+     "target": "Mobile Squad stand-up",
+     "type": "CHAIRED"
+    },
+    {
+     "evidence": {
+      "char_end": 118,
+      "char_start": 0
+     },
+     "source": "Owen Price",
+     "target": "Mobile Squad stand-up",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 118,
+      "char_start": 0
+     },
+     "source": "Sakura Mori",
+     "target": "Mobile Squad stand-up",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 118,
+      "char_start": 0
+     },
+     "source": "Greta Lund",
+     "target": "Mobile Squad stand-up",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 222,
+      "char_start": 157
+     },
+     "source": "Owen Price",
+     "target": "Mobile Squad",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 222,
+      "char_start": 157
+     },
+     "source": "Sakura Mori",
+     "target": "Mobile Squad",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 222,
+      "char_start": 157
+     },
+     "source": "Bilal Haddad",
+     "target": "Mobile Squad",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 295,
+      "char_start": 223
+     },
+     "source": "Greta Lund",
+     "target": "Design Guild",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 375,
+      "char_start": 296
+     },
+     "source": "Mobile Squad",
+     "target": "Project Kite",
+     "type": "OWNS"
+    },
+    {
+     "evidence": {
+      "char_end": 375,
+      "char_start": 296
+     },
+     "source": "Web Platform Team",
+     "target": "Halo Web",
+     "type": "OWNS"
+    },
+    {
+     "evidence": {
+      "char_end": 601,
+      "char_start": 385
+     },
+     "source": "AI-7: fix offline sync conflicts in Project Kite",
+     "target": "Sakura Mori",
+     "type": "ASSIGNED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 601,
+      "char_start": 520
+     },
+     "source": "AI-7: fix offline sync conflicts in Project Kite",
+     "target": "Project Kite",
+     "type": "ACTION_FOR"
+    },
+    {
+     "evidence": {
+      "char_end": 807,
+      "char_start": 749
+     },
+     "source": "Decision 4: Halo Web ships its new onboarding in December",
+     "target": "Halo Web",
+     "type": "CONCERNS"
+    },
+    {
+     "evidence": {
+      "char_end": 979,
+      "char_start": 898
+     },
+     "source": "AI-8: write the onboarding release notes",
+     "target": "Greta Lund",
+     "type": "ASSIGNED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 979,
+      "char_start": 898
+     },
+     "source": "AI-8: write the onboarding release notes",
+     "target": "Halo Web",
+     "type": "ACTION_FOR"
+    }
+   ],
+   "source": "self-authored-meetings"
+  },
+  {
+   "category": "meetings",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 66,
+      "char_start": 35
+     },
+     "key": "november data governance review",
+     "name": "November Data Governance Review",
+     "type": "Meeting"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 110,
+      "char_start": 97
+     },
+     "key": "margaret osei",
+     "name": "Margaret Osei",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 167,
+      "char_start": 156
+     },
+     "key": "raul montes",
+     "name": "Raul Montes",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 180,
+      "char_start": 169
+     },
+     "key": "fiona blake",
+     "name": "Fiona Blake",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 193,
+      "char_start": 182
+     },
+     "key": "nora elling",
+     "name": "Nora Elling",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 265,
+      "char_start": 250
+     },
+     "key": "security office",
+     "name": "Security Office",
+     "type": "Team"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 524,
+      "char_start": 509
+     },
+     "key": "analytics guild",
+     "name": "Analytics Guild",
+     "type": "Team"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 341,
+      "char_start": 327
+     },
+     "key": "project beacon",
+     "name": "Project Beacon",
+     "type": "Project"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 555,
+      "char_start": 540
+     },
+     "key": "project lantern",
+     "name": "Project Lantern",
+     "type": "Project"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 434,
+      "char_start": 373
+     },
+     "key": "decision sc-11: adopt 90-day log retention for project beacon",
+     "name": "Decision SC-11: adopt 90-day log retention for Project Beacon",
+     "type": "Decision"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 720,
+      "char_start": 641
+     },
+     "key": "decision sc-12: project lantern becomes the system of record for dataset owners",
+     "name": "Decision SC-12: Project Lantern becomes the system of record for dataset owners",
+     "type": "Decision"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 866,
+      "char_start": 830
+     },
+     "key": "sc-a1: publish the retention runbook",
+     "name": "SC-A1: publish the retention runbook",
+     "type": "ActionItem"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 975,
+      "char_start": 921
+     },
+     "key": "sc-a2: tag all personal-data tables in project lantern",
+     "name": "SC-A2: tag all personal-data tables in Project Lantern",
+     "type": "ActionItem"
+    }
+   ],
+   "file": "files/meetings_03.txt",
+   "id": "meetings_03",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 131,
+      "char_start": 26
+     },
+     "source": "Margaret Osei",
+     "target": "November Data Governance Review",
+     "type": "CHAIRED"
+    },
+    {
+     "evidence": {
+      "char_end": 204,
+      "char_start": 26
+     },
+     "source": "Margaret Osei",
+     "target": "November Data Governance Review",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 204,
+      "char_start": 26
+     },
+     "source": "Raul Montes",
+     "target": "November Data Governance Review",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 204,
+      "char_start": 26
+     },
+     "source": "Fiona Blake",
+     "target": "November Data Governance Review",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 204,
+      "char_start": 26
+     },
+     "source": "Nora Elling",
+     "target": "November Data Governance Review",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 326,
+      "char_start": 223
+     },
+     "source": "Raul Montes",
+     "target": "Security Office",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 372,
+      "char_start": 327
+     },
+     "source": "Security Office",
+     "target": "Project Beacon",
+     "type": "OWNS"
+    },
+    {
+     "evidence": {
+      "char_end": 466,
+      "char_start": 373
+     },
+     "source": "Decision SC-11: adopt 90-day log retention for Project Beacon",
+     "target": "Project Beacon",
+     "type": "CONCERNS"
+    },
+    {
+     "evidence": {
+      "char_end": 591,
+      "char_start": 484
+     },
+     "source": "Fiona Blake",
+     "target": "Analytics Guild",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 640,
+      "char_start": 592
+     },
+     "source": "Analytics Guild",
+     "target": "Project Lantern",
+     "type": "OWNS"
+    },
+    {
+     "evidence": {
+      "char_end": 721,
+      "char_start": 641
+     },
+     "source": "Decision SC-12: Project Lantern becomes the system of record for dataset owners",
+     "target": "Project Lantern",
+     "type": "CONCERNS"
+    },
+    {
+     "evidence": {
+      "char_end": 920,
+      "char_start": 830
+     },
+     "source": "SC-A1: publish the retention runbook",
+     "target": "Raul Montes",
+     "type": "ASSIGNED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 920,
+      "char_start": 830
+     },
+     "source": "SC-A1: publish the retention runbook",
+     "target": "Project Beacon",
+     "type": "ACTION_FOR"
+    },
+    {
+     "evidence": {
+      "char_end": 1012,
+      "char_start": 921
+     },
+     "source": "SC-A2: tag all personal-data tables in Project Lantern",
+     "target": "Fiona Blake",
+     "type": "ASSIGNED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 1012,
+      "char_start": 921
+     },
+     "source": "SC-A2: tag all personal-data tables in Project Lantern",
+     "target": "Project Lantern",
+     "type": "ACTION_FOR"
+    }
+   ],
+   "source": "self-authored-meetings"
+  },
+  {
+   "category": "meetings",
+   "content_type": "text/markdown",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 36,
+      "char_start": 21
+     },
+     "key": "11월 2주차 결제 주간회의",
+     "name": "11월 2주차 결제 주간회의",
+     "type": "Meeting"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 74,
+      "char_start": 71
+     },
+     "key": "최유나",
+     "name": "최유나",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 89,
+      "char_start": 86
+     },
+     "key": "김도현",
+     "name": "김도현",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 94,
+      "char_start": 91
+     },
+     "key": "이서준",
+     "name": "이서준",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 104,
+      "char_start": 101
+     },
+     "key": "한예린",
+     "name": "한예린",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 5,
+      "char_start": 2
+     },
+     "key": "결제팀",
+     "name": "결제팀",
+     "type": "Team"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 153,
+      "char_start": 150
+     },
+     "key": "정산팀",
+     "name": "정산팀",
+     "type": "Team"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 189,
+      "char_start": 184
+     },
+     "key": "페이브릿지",
+     "name": "페이브릿지",
+     "type": "Project"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 211,
+      "char_start": 207
+     },
+     "key": "정산허브",
+     "name": "정산허브",
+     "type": "Project"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 581,
+      "char_start": 553
+     },
+     "key": "결정 1: 페이브릿지 출시일을 12월 14일로 확정",
+     "name": "결정 1: 페이브릿지 출시일을 12월 14일로 확정",
+     "type": "Decision"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 611,
+      "char_start": 584
+     },
+     "key": "결정 2: 정산허브 외부 감사 대응을 1월로 연기",
+     "name": "결정 2: 정산허브 외부 감사 대응을 1월로 연기",
+     "type": "Decision"
+    },
+    {
+     "aliases": [
+      "액션 1"
+     ],
+     "evidence": {
+      "char_end": 629,
+      "char_start": 625
+     },
+     "key": "액션 1: 페이브릿지 부하 테스트 시나리오 작성",
+     "name": "액션 1: 페이브릿지 부하 테스트 시나리오 작성",
+     "type": "ActionItem"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 697,
+      "char_start": 675
+     },
+     "key": "액션 2: 정산허브 감사 자료 목록 정리",
+     "name": "액션 2: 정산허브 감사 자료 목록 정리",
+     "type": "ActionItem"
+    }
+   ],
+   "file": "files/meetings_04.md",
+   "id": "meetings_04",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 74,
+      "char_start": 14
+     },
+     "source": "최유나",
+     "target": "11월 2주차 결제 주간회의",
+     "type": "CHAIRED"
+    },
+    {
+     "evidence": {
+      "char_end": 94,
+      "char_start": 14
+     },
+     "source": "최유나",
+     "target": "11월 2주차 결제 주간회의",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 94,
+      "char_start": 14
+     },
+     "source": "김도현",
+     "target": "11월 2주차 결제 주간회의",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 94,
+      "char_start": 14
+     },
+     "source": "이서준",
+     "target": "11월 2주차 결제 주간회의",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 144,
+      "char_start": 115
+     },
+     "source": "최유나",
+     "target": "결제팀",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 144,
+      "char_start": 115
+     },
+     "source": "김도현",
+     "target": "결제팀",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 178,
+      "char_start": 145
+     },
+     "source": "이서준",
+     "target": "정산팀",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 223,
+      "char_start": 179
+     },
+     "source": "결제팀",
+     "target": "페이브릿지",
+     "type": "OWNS"
+    },
+    {
+     "evidence": {
+      "char_end": 223,
+      "char_start": 179
+     },
+     "source": "정산팀",
+     "target": "정산허브",
+     "type": "OWNS"
+    },
+    {
+     "evidence": {
+      "char_end": 581,
+      "char_start": 551
+     },
+     "source": "결정 1: 페이브릿지 출시일을 12월 14일로 확정",
+     "target": "페이브릿지",
+     "type": "CONCERNS"
+    },
+    {
+     "evidence": {
+      "char_end": 611,
+      "char_start": 582
+     },
+     "source": "결정 2: 정산허브 외부 감사 대응을 1월로 연기",
+     "target": "정산허브",
+     "type": "CONCERNS"
+    },
+    {
+     "evidence": {
+      "char_end": 672,
+      "char_start": 623
+     },
+     "source": "액션 1: 페이브릿지 부하 테스트 시나리오 작성",
+     "target": "김도현",
+     "type": "ASSIGNED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 672,
+      "char_start": 623
+     },
+     "source": "액션 1: 페이브릿지 부하 테스트 시나리오 작성",
+     "target": "페이브릿지",
+     "type": "ACTION_FOR"
+    },
+    {
+     "evidence": {
+      "char_end": 718,
+      "char_start": 673
+     },
+     "source": "액션 2: 정산허브 감사 자료 목록 정리",
+     "target": "이서준",
+     "type": "ASSIGNED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 718,
+      "char_start": 673
+     },
+     "source": "액션 2: 정산허브 감사 자료 목록 정리",
+     "target": "정산허브",
+     "type": "ACTION_FOR"
+    }
+   ],
+   "source": "self-authored-meetings"
+  },
+  {
+   "category": "meetings",
+   "content_type": "text/markdown",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 25,
+      "char_start": 2
+     },
+     "key": "sprint 41 retrospective",
+     "name": "Sprint 41 Retrospective",
+     "type": "Meeting"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 71,
+      "char_start": 58
+     },
+     "key": "hannah becker",
+     "name": "Hannah Becker",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 110,
+      "char_start": 99
+     },
+     "key": "luis ortega",
+     "name": "Luis Ortega",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 123,
+      "char_start": 112
+     },
+     "key": "sam whitley",
+     "name": "Sam Whitley",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 41,
+      "char_start": 28
+     },
+     "key": "checkout team",
+     "name": "Checkout Team",
+     "type": "Team"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 239,
+      "char_start": 221
+     },
+     "key": "payments risk team",
+     "name": "Payments Risk Team",
+     "type": "Team"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 324,
+      "char_start": 305
+     },
+     "key": "express checkout v2",
+     "name": "Express Checkout v2",
+     "type": "Project"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 462,
+      "char_start": 450
+     },
+     "key": "fraud shield",
+     "name": "Fraud Shield",
+     "type": "Project"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 679,
+      "char_start": 619
+     },
+     "key": "decision r-1: express checkout v2 keeps the address autofill",
+     "name": "Decision R-1: Express Checkout v2 keeps the address autofill",
+     "type": "Decision"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 755,
+      "char_start": 682
+     },
+     "key": "decision r-2: fraud shield moves to review mode for orders under 50 euros",
+     "name": "Decision R-2: Fraud Shield moves to review mode for orders under 50 euros",
+     "type": "Decision"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 843,
+      "char_start": 838
+     },
+     "key": "r41-1",
+     "name": "R41-1",
+     "type": "ActionItem"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 942,
+      "char_start": 937
+     },
+     "key": "r41-2",
+     "name": "R41-2",
+     "type": "ActionItem"
+    }
+   ],
+   "file": "files/meetings_05.md",
+   "id": "meetings_05",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 72,
+      "char_start": 0
+     },
+     "source": "Hannah Becker",
+     "target": "Sprint 41 Retrospective",
+     "type": "CHAIRED"
+    },
+    {
+     "evidence": {
+      "char_end": 124,
+      "char_start": 0
+     },
+     "source": "Hannah Becker",
+     "target": "Sprint 41 Retrospective",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 124,
+      "char_start": 0
+     },
+     "source": "Luis Ortega",
+     "target": "Sprint 41 Retrospective",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 124,
+      "char_start": 0
+     },
+     "source": "Sam Whitley",
+     "target": "Sprint 41 Retrospective",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 189,
+      "char_start": 126
+     },
+     "source": "Hannah Becker",
+     "target": "Checkout Team",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 189,
+      "char_start": 126
+     },
+     "source": "Luis Ortega",
+     "target": "Checkout Team",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 262,
+      "char_start": 190
+     },
+     "source": "Sam Whitley",
+     "target": "Payments Risk Team",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 365,
+      "char_start": 282
+     },
+     "source": "Checkout Team",
+     "target": "Express Checkout v2",
+     "type": "OWNS"
+    },
+    {
+     "evidence": {
+      "char_end": 563,
+      "char_start": 450
+     },
+     "source": "Payments Risk Team",
+     "target": "Fraud Shield",
+     "type": "OWNS"
+    },
+    {
+     "evidence": {
+      "char_end": 679,
+      "char_start": 617
+     },
+     "source": "Decision R-1: Express Checkout v2 keeps the address autofill",
+     "target": "Express Checkout v2",
+     "type": "CONCERNS"
+    },
+    {
+     "evidence": {
+      "char_end": 755,
+      "char_start": 680
+     },
+     "source": "Decision R-2: Fraud Shield moves to review mode for orders under 50 euros",
+     "target": "Fraud Shield",
+     "type": "CONCERNS"
+    },
+    {
+     "evidence": {
+      "char_end": 934,
+      "char_start": 836
+     },
+     "source": "R41-1",
+     "target": "Luis Ortega",
+     "type": "ASSIGNED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 934,
+      "char_start": 836
+     },
+     "source": "R41-1",
+     "target": "Express Checkout v2",
+     "type": "ACTION_FOR"
+    },
+    {
+     "evidence": {
+      "char_end": 1022,
+      "char_start": 935
+     },
+     "source": "R41-2",
+     "target": "Sam Whitley",
+     "type": "ASSIGNED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 1022,
+      "char_start": 935
+     },
+     "source": "R41-2",
+     "target": "Fraud Shield",
+     "type": "ACTION_FOR"
+    }
+   ],
+   "source": "self-authored-meetings"
+  },
+  {
+   "category": "meetings",
+   "content_type": "text/plain",
+   "entities": [
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 38,
+      "char_start": 7
+     },
+     "key": "kickoff with alder & finch bank",
+     "name": "Kickoff with Alder & Finch Bank",
+     "type": "Meeting"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 302,
+      "char_start": 284
+     },
+     "key": "discovery workshop",
+     "name": "Discovery Workshop",
+     "type": "Meeting"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 96,
+      "char_start": 85
+     },
+     "key": "yara nasser",
+     "name": "Yara Nasser",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 116,
+      "char_start": 106
+     },
+     "key": "mei tanaka",
+     "name": "Mei Tanaka",
+     "type": "Participant"
+    },
+    {
+     "aliases": [
+      "Gordon"
+     ],
+     "evidence": {
+      "char_end": 143,
+      "char_start": 137
+     },
+     "key": "gordon hale",
+     "name": "Gordon Hale",
+     "type": "Participant"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 83,
+      "char_start": 67
+     },
+     "key": "corvid analytics",
+     "name": "Corvid Analytics",
+     "type": "Team"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 135,
+      "char_start": 117
+     },
+     "key": "alder & finch bank",
+     "name": "Alder & Finch Bank",
+     "type": "Team"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 176,
+      "char_start": 161
+     },
+     "key": "project juniper",
+     "name": "Project Juniper",
+     "type": "Project"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 770,
+      "char_start": 702
+     },
+     "key": "decision k1: project juniper starts with the card-payments portfolio",
+     "name": "Decision K1: Project Juniper starts with the card-payments portfolio",
+     "type": "Decision"
+    },
+    {
+     "aliases": [],
+     "evidence": {
+      "char_end": 881,
+      "char_start": 837
+     },
+     "key": "j-1: data-access request for project juniper",
+     "name": "J-1: data-access request for Project Juniper",
+     "type": "ActionItem"
+    }
+   ],
+   "file": "files/meetings_06.txt",
+   "id": "meetings_06",
+   "relations": [
+    {
+     "evidence": {
+      "char_end": 116,
+      "char_start": 0
+     },
+     "source": "Yara Nasser",
+     "target": "Kickoff with Alder & Finch Bank",
+     "type": "CHAIRED"
+    },
+    {
+     "evidence": {
+      "char_end": 148,
+      "char_start": 0
+     },
+     "source": "Yara Nasser",
+     "target": "Kickoff with Alder & Finch Bank",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 148,
+      "char_start": 0
+     },
+     "source": "Mei Tanaka",
+     "target": "Kickoff with Alder & Finch Bank",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 148,
+      "char_start": 0
+     },
+     "source": "Gordon Hale",
+     "target": "Kickoff with Alder & Finch Bank",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 116,
+      "char_start": 67
+     },
+     "source": "Yara Nasser",
+     "target": "Corvid Analytics",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 116,
+      "char_start": 67
+     },
+     "source": "Mei Tanaka",
+     "target": "Corvid Analytics",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 148,
+      "char_start": 117
+     },
+     "source": "Gordon Hale",
+     "target": "Alder & Finch Bank",
+     "type": "MEMBER_OF"
+    },
+    {
+     "evidence": {
+      "char_end": 258,
+      "char_start": 161
+     },
+     "source": "Corvid Analytics",
+     "target": "Project Juniper",
+     "type": "OWNS"
+    },
+    {
+     "evidence": {
+      "char_end": 369,
+      "char_start": 259
+     },
+     "source": "Yara Nasser",
+     "target": "Discovery Workshop",
+     "type": "CHAIRED"
+    },
+    {
+     "evidence": {
+      "char_end": 369,
+      "char_start": 259
+     },
+     "source": "Yara Nasser",
+     "target": "Discovery Workshop",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 369,
+      "char_start": 259
+     },
+     "source": "Gordon Hale",
+     "target": "Discovery Workshop",
+     "type": "ATTENDED"
+    },
+    {
+     "evidence": {
+      "char_end": 771,
+      "char_start": 702
+     },
+     "source": "Decision K1: Project Juniper starts with the card-payments portfolio",
+     "target": "Project Juniper",
+     "type": "CONCERNS"
+    },
+    {
+     "evidence": {
+      "char_end": 912,
+      "char_start": 837
+     },
+     "source": "J-1: data-access request for Project Juniper",
+     "target": "Mei Tanaka",
+     "type": "ASSIGNED_TO"
+    },
+    {
+     "evidence": {
+      "char_end": 912,
+      "char_start": 837
+     },
+     "source": "J-1: data-access request for Project Juniper",
+     "target": "Project Juniper",
+     "type": "ACTION_FOR"
+    }
+   ],
+   "source": "self-authored-meetings"
+  }
+ ],
+ "split": "test"
+}

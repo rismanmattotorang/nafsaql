@@ -26,12 +26,20 @@ pub fn load_tokens(env: &str) -> Result<Vec<String>, String> {
 }
 
 pub fn is_loopback(bind: &str) -> bool {
+    // Phase 47: the address is parsed. A prefix test took any name that starts with "127." for loopback
+    // ("127.evil.example:8080"), and with it skipped the refusal to listen on a network without tokens.
+    if let Ok(a) = bind.parse::<std::net::SocketAddr>() {
+        return a.ip().is_loopback();
+    }
     let host = bind
         .rsplit_once(':')
         .map(|(h, _)| h)
         .unwrap_or(bind)
         .trim_matches(['[', ']']);
-    host == "localhost" || host == "::1" || host.starts_with("127.")
+    host.eq_ignore_ascii_case("localhost")
+        || host
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
 }
 
 /// Refuse an unauthenticated gateway reachable from the network, unless explicitly overridden.
@@ -66,6 +74,12 @@ mod tests {
         assert!(check_bind("0.0.0.0:8080", &[], false).is_err());
         assert!(check_bind("0.0.0.0:8080", &["a-long-enough-token".into()], false).is_ok());
         assert!(check_bind("0.0.0.0:8080", &[], true).is_ok());
+        // A name is not an address because it starts like one.
+        assert!(check_bind("127.evil.example:8080", &[], false).is_err());
+        assert!(check_bind("127.0.0.1.example:8080", &[], false).is_err());
+        assert!(check_bind("127.8.9.1:8080", &[], false).is_ok());
+        assert!(check_bind("localhost:8080", &[], false).is_ok());
+        assert!(check_bind("[::ffff:10.0.0.1]:8080", &[], false).is_err());
     }
     #[test]
     fn tokens_from_file_and_minimum_length() {

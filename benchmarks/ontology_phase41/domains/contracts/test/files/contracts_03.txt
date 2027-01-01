@@ -1,0 +1,12 @@
+SOFTWARE LICENSE - AMENDMENT NOTE
+Prepared by the legal team of Corvane Health GmbH
+
+Background. The Enterprise License Agreement was concluded between Tessaline Software Corp., based in Toronto, and Corvane Health GmbH on 14 January 2025. Under it, Corvane may deploy the imaging suite on up to 400 workstations. The Enterprise License Agreement is governed by the laws of Ontario.
+
+Amendment. Amendment No. 1 amends the Enterprise License Agreement with effect from 1 September 2026. The parties to Amendment No. 1 are Corvane Health GmbH and Tessaline Software Corp. Amendment No. 1 was signed by Lukas Brenner on behalf of Corvane Health GmbH and by Aisha Rahman on behalf of Tessaline Software Corp. It raises the workstation cap to 650 and replaces Section 3.1 License Grant and Section 11 Limitation of Liability of the Enterprise License Agreement in full.
+
+Effect of the changes. The new Section 3.1 License Grant also allows use by contractors working on Corvane premises. The liability cap in Section 11 Limitation of Liability moves from twelve to eighteen months of fees, which our insurers have accepted. No other section changes.
+
+Reseller. Medivo Systems AG, a reseller based in Zurich, is not a party to either document; it only invoices the annual fee and has no audit rights.
+
+Open points. The procurement team asks whether the higher workstation cap needs a new purchase order before the September rollout.

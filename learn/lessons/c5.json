@@ -1,0 +1,208 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "c5",
+ "track": "c",
+ "title": "Where position comes from",
+ "mins": 6,
+ "blurb": "Attention is blind to order by construction. Rotary position embedding is how modern models put the order back.",
+ "keywords": [
+  "positional",
+  "encoding",
+  "rope",
+  "rotary",
+  "relative",
+  "position"
+ ],
+ "terms": [
+  "pattern"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L5 Transformers"
+  },
+  {
+   "course": "CS336",
+   "lec": "L3 Architectures, hyperparameters"
+  }
+ ],
+ "goals": [
+  "Compute a RoPE rotation rate for a dimension pair from the base and the head width.",
+  "Compute the angle that reaches the score for two positions, and show it depends only on their gap.",
+  "Compute how many tokens a fast and a slow pair take to complete a turn.",
+  "Explain how stretching the slow rates extends a context window."
+ ],
+ "body": [
+  {
+   "md": "Nothing in C2 or C3 mentioned order. Permute the keys and values and the attention output permutes with them — the mechanism genuinely cannot tell *the key opened the box* from *the box opened the key*. Position has to be added deliberately."
+  },
+  {
+   "anim": "c5-rope"
+  },
+  {
+   "md": "**Rotary position embedding (RoPE)** takes the query and key vectors, treats their dimensions in pairs, and rotates each pair by an angle proportional to the position — with a different rate per pair, fast for the first pairs and slow for the last. Because rotating both vectors by the same amount leaves their dot product unchanged, what survives into the score is only the *difference* of the two angles: the gap between the positions."
+  },
+  {
+   "md": "That is why RoPE generalises further than adding a learned vector per position: the model never learns \"position 512\", it learns \"seven tokens back\", and seven tokens back means the same thing at position 50 and at position 5,000."
+  },
+  {
+   "callout": "note",
+   "md": "The fast pairs turn through a full circle every few tokens and encode fine local order; the slow ones take thousands of tokens to complete a turn and encode rough distance. Stretching those slow rates is exactly how a model's context window gets extended after training — the base frequency is a number stored in the GGUF's metadata as `rope.freq_base`."
+  }
+ ],
+ "anims": [
+  {
+   "id": "c5-rope",
+   "kind": "frames",
+   "title": "Position, as a rotation",
+   "caption": "Attention has no sense of order on its own — shuffle the keys and the scores shuffle with them. Rotary embedding fixes that by **rotating** each pair of dimensions by an angle proportional to the position. Because the dot product of two rotated vectors depends only on the *difference* of the angles, what the model ends up seeing is relative distance.",
+   "size": [
+    720,
+    392
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "c5-rope/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "12",
+    "label": "position i",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c5-rope/v1-0.webp"
+       }
+      ],
+      "key": "i=2",
+      "label": "2"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c5-rope/v2-0.webp"
+       }
+      ],
+      "key": "i=18",
+      "label": "18"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Attention alone is blind to order; position has to be added on purpose.",
+  "RoPE rotates each query and key pair by position × a rate, the rate $\\theta^{-2p/d}$ falling with the pair index $p$.",
+  "Rotating both sides of a dot product leaves only the difference of angles: relative position.",
+  "Fast pairs encode local order, slow pairs rough distance; rescaling the slow ones extends the window."
+ ],
+ "exercises": [
+  {
+   "q": "This course's model uses RoPE with base $\\theta = 10{,}000$ and head width 8, so pair $p$ turns at $\\theta^{-2p/8}$ radians per token. For pair 1, positions $i = 12$ and $j = 4$, what angle difference reaches the score, in radians?",
+   "answer": {
+    "num": 0.8,
+    "tol": 0.01
+   },
+   "unit": "rad",
+   "hint": "$10000^{-2/8} = 10000^{-1/4} = 0.1$.",
+   "solution": "Rate $= 0.1$ rad per token. Position 12 is turned 1.2 rad, position 4 is turned 0.4 rad; the score sees $1.2 - 0.4 = 0.8$ rad. Move both to 112 and 104 and it is still 0.8."
+  },
+  {
+   "q": "Pair 0 always turns at 1 radian per token. How many tokens does it take to complete one full turn?",
+   "answer": {
+    "num": 6.28319,
+    "tol": 0.01
+   },
+   "unit": "tokens",
+   "hint": "A full turn is $2\\pi$ radians.",
+   "solution": "$2\\pi / 1 ≈ 6.28$ tokens. This pair repeats every six tokens or so: it encodes fine local order and cannot tell 3 tokens back from 9."
+  },
+  {
+   "q": "In a head of width 128 with base 10,000, the slowest pair is $p = 63$. How many tokens does it take to complete one turn?",
+   "answer": {
+    "num": 54410,
+    "tol": 0.02
+   },
+   "unit": "tokens",
+   "hint": "Period $= 2\\pi / 10000^{-126/128}$.",
+   "solution": "$10000^{-126/128} = 10000^{-0.984} ≈ 1.155 × 10^{-4}$ rad per token. $2\\pi$ divided by that is about 54,400 tokens. This pair measures rough distance across a long document; it is the one context-extension methods stretch."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does RoPE give a model a sense of *relative* position rather than absolute?",
+   "options": [
+    {
+     "label": "Rotating both query and key leaves only their angle difference",
+     "right": true,
+     "why": "The rotation is applied to both sides of the same dot product, so the absolute angles cancel and only their difference — which is proportional to the gap between the positions — reaches the score."
+    },
+    {
+     "label": "The rotation angle is random, so absolute position is hidden",
+     "why": "It is entirely deterministic: position times a fixed rate per dimension pair."
+    },
+    {
+     "label": "Because the causal mask removes absolute position from the scores",
+     "why": "The mask removes the future, not position information."
+    }
+   ]
+  },
+  {
+   "q": "Where is RoPE applied?",
+   "options": [
+    {
+     "label": "To queries and keys in every attention layer, nowhere else",
+     "right": true,
+     "why": "The rotation exists to shape the score $q \\cdot k$. Values carry content, not address, so they are left unrotated, and nothing is added to the token's embedding."
+    },
+    {
+     "label": "Once, as a vector added to each token's embedding at the input",
+     "why": "That is the original learned or sinusoidal absolute scheme. RoPE adds nothing to the stream; it rotates $q$ and $k$ at each layer."
+    },
+    {
+     "label": "To the values, so the output knows where it came from",
+     "why": "Rotating values would change what is handed over. RoPE touches only the two sides of the score."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "RoFormer: enhanced transformer with rotary position embedding",
+   "who": "Su, Lu, Pan, Murtadha, Wen, Liu",
+   "year": 2021,
+   "url": "https://arxiv.org/abs/2104.09864",
+   "why": "RoPE derived: the pairwise rotation and the proof that the score depends only on the offset."
+  },
+  {
+   "title": "Extending context window of large language models via positional interpolation",
+   "who": "Chen, Wong, Chen, Tian",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2306.15595",
+   "why": "Stretching the rotation rates to read beyond the trained window — the note at the end of the lesson."
+  },
+  {
+   "title": "YaRN: efficient context window extension of large language models",
+   "who": "Peng, Quesnelle, Fan, Shippole",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2309.00071",
+   "why": "Treat fast and slow pairs differently when extending: local order is kept, distance is stretched."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons2.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

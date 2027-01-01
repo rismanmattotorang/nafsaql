@@ -1,0 +1,30 @@
+ Nafs-Aql │ Knowledge
+ Search  “when does the gate escalate” in Papers
+▌ 1. Nafs-Aql design report › 4.2 The gate  p.18
+  2. Nafs-Aql design report › 4.3 Calibration  p.21
+  3. Phase 23 results › Gate rules compared  p.3
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────
+ The gate escalates when the expected loss of keeping the draft exceeds the price of deliberation:
+ e1 > e2 + λ·Δc. With no calibrated estimate, a fixed rule applies: escalate when the samples
+ disagree or an exact check fails.
+ ↑↓ choose · PgUp/PgDn read · / search again · Esc back
+ ● online · engine smiley · S1 ● · S2 ● · load 0 · Qwen3-1.7B                                ? help

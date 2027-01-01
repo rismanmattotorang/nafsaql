@@ -1,0 +1,203 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "g8",
+ "track": "g",
+ "title": "Thinking, tools and templates",
+ "mins": 7,
+ "blurb": "What makes a model a “reasoning model”, how the switch is thrown, and why the template decides whether any of it works.",
+ "keywords": [
+  "reasoning",
+  "thinking",
+  "mode",
+  "effort",
+  "budget",
+  "tool",
+  "calling",
+  "function",
+  "calling",
+  "chatml"
+ ],
+ "terms": [
+  "template",
+  "token"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L12 Reasoning 1"
+  },
+  {
+   "course": "CS224G",
+   "lec": "L3 LLMs, LMMs and reasoning models 2026"
+  },
+  {
+   "course": "CS336",
+   "lec": "L16 Post-training, RLVR"
+  }
+ ],
+ "goals": [
+  "Explain why instruct and reasoning variants differ by post-training and template, not architecture",
+  "Compute how thinking tokens consume a context window, with and without stripping old thinking",
+  "Describe how a tool call is a format the harness must match"
+ ],
+ "body": [
+  {
+   "md": "A reasoning model is the same architecture with different post-training and a different template. Lesson D7 explained where the behaviour comes from; this is how the catalogue's models expose it."
+  },
+  {
+   "anim": "g8-modes"
+  },
+  {
+   "h": "The switch is in the template"
+  },
+  {
+   "md": "Qwen3 ships with thinking **on by default** and a flag in its chat template that turns it off. Llama-SEA-LION v3.5-R reads a <code>thinking_mode</code> field. Gemma 4 and Ornith have their own spellings. One thinking switch can drive all of them, because the only thing being switched is which control tokens the template emits — lesson D4's point, with consequences."
+  },
+  {
+   "h": "Effort and budget"
+  },
+  {
+   "md": "The larger models in the catalogue expose more than on and off. Muse Spark takes an effort from low to extra-high; Nemotron 3 takes an effort *and* a token budget; Kolibri reads it from the system prompt. These are trained behaviours: the model learned to spend more tokens when asked to, and the budget is a request rather than a guarantee."
+  },
+  {
+   "h": "Tools"
+  },
+  {
+   "md": "Tool calling is a format too. The model emits a structured block the harness parses, runs, and feeds back as another turn. Different families use different formats — Hermes-style for Kolibri, native function calling for Gemma 4, Qwen's own — and a harness that writes the wrong one gets a model describing a tool call in prose instead of making one."
+  },
+  {
+   "callout": "note",
+   "md": "Keep the thinking block separate from the answer for every reply, so a long chain of reasoning is readable without being mistaken for the answer, and so its cost is visible. Nafs-Aql's thorough model is a thinking model; how long it is allowed to think, and when it stops early, is [[lesson:n10|lesson N10]]."
+  }
+ ],
+ "anims": [
+  {
+   "id": "g8-modes",
+   "kind": "frames",
+   "title": "Thinking, and how it is switched",
+   "caption": "A reasoning model is not a different architecture — it is the same weights with a different template and a trained habit. The catalogue has four kinds of switch: **on by default and switchable off**, **a separate reasoning variant**, **an effort level or a token budget**, and **no thinking at all**.",
+   "size": [
+    720,
+    328
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "g8-modes/0.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "The thinking switch is control tokens in the chat template; the weights are often the same.",
+  "Effort and budget are trained behaviours: requests, not guarantees.",
+  "Thinking tokens cost context; templates that drop old thinking keep long chats affordable.",
+  "Tool calling is a format; a harness that writes the wrong one gets prose instead of a call."
+ ],
+ "exercises": [
+  {
+   "q": "Qwen3 1.7B has `context` 40,960. Each turn is a 200-token question, 4,000 thinking tokens and a 600-token answer. If **every** turn's thinking stays in the history, how many complete turns fit?",
+   "answer": {
+    "num": 8,
+    "tol": 0.001
+   },
+   "unit": "turns",
+   "hint": "Each turn costs 4,800 tokens.",
+   "solution": "$\\lfloor 40{,}960 / 4{,}800 \\rfloor = 8$ (8 turns use 38,400; a ninth would need 43,200)."
+  },
+  {
+   "q": "Same model and turns, but the template drops earlier turns' thinking (as Qwen3's does), keeping only the current turn's. How many complete turns fit now?",
+   "answer": {
+    "num": 46,
+    "tol": 0.001
+   },
+   "unit": "turns",
+   "hint": "Turn $k$ needs $(k-1) × 800 + 4{,}800 ≤ 40{,}960$.",
+   "solution": "$(k-1) × 800 ≤ 36{,}160$ gives $k - 1 ≤ 45.2$, so $k = 46$ (45 × 800 + 4,800 = 40,800). Dropping old thinking buys nearly six times as many turns."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "What is the difference between an instruct model and a reasoning model of the same family?",
+   "options": [
+    {
+     "label": "Post-training and the template, not the architecture",
+     "right": true,
+     "why": "Qwen3 is one set of weights with a switch. SEA-LION ships both as separate post-trainings of one base. Nothing about the architecture distinguishes them."
+    },
+    {
+     "label": "The reasoning model has extra layers to think with",
+     "why": "Not in any model in this catalogue. Where two variants differ in size it is incidental."
+    },
+    {
+     "label": "The reasoning model runs two forward passes per token",
+     "why": "It produces more tokens, which costs more forward passes — but each token gets the same single pass."
+    },
+    {
+     "label": "A separate vocabulary built for thinking tokens",
+     "why": "The thinking markers are a few control tokens, usually present in both variants' vocabulary. They mark the behaviour; they do not create it."
+    }
+   ]
+  },
+  {
+   "q": "Why do many reasoning-model templates remove earlier turns' thinking from the history?",
+   "options": [
+    {
+     "label": "It saves context, as the model was trained to expect",
+     "right": true,
+     "why": "Keeping it would fill the window quickly (the problem set shows how fast), and it would put the model in a state it was not trained on."
+    },
+    {
+     "label": "Thinking tokens are not cached like ordinary ones",
+     "why": "They are ordinary tokens, generated and cached like any others."
+    },
+    {
+     "label": "To hide the reasoning from the person reading the chat",
+     "why": "The application shows the thinking; the template decides what goes back into the model's next prompt, not what the user sees."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Chain-of-Thought Prompting Elicits Reasoning in Large Language Models",
+   "who": "Wei et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2201.11903",
+   "why": "Where generating reasoning before the answer started."
+  },
+  {
+   "title": "DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning",
+   "who": "DeepSeek-AI",
+   "year": 2025,
+   "url": "https://arxiv.org/abs/2501.12948",
+   "why": "How a reasoning model is post-trained with verifiable rewards."
+  },
+  {
+   "title": "Qwen3 Technical Report",
+   "who": "Qwen Team",
+   "year": 2025,
+   "url": "https://arxiv.org/abs/2505.09388",
+   "why": "One set of weights with a thinking switch and a thinking budget."
+  },
+  {
+   "title": "Toolformer: Language Models Can Teach Themselves to Use Tools",
+   "who": "Schick et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2302.04761",
+   "why": "Tool calls as text the model learns to emit."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta3.js",
+   "ui/js/tutorlessons5.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

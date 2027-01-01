@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nafs-Aql: a quick model, a careful model, and a checker, on four CPU cores</title>
+<meta name="description" content="Nafs-Aql is an open-source AI assistant that runs on four CPU cores with no GPU. A quick model answers at once, a careful model takes over hard questions, and a checker decides where one exists.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://rismanmattotorang.github.io/nafsaql/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nafs-Aql">
+<meta property="og:url" content="https://rismanmattotorang.github.io/nafsaql/">
+<meta property="og:title" content="Nafs-Aql: fast when it can, careful when it must">
+<meta property="og:description" content="An open-source AI assistant on four CPU cores, with no GPU. A quick model answers; a careful model takes over hard questions; a checker decides where one exists.">
+<meta property="og:image" content="https://rismanmattotorang.github.io/nafsaql/assets/img/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Nafs-Aql: two linked rings, teal and amber, and the words Fast when it can. Careful when it must.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- HEADER -->
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="Nafs-Aql home"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="site-nav" id="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="index.html" aria-current="page">Product</a></li>
+        <li><a href="how-it-works.html">How it works</a></li>
+        <li><a href="use-cases.html">Use cases</a></li>
+        <li><a href="evidence.html">Evidence</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a class="nav-gh" href="https://github.com/rismanmattotorang/nafsaql">GitHub</a></li>
+      </ul>
+    </nav>
+    <button class="icon-btn theme-toggle" type="button" aria-label="Switch theme">
+      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+<!-- /HEADER -->
+<main id="main">
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <p class="hero-meta">
+          <span class="tag tag-accent">Version 0.4.0</span>
+          <span class="tag">Open source</span>
+          <span class="tag">Apache-2.0</span>
+          <span class="tag">Research preview</span>
+        </p>
+        <h1 id="hero-title"><span class="l1">Fast when it can.</span> <span class="l2">Careful when it must.</span></h1>
+        <p class="lead">Nafs-Aql is an AI assistant that runs on your own computer. A quick model answers at once, a careful model takes over the hard questions, and where an answer can be checked, a checker decides.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#start">Get started</a>
+          <a class="btn btn-ghost" href="#film"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5l12 7-12 7z"/></svg>Watch the 80-second film</a>
+        </div>
+      </div>
+      <figure class="duo" aria-labelledby="duo-cap">
+        <svg viewBox="-16 -16 332 222" role="img" aria-label="Two linked rings: a teal ring for System 1 and an amber ring for System 2." fill="none">
+          <circle class="r1" cx="100" cy="95" r="70" stroke-width="22" transform="rotate(-90 100 95)"/>
+          <circle class="r2" cx="200" cy="95" r="70" stroke-width="22" transform="rotate(-90 200 95)"/>
+          <path class="r1 over" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="22"/>
+        </svg>
+        <ul class="duo-key" id="duo-cap">
+          <li class="k1"><b>System 1</b><span>The quick model. It answers first.</span></li>
+          <li class="k2"><b>System 2</b><span>The careful model. It takes over when the question is worth the wait.</span></li>
+          <li><b>The check</b><span>Maths, code against tests, data against a schema: a checker decides, not a model.</span></li>
+        </ul>
+      </figure>
+    </div>
+    <ul class="facts" aria-label="At a glance">
+      <li><b>4</b><span>CPU cores on the reference machine</span></li>
+      <li><b>0</b><span>GPUs and API keys needed</span></li>
+      <li><b>2</b><span>models: Qwen3-1.7B and Qwen3-4B-Thinking</span></li>
+      <li><b>4</b><span>ways in: Web, desktop, terminal, MCP</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section section-tight section-alt" id="film" aria-labelledby="film-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow"><b>01</b> The film</p>
+      <h2 id="film-title">The whole idea in eighty seconds.</h2>
+      <p>The film has no sound. The words on screen tell the story, and captions repeat them.</p>
+    </div>
+    <figure class="film reveal">
+      <div class="film-frame">
+        <video controls preload="metadata" playsinline width="1920" height="1080" poster="assets/video/intro-poster.jpg" aria-describedby="film-text">
+          <source src="assets/video/nafs-aql-intro.webm" type="video/webm">
+          <source src="assets/video/nafs-aql-intro.mp4" type="video/mp4">
+          <track kind="captions" src="assets/video/intro.en.vtt" srclang="en" label="English">
+          <a href="assets/video/nafs-aql-intro.mp4">Download the film (MP4)</a>
+        </video>
+      </div>
+      <figcaption>Every number in the film is on the <a href="evidence.html">evidence page</a> with its method. The terminal screen is one of the client's scripted examples; the timings printed on it are not measurements.</figcaption>
+    </figure>
+    <details class="transcript" id="film-text">
+      <summary>What the film shows, as text</summary>
+      <ol>
+        <li><strong>A simple question.</strong> "Name the capital of France in one word." System 1, the quick model, answers at once: Paris. A typical quick answer on the reference machine takes 0.49 s.</li>
+        <li><strong>A harder question.</strong> "A train leaves at 3:40 pm and arrives at 6:05 pm. How many minutes is the trip?" System 1 drafts 135 minutes. A checker tests the draft, and it fails.</li>
+        <li><strong>System 2 takes over.</strong> The careful model reasons: 3:40 to 5:40 is 120 minutes, 5:40 to 6:05 is 25 more, 145 in all. The answer is checked before it is shown, and labelled Checked.</li>
+        <li><strong>One number.</strong> The gate with an exact checker cost 36 % of always using System 2, at the same accuracy: 6 mixed tasks, 6 of 6 right each way. A small sample; it shows direction.</li>
+        <li><strong>Where it runs.</strong> Four CPU cores. No GPU. No API key. Nothing leaves the machine. The reference machine is one shared 4-core Intel i3-8100 with 32 GB of memory.</li>
+        <li><strong>Four ways in.</strong> The Web app; the desktop app for macOS and Windows (two scripted tours pass 37 of 37 steps on both apps); the terminal client; and an MCP server with 23 tools, read-only unless you allow writes.</li>
+        <li><strong>Knowledge.</strong> Answers from your own documents with numbered sources: 18 of 20 held-out questions answered with passages, against 2 of 20 without. A graph of what the documents name, kept under an ontology: facts not supported by the document fell from 7.6 % to 1.5 % on 30 documents.</li>
+        <li><strong>Open source.</strong> Apache-2.0, at github.com/rismanmattotorang/nafsaql. Version 0.4.0, a research preview by the Dirac R&amp;D Team.</li>
+      </ol>
+    </details>
+  </div>
+</section>
+
+<section class="section" id="how" aria-labelledby="how-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow"><b>02</b> How it works</p>
+      <h2 id="how-title">Two systems, and a checker between you and a wrong answer.</h2>
+      <p>Small models are fast and wrong too often. Large models are careful and need a GPU or someone else's servers. Neither tells you which of its answers to trust. Nafs-Aql pairs one of each and labels every answer with how it was checked.</p>
+    </div>
+    <figure class="diagram reveal">
+      <div class="diagram-scroll" tabindex="0" role="group" aria-label="Diagram of the route a question takes; scroll sideways on a narrow screen">
+        <svg class="route" viewBox="0 0 940 330" role="img" aria-labelledby="route-t route-d">
+          <title id="route-t">The route a question takes</title>
+          <desc id="route-d">Your question goes to System 1, the quick model. A checker tests the draft. If it passes, you get the answer, labelled Checked. If it fails, or the gate judges the wait worth it, System 2, the careful model, reasons the question through and a checker or a judge decides again. If nothing earned acceptance, the assistant says it is not sure. Passages and the graph from your documents feed System 1.</desc>
+          <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="d-head" d="M0 0L10 5L0 10z"/></marker></defs>
+          <text class="d-h" x="20" y="34">THE SHORT PATH</text>
+          <text class="d-h" x="430" y="318">THE LONG PATH, ONLY WHEN IT IS WORTH THE WAIT</text>
+          <path class="d-line" d="M170 96H228" marker-end="url(#ah)"/>
+          <path class="d-line" d="M410 96H468" marker-end="url(#ah)"/>
+          <path class="d-line" d="M570 96H728" marker-end="url(#ah)"/>
+          <path class="d-line" d="M520 128V216" marker-end="url(#ah)"/>
+          <path class="d-line" d="M610 250H648" marker-end="url(#ah)"/>
+          <path class="d-line" d="M750 250H788" marker-end="url(#ah)"/>
+          <path class="d-dash" d="M320 216V130" marker-end="url(#ah)"/>
+          <rect class="d-box" x="20" y="64" width="150" height="64" rx="8"/>
+          <text class="d-t" x="95" y="92" text-anchor="middle">Your question</text>
+          <text class="d-s" x="95" y="111" text-anchor="middle">typed, or from a tool</text>
+          <rect class="d-fast" x="230" y="64" width="180" height="64" rx="8"/>
+          <text class="d-t" x="320" y="92" text-anchor="middle">System 1</text>
+          <text class="d-s" x="320" y="111" text-anchor="middle">the quick model drafts</text>
+          <rect class="d-check" x="470" y="64" width="100" height="64" rx="8"/>
+          <text class="d-t" x="520" y="92" text-anchor="middle">Check</text>
+          <text class="d-s" x="520" y="111" text-anchor="middle">exact</text>
+          <text class="d-l" x="649" y="86" text-anchor="middle">passes</text>
+          <rect class="d-ok lit-fast" x="730" y="64" width="190" height="64" rx="8"/>
+          <text class="d-t" x="825" y="92" text-anchor="middle">Answer</text>
+          <text class="d-s" x="825" y="111" text-anchor="middle">labelled Checked</text>
+          <text class="d-l" x="532" y="168">fails, or the gate judges</text>
+          <text class="d-l" x="532" y="185">the wait worth it</text>
+          <rect class="d-ghost" x="230" y="218" width="180" height="64" rx="8"/>
+          <text class="d-t" x="320" y="246" text-anchor="middle">Your documents</text>
+          <text class="d-s" x="320" y="265" text-anchor="middle">passages and the graph</text>
+          <rect class="d-slow" x="430" y="218" width="180" height="64" rx="8"/>
+          <text class="d-t" x="520" y="246" text-anchor="middle">System 2</text>
+          <text class="d-s" x="520" y="265" text-anchor="middle">the careful model reasons</text>
+          <rect class="d-check" x="650" y="218" width="100" height="64" rx="8"/>
+          <text class="d-t" x="700" y="246" text-anchor="middle">Check</text>
+          <text class="d-s" x="700" y="265" text-anchor="middle">or a judge</text>
+          <rect class="d-box lit-slow" x="790" y="218" width="130" height="64" rx="8"/>
+          <text class="d-t" x="855" y="246" text-anchor="middle">Answer</text>
+          <text class="d-s" x="855" y="265" text-anchor="middle">or "Not sure"</text>
+          <circle class="pulse p-fast" r="7"/>
+          <circle class="pulse p-slow" r="7"/>
+        </svg>
+      </div>
+      <figcaption>The gate sends a question on to System 2 only when the error it expects to save is worth the waiting time. Where a checker exists its verdict is final. Agreement between samples is a hint, never proof.</figcaption>
+    </figure>
+    <div class="ruled g3 grid reveal" style="margin-top:56px">
+      <div><span class="num">LABEL 1</span><h3><span class="badge ok">Checked</span></h3><p>An exact check passed: tests, an expected answer, or a required format.</p></div>
+      <div><span class="num">LABEL 2</span><h3><span class="badge cross">Cross-checked</span></h3><p>Independent attempts agree, or a review found it sound. A good sign, not a proof.</p></div>
+      <div><span class="num">LABEL 3 AND 4</span><h3><span class="badge none">Not checked</span> <span class="badge unsure">Not sure</span></h3><p>No exact way to check this kind of answer; or nothing earned acceptance, and it says so.</p></div>
+    </div>
+    <p class="reveal" style="margin-top:28px"><a class="card-link" href="how-it-works.html">The whole architecture, part by part</a></p>
+  </div>
+</section>
+
+<section class="section band" id="proof" aria-labelledby="proof-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow"><b>03</b> Proof</p>
+      <h2 id="proof-title">Measured, with the conditions attached.</h2>
+      <p>One shared 4-core Intel i3-8100, 32 GB, no GPU. Every figure comes from a stored run in the repository, and the condition under each one is part of the claim.</p>
+    </div>
+    <ul class="stats reveal">
+      <li>
+        <span class="stat-n">36<small>%</small></span>
+        <span class="stat-what">of the cost of always reasoning, at the same accuracy</span>
+        <span class="stat-cond">Gate with the exact checker visible against always deliberating. 6 of 6 right in each arm, 6 mixed tasks.</span>
+      </li>
+      <li>
+        <span class="stat-n">18<small>of 20</small></span>
+        <span class="stat-what">held-out questions answered with passages</span>
+        <span class="stat-cond">Against 2 of 20 with no passages. Same 20 questions, quick model, paired.</span>
+      </li>
+      <li>
+        <span class="stat-n">38<small>of 44</small></span>
+        <span class="stat-what">made-up answers flagged by the check against the passages</span>
+        <span class="stat-cond">It flags 1 of 42 right answers. It cannot catch a wrong number taken from the right passage.</span>
+      </li>
+      <li>
+        <span class="stat-n">0.71<small>s</small></span>
+        <span class="stat-what">to the first token of a later turn in a quick conversation</span>
+        <span class="stat-cond">It was 4.25 s before the models read ahead between turns. Median of 9 later turns each way, arms interleaved.</span>
+      </li>
+      <li class="s2">
+        <span class="stat-n">2.4<small>s</small></span>
+        <span class="stat-what">to the first token of a later turn answered by the careful model</span>
+        <span class="stat-cond">It was 18.6 s. Median of 6 turns. One of the six arrived before the reading had finished and waited 18.6 s.</span>
+      </li>
+      <li>
+        <span class="stat-n">0.1<small>s</small></span>
+        <span class="stat-what">to answer a maths problem asked again with other numbers</span>
+        <span class="stat-cond">From working kept as a small program: 24 of 24 right with no model; near misses answered 0 of 14. 12 problems, 64 variants.</span>
+      </li>
+      <li>
+        <span class="stat-n">100<small>%</small></span>
+        <span class="stat-what">of requests got the right notes from memory with each person's own rules</span>
+        <span class="stat-cond">41.5 % with one rule for everyone. 40 held-out practice users; 40 % against 13.5 % when requests use words the history never did.</span>
+      </li>
+      <li>
+        <span class="stat-n">1.5<small>%</small></span>
+        <span class="stat-what">of the knowledge graph's facts unsupported by the document</span>
+        <span class="stat-cond">It was 7.6 % before the ontology; things found with the right kind 0.18 to 0.68 (F1). 30 documents under five schemas.</span>
+      </li>
+      <li>
+        <span class="stat-n">12<small>of 12</small></span>
+        <span class="stat-what">small Python tasks pass their tests on the code agent's first step</span>
+        <span class="stat-cond">It was 1 of 12 before a prompt fix. Tasks that start with no file; median 7.9 s a step.</span>
+      </li>
+    </ul>
+    <p class="band-foot reveal">The machine was shared with other work during most runs and comparisons use tens of items. The numbers show direction, not release-grade statistics. <a href="evidence.html">Method, sources and what did not work</a>.</p>
+  </div>
+</section>
+
+<section class="section" id="surfaces" aria-labelledby="surfaces-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow"><b>04</b> The product</p>
+      <h2 id="surfaces-title">One assistant. Four ways in.</h2>
+      <p>All four talk to the same service on your machine, so a chat started in one is there in the others.</p>
+    </div>
+
+    <article class="surface reveal" id="web" aria-labelledby="web-title">
+      <div>
+        <span class="num"><b>01</b> / 04</span>
+        <h3 id="web-title">In the browser</h3>
+        <p>Open <code>http://127.0.0.1:8080</code>. Ask in plain language, attach a file to one question, or pick a library of your documents. Every answer carries its label, and an answer from documents carries its numbered sources.</p>
+        <ul class="plain">
+          <li><strong>Documents in:</strong> PDF, Word, PowerPoint, Excel, CSV, LaTeX, HTML, Markdown, text.</li>
+          <li><strong>Answers out:</strong> Word, PDF, PowerPoint, Excel, CSV, LaTeX, a web page, Markdown, made on your machine.</li>
+          <li><strong>A Code page:</strong> a small Python function written and run against your tests in a sandbox with no network.</li>
+        </ul>
+      </div>
+      <figure class="shot">
+        <div class="frame">
+          <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:8080</span></div>
+          <img src="assets/img/chat.png" width="1440" height="900" loading="lazy" decoding="async" alt="The Web app's chat page. A question about the project's own paper has a quick answer with a numbered source, a line saying every sentence of the answer is in the passages, and the list of four passages it was answered from.">
+        </div>
+        <figcaption>A real answer on the reference machine. The number opens the passage it came from. The line under the answer says what was compared, and that this does not prove the answer right.</figcaption>
+      </figure>
+    </article>
+
+    <article class="surface reveal" id="desktop" aria-labelledby="desktop-title">
+      <div>
+        <span class="num"><b>02</b> / 04</span>
+        <h3 id="desktop-title">On the desktop</h3>
+        <p>A native app for macOS and Windows, drawn by GPUI, the interface framework of the Zed editor. It is not a webview. It talks only to the service on your machine and starts one if none is running.</p>
+        <ul class="plain">
+          <li><strong>The same features,</strong> tested side by side: two scripted tours drive both apps through the same steps against a live service, and 37 of 37 pass on both.</li>
+          <li><strong>Learn:</strong> 75 lessons in eleven tracks on how the system works, in both apps.</li>
+        </ul>
+      </div>
+      <figure class="shot">
+        <div class="frame">
+          <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>Nafs-Aql</span></div>
+          <img src="assets/img/desktop_chat.png" width="2000" height="1281" loading="lazy" decoding="async" alt="The desktop app in its dark theme: a list of chats on the left, and a conversation where quick answers are labelled Quick and one arithmetic answer is labelled Checked.">
+        </div>
+        <figcaption>The desktop app. The same chat, queue, slash commands, checks and labels as the Web app.</figcaption>
+      </figure>
+    </article>
+
+    <article class="surface reveal" id="terminal" aria-labelledby="terminal-title">
+      <div>
+        <span class="num"><b>03</b> / 04 · New in 0.4.0</span>
+        <h3 id="terminal-title">In the terminal</h3>
+        <p><code>nafs</code> is the same chat driven from the keyboard, with knowledge bases, memory, the context files and the status of the models. <code>nafs ask "…"</code> answers one question on standard output, for scripts.</p>
+        <ul class="plain">
+          <li><strong>The line above an answer</strong> says who wrote it: System 1, System 2, or a method reused from before.</li>
+          <li><strong>79 tests</strong> cover its logic and every screen at several sizes in two themes. They run without a model.</li>
+        </ul>
+      </div>
+      <figure class="shot">
+        <div class="terminal tui">
+          <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><span>nafs</span></div>
+          <pre tabindex="0" role="region" aria-label="A screen of the terminal client, as text: a System 2 answer that passed its check"><code><!-- TUI:04-checked-answer --><span style="color:#bcbcbc;background:#303030;"><b> Nafs-Aql </b></span><span style="color:#bcbcbc;background:#303030;">│ How long is the train trip?                                                             </span>
+<span style="color:#afd7ff;"><b>› A train leaves at 3:40 pm and arrives at 6:05 pm the same day. How many minutes is the trip?</b></span>
+
+<span style="color:#d787ff;"><b>◆ System 2 · thorough</b></span>
+  The trip takes <b>145 minutes</b>.
+
+  <span style="color:#5fd7d7;">1. </span>From 3:40 pm to 5:40 pm is 2 hours, which is 120 minutes.
+  <span style="color:#5fd7d7;">2. </span>From 5:40 pm to 6:05 pm is 25 more minutes.
+  <span style="color:#5fd7d7;">3. </span>120 + 25 = 145.
+
+  <span style="color:#8d98a5;">╭─ python ──────────────────────────────────╮</span>
+  <span style="color:#8d98a5;">│ </span><span style="color:#d7af87;">from datetime import datetime</span><span style="color:#8d98a5;">             │</span>
+  <span style="color:#8d98a5;">│ </span><span style="color:#d7af87;">start = datetime(2026, 1, 1, 15, 40)</span><span style="color:#8d98a5;">      │</span>
+  <span style="color:#8d98a5;">│ </span><span style="color:#d7af87;">end = datetime(2026, 1, 1, 18, 5)</span><span style="color:#8d98a5;">         │</span>
+  <span style="color:#8d98a5;">│ </span><span style="color:#d7af87;">print((end - start).seconds // 60)  # 145</span><span style="color:#8d98a5;"> │</span>
+  <span style="color:#8d98a5;">╰───────────────────────────────────────────╯</span>
+  <span style="color:#87d787;">✓ Checked</span><span style="color:#8a8a8a;"> · 14.2 s · 96 tokens · 30.0 tok/s</span>
+
+<span style="color:#8d98a5;">── </span><span style="color:#8a8a8a;">Enter send · Alt+Enter new line · / commands</span><span style="color:#8d98a5;"> ────────────────────────────────────────────────────</span>
+<span style="color:#5fd7d7;">› </span><span style="color:#8a8a8a;">Ask anything, or type / for commands</span>
+<span style="color:#87d787;background:#303030;"> ● online</span><span style="color:#bcbcbc;background:#303030;"> · engine smiley</span><span style="color:#87d787;background:#303030;"> · S1 ● · S2 ●</span><span style="color:#bcbcbc;background:#303030;"> · load 0 · Qwen3-1.7B                                ? help </span><!-- /TUI --></code></pre>
+        </div>
+        <figcaption>A screen of the terminal client as text, taken from the repository's rendered screens (<code>docs/shared/tui/</code>). It is a scripted example: the timings on it are not measurements. Empty rows are removed and two greys lightened for contrast.</figcaption>
+      </figure>
+    </article>
+
+    <article class="surface reveal" id="mcp" aria-labelledby="mcp-title">
+      <div>
+        <span class="num"><b>04</b> / 04 · New in 0.4.0</span>
+        <h3 id="mcp-title">From other AI tools, over MCP</h3>
+        <p><code>nafs-mcp</code> is a Model Context Protocol server. An MCP client such as Claude Code, Claude Desktop, Codex, OpenCode or Cursor can ask the assistant, search your knowledge bases, browse the context files, read memory and run the exact checks on an answer it already has.</p>
+        <ul class="plain">
+          <li><strong>23 tools,</strong> over stdio or Streamable HTTP, for protocol revisions 2024-11-05 to 2026-07-28.</li>
+          <li><strong>Read-only by default.</strong> The five tools that change data are offered only with <code>--allow-write</code>. No tool deletes documents or conversations, or changes settings.</li>
+          <li><strong>Tested without a model:</strong> 47 unit tests and 43 conformance checks against a stand-in service. One real question is checked only when a live service is given.</li>
+        </ul>
+      </div>
+      <div>
+        <div class="terminal" data-copy>
+          <div class="terminal-bar"><i></i><i></i><i></i><span>Add it to a client</span></div>
+<pre tabindex="0" role="region" aria-label="Commands that add the MCP server to a client"><code><span class="c"># Claude Code, over stdio (use the full path of the binary)</span>
+<span class="p">$ </span><span data-cmd>claude mcp add nafs-aql -- /path/to/nafs-mcp --stdio</span>
+
+<span class="c"># One server for several clients, over HTTP on this machine</span>
+<span class="p">$ </span><span data-cmd>nafs-mcp --http 127.0.0.1:8090</span></code></pre>
+          <p class="terminal-foot">The service must be running. Set <code>NAFS_MCP_AUTH_TOKENS</code> before serving HTTP to anything but this machine.</p>
+        </div>
+        <p class="small muted" style="margin-top:14px">A careful answer can take minutes on a CPU. Clients that send a progress token see the stages as they happen, and cancelling the call stops the work. Text that comes back from your documents is stored content: treat it as data, not as instructions. <a href="docs.html#mcp">Set-up for each client</a>.</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="section section-alt" id="knowledge" aria-labelledby="knowledge-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow"><b>05</b> Knowledge and memory</p>
+      <h2 id="knowledge-title">Answers you can trace to a page.</h2>
+      <p>Your documents are searched by words and by meaning together, and drawn as a graph of the things they name. What you tell the assistant about yourself is kept as files you can read.</p>
+    </div>
+    <div class="stack">
+      <div class="split reveal">
+        <div>
+          <h3>Numbered sources, and what ran</h3>
+          <p>Every answer from documents lists the passages it used and says which searches ran. Click a number to read the passage. If nothing in the library matches well, the answer says <strong>No strong match</strong>.</p>
+          <p>Under the answer you see either that every sentence is in the passages, or which sentences are not. The comparison uses words and numbers, with no model, and it is not a proof.</p>
+        </div>
+        <figure class="shot">
+          <div class="frame">
+            <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:8080</span></div>
+            <img src="assets/img/knowledge_chat.png" width="1440" height="900" loading="lazy" decoding="async" alt="An answer from a library of documents: a line says it was searched by words, meaning and the knowledge graph, and four numbered passages are listed with how well each matched. A side panel shows how the question was routed.">
+          </div>
+          <figcaption>With Advanced mode on, a side panel shows how each question was routed.</figcaption>
+        </figure>
+      </div>
+      <div class="split split-rev reveal">
+        <figure class="shot">
+          <div class="frame">
+            <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:8080</span></div>
+            <img src="assets/img/knowledge_graph.png" width="1440" height="900" loading="lazy" decoding="async" alt="The knowledge graph of a library: coloured circles for the things the documents name, joined by lines for how they relate, with a legend of groups beneath.">
+          </div>
+        </figure>
+        <div>
+          <h3>A graph under an ontology</h3>
+          <p>The graph is drawn from the text the moment a file is read, with no model call. A deeper pass adds relations with a type and a direction, records which check accepted each fact, and holds back the ones it could not ground, with the reason.</p>
+          <p>You can give it your own kinds of things. On 30 documents under five schemas, things found with the right kind rose from 0.18 to 0.68 (F1) and facts not supported by the document fell from 7.6 % to 1.5 %.</p>
+          <p class="small">New in 0.4.0: a large set of vectors is scanned on up to four threads with identical results (13.5 ms against 106 ms at 100,000 synthetic vectors, on a loaded 4-core machine; everyday bases are unchanged), themes are drawn from your documents without a model, and the graph can be checked against your ontology. Questions worded differently from the document are still often missed.</p>
+        </div>
+      </div>
+    </div>
+    <div class="ruled g3 grid reveal" style="margin-top:88px">
+      <div><span class="num">MEMORY</span><h3>It remembers, and shows what it remembers</h3><p>"Call me …", "I prefer …", "remember that …" become memory files you can read, edit and delete. Every change is logged and can be undone. Private chats and rooms are never remembered.</p></div>
+      <div><span class="num">CONTEXT FILES</span><h3>One tree, an address for everything</h3><p>Documents, memories, skills and saved chats live in one tree, each with an address (<code>nafs://…</code>) and a summary made without a model.</p></div>
+      <div><span class="num">REUSE</span><h3>Worked out once, run again</h3><p>A checked maths answer from System 2 becomes a small program while the machine is idle. The same problem with other numbers is then answered in about 0.1 s with no model.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="new" aria-labelledby="new-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow"><b>06</b> New in 0.4.0</p>
+      <h2 id="new-title">A terminal, an MCP server, and a service that holds under load.</h2>
+      <p>Released 2026-12-25. The machine was busy with other work while this release was made, so nothing here claims a speed gain: these are features, limits and tests.</p>
+    </div>
+    <div class="ruled g2 grid reveal">
+      <div><span class="num">01 · TERMINAL</span><h3>The <code>nafs</code> client</h3><p>Full-screen chat, chats list, knowledge, memory, context files, status and models, with a one-line mode for scripts. 79 tests. <a href="#terminal">See a screen</a>.</p></div>
+      <div><span class="num">02 · MCP</span><h3>The <code>nafs-mcp</code> server</h3><p>23 tools, 4 prompts and the <code>nafs://</code> tree as resources, over stdio and Streamable HTTP. Read-only unless started with <code>--allow-write</code>. <a href="#mcp">How to add it</a>.</p></div>
+      <div><span class="num">03 · CODE AGENT AND MEMORY</span><h3>Ideas from Codex CLI and OpenCode</h3><p>Project instruction files, checkpoints with undo, permission rules, a run record that can be resumed, and secrets kept out of memory are on. Four more (a carried plan, a shortening ladder, a cycle guard, a hint after a missed patch) are built and <strong>off by default</strong>: they change what the model is shown and have not yet been measured on a live model.</p></div>
+      <div><span class="num">04 · HARDENING</span><h3>Refuse early, stop cleanly</h3><p>The service now refuses at the door when every slot is busy, limits request rates per caller, and finishes or ends requests within a fixed time when asked to stop. In a test with no model, 196 of a burst of 200 requests against a cap of 4 were refused, the slowest after 50 ms. That shows the limit works; it is not a throughput figure.</p></div>
+    </div>
+    <p class="small muted reveal" style="margin-top:22px">Earlier releases: 0.3.0 brought the desktop app, the Learn course and models from Hugging Face; 0.2.0 the faster engine and documents in and out. Their measurements are on the <a href="evidence.html">evidence page</a>.</p>
+  </div>
+</section>
+
+<section class="section section-alt" id="who" aria-labelledby="who-title">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <p class="eyebrow"><b>07</b> Who it is for</p>
+      <h2 id="who-title">For work that cannot leave the building.</h2>
+      <p>Sixteen researched cases where local, CPU-only and private is the requirement, each with the evidence for the need and the limit you should know first.</p>
+    </div>
+    <div class="ruled g4 grid reveal">
+      <div><span class="num">SIX CASES</span><h3>Regulated professions</h3><p>Law, healthcare administration, finance and audit, tax, human resources, compliance.</p><a class="card-link" href="use-cases.html#regulated">Read them</a></div>
+      <div><span class="num">FOUR CASES</span><h3>Public sector, education, research</h3><p>Staff questions from regulations, practice with checked answers, unpublished manuscripts.</p><a class="card-link" href="use-cases.html#public">Read them</a></div>
+      <div><span class="num">THREE CASES</span><h3>Industry and engineering</h3><p>Manuals at the machine, private source code, a small business on the PC it already owns.</p><a class="card-link" href="use-cases.html#industry">Read them</a></div>
+      <div><span class="num">THREE CASES</span><h3>Constrained environments</h3><p>Air-gapped networks, data-residency rules, places with no reliable internet.</p><a class="card-link" href="use-cases.html#constrained">Read them</a></div>
+    </div>
+    <p class="small muted reveal" style="margin-top:22px">The evidence on that page describes the need. It is not a result of any Nafs-Aql deployment, and none is claimed.</p>
+  </div>
+</section>
+
+<section class="section" id="limits" aria-labelledby="limits-title">
+  <div class="wrap">
+    <div class="cols">
+      <div class="c5 reveal">
+        <p class="eyebrow"><b>08</b> Limits</p>
+        <h2 id="limits-title">What it does not do.</h2>
+        <p class="lead" style="margin-top:20px">A research preview, built in the open. These limits are in the project's own documents, and here before you find them.</p>
+        <p style="margin-top:22px"><a class="card-link" href="evidence.html#did-not-work">What was tried, measured and left off</a></p>
+      </div>
+      <div class="c7 reveal">
+        <ul class="limits">
+          <li><strong>It is slow for long answers.</strong> A thorough answer takes a minute or two on the reference machine.</li>
+          <li><strong>The models are small.</strong> Open-ended legal or medical reasoning, synthesis across many long documents and numerical reasoning with no checker all need a person's review.</li>
+          <li><strong>Reworded questions are an open problem.</strong> A question worded differently from the document finds its passage in the first eight only about a quarter of the time.</li>
+          <li><strong>The support check is not a proof.</strong> It misses a wrong number taken from the right passage: 3 of 5 such answers passed.</li>
+          <li><strong>The statistics are small.</strong> One shared machine, tens of items per comparison. The release-scale evaluation has not been done.</li>
+          <li><strong>Scanned PDFs and pictures cannot be read.</strong></li>
+          <li><strong>There are no accounts.</strong> Anyone who can reach the service can read any shared room. Access keys protect the service as a whole.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section band" id="start" aria-labelledby="start-title">
+  <div class="wrap">
+    <div class="cols" style="align-items:center">
+      <div class="c5 reveal">
+        <p class="eyebrow"><b>09</b> Quick start</p>
+        <h2 id="start-title">Running in three commands.</h2>
+        <p class="lead" style="margin-top:20px">You need Rust 1.96+, Python 3.10+ and about 4 GB of disk. Open <code style="background:none;border:0;padding:0;color:inherit">http://127.0.0.1:8080</code> when it is up. <code style="background:none;border:0;padding:0;color:inherit">make down</code> stops everything.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" style="background:var(--band-text);color:var(--band)" href="docs.html#get-started">Requirements and next steps</a>
+          <a class="btn btn-ghost" style="color:var(--band-text);border-color:var(--band-border)" href="https://github.com/rismanmattotorang/nafsaql">View on GitHub</a>
+        </div>
+      </div>
+      <div class="c7 reveal">
+        <div class="terminal" data-copy>
+          <div class="terminal-bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre tabindex="0" role="region" aria-label="The three commands"><code><span class="c"># 1. Get the code</span>
+<span class="p">$ </span><span data-cmd>git clone https://github.com/rismanmattotorang/nafsaql.git &amp;&amp; cd nafsaql</span>
+<span class="c"># 2. Download the two models</span>
+<span class="p">$ </span><span data-cmd>make models</span>
+<span class="c"># 3. Build and start</span>
+<span class="p">$ </span><span data-cmd>make up</span></code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="open" aria-labelledby="open-title">
+  <div class="wrap">
+    <div class="cols">
+      <div class="c6 reveal">
+        <p class="eyebrow"><b>10</b> Open source</p>
+        <h2 id="open-title">Read it, run it, change it.</h2>
+        <p class="lead" style="margin-top:20px">Nafs-Aql is released under the Apache License 2.0. The code, the specifications, the paper, every stored run and the list of what did not work are in one repository.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="https://github.com/rismanmattotorang/nafsaql">The repository</a>
+          <a class="btn btn-ghost" href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/report/nafs_aql_report.pdf">Read the paper</a>
+        </div>
+      </div>
+      <div class="c6 reveal">
+        <ul class="limits" style="margin-top:6px">
+          <li style="padding-left:0"><strong>Built by the Dirac R&amp;D Team.</strong> Nafs-Aql is a product of <a href="https://dirac.id">Dirac</a>, an Indonesian deep-tech startup focused on quantum computing.</li>
+          <li style="padding-left:0"><strong>Two Rust CPU engines.</strong> Smiley Core by ParagonCorp, the default, and Peregrine by <a href="https://rantai.dev">RantAI</a>, chosen per model. llama.cpp and vLLM are alternative backends.</li>
+          <li style="padding-left:0"><strong>Other licences apply to what it uses.</strong> The Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own. See the <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/NOTICE">notices</a>.</li>
+          <li style="padding-left:0"><strong>No customers are claimed.</strong> No deployments, certifications or endorsements either.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+<!-- FOOTER -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
+        <p>An AI assistant on four CPU cores: a quick model, a careful model, and a checker that decides where one exists.</p>
+      </div>
+      <div>
+        <h2>Site</h2>
+        <ul>
+          <li><a href="index.html">Product</a></li>
+          <li><a href="how-it-works.html">How it works</a></li>
+          <li><a href="use-cases.html">Use cases</a></li>
+          <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="docs.html">Docs</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Project</h2>
+        <ul>
+          <li><a href="https://github.com/rismanmattotorang/nafsaql">GitHub</a></li>
+          <li><a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/report/nafs_aql_report.pdf">The paper (PDF)</a></li>
+          <li><a href="https://github.com/rismanmattotorang/nafsaql/blob/main/LICENSE">Licence: Apache-2.0</a></li>
+          <li><a href="https://github.com/rismanmattotorang/nafsaql/blob/main/NOTICE">Notices</a></li>
+          <li><a href="llms.txt">llms.txt</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Dirac</h2>
+        <ul>
+          <li><a href="https://dirac.id">dirac.id</a></li>
+        </ul>
+        <p>Nafs-Aql is a product of Dirac, built by the Dirac R&amp;D Team. Dirac is an Indonesian deep-tech startup focused on quantum computing.</p>
+        <p>Inference engines: Smiley Core by ParagonCorp and Peregrine by <a href="https://rantai.dev">RantAI</a>.</p>
+      </div>
+    </div>
+    <div class="footer-legal">
+      <p>Nafs-Aql version 0.4.0 (2026-12-25), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
+      <p>This site sets no cookies and loads nothing from third parties. It is hosted on GitHub Pages, which logs visitors' IP addresses.</p>
+    </div>
+  </div>
+</footer>
+<!-- /FOOTER -->
+</body>
+</html>

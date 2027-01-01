@@ -1,0 +1,171 @@
+{
+ "entity_types": [
+  {
+   "description": "A named business or person that buys goods",
+   "keys": [
+    "name"
+   ],
+   "name": "Customer",
+   "properties": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "segment": {
+     "enum_values": [
+      "retail",
+      "wholesale",
+      "enterprise",
+      "public"
+     ],
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A named manufacturer or vendor that makes or supplies products",
+   "keys": [
+    "name"
+   ],
+   "name": "Supplier",
+   "properties": {
+    "lead_time_days": {
+     "type": "integer"
+    },
+    "name": {
+     "required": true,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A named product, with its SKU code as an alias when the text gives one",
+   "keys": [
+    "name"
+   ],
+   "name": "Product",
+   "properties": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "sku": {
+     "type": "string"
+    },
+    "unit_price": {
+     "type": "number"
+    }
+   }
+  },
+  {
+   "description": "A purchase order or sales order, named by its order number",
+   "keys": [
+    "name"
+   ],
+   "name": "Order",
+   "properties": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "order_date": {
+     "type": "date"
+    },
+    "status": {
+     "enum_values": [
+      "open",
+      "shipped",
+      "delivered",
+      "cancelled"
+     ],
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "An invoice, named by its invoice number",
+   "keys": [
+    "name"
+   ],
+   "name": "Invoice",
+   "properties": {
+    "amount_due": {
+     "type": "number"
+    },
+    "invoice_date": {
+     "type": "date"
+    },
+    "name": {
+     "required": true,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A named warehouse, fulfillment center, distribution center or depot",
+   "keys": [
+    "name"
+   ],
+   "name": "Warehouse",
+   "properties": {
+    "city": {
+     "type": "string"
+    },
+    "name": {
+     "required": true,
+     "type": "string"
+    }
+   }
+  }
+ ],
+ "relation_types": [
+  {
+   "description": "Customer placed or submitted Order",
+   "name": "PLACED",
+   "source": "Customer",
+   "target": "Order"
+  },
+  {
+   "description": "Order includes Product as a line item",
+   "name": "CONTAINS",
+   "source": "Order",
+   "target": "Product"
+  },
+  {
+   "description": "Product is made or supplied by Supplier",
+   "name": "SUPPLIED_BY",
+   "source": "Product",
+   "target": "Supplier"
+  },
+  {
+   "description": "Order is (or will be) shipped or fulfilled from Warehouse",
+   "name": "FULFILLED_FROM",
+   "source": "Order",
+   "target": "Warehouse"
+  },
+  {
+   "description": "Product is currently held in stock at Warehouse",
+   "name": "STOCKED_AT",
+   "source": "Product",
+   "target": "Warehouse"
+  },
+  {
+   "description": "Invoice bills Order",
+   "name": "BILLS",
+   "source": "Invoice",
+   "target": "Order"
+  },
+  {
+   "description": "Invoice is addressed to Customer",
+   "name": "ISSUED_TO",
+   "source": "Invoice",
+   "target": "Customer"
+  },
+  {
+   "description": "Product replaces or succeeds an older Product",
+   "name": "REPLACES",
+   "source": "Product",
+   "target": "Product"
+  }
+ ]
+}

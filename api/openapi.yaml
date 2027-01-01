@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Nafs-Aql Gateway API
-  version: 1.5.1
+  version: 1.12.0
   summary: Dual-process (System 1 / System 2) chat gateway with verifier-gated deliberation
   description: 'External API of the Nafs-Aql Rust gateway (crate `nafs-gateway`). Every reply exposes the
 
@@ -26,6 +26,13 @@ info:
     retrieved) and the security posture in /v1/system.
 
 
+    Version 1.9 (Phase 40) adds the personal harness (after HyperHarness): /v1/persona, /v1/persona/build, /v1/persona/try,
+    /v1/persona/generator and the evaluation routes /v1/persona/bench/{construct,context,answer}; a chat reply that used it
+    carries a "persona" source row.
+
+    Version 1.6 (Phase 39) adds the Peregrine engine, per-role engine selection on /v1/system/backend and the engine
+    comparison POST /v1/bench/engines.
+
     Version 1.5 (Phase 7) adds per-stage latency in usage.stages (queue, prefill, decode and KV-cache reuse for model stages)
     and GET /v1/perf/stages, the latency breakdown by stage.
 
@@ -40,6 +47,11 @@ security:
 - bearerAuth: []
 tags:
 - name: chat
+- name: learn
+  description: "The Learn course: lessons on how the Semantic Duo works, with figures, exercises and progress"
+- name: files
+  description: "The context filesystem: documents, memories, skills and saved chats under nafs:// addresses"
+- name: knowledge
 - name: rooms
 - name: bench
 - name: eval
@@ -53,6 +65,10 @@ tags:
 - name: phase5
 - name: phase7
   description: CPU inference performance and latency attribution (Phase 7)
+- name: arc
+  description: "Reasoning cache (Phase 38, after CPU-ARC): System 2's answers kept as code that runs again on CPU"
+- name: persona
+  description: "Personal harness (Phase 40, after HyperHarness): a per-person rule program for what to recall and how to use it"
 - name: harness
   description: Lean proof checking, best-first repair and the code agent (Open Math Harness and Codex integration)
 paths:
@@ -146,7 +162,7 @@ paths:
       tags:
       - chat
       operationId: renameConversation
-      summary: Rename a conversation and/or set its training opt-out (SR-004)
+      summary: Rename a conversation, set its training opt-out (SR-004) and/or pin it
       parameters:
       - name: conversation_id
         in: path
@@ -166,6 +182,9 @@ paths:
                   maxLength: 120
                 training_opt_out:
                   type: boolean
+                pinned:
+                  type: boolean
+                  description: Pinned conversations are listed first
       responses:
         '204':
           description: Renamed
@@ -545,6 +564,28 @@ paths:
                 $ref: '#/components/schemas/SelfModel'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /livez:
+    get:
+      tags:
+      - system
+      operationId: live
+      summary: Liveness only (the process answers); no backend is contacted
+      security: []
+      responses:
+        '200':
+          description: OK
+  /readyz:
+    get:
+      tags:
+      - system
+      operationId: ready
+      summary: Readiness (200 when a model backend answers and the gateway is not shutting down, else 503)
+      security: []
+      responses:
+        '200':
+          description: Ready
+        '503':
+          description: Not ready
   /healthz:
     get:
       tags:
@@ -608,12 +649,572 @@ paths:
                 type: object
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/memory:
+    get:
+      tags:
+      - chat
+      operationId: listMemory
+      summary: What is remembered from earlier conversations, newest first
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 200
+          default: 50
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      responses:
+        '200':
+          description: Whether remembering is on (`[recall] enabled`), how many notes are held and the most that are kept,
+            and one page of notes (id, created_at, kind `turn`, `window` or `note`, conversation_id, the first 240
+            characters of the text, access_count).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - chat
+      operationId: addMemoryNote
+      summary: Keep a note a person wrote; it belongs to no conversation and is never removed by the size limit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - text
+              properties:
+                text:
+                  type: string
+                  maxLength: 4000
+      responses:
+        '201':
+          description: The note's id
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags:
+      - chat
+      operationId: forgetMemory
+      summary: Forget everything remembered from earlier conversations (the conversations themselves are kept)
+      responses:
+        '200':
+          description: The number of notes removed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/memory/tidy:
+    post:
+      tags:
+      - chat
+      operationId: tidyMemory
+      summary: Merge notes that say the same thing (same words, same numbers); no model call
+      responses:
+        '200':
+          description: The number of notes merged away and the number held afterwards
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/memory/{memory_id}:
+    delete:
+      tags:
+      - chat
+      operationId: forgetMemoryItem
+      summary: Forget one note
+      parameters:
+      - name: memory_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Forgotten
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/fs/ls:
+    get:
+      tags:
+      - files
+      operationId: fsList
+      summary: "Children of a folder in the context filesystem, each with its one-line summary (L0)"
+      parameters:
+      - name: uri
+        in: query
+        required: false
+        description: "A nafs:// URI (default nafs://)"
+        schema:
+          type: string
+      - name: layers
+        in: query
+        required: false
+        description: "0 leaves the summaries out"
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/fs/tree:
+    get:
+      tags:
+      - files
+      operationId: fsTree
+      summary: "A folder's subtree with summaries"
+      parameters:
+      - name: uri
+        in: query
+        required: false
+        description: "A nafs:// URI (default nafs://)"
+        schema:
+          type: string
+      - name: depth
+        in: query
+        required: false
+        description: "1 to 4 (default 2)"
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/fs/read:
+    get:
+      tags:
+      - files
+      operationId: fsRead
+      summary: "Read an item at a level: 0 summary, 1 overview, 2 full"
+      parameters:
+      - name: uri
+        in: query
+        required: false
+        description: "A nafs:// URI (default nafs://)"
+        schema:
+          type: string
+      - name: level
+        in: query
+        required: false
+        description: "0, 1 or 2 (default 2)"
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/fs/stat:
+    get:
+      tags:
+      - files
+      operationId: fsStat
+      summary: "An item's kind, layer sizes and parent"
+      parameters:
+      - name: uri
+        in: query
+        required: false
+        description: "A nafs:// URI (default nafs://)"
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/fs/glob:
+    get:
+      tags:
+      - files
+      operationId: fsGlob
+      summary: "URIs matching a pattern (* within a segment, ** across)"
+      parameters:
+      - name: pattern
+        in: query
+        required: true
+        description: "for example nafs://memory/**"
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/fs/grep:
+    post:
+      tags:
+      - files
+      operationId: fsGrep
+      summary: "Lines matching a literal or regular expression within a scope"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pattern]
+              properties:
+                pattern:
+                  type: string
+                scope:
+                  type: string
+                regex:
+                  type: boolean
+                limit:
+                  type: integer
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/fs/find:
+    post:
+      tags:
+      - files
+      operationId: fsFind
+      summary: "Run a question within a scope (a base, a document, a memory kind, skills); no model call"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+                scope:
+                  type: string
+                k:
+                  type: integer
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/fs/search:
+    post:
+      tags:
+      - files
+      operationId: fsSearch
+      summary: "A planned search: the scopes are chosen by rule from the question and the conversation"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+                conversation:
+                  type: string
+                k:
+                  type: integer
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/fs/assemble:
+    post:
+      tags:
+      - files
+      operationId: fsAssemble
+      summary: "A budgeted context block: every hit at its summary first, the best in full"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query:
+                  type: string
+                scope:
+                  type: string
+                chars:
+                  type: integer
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/fs/write:
+    put:
+      tags:
+      - files
+      operationId: fsWrite
+      summary: "Write a memory file or a skill"
+      parameters:
+      - name: uri
+        in: query
+        required: true
+        description: "nafs://memory/<kind>/<key> or nafs://skills/<name>"
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content:
+                  type: string
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/fs/rm:
+    delete:
+      tags:
+      - files
+      operationId: fsRemove
+      summary: "Remove a memory file, a skill or a saved session"
+      parameters:
+      - name: uri
+        in: query
+        required: true
+        description: "the item to remove"
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/sessions/{conversation_id}/commit:
+    post:
+      tags:
+      - files
+      operationId: commitSession
+      summary: "Save a conversation as a file and keep what it said about the person as memory files"
+      parameters:
+      - name: conversation_id
+        in: path
+        required: true
+        description: "the conversation"
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/memory/diff:
+    get:
+      tags:
+      - files
+      operationId: memoryDiff
+      summary: "Every change to the memory files, newest first"
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        description: "at most 1000"
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/memory/diff/{change_id}/undo:
+    post:
+      tags:
+      - files
+      operationId: undoMemoryChange
+      summary: "Put a memory file back as it was before one change"
+      parameters:
+      - name: change_id
+        in: path
+        required: true
+        description: "the change"
+        schema:
+          type: string
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/compile:
+    post:
+      tags:
+      - files
+      operationId: compile
+      summary: "Render a knowledge base as a wiki, a graph or a report (Markdown files), with no model call"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [from, to]
+              properties:
+                from:
+                  type: string
+                to:
+                  type: string
+      responses:
+        '200':
+          description: "The result"
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/conversations:
     get:
       tags:
       - chat
       operationId: listConversations
-      summary: List persisted conversations (most recent first)
+      summary: List persisted conversations (pinned first, then most recent first)
+      parameters:
+      - name: q
+        in: query
+        required: false
+        description: Only conversations whose title or messages contain these words (at most 200 characters)
+        schema:
+          type: string
+          maxLength: 200
       responses:
         '200':
           description: Conversations
@@ -625,6 +1226,284 @@ paths:
                   $ref: '#/components/schemas/ConversationSummary'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/learn/course:
+    get:
+      tags:
+      - learn
+      operationId: getLearnCourse
+      summary: The Learn course (schema nafs-learn/1) with an index of every lesson's title, minutes, blurb and track
+      responses:
+        '200':
+          description: The course
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tracks:
+                    type: array
+                    items:
+                      type: object
+                  index:
+                    type: object
+                    additionalProperties:
+                      type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/learn/glossary:
+    get:
+      tags:
+      - learn
+      operationId: getLearnGlossary
+      summary: The Learn glossary (terms and their short definitions)
+      responses:
+        '200':
+          description: The glossary
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/learn/lessons/{id}:
+    get:
+      tags:
+      - learn
+      operationId: getLearnLesson
+      summary: One lesson (text, figures, exercises, quiz, readings); docs/spec/learn_schema.md
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+      responses:
+        '200':
+          description: The lesson
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/learn/progress:
+    get:
+      tags:
+      - learn
+      operationId: getLearnProgress
+      summary: Progress on every lesson started (seen, exercise and quiz answers, done)
+      responses:
+        '200':
+          description: Lesson id to progress
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+  /v1/learn/progress/{id}:
+    put:
+      tags:
+      - learn
+      operationId: setLearnProgress
+      summary: Store the progress on one lesson (replaces it)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,80}$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '204':
+          description: Stored
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/catalog:
+    get:
+      tags:
+      - models
+      operationId: getModelCatalog
+      summary: The models Nafs-Aql suggests for System 1 and System 2, with what is installed and what each engine can run
+      responses:
+        '200':
+          description: Catalog, machine memory and disk
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/search:
+    get:
+      tags:
+      - models
+      operationId: searchModels
+      summary: Search Hugging Face for GGUF text models a CPU can run (Smiley Core or Peregrine)
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: role
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Results
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/repo:
+    get:
+      tags:
+      - models
+      operationId: getModelRepo
+      summary: The single-file GGUF models in one Hugging Face repository, with sizes, quantisations and engine verdicts
+      parameters:
+      - name: repo
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Files
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/installed:
+    get:
+      tags:
+      - models
+      operationId: getInstalledModels
+      summary: Model files in the models folder, each read from its GGUF header, and the file each role uses
+      responses:
+        '200':
+          description: Files and selection
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/download:
+    post:
+      tags:
+      - models
+      operationId: startModelDownload
+      summary: Download one model file from Hugging Face (resumable, one at a time, verified against the published SHA-256)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: The download job
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/downloads:
+    get:
+      tags:
+      - models
+      operationId: listModelDownloads
+      summary: Downloads in progress and recently finished
+      responses:
+        '200':
+          description: Downloads
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/downloads/{id}:
+    delete:
+      tags:
+      - models
+      operationId: cancelModelDownload
+      summary: Cancel a running download (the part is kept for resuming)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/selection:
+    put:
+      tags:
+      - models
+      operationId: setModelSelection
+      summary: Choose the file System 1 or System 2 loads at the next start (the file is inspected first)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Selection
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/files/{file}:
+    delete:
+      tags:
+      - models
+      operationId: deleteModelFile
+      summary: Remove a downloaded model file that no role uses
+      parameters:
+      - name: file
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /v1/bench/prompt-sets:
     get:
       tags:
@@ -834,6 +1713,801 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/persona:
+    get:
+      tags:
+      - persona
+      operationId: getPersona
+      summary: The stored program with its build record and check report, the digest summary, whether a build is due,
+        and the generator in force
+      responses:
+        '200':
+          description: The personal harness
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags:
+      - persona
+      operationId: deletePersona
+      summary: Delete the stored program (it is written again from the memory at the next idle moment)
+      responses:
+        '200':
+          description: '{"deleted": true} when there was one'
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/persona/build:
+    post:
+      tags:
+      - persona
+      operationId: buildPersona
+      summary: Write the program now, by rule (milliseconds, no model) or with the thorough model after the rules program
+        (minutes; stored only after the host check)
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                constructor:
+                  type: string
+                  enum:
+                  - rules
+                  - model
+      responses:
+        '200':
+          description: The build report and the stored program
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/persona/try:
+    post:
+      tags:
+      - persona
+      operationId: tryPersona
+      summary: What the stored program would give a question (plan, records, guidance) beside the shared workflow; no
+        model, nothing stored
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - question
+              properties:
+                question:
+                  type: string
+      responses:
+        '200':
+          description: gate, shared, personal (null without a program), ms
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/persona/generator:
+    get:
+      tags:
+      - persona
+      operationId: getPersonaGenerator
+      summary: The frozen generator in force, its hash, the initial generator's hash and the host limits
+      responses:
+        '200':
+          description: The generator
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/persona/bench/construct:
+    post:
+      tags:
+      - persona
+      operationId: benchPersonaConstruct
+      summary: Digest, rules program and check report for a supplied history; with constructor=model also the thorough
+        model's program (evaluation; reads no stored data)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - history
+              properties:
+                history:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      kind:
+                        type: string
+                        enum:
+                        - turn
+                        - window
+                        - note
+                      text:
+                        type: string
+                      age_days:
+                        type: number
+                constructor:
+                  type: string
+                generator:
+                  type: object
+      responses:
+        '200':
+          description: digest, digest_text, rules {program, check, ms} and, for the model, model {build, program, report}
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/persona/bench/context:
+    post:
+      tags:
+      - persona
+      operationId: benchPersonaContext
+      summary: The context an arm (shared, rules or a given program) assembles for one request over a supplied history
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - history
+              - request
+              - arm
+              properties:
+                history:
+                  type: array
+                  items:
+                    type: object
+                request:
+                  type: string
+                arm:
+                  type: string
+                  enum:
+                  - shared
+                  - rules
+                  - program
+                program:
+                  type: object
+                generator:
+                  type: object
+      responses:
+        '200':
+          description: plan, records, dropped, guidance, chars, prompt, ms
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/persona/bench/answer:
+    post:
+      tags:
+      - persona
+      operationId: benchPersonaAnswer
+      summary: One quick-model answer with an arm's personal context where the memory goes (evaluation traffic, not stored)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - history
+              - request
+              - arm
+              properties:
+                history:
+                  type: array
+                  items:
+                    type: object
+                request:
+                  type: string
+                arm:
+                  type: string
+                question:
+                  type: string
+                max_tokens:
+                  type: integer
+                program:
+                  type: object
+      responses:
+        '200':
+          description: answer, context_chars, records, history, rule, guidance, prompt_tokens, completion_tokens, ttft_ms,
+            wall_ms
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/arc:
+    get:
+      tags:
+      - arc
+      operationId: getReasoningCache
+      summary: The reasoning cache's settings, counts by status (trusted, candidate, quarantined), entries and build queue
+      responses:
+        '200':
+          description: The cache
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/arc/build:
+    post:
+      tags:
+      - arc
+      operationId: buildReasoningCacheEntry
+      summary: Queue (or, with wait, run now) a build of one entry from a question and System 2's answer, or from a stored
+        reply
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                question:
+                  type: string
+                answer:
+                  type: string
+                  description: The answer to build from (System 2's reply text)
+                reasoning:
+                  type: string
+                expected:
+                  type: string
+                  description: A reference answer the code must reproduce
+                domain:
+                  type: string
+                reply_id:
+                  type: string
+                  description: Build from a stored reply (its question, answer and reasoning) instead
+                wait:
+                  type: boolean
+                  description: Build now and return the report and the entry (minutes on the reference machine)
+      responses:
+        '200':
+          description: Queued, or the build report and the entry
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/arc/try:
+    post:
+      tags:
+      - arc
+      operationId: tryReasoningCache
+      summary: Answer a question from the cache alone (trust ignored, no fallback to the models)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - question
+              properties:
+                question:
+                  type: string
+                floor:
+                  type: number
+                  description: One meaning-tier similarity floor for every entry, in place of their learned ones (measurement)
+      responses:
+        '200':
+          description: 'hit false with why; or hit true with entry, status, tier (template, shape, meaning), similarity,
+            params, answer, summary, narration, run_ms, ms'
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/arc/compile:
+    post:
+      tags:
+      - arc
+      operationId: compileReasoningCache
+      summary: Compile trusted entries (all with all=true) into one standard-library Python module that answers template
+        matches with no model
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                all:
+                  type: boolean
+      responses:
+        '200':
+          description: Where the module was written, its size and the number of entries
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/arc/{id}:
+    get:
+      tags:
+      - arc
+      operationId: getReasoningCacheEntry
+      summary: One entry with its template, parameters, code, narration, statistics and similarity floor
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The entry
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+      - arc
+      operationId: deleteReasoningCacheEntry
+      summary: Delete one entry
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/arc/{id}/status:
+    post:
+      tags:
+      - arc
+      operationId: setReasoningCacheEntryStatus
+      summary: Set an entry's status after review (trusted answers, candidate runs beside the models, quarantined never runs)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - trusted
+                  - candidate
+                  - quarantined
+      responses:
+        '200':
+          description: The entry's summary
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/harness/runs:
+    post:
+      tags:
+      - harness
+      operationId: startCodeAgentRun
+      summary: Start a code-agent run that can be watched and stopped; answers at once with the run's id (the body
+        is that of /v1/harness/code)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CodeAgentRequest'
+      responses:
+        '202':
+          description: The run has started
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - run_id
+                properties:
+                  run_id:
+                    type: string
+                    format: uuid
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      tags:
+      - harness
+      operationId: listCodeAgentRuns
+      summary: The newest code-agent runs, without their files, and whether one is going now
+      responses:
+        '200':
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  running:
+                    type: boolean
+                  runs:
+                    type: array
+                    items:
+                      type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/harness/runs/{run_id}:
+    get:
+      tags:
+      - harness
+      operationId: getCodeAgentRun
+      summary: One code-agent run with its status (running, verified, exhausted, stopped, failed, interrupted), the
+        steps so far and, when it has ended, its result
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/harness/runs/{run_id}/stop:
+    post:
+      tags:
+      - harness
+      operationId: stopCodeAgentRun
+      summary: Stop a run that is going; the model call in progress is ended and no partial edit is applied
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: The run is stopping
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/harness/runs/{run_id}/rollout:
+    get:
+      tags:
+      - harness
+      operationId: getCodeAgentRunRollout
+      summary: "Phase 47: the run's record, one item per event (meta, step, end), written as the run went"
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: "`{run_id, items}`; `items` is empty for a run made before Phase 47 or with `harness.ext.session_log` off"
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/harness/runs/{run_id}/resume:
+    post:
+      tags:
+      - harness
+      operationId: resumeCodeAgentRun
+      summary: "Phase 47: start a new run that continues this one, from the files it left, with what it already tried listed in the guidance"
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '202':
+          description: "`{run_id, resumed_from}`; follow the new run with GET /v1/harness/runs/{run_id}"
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The run passed its tests, or was stored without its request
+        '409':
+          description: Another run is going
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/harness/runs/{run_id}/undo:
+    get:
+      tags:
+      - harness
+      operationId: undoCodeAgentRun
+      summary: "Phase 47: the files as they were before the run, the names it changed, and the diff that takes its result back to them (nothing is restored by the server)"
+      parameters:
+      - name: run_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: "`{run_id, files, changed, diff}`"
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: The run has no result yet
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/harness/ext:
+    get:
+      tags:
+      - harness
+      operationId: getHarnessExt
+      summary: "Phase 47: the `[harness.ext]` settings in force (project instructions, plan, ladder, checkpoints, permissions, cycle guard, miss hint, memory)"
+      responses:
+        '200':
+          description: "`{ext}`"
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/harness/permissions/check:
+    post:
+      tags:
+      - harness
+      operationId: checkHarnessPermission
+      summary: "Phase 47: what the permission rules say about one action on a resource, or about a command line judged part by part"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - action
+              properties:
+                action:
+                  type: string
+                  description: "`edit`, `run` or `shell`"
+                resource:
+                  type: string
+                  description: A path or a file (give this or `command`)
+                command:
+                  type: string
+                  description: A command line; split at `&&`, `||`, `;`, `|` outside quotes, and judged whole when it cannot be split safely
+                rules:
+                  type: array
+                  description: Rules to judge by; the configured `harness.ext.permissions` when absent. The last matching rule wins.
+                  items:
+                    type: object
+                    required:
+                    - action
+                    - pattern
+                    - effect
+                    properties:
+                      action:
+                        type: string
+                      pattern:
+                        type: string
+                      effect:
+                        type: string
+                        enum:
+                        - allow
+                        - ask
+                        - deny
+      responses:
+        '200':
+          description: "`{effect, matched}` for a resource; `{effect, parts: [{command, effect, always}], opaque, dangerous}` for a command"
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Neither or both of `resource` and `command`, or over the size limits
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/parse:
+    post:
+      tags:
+      - knowledge
+      operationId: parseDocument
+      summary: Read one file (PDF, Word, PowerPoint, Excel, CSV, LaTeX, HTML, Markdown, text) and return its text as
+        Markdown, without storing it; used to attach a file to one question
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: The file's text
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  filename:
+                    type: string
+                  kind:
+                    type: string
+                  title:
+                    type: string
+                  text:
+                    type: string
+                  chars:
+                    type: integer
+                  pages:
+                    type: integer
+                  cut:
+                    type: boolean
+                    description: True when the text was longer than what is returned
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/export:
+    post:
+      tags:
+      - knowledge
+      operationId: exportDocument
+      summary: Save Markdown as a file (md, txt, html, docx, pptx, xlsx, csv, tex, pdf), made on this machine by a
+        fixed converter; no model is called
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - markdown
+              - format
+              properties:
+                markdown:
+                  type: string
+                  description: At most 2 MB
+                format:
+                  type: string
+                  enum:
+                  - md
+                  - txt
+                  - html
+                  - docx
+                  - pptx
+                  - xlsx
+                  - csv
+                  - tex
+                  - pdf
+                title:
+                  type: string
+                  description: Names the document and the file when the text has no heading of its own
+      responses:
+        '200':
+          description: The file, with its media type and a Content-Disposition that names it
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/export/formats:
+    get:
+      tags:
+      - knowledge
+      operationId: listExportFormats
+      summary: The formats /v1/export writes, each with its label, extension and media type
+      responses:
+        '200':
+          description: Formats
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/system:
     get:
       tags:
@@ -854,19 +2528,26 @@ paths:
       tags:
       - system
       operationId: setBackend
-      summary: Switch the active backend set at runtime (llama | vllm) Refused with 503 when the target backend is not reachable,
-        unless force is true.
+      summary: Switch the active backend set at runtime (smiley | peregrine | llama | vllm), for both roles or per role (Phase 39).
+        Refused with 503 when a target server is not reachable, unless force is true.
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required:
-              - name
+              description: At least one of name, system1 and system2.
               properties:
                 name:
                   type: string
+                  description: One engine for both roles ("smiley"), or one per role ("peregrine/smiley" = System 1 on
+                    Peregrine, System 2 on Smiley Core)
+                system1:
+                  type: string
+                  description: 'Phase 39: the engine for System 1 only; System 2 keeps its engine unless named too'
+                system2:
+                  type: string
+                  description: 'Phase 39: the engine for System 2 only'
                 force:
                   type: boolean
                   default: false
@@ -881,6 +2562,20 @@ paths:
                 properties:
                   active_backend:
                     type: string
+                  system1_engine:
+                    type: string
+                  system2_engine:
+                    type: string
+                  previous:
+                    type: string
+                  warmed_prefixes:
+                    type: integer
+                    description: 'Phase 14: constant prompt prefixes primed on the new pair before the switch'
+                  warm_ms:
+                    type: integer
+                  in_flight:
+                    type: integer
+                    description: Requests still running on the previous pair (they finish there)
         '400':
           $ref: '#/components/responses/BadRequest'
         '403':
@@ -1113,6 +2808,22 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/gate/labels:
+    get:
+      tags:
+      - gate
+      operationId: getGateLabels
+      summary: The label stream (Phase 23) and the labelled gate samples the ledger holds, with the calibration's certified bins
+      responses:
+        '200':
+          description: Whether the stream is on, its position in the dataset, what it has answered since the server started
+            and how often it yielded to a user, the number of labelled samples in the ledger and how many drafts were wrong,
+            and the current calibration with its risk bins.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
   /v1/gate/recalibrate:
     post:
       tags:
@@ -1447,6 +3158,49 @@ paths:
                 type: object
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/bench/engines:
+    post:
+      tags:
+      - bench
+      operationId: startEngineCompare
+      summary: 'Phase 39: compare the inference engines (Smiley Core, Peregrine, ...) on System 1 and System 2 directly,
+        interleaved per round; time to first token, prefill and decode tokens/s, wall time, correctness, paired sign test'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                engines:
+                  type: array
+                  items:
+                    type: string
+                  description: Engine names under [backends]; default every engine whose two servers answer
+                roles:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                    - system1
+                    - system2
+                rounds:
+                  type: integer
+                  minimum: 1
+                  maximum: 20
+                  default: 3
+                s1_max_tokens:
+                  type: integer
+                  default: 160
+                s2_max_tokens:
+                  type: integer
+                  default: 768
+                s2_thinking_budget:
+                  type: integer
+                  default: 512
+      responses:
+        '202':
+          description: Started; poll GET /v1/bench/runs/{run_id} (kind "engines")
   /v1/bench/protocol:
     post:
       tags:
@@ -1726,6 +3480,1009 @@ paths:
                     type: boolean
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/kb/status:
+    get:
+      tags:
+      - knowledge
+      operationId: getKnowledgeStatus
+      summary: Whether the knowledge store is enabled and reachable, its version, limits and ingestion queue
+      responses:
+        '200':
+          description: Status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  enabled:
+                    type: boolean
+                  reachable:
+                    type: boolean
+                  version:
+                    type: string
+                  queue:
+                    type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/kb:
+    get:
+      tags:
+      - knowledge
+      operationId: listKnowledgeBases
+      summary: Knowledge bases with document, passage and character counts (FR-K01)
+      responses:
+        '200':
+          description: Knowledge bases
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  bases:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/KbSummary'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Knowledge is turned off, or SurrealDB is not reachable (code kb_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - knowledge
+      operationId: createKnowledgeBase
+      summary: Create a knowledge base (FR-K01)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - name
+              properties:
+                name:
+                  type: string
+                  maxLength: 80
+                description:
+                  type: string
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KbSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Knowledge is turned off, or SurrealDB is not reachable (code kb_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}:
+    get:
+      tags:
+      - knowledge
+      operationId: getKnowledgeBase
+      summary: One knowledge base with its counts
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Knowledge base
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KbSummary'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Knowledge is turned off, or SurrealDB is not reachable (code kb_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      tags:
+      - knowledge
+      operationId: updateKnowledgeBase
+      summary: Rename or describe a knowledge base
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  maxLength: 80
+                description:
+                  type: string
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KbSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Knowledge is turned off, or SurrealDB is not reachable (code kb_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - knowledge
+      operationId: deleteKnowledgeBase
+      summary: Delete a knowledge base with its documents, passages and stored files
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                  documents:
+                    type: integer
+                  chunks:
+                    type: integer
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Knowledge is turned off, or SurrealDB is not reachable (code kb_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/documents:
+    get:
+      tags:
+      - knowledge
+      operationId: listKnowledgeDocuments
+      summary: Documents of a knowledge base, newest first, with their reading state (FR-K05)
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Documents
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documents:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/KbDocument'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Knowledge is turned off, or SurrealDB is not reachable (code kb_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - knowledge
+      operationId: uploadKnowledgeDocuments
+      summary: Upload files as multipart parts named file (PDF, DOCX, PPTX, TEX, HTML, Markdown, text); each is read in the background (FR-K02..K04)
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '202':
+          description: Accepted documents and refused files
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  documents:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/KbDocument'
+                  refused:
+                    type: array
+                    items:
+                      type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          description: A file is larger than the limit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '422':
+          description: No file was accepted (each refusal says why)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Knowledge is turned off, or SurrealDB is not reachable (code kb_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/documents/{doc}:
+    get:
+      tags:
+      - knowledge
+      operationId: getKnowledgeDocument
+      summary: One document and its reading state
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: doc
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Document
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KbDocument'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Knowledge is turned off, or SurrealDB is not reachable (code kb_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - knowledge
+      operationId: deleteKnowledgeDocument
+      summary: Delete a document with its passages and stored file
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: doc
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                  chunks:
+                    type: integer
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Knowledge is turned off, or SurrealDB is not reachable (code kb_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/documents/{doc}/reingest:
+    post:
+      tags:
+      - knowledge
+      operationId: reingestKnowledgeDocument
+      summary: Read a document again from its stored original
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: doc
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: Queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KbDocument'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Knowledge is turned off, or SurrealDB is not reachable (code kb_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/documents/{doc}/chunks:
+    get:
+      tags:
+      - knowledge
+      operationId: listKnowledgePassages
+      summary: A document's passages in order, with heading path and page (FR-K06)
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: doc
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: offset
+        in: query
+        schema:
+          type: integer
+          minimum: 0
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 500
+      responses:
+        '200':
+          description: Passages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  chunks:
+                    type: array
+                    items:
+                      type: object
+                  total:
+                    type: integer
+                  offset:
+                    type: integer
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Knowledge is turned off, or SurrealDB is not reachable (code kb_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/reindex:
+    post:
+      tags:
+      - knowledge
+      operationId: reindexKnowledgeBase
+      summary: Give vectors to the passages that lack them (stored before the embedder ran, or while it was down)
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: fresh
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+        description: 'FR-K53: embed every passage again, so the vectors carry the context lines the graph pass wrote; the words index is filled for passages stored before Phase 21 either way'
+      responses:
+        '202':
+          description: Documents queued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  queued:
+                    type: integer
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Knowledge or embeddings are turned off, or SurrealDB is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/graph:
+    get:
+      tags:
+      - knowledge
+      operationId: getKnowledgeGraph
+      summary: The most mentioned things and their relations, or the two-hop neighbourhood of one (FR-K34), with counts and build progress
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: entity
+        in: query
+        schema:
+          type: string
+      - name: depth
+        in: query
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: nodes, edges, stats, enabled, progress
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge or the graph is turned off, or SurrealDB is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/graph/build:
+    post:
+      tags:
+      - knowledge
+      operationId: buildKnowledgeGraph
+      summary: Read the passages for the knowledge graph in the background (FR-K30); fresh=true starts over
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: fresh
+        in: query
+        schema:
+          type: boolean
+      responses:
+        '202':
+          description: '{queued}'
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge or the graph is turned off, or SurrealDB is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/graph/entities:
+    get:
+      tags:
+      - knowledge
+      operationId: findKnowledgeEntities
+      summary: Things in the graph whose names match the words
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: q
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '{entities}'
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge or the graph is turned off, or SurrealDB is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/graph/entities/{entity}:
+    get:
+      tags:
+      - knowledge
+      operationId: getKnowledgeEntity
+      summary: One thing's relations and the passage that states each
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: entity
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: '{facts, passages}'
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge or the graph is turned off, or SurrealDB is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/ontology:
+    get:
+      tags:
+      - knowledge
+      operationId: getOntology
+      summary: The ontology the base's graph is built under (FR-K54, FR-K83) - entity types, relation types with their source and target types, the mode, and the hash recorded on every extracted fact
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 'types, hash, default (true when no ontology was set and the built-in types apply)'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ontology'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - knowledge
+      operationId: putOntology
+      summary: Replace the ontology (no types restores the default). Accepts our version 1 or 2, or an Ontology Anything / auto-ontology-mcp schema (entity_types, relation_types), converted to snake_case names (FR-K84). Passages read from now on use it; rebuild the graph with fresh=true to re-read the rest
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - type: object
+                properties:
+                  version: {type: integer, enum: [1, 2]}
+                  mode: {type: string, enum: [open, strict]}
+                  types:
+                    type: array
+                    maxItems: 24
+                    items:
+                      $ref: '#/components/schemas/OntoType'
+                  relations:
+                    type: array
+                    maxItems: 32
+                    items:
+                      $ref: '#/components/schemas/OntoRelation'
+              - type: object
+                description: an Ontology Anything / auto-ontology-mcp schema
+                required: [entity_types]
+                properties:
+                  entity_types: {type: array, items: {type: object}}
+                  relation_types: {type: array, items: {type: object}}
+      responses:
+        '200':
+          description: The ontology now in force, with notes on what an imported schema was converted to
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ontology'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/kb/{kb}/graph/themes:
+    get:
+      tags:
+      - knowledge
+      operationId: kbGraphThemes
+      summary: Themes of a knowledge base, found from its text without a model
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: max
+        in: query
+        required: false
+        schema:
+          type: integer
+          default: 12
+          minimum: 1
+          maximum: 100
+      responses:
+        '200':
+          description: Themes with their label terms and passages; `ready` is false while the base is loading
+  /v1/kb/{kb}/graph/held:
+    get:
+      tags:
+      - knowledge
+      operationId: graphHeld
+      summary: Facts the graph build read but did not store, newest first, each with its reason (evidence_not_found, weak_evidence, type_conflict, conflict, reply_invalid), detail and quote (FR-K91)
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema: {type: string}
+      - name: reason
+        in: query
+        schema: {type: string, enum: [evidence_not_found, weak_evidence, type_conflict, conflict, reply_invalid]}
+      - name: limit
+        in: query
+        schema: {type: integer, minimum: 1, maximum: 500, default: 100}
+      responses:
+        '200':
+          description: '{held: [{id, doc, doc_title, chunk, kind, name, reason, detail, quote, created_at}]}'
+          content:
+            application/json:
+              schema: {type: object, properties: {held: {type: array, items: {type: object}}}}
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/kb/{kb}/graph/export:
+    get:
+      tags:
+      - knowledge
+      operationId: graphExport
+      summary: The model-built graph as a download (FR-K95) - JSON, Turtle (RDF with the ontology as OWL classes and properties), JSON-LD, GraphML, Mermaid, or Neo4j import CSV; at most 20,000 entities
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema: {type: string}
+      - name: format
+        in: query
+        schema: {type: string, enum: [json, turtle, jsonld, graphml, mermaid, nodes_csv, relations_csv], default: json}
+      responses:
+        '200':
+          description: The graph in the requested format, with Content-Disposition attachment
+          content:
+            application/json: {schema: {type: object}}
+            text/turtle: {schema: {type: string}}
+            application/ld+json: {schema: {type: object}}
+            application/graphml+xml: {schema: {type: string}}
+            text/plain: {schema: {type: string}}
+            text/csv: {schema: {type: string}}
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/kb/{kb}/memory/runs:
+    get:
+      tags:
+      - knowledge
+      operationId: listMemoryRuns
+      summary: Memorilla training runs of a knowledge base (state, loss curve, seconds per question) and its active module (FR-K42)
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 'runs, active, trainer'
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge or embeddings are off, the trainer is not built, or SurrealDB is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - knowledge
+      operationId: startMemoryRun
+      summary: Build the dataset (reconstruction and graph claims) and start training (from scratch) or fine-tuning (from the active module) in a separate process
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum: [train, finetune]
+                epochs:
+                  type: integer
+                  minimum: 1
+                  maximum: 20
+                max_examples:
+                  type: integer
+                  minimum: 0
+                lr:
+                  type: number
+      responses:
+        '202':
+          description: The run, building its dataset
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge or embeddings are off, the trainer is not built, or SurrealDB is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/memory/runs/{run}/stop:
+    post:
+      tags:
+      - knowledge
+      operationId: stopMemoryRun
+      summary: End a run after its current step (what it learned is saved)
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: run
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema:
+                type: object
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge or embeddings are off, the trainer is not built, or SurrealDB is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/memory/runs/{run}/activate:
+    post:
+      tags:
+      - knowledge
+      operationId: activateMemoryRun
+      summary: Make a run's best checkpoint the module chat's memory mode uses for this knowledge base
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: run
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 'active: the checkpoint directory'
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge or embeddings are off, the trainer is not built, or SurrealDB is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/search:
+    post:
+      tags:
+      - knowledge
+      operationId: searchKnowledgeBase
+      summary: Search passages by words (BM25), meaning (vectors) or both fused (FR-K07)
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - query
+              properties:
+                query:
+                  type: string
+                  maxLength: 2000
+                k:
+                  type: integer
+                  minimum: 1
+                  maximum: 100
+                  description: passages to return; a value outside the range is brought into it, not refused
+                mode:
+                  type: string
+                  enum:
+                  - hybrid
+                  - vector
+                  - lexical
+                  default: hybrid
+                  description: hybrid fuses BM25 and vector ranks (RRF); vector and hybrid fall back to lexical without vectors and say so in fallback
+      responses:
+        '200':
+          description: Ranked passages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/KbHit'
+                  took_ms:
+                    type: integer
+                  mode:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          description: Knowledge is turned off, or SurrealDB is not reachable (code kb_unavailable)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     bearerAuth:
@@ -1781,6 +4538,99 @@ components:
           schema:
             $ref: '#/components/schemas/Error'
   schemas:
+    KbSummary:
+      type: object
+      required: [id, name, created_at, updated_at, documents, chunks, chars]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        description: {type: string}
+        created_at: {type: string}
+        updated_at: {type: string}
+        documents: {type: integer}
+        chunks: {type: integer, description: passages}
+        chars: {type: integer}
+        memory: {type: boolean, description: a Memorilla module can answer this base's questions (its own activated run, or the configured global checkpoint)}
+    OntoType:
+      type: object
+      required: [name, definition]
+      properties:
+        name: {type: string, pattern: '^[a-z][a-z0-9_-]{0,31}$', description: the type as the extractor writes it}
+        definition: {type: string, maxLength: 200, description: the one-line definition the extraction prompt carries}
+        synonyms: {type: array, maxItems: 8, items: {type: string, maxLength: 40}, description: words the model may write for this type}
+        properties:
+          type: object
+          description: typed properties (filled from tables)
+          additionalProperties:
+            type: object
+            properties:
+              type: {type: string, enum: [string, integer, number, boolean, date]}
+              enum: {type: array, items: {type: string}}
+    OntoRelation:
+      type: object
+      required: [name, definition, source, target]
+      properties:
+        name: {type: string, pattern: '^[a-z][a-z0-9_]{0,39}$'}
+        definition: {type: string, maxLength: 200}
+        source: {type: string, description: a declared type name or *}
+        target: {type: string, description: a declared type name or *}
+        synonyms: {type: array, maxItems: 8, items: {type: string}}
+        cardinality: {type: string, enum: [many, one], default: many, description: one = a source has at most one target}
+    Ontology:
+      type: object
+      required: [types, hash, default]
+      properties:
+        version: {type: integer, enum: [1, 2]}
+        mode: {type: string, enum: [open, strict], description: open keeps undeclared predicates as written; strict holds them}
+        types:
+          type: array
+          items:
+            $ref: '#/components/schemas/OntoType'
+        relations:
+          type: array
+          items:
+            $ref: '#/components/schemas/OntoRelation'
+        notes: {type: array, items: {type: string}, description: what an imported schema was converted to}
+        hash: {type: string, description: sha256 prefix of the ontology as the prompt and the checks see it (unchanged for a version 1 ontology)}
+        default: {type: boolean, description: true when the built-in types apply because none was set}
+        note: {type: string}
+    KbDocument:
+      type: object
+      required: [id, kb, title, filename, kind, bytes, sha256, status, n_chunks, n_chars, created_at, updated_at]
+      properties:
+        id: {type: string}
+        kb: {type: string}
+        title: {type: string}
+        filename: {type: string}
+        kind: {type: string, enum: [pdf, docx, pptx, tex, html, md, txt]}
+        bytes: {type: integer}
+        sha256: {type: string}
+        status: {type: string, enum: [queued, parsing, chunking, storing, embedding, extracting, ready, failed], description: extracting = being read for the graph}
+        error: {type: [string, 'null']}
+        pages: {type: [integer, 'null']}
+        n_chunks: {type: integer}
+        n_chars: {type: integer}
+        n_embedded: {type: integer, description: passages with a vector}
+        n_graphed: {type: integer, description: passages read for the knowledge graph}
+        parse_ms: {type: [integer, 'null']}
+        created_at: {type: string}
+        updated_at: {type: string}
+        duplicate: {type: boolean, description: the same file was already in this knowledge base}
+    KbHit:
+      type: object
+      required: [chunk_id, doc_id, doc_title, ord, text, score, rank]
+      properties:
+        chunk_id: {type: string}
+        doc_id: {type: string}
+        doc_title: {type: string}
+        ord: {type: integer}
+        heading: {type: string}
+        page: {type: [integer, 'null']}
+        text: {type: string}
+        score: {type: number, description: BM25, cosine, or the fused reciprocal-rank score}
+        rank: {type: integer}
+        lexical_score: {type: number}
+        vector_score: {type: number}
     Error:
       type: object
       required:
@@ -1829,6 +4679,25 @@ components:
       required:
       - messages
       properties:
+        shadow:
+          type: string
+          enum:
+          - 'off'
+          - between
+          - other
+          - arrival
+          - both
+          description: ShadowPrefill for this request (when a model reads the conversation in idle time); unset uses
+            the service's setting
+        stable_prefix:
+          type: boolean
+          description: Keep the beginning of the prompt the same from turn to turn; unset uses the service's setting
+        rewind_to:
+          type: integer
+          minimum: 0
+          description: With a conversation_id, answer from the conversation as it was after its first rewind_to stored
+            messages, and replace what followed with this turn. The stored conversation changes only when the answer
+            exists. Refused for a room's conversation.
         conversation_id:
           type: string
           format: uuid
@@ -1907,6 +4776,10 @@ components:
           type: boolean
           description: 'FR-082: use (true) or skip (false) the adaptive reasoning exit (probe-and-verify early stop of System
             2 reasoning); default from configuration'
+        gate_probe:
+          type: boolean
+          description: 'Phase 22: with force_mode fast, still draw the k agreement samples so the draft''s gate features are
+            recorded with no System 2 call behind them (gate-calibration data)'
         adaptive_exit_rule:
           type: string
           enum: [consistency, posterior]
@@ -1941,6 +4814,51 @@ components:
           type: boolean
           description: 'FR-092: on code tasks a retry may answer with a Codex apply_patch to the candidate instead of the
             whole program. Default from configuration.'
+        parallel:
+          type: integer
+          minimum: 1
+          maximum: 8
+          description: 'FR-094: candidates generated at once per System 2 round on a verifiable task (1 = one at a time). The
+            first to pass wins and the rest are cancelled. Capped by the System 2 slots; default from the width policy in
+            configuration.'
+        repair_rounds:
+          type: integer
+          minimum: 0
+          maximum: 8
+          description: 'FR-094: repair rounds after the first on a verifiable task (0 = fresh candidates only), at most the
+            domain cap R. Default is R.'
+        hedge_after_failure:
+          type: boolean
+          description: 'FR-094: run the first System 2 attempt alone and widen only after it fails. Default from
+            configuration (true).'
+        rescue:
+          type: integer
+          minimum: 0
+          maximum: 4
+          description: 'FR-096: System 1 samples drawn at once, and verified as they finish, when the draft fails its exact
+            check and before System 2 is used (0 = escalate at once). Default from configuration.'
+        fuse_samples:
+          type: boolean
+          description: 'FR-095: draw the always-drawn agreement samples of an unverified maths draft together with the draft
+            in one batch instead of after it. Default from configuration.'
+        arc:
+          type: boolean
+          description: 'Phase 38: try the reasoning cache before the models; false turns it off for this request. Default
+            from [arc].'
+        knowledge:
+          type: object
+          description: 'FR-K20: answer from a knowledge base (Phase 20).'
+          required: [kb]
+          properties:
+            kb: {type: string, description: knowledge base id}
+            mode:
+              type: string
+              enum: [auto, rag, graph, memory, hybrid, off]
+              default: rag
+              description: 'auto: the best mode this base can serve (FR-K24); rag: the best passages as numbered sources;
+                graph: relations around the question''s entities before the passages; memory: Memorilla''s memory tokens
+                read from the whole base (quick model only); hybrid: those tokens and the top passages; off: none.'
+            k: {type: integer, minimum: 1, maximum: 12, description: 'passages used in rag and graph modes (default from [knowledge] rag_k)'}
     Message:
       type: object
       required:
@@ -2083,6 +5001,20 @@ components:
           description: Earlier verified answers used as reference (reply_id, score, created_at, question)
           items:
             type: object
+        sources:
+          type: array
+          description: 'FR-K21: what the knowledge base contributed. A passage row carries n (its number in the
+            prompt), kb, kb_name, chunk_id, doc_id, doc_title, heading, page, text, score and mode, where mode is how
+            the passage was *searched for* (lexical, vector or hybrid); a graph row carries facts; a memory row
+            carries memory {tokens, documents, prepare_ms, read_ms, mode}, where that mode is the *chat* mode
+            (memory or hybrid) that auto resolved to; a row with arms lists the retrieval arms that ran (lexical,
+            vector, graph) with arm_notes saying why any did not (FR-K59); a row with note alone says why nothing was
+            used; a row with support {claims, supported, share, unsupported[{text, reason}]} says which sentences of
+            the answer the passages hold; a row with recall lists the notes from earlier conversations that were
+            put in the prompt (id, created_at, kind, score, text). Each fact carries source, predicate, target, weight, quote (the verified sentence that states it,
+            FR-K55), hop (1 or 2) and, at hop 2, via (FR-K56).'
+          items:
+            type: object
     VerifierResult:
       type: object
       required:
@@ -2211,6 +5143,12 @@ components:
           - budget
           - forced_failed_verification
           - forced_override
+          - uncertified_bin
+          - unknown_escalate
+          - unknown_keep
+          - unsupported_by_sources
+          - reasoning_cache
+          description: 'reasoning_cache (Phase 38): a trusted entry of the reasoning cache answered and no model was asked. Phase 22: uncertified_bin (FR-R1) escalates a draft whose e1 bin has no certified error bound within max_risk; unknown_* (FR-R2) records the on_unknown policy applied to a draft with no log-probabilities.'
         audit:
           type: boolean
           description: Selected for the 5 percent audit stream (FR-040)
@@ -2582,10 +5520,11 @@ components:
           - slow_only
           items:
             type: string
-            pattern: ^(nafs_aql|nafs_blind|fast_only|slow_only|slow_conditioned|slow_noexit|slow_b[0-9]{2,4}|nafs_aql_l[0-9]{1,3}|nafs_blind_l[0-9]{1,3})$
+            pattern: ^(nafs_aql|nafs_blind|fast_only|fast_probe|slow_only|slow_conditioned|slow_noexit|slow_b[0-9]{2,4}|nafs_aql_l[0-9]{1,3}|nafs_blind_l[0-9]{1,3})$
           description: 'nafs_aql: full system. nafs_blind: verifier hidden at run time (routing and ECE test). fast_only /
             slow_only: baselines. slow_conditioned: coupling ablation (ER-004). slow_b<N>: deliberate-only with thinking budget
-            N (budget curve). nafs_aql_l<NN> / nafs_blind_l<NN>: the gated system at lambda = NN/100 (frontier, Prop. 2).'
+            N (budget curve). nafs_aql_l<NN> / nafs_blind_l<NN>: the gated system at lambda = NN/100 (frontier, Prop. 2). fast_probe: a forced-fast
+            draft with its agreement samples and no System 2 call, for labelled gate-calibration samples (Phase 22).'
         seed:
           type: integer
           default: 0
@@ -2801,7 +5740,8 @@ components:
       - M
       - T
       - X
-      description: 'Automaton states: draft, flagged, deliberate, accepted, abstain'
+      - C
+      description: 'Automaton states: draft, flagged, deliberate, accepted, abstain, and C for an answer from the reasoning cache (Phase 38)'
     ConversationSummary:
       type: object
       properties:
@@ -2818,6 +5758,8 @@ components:
           type: string
         messages:
           type: integer
+        pinned:
+          type: boolean
     Dataset:
       type: object
       properties:
@@ -2975,6 +5917,47 @@ components:
           type: boolean
           description: Phase 11 A/B override of `harness.unstick` (after a step that reproduced judged files,
             compact the transcript and sample more diversely)
+        cascade:
+          type: boolean
+          description: 'Phase 14 override of `harness.cascade`: the first step goes to System 1 with `cascade_samples`
+            candidates in one request, each judged by the verifier; System 2 continues from the best only when none passes'
+        cascade_samples:
+          type: integer
+          minimum: 1
+          maximum: 4
+        lint:
+          type: boolean
+          description: 'Phase 16 override of `harness.lint`: refuse an edit whose Python file does not compile (the files
+            stay as they were, the model is shown the offending lines, no verifier run is spent)'
+        rollback:
+          type: boolean
+          description: 'Phase 16 override of `harness.rollback`: restore the best version when a change scores lower'
+        stuck_after:
+          type: integer
+          minimum: 0
+          maximum: 12
+          description: 'Phase 16 override of `harness.stuck_after`: stop after this many consecutive steps that fail the
+            same way (0 = never, else 2..12)'
+        prune:
+          type: boolean
+          description: 'Phase 22 (FR-H2): cut older long observations before compacting the transcript (default true); false
+            compacts at once'
+        prune_over:
+          type: integer
+          minimum: 200
+          maximum: 4000
+          description: 'Phase 22: an older observation over this many bytes is cut when pruning (default 1200); it keeps its first half
+            of that and its last sixth'
+        compact_at_tokens:
+          type: integer
+          minimum: 400
+          maximum: 20000
+          description: 'Phase 22: override of `harness.compact_at_tokens` for this run, to make a short run reach compaction'
+        guidance:
+          type: string
+          maxLength: 2000
+          description: 'Phase 16: the caller''s conventions for this workspace, shown to the model with the task (the
+            role AGENTS.md, CLAUDE.md and GEMINI.md play in the agents that read them)'
     CodeAgentUsage:
       type: object
       description: One model call as the server reported it (Phase 11)
@@ -3016,6 +5999,7 @@ components:
           - run
           - submit
           - none
+          - rejected
           - model_error
         observation:
           type: string
@@ -3030,6 +6014,19 @@ components:
         compacted:
           type: boolean
           description: The transcript was compacted before this step's call
+        model:
+          type: string
+          description: The model this step went to (`system1` on a cascade step)
+        samples:
+          type: integer
+          description: Candidates judged on this step (1 outside a cascade step)
+        retries:
+          type: integer
+          description: Model calls retried before this step's reply arrived
+        rolled_back:
+          type: boolean
+          description: 'Phase 16: the change scored below the best version so far and the files were restored to that
+            version'
     CodeAgentReply:
       type: object
       required:
@@ -3054,6 +6051,7 @@ components:
           - exhausted
           - deadline
           - model_error
+          - stuck
         assurance:
           type: string
           enum:
@@ -3105,6 +6103,17 @@ components:
         diff:
           type: string
           description: The run's net change as a unified diff (returned files against the starting ones)
+        cascade:
+          type: boolean
+          description: 'Phase 14: the first step went to System 1 with `cascade_samples` candidates'
+        cascade_samples:
+          type: integer
+        lint_rejections:
+          type: integer
+          description: 'Phase 16: edits refused by the compile check (they cost no verifier run)'
+        rollbacks:
+          type: integer
+          description: 'Phase 16: changes dropped because they scored below the best version so far'
     HarnessInfo:
       type: object
       properties:

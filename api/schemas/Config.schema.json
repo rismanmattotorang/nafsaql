@@ -26,6 +26,26 @@
         "max_prompt_tokens": {
           "type": "integer",
           "minimum": 0
+        },
+        "max_inflight_requests": {
+          "type": "integer"
+        },
+        "rate_limit_burst": {
+          "type": "integer"
+        },
+        "shutdown_grace_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_connections": {
+          "type": "integer"
+        },
+        "request_body_timeout_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "metrics_require_auth": {
+          "type": "boolean"
         }
       },
       "additionalProperties": false
@@ -46,6 +66,12 @@
       "type": "object",
       "properties": {
         "active": {
+          "type": "string"
+        },
+        "system1": {
+          "type": "string"
+        },
+        "system2": {
           "type": "string"
         }
       },
@@ -216,8 +242,32 @@
         "samples_on_verifiable": {
           "type": "boolean"
         },
+        "max_risk": {
+          "type": "number"
+        },
+        "risk_alpha": {
+          "type": "number"
+        },
+        "on_unknown": {
+          "type": "string"
+        },
+        "reask_overlap": {
+          "type": "number"
+        },
+        "reask_escalates": {
+          "type": "boolean"
+        },
         "samples_when_uncertain": {
           "type": "boolean"
+        },
+        "fuse_always_samples": {
+          "type": "boolean"
+        },
+        "rescue_samples": {
+          "type": "integer"
+        },
+        "rescue_temperature": {
+          "type": "number"
         },
         "uncertain_band": {
           "type": "number"
@@ -383,6 +433,48 @@
             }
           },
           "additionalProperties": false
+        },
+        "parallel": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "max_width": {
+              "type": "integer"
+            },
+            "cost_factors": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            },
+            "min_gain": {
+              "type": "number"
+            },
+            "prior_weight": {
+              "type": "number"
+            },
+            "hedge_after_failure": {
+              "type": "boolean"
+            },
+            "p_prior": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "number"
+                },
+                "math": {
+                  "type": "number"
+                },
+                "structured": {
+                  "type": "number"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -434,6 +526,31 @@
       },
       "additionalProperties": false
     },
+    "labels": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "dataset": {
+          "type": "string"
+        },
+        "poll_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "per_hour": {
+          "type": "integer"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "cursor_file": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
     "alerts": {
       "type": "object",
       "properties": {
@@ -470,6 +587,190 @@
         },
         "min_score": {
           "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "context": {
+      "type": "object",
+      "properties": {
+        "skills_in_chat": {
+          "type": "boolean"
+        },
+        "commit_idle_minutes": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "shadow": {
+      "type": "object",
+      "properties": {
+        "between_turns": {
+          "type": "boolean"
+        },
+        "answering_model": {
+          "type": "boolean"
+        },
+        "idle_delay_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "at_arrival": {
+          "type": "boolean"
+        },
+        "arrival_duty": {
+          "type": "number"
+        },
+        "stable_prefix": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "arc": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "serve": {
+          "type": "boolean"
+        },
+        "build": {
+          "type": "boolean"
+        },
+        "dir": {
+          "type": "string"
+        },
+        "domains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "admit": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "trust_after": {
+          "type": "integer"
+        },
+        "min_similarity": {
+          "type": "number"
+        },
+        "serve_similarity": {
+          "type": "number"
+        },
+        "link_similarity": {
+          "type": "number"
+        },
+        "model_extraction": {
+          "type": "boolean"
+        },
+        "same_check": {
+          "type": "boolean"
+        },
+        "build_rounds": {
+          "type": "integer"
+        },
+        "build_thinking_budget": {
+          "type": "integer"
+        },
+        "build_max_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "build_reasoning_chars": {
+          "type": "integer"
+        },
+        "poll_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "queue_cap": {
+          "type": "integer"
+        },
+        "max_entries": {
+          "type": "integer"
+        },
+        "run_timeout_s": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "recall": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "min_score": {
+          "type": "number"
+        },
+        "half_life_days": {
+          "type": "number"
+        },
+        "budget_chars": {
+          "type": "integer"
+        },
+        "vectors": {
+          "type": "boolean"
+        },
+        "max_episodes": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "persona": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "build": {
+          "type": "boolean"
+        },
+        "constructor": {
+          "type": "string"
+        },
+        "min_episodes": {
+          "type": "integer"
+        },
+        "rebuild_after": {
+          "type": "integer"
+        },
+        "poll_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "repairs": {
+          "type": "integer"
+        },
+        "digest_chars": {
+          "type": "integer"
+        },
+        "build_thinking_budget": {
+          "type": "integer"
+        },
+        "build_max_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "build_idle_timeout_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "generator": {
+          "type": "string"
         }
       },
       "additionalProperties": false
@@ -515,6 +816,216 @@
         },
         "lean_memory_mb": {
           "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "knowledge": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "url": {
+          "type": "string"
+        },
+        "namespace": {
+          "type": "string"
+        },
+        "database": {
+          "type": "string"
+        },
+        "user": {
+          "type": "string"
+        },
+        "password_file": {
+          "type": "string"
+        },
+        "files_dir": {
+          "type": "string"
+        },
+        "max_upload_mb": {
+          "type": "integer"
+        },
+        "max_files_per_request": {
+          "type": "integer"
+        },
+        "max_request_mb": {
+          "type": "integer"
+        },
+        "concurrent_uploads": {
+          "type": "integer"
+        },
+        "max_documents_per_base": {
+          "type": "integer"
+        },
+        "max_chunks_per_document": {
+          "type": "integer"
+        },
+        "max_queued_jobs": {
+          "type": "integer"
+        },
+        "parse_timeout_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "search_timeout_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_concurrent_trainers": {
+          "type": "integer"
+        },
+        "chunk_chars": {
+          "type": "integer"
+        },
+        "chunk_overlap": {
+          "type": "integer"
+        },
+        "search_k": {
+          "type": "integer"
+        },
+        "embed_url": {
+          "type": "string"
+        },
+        "embed_model": {
+          "type": "string"
+        },
+        "embed_dims": {
+          "type": "integer"
+        },
+        "embed_batch": {
+          "type": "integer"
+        },
+        "exact_search_below": {
+          "type": "integer"
+        },
+        "rag_k": {
+          "type": "integer"
+        },
+        "rag_max_chars": {
+          "type": "integer"
+        },
+        "rag_min_similarity": {
+          "type": "number"
+        },
+        "vector_weight": {
+          "type": "number"
+        },
+        "vector_cache_mb": {
+          "type": "integer"
+        },
+        "rag_lexical_rescue": {
+          "type": "number"
+        },
+        "graph_llm_url": {
+          "type": "string"
+        },
+        "graph_model": {
+          "type": "string"
+        },
+        "graph_max_tokens": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "graph_concurrency": {
+          "type": "integer"
+        },
+        "graph_constrain": {
+          "type": "boolean"
+        },
+        "entity_merge_similarity": {
+          "type": "number"
+        },
+        "graph_facts": {
+          "type": "integer"
+        },
+        "graph_weight": {
+          "type": "number"
+        },
+        "graph_beam": {
+          "type": "integer"
+        },
+        "graph_decay": {
+          "type": "number"
+        },
+        "index_memory_mb": {
+          "type": "integer"
+        },
+        "bm25_weights": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        },
+        "fusion": {
+          "type": "string"
+        },
+        "fusion_alpha": {
+          "type": "number"
+        },
+        "fusion_cover": {
+          "type": "number"
+        },
+        "fusion_low": {
+          "type": "number"
+        },
+        "fusion_high": {
+          "type": "number"
+        },
+        "graph_arm_weight": {
+          "type": "number"
+        },
+        "fuzzy_terms": {
+          "type": "boolean"
+        },
+        "piece_chars": {
+          "type": "integer"
+        },
+        "piece_mix": {
+          "type": "number"
+        },
+        "followup_context": {
+          "type": "boolean"
+        },
+        "rag_elbow_gap": {
+          "type": "number"
+        },
+        "support_check": {
+          "type": "boolean"
+        },
+        "support_min_overlap": {
+          "type": "number"
+        },
+        "support_escalate_below": {
+          "type": "number"
+        },
+        "rag_compact_sources": {
+          "type": "boolean"
+        },
+        "memory_checkpoint": {
+          "type": "string"
+        },
+        "memory_placeholder": {
+          "type": "string"
+        },
+        "memory_trainer": {
+          "type": "string"
+        },
+        "memory_decoder": {
+          "type": "string"
+        },
+        "memory_gguf": {
+          "type": "string"
+        },
+        "hybrid_k": {
+          "type": "integer"
+        },
+        "auto_order": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false
@@ -590,6 +1101,69 @@
         },
         "first_step_thinking_budget": {
           "type": "integer"
+        },
+        "cascade": {
+          "type": "boolean"
+        },
+        "cascade_samples": {
+          "type": "integer"
+        },
+        "cascade_temperature": {
+          "type": "number"
+        },
+        "retries": {
+          "type": "integer"
+        },
+        "lint": {
+          "type": "boolean"
+        },
+        "rollback": {
+          "type": "boolean"
+        },
+        "stuck_after": {
+          "type": "integer"
+        },
+        "ext": {
+          "type": "object",
+          "properties": {
+            "project_doc": {
+              "type": "boolean"
+            },
+            "project_doc_max_bytes": {
+              "type": "integer"
+            },
+            "plan": {
+              "type": "boolean"
+            },
+            "prune_ladder": {
+              "type": "boolean"
+            },
+            "checkpoints": {
+              "type": "boolean"
+            },
+            "checkpoint_max_bytes": {
+              "type": "integer"
+            },
+            "session_log": {
+              "type": "boolean"
+            },
+            "cycle_guard": {
+              "type": "boolean"
+            },
+            "cycle_stop_after": {
+              "type": "integer"
+            },
+            "miss_hint": {
+              "type": "boolean"
+            },
+            "memory_redact_secrets": {
+              "type": "boolean"
+            },
+            "memory_max_unused_days": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

@@ -1,6 +1,8 @@
 //! nafs-bench: closed-loop load generation for the performance console (FR-052, ER-007).
+pub mod engines;
 use nafs_core::orchestrator::{Emitter, Orchestrator};
-use nafs_types::{ChatRequest, Message, ReasoningMode, StreamEvent};
+use nafs_types::LockExt;
+use nafs_types::{ChatRequest, Message, ReasoningMode, Rfc3339Ext, StreamEvent};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -227,7 +229,7 @@ pub async fn run(
                     },
                 };
                 let snapshot = {
-                    let mut g = samples.lock().unwrap();
+                    let mut g = samples.locked();
                     g.push(s);
                     g.clone()
                 };
@@ -238,7 +240,7 @@ pub async fn run(
     for h in handles {
         let _ = h.await;
     }
-    let snapshot = samples.lock().unwrap().clone();
+    let snapshot = samples.locked().clone();
     summarize(&req, &snapshot, t0.elapsed(), true)
 }
 
@@ -309,7 +311,7 @@ pub async fn protocol(
     cancel: Arc<AtomicBool>,
     progress: impl Fn(&Value) + Send + Sync + Clone + 'static,
 ) -> Value {
-    let started = chrono::Utc::now().to_rfc3339();
+    let started = nafs_types::now_utc().to_rfc3339();
     let mut levels: Vec<Value> = vec![];
     for (i, &c) in req.levels.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
@@ -371,6 +373,12 @@ fn qs(sorted: &[f64], p: f64) -> Option<f64> {
 /// unattributed overhead, and the engine's prefill and decode speed, KV-cache reuse and queue wait per
 /// model stage. "sample" stages overlap the draft and are excluded from the shares; "sample_after" (samples
 /// drawn after the draft) adds to the wall time and is counted.
+/// Stages that run at the same time as another counted stage: the samples drawn with the draft, and the later
+/// candidates of a concurrent System 2 round (`deliberate_overlap`, `probe_overlap`). Listed, never added to the wall time.
+fn overlaps(stage: &str) -> bool {
+    stage == "sample" || stage.ends_with("_overlap")
+}
+
 pub fn latency_breakdown(rows: &[StageRow]) -> Value {
     let mut paths = vec![];
     for mode in ["fast", "slow"] {
@@ -386,7 +394,7 @@ pub fn latency_breakdown(rows: &[StageRow]) -> Value {
         for r in &rs {
             for st in &r.2 {
                 by.entry(st.stage.clone()).or_default().push(st.ms as f64);
-                if st.stage != "sample" {
+                if !overlaps(&st.stage) {
                     attributed += st.ms as f64;
                 }
             }
@@ -398,8 +406,8 @@ pub fn latency_breakdown(rows: &[StageRow]) -> Value {
                 let sum: f64 = v.iter().sum();
                 json!({"stage": k, "n": v.len(), "p50_ms": qs(&v, 0.5), "p95_ms": qs(&v, 0.95),
                        "mean_ms": sum / v.len() as f64,
-                       "share": if k == "sample" { Value::Null } else { json!(sum / wall_total.max(1.0)) },
-                       "overlaps_draft": k == "sample"})
+                       "share": if overlaps(&k) { Value::Null } else { json!(sum / wall_total.max(1.0)) },
+                       "overlaps_draft": overlaps(&k)})
             })
             .collect();
         stages.sort_by(|a, b| {
@@ -446,9 +454,9 @@ pub fn latency_breakdown(rows: &[StageRow]) -> Value {
         queues.sort_by(|a, b| a.partial_cmp(b).unwrap());
         prefill.sort_by(|a, b| a.partial_cmp(b).unwrap());
         engine.push(json!({"stage": stage, "calls": sts.len(),
-            "prefill_tok_s": (pms > 0.0).then(|| pn / pms * 1000.0),
-            "decode_tok_s": (dms > 0.0).then(|| dn / dms * 1000.0),
-            "cache_reuse": (pn + cn > 0.0).then(|| cn / (pn + cn)),
+            "prefill_tok_s": (pms > 0.0).then_some(pn / pms * 1000.0),
+            "decode_tok_s": (dms > 0.0).then_some(dn / dms * 1000.0),
+            "cache_reuse": (pn + cn > 0.0).then_some(cn / (pn + cn)),
             "prefill_p50_ms": qs(&prefill, 0.5),
             "queue_p95_ms": qs(&queues, 0.95)}));
     }
@@ -470,6 +478,44 @@ mod tests {
             "needs level 2"
         );
         assert!(nfr007(&[l(2, 1.0)])["pass"].is_null());
+    }
+
+    /// A concurrent System 2 round decodes its candidates at the same time: only the first to finish counts toward the wall
+    /// time, so the shares of one path can never exceed 100 % (a live page once showed "Thinking 150 %").
+    #[test]
+    fn concurrent_candidates_do_not_count_twice() {
+        use nafs_types::StageTiming;
+        let st = |stage: &str, ms: u64| StageTiming {
+            stage: stage.into(),
+            ms,
+            ..Default::default()
+        };
+        // One slow reply of 1,000 ms: the first candidate took 950 ms, the check 50 ms; three more candidates ran in the
+        // same round and are listed as overlapping.
+        let rows: Vec<StageRow> = vec![(
+            "slow".into(),
+            1_000,
+            vec![
+                st("deliberate", 950),
+                st("deliberate_overlap", 960),
+                st("deliberate_overlap", 980),
+                st("deliberate_overlap", 1_000),
+                st("verify", 50),
+            ],
+        )];
+        let b = latency_breakdown(&rows);
+        let stages = b["paths"][0]["stages"].as_array().unwrap();
+        let total: f64 = stages.iter().filter_map(|s| s["share"].as_f64()).sum();
+        assert!(total <= 1.0 + 1e-9, "shares add to {total}");
+        let overlap = stages
+            .iter()
+            .find(|s| s["stage"] == "deliberate_overlap")
+            .unwrap();
+        assert!(overlap["share"].is_null() && overlap["overlaps_draft"] == true);
+        assert!(
+            (b["paths"][0]["overhead_share"].as_f64().unwrap()).abs() < 1e-9,
+            "the round's time is fully attributed"
+        );
     }
 
     #[test]

@@ -1,0 +1,214 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "d2",
+ "track": "d",
+ "title": "Scale, and the compute budget",
+ "mins": 7,
+ "blurb": "Given a fixed amount of arithmetic, how big should the model be and how much text should it see? The answer turned out to be surprising.",
+ "keywords": [
+  "scaling",
+  "laws",
+  "chinchilla",
+  "compute",
+  "optimal",
+  "parameters",
+  "tokens"
+ ],
+ "terms": [],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L9 Scaling laws"
+  },
+  {
+   "course": "CS336",
+   "lec": "L11 Scaling laws"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L7 Pretraining"
+  }
+ ],
+ "goals": [
+  "Compute the compute-optimal model size and token count for a given budget using C = 6ND and D ≈ 20N.",
+  "Explain why small deployed models are deliberately over-trained.",
+  "Distinguish the shape of a fitted scaling law from its constants."
+ ],
+ "body": [
+  {
+   "md": "Pretraining has two dials — how many parameters, how many tokens — and one budget. Spend it all on size and the model is undertrained; spend it all on data and the model is too small to use what it saw."
+  },
+  {
+   "anim": "d2-scale"
+  },
+  {
+   "md": "The curve has a clear bottom, and it is not where the field assumed. In 2022 the Chinchilla paper fitted this form to hundreds of runs. Its rule of thumb is roughly **twenty tokens per parameter**. The fitted law itself says the ratio is not constant: it grows slowly with the budget, about as $C^{0.1}$ — move the slider and the marker reads about 26 tokens per parameter at $10^{18}$ FLOPs, 40 at $10^{20}$ and nearly 80 at $10^{23}$ ([[lesson:s6|S6]] fits such a law and explains why the published constants and the rule of thumb disagree). Either way, models of the time were trained at a small fraction of it, which meant a model half the size trained on four times the data beat them outright."
+  },
+  {
+   "h": "Why this matters for a laptop"
+  },
+  {
+   "md": "Local assistants run models at the small end: half a billion to nine billion parameters (Nafs-Aql's pair is 1.7 and 4 billion). Those models are not compute-optimal in the Chinchilla sense — they are deliberately *over-trained*, shown far more than twenty tokens per parameter, because once a model is going to be run millions of times the cost that matters is inference, not training. A 1-billion-parameter model trained on fifteen trillion tokens is a bad deal for the trainer and an excellent one for you."
+  },
+  {
+   "callout": "warn",
+   "md": "The fitted constants in the figure come from one family of models on one data mixture. They predict a trend, not your model. Treat the shape of the curve as the lesson and the exact numbers as an illustration — which is why this is the only figure in the course whose values are a formula rather than a measurement."
+  }
+ ],
+ "anims": [
+  {
+   "id": "d2-scale",
+   "kind": "frames",
+   "title": "How much model, how much data",
+   "caption": "For a fixed amount of arithmetic there is a best split between *making the model bigger* and *showing it more text*. The curves are the published Chinchilla fit — **a formula, not a measurement taken here** — and the marker is the best model for the budget on the slider. The lesson it taught the field: most models before 2022 were far too large for the data they were shown.",
+   "note": "Chinchilla's rule of thumb is about 20 tokens per parameter; the fitted law below says the ratio grows with the budget — about 26 at 1e18 FLOPs, 40 at 1e20, 78 at 1e23 (lesson S6). Either way a 1-billion-parameter model wants tens of billions of tokens, not 300 million. L(N, D) = 1.69 + 406.4 · N⁻⁰·³⁴ + 410.7 · D⁻⁰·²⁸, with compute C ≈ 6ND (Hoffmann et al., 2022). Local assistants run models at the small end of this curve, where data is cheap and the processor is not.",
+   "size": [
+    720,
+    348
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "d2-scale/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "21",
+    "label": "budget (FLOPs)",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "d2-scale/v1-0.webp"
+       }
+      ],
+      "key": "logC=18.8",
+      "label": "18.8"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "d2-scale/v2-0.webp"
+       }
+      ],
+      "key": "logC=24.2",
+      "label": "24.2"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "For a fixed budget the loss has a minimum over model size: too big is undertrained, too small cannot use the data.",
+  "Chinchilla's rule of thumb is about twenty tokens per parameter; its fitted law says the ratio grows slowly with budget (lesson S6).",
+  "Combining C = 6ND with the rule D = 20N gives N = √(C/120): model size grows as the square root of compute.",
+  "Models meant to be run many times are over-trained on purpose — training cost is paid once, inference cost every time."
+ ],
+ "exercises": [
+  {
+   "q": "By the Chinchilla rule of thumb of 20 tokens per parameter, how many tokens should a 7-billion-parameter model be trained on?",
+   "answer": {
+    "num": 140000000000,
+    "tol": 0.02
+   },
+   "unit": "tokens",
+   "hint": "D = 20N.",
+   "solution": "$D = 20 \\times 7\\times10^9 = 1.4\\times10^{11}$ tokens — 140 billion."
+  },
+  {
+   "q": "You have a budget of $C = 10^{23}$ FLOPs. With $C = 6ND$ and $D = 20N$, what is the compute-optimal model size, in billions of parameters?",
+   "answer": {
+    "num": 28.87,
+    "tol": 0.02
+   },
+   "unit": "billion parameters",
+   "hint": "Substitute D = 20N into C = 6ND to get C = 120N², then solve for N.",
+   "solution": "$C = 6N(20N) = 120N^2$, so $N = \\sqrt{C/120} = \\sqrt{10^{23}/120} = \\sqrt{8.33\\times10^{20}} \\approx 2.89\\times10^{10}$ — about 28.9 billion parameters, trained on $20N \\approx 5.8\\times10^{11}$ tokens."
+  },
+  {
+   "q": "A 1-billion-parameter model is trained on 15 trillion tokens. How many times the Chinchilla ratio of 20 tokens per parameter is that?",
+   "answer": {
+    "num": 750,
+    "tol": 0.02
+   },
+   "unit": "×",
+   "hint": "Tokens per parameter first, then divide by 20.",
+   "solution": "$15\\times10^{12} / 10^9 = 15{,}000$ tokens per parameter. $15{,}000 / 20 = 750$ times the compute-optimal ratio."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why are small open models trained on far more tokens per parameter than the compute-optimal ratio?",
+   "options": [
+    {
+     "label": "Because the cost that matters for a model people will run constantly is inference, not training",
+     "right": true,
+     "why": "Over-training spends more at training time to get a smaller model of a given quality, and a smaller model is cheaper every single time anyone uses it."
+    },
+    {
+     "label": "Because small models cannot be trained compute-optimally",
+     "why": "They can. It is a choice about where to spend, not a limitation."
+    },
+    {
+     "label": "Because the scaling law does not apply below a billion parameters",
+     "why": "It applies; the trainers are simply optimising a different objective from the one the law assumes."
+    }
+   ]
+  },
+  {
+   "q": "Your compute budget grows tenfold. Under the 20-tokens-per-parameter rule of thumb, roughly how should model size change?",
+   "options": [
+    {
+     "label": "It should grow by about √10 ≈ 3.2×, with tokens growing by the same factor",
+     "right": true,
+     "why": "With D = 20N, C = 120N², so N grows as √C. Parameters and tokens share the extra compute equally. (The fitted law tilts this slightly towards data, which is why its ratio creeps up with budget.)"
+    },
+    {
+     "label": "It should grow tenfold, with the data held fixed",
+     "why": "That was the pre-Chinchilla habit, and it leaves the larger model undertrained for its size."
+    },
+    {
+     "label": "It should stay the same, with ten times the data",
+     "why": "Data alone eventually stops paying: a model too small for its data cannot use it. The optimum moves in both dials."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Training Compute-Optimal Large Language Models",
+   "who": "Hoffmann et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2203.15556",
+   "why": "Chinchilla: three ways of fitting the optimum, and the twenty-tokens-per-parameter result."
+  },
+  {
+   "title": "Scaling Laws for Neural Language Models",
+   "who": "Kaplan et al.",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2001.08361",
+   "why": "The first systematic power-law fits, and the different optimum Chinchilla later corrected."
+  },
+  {
+   "title": "Beyond Chinchilla-Optimal: Accounting for Inference in Language Model Scaling Laws",
+   "who": "Sardana et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2401.00448",
+   "why": "The formal version of this lesson's over-training argument: add the inference cost and the optimum moves to smaller models."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons3.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

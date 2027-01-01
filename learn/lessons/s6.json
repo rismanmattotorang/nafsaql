@@ -1,0 +1,304 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "s6",
+ "track": "s",
+ "title": "Fitting a scaling law yourself",
+ "mins": 10,
+ "blurb": "Lesson D2 stated Chinchilla's answer. Here you fit the law from your own small runs, and find out how far the fit can be trusted.",
+ "keywords": [
+  "scaling",
+  "law",
+  "power",
+  "law",
+  "isoflop",
+  "chinchilla",
+  "kaplan",
+  "compute",
+  "optimal",
+  "fit",
+  "extrapolation",
+  "least",
+  "squares"
+ ],
+ "terms": [
+  "scalinglaw",
+  "isoflop",
+  "flops"
+ ],
+ "prereq": [
+  "d2",
+  "s1"
+ ],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L9 Scaling laws I"
+  },
+  {
+   "course": "CS336",
+   "lec": "L11 Scaling laws II"
+  },
+  {
+   "course": "CS336",
+   "lec": "A3 Scaling"
+  }
+ ],
+ "goals": [
+  "Write down the parametric law L(N, D) = E + A/N^α + B/D^β and say what each term means.",
+  "Derive the compute-optimal N* and D* for a budget C = 6ND.",
+  "Fit a power law in log space by least squares, from an IsoFLOP grid of runs.",
+  "Explain why the choice of runs, more than the noise, decides how far a fit extrapolates."
+ ],
+ "body": [
+  {
+   "md": "A large training run is bought once. Before buying it, a lab trains dozens of small models, fits a law to their losses, and extrapolates two or three orders of magnitude to choose the big model's size and token count. Lesson [[lesson:d2|D2]] showed the result; this lesson is the procedure."
+  },
+  {
+   "h": "The form"
+  },
+  {
+   "md": "Kaplan et al. (2020) found loss falls as a power law in each resource when the others are not limiting. Hoffmann et al. (2022) combined them into one [[scalinglaw|law]]:\n$$L(N, D) = E + \\frac{A}{N^{\\alpha}} + \\frac{B}{D^{\\beta}}.$$\n$E$ is the irreducible loss — the entropy of text that no model removes. $A/N^\\alpha$ is what a finite model cannot represent; $B/D^\\beta$ is what finite data cannot pin down. Their fit: $E = 1.69$, $A = 406.4$, $\\alpha = 0.34$, $B = 410.7$, $\\beta = 0.28$."
+  },
+  {
+   "h": "The compute-optimal split"
+  },
+  {
+   "md": "With a budget $C = 6ND$, substitute $D = C/(6N)$ and minimise over $N$. Setting the derivative to zero gives $\\alpha A N^{-\\alpha} = \\beta B D^{-\\beta}$, and solving:\n$$N^* = G\\left(\\frac{C}{6}\\right)^{\\frac{\\beta}{\\alpha+\\beta}},\\qquad D^* = \\frac{C}{6N^*},\\qquad G = \\left(\\frac{\\alpha A}{\\beta B}\\right)^{\\frac{1}{\\alpha+\\beta}}.$$\nWith $\\alpha \\approx \\beta$ both exponents are near ½: **double the compute, grow the model and the data by about √2 each**. That was the Chinchilla result, and it overturned Kaplan's advice to put most of a budget into parameters."
+  },
+  {
+   "h": "IsoFLOP curves"
+  },
+  {
+   "md": "The cleanest experiment fixes a budget and trains several sizes, each on the tokens the budget allows. Plotted against $\\log N$, the losses form a valley — an [[isoflop|IsoFLOP curve]] — whose bottom is the best size for that budget. Repeat for several budgets and the bottoms trace out $N^*(C)$."
+  },
+  {
+   "anim": "s6-fit"
+  },
+  {
+   "h": "Fitting, two ways"
+  },
+  {
+   "md": "**From the valleys.** Fit a parabola to each IsoFLOP curve in $\\log N$, take its minimum, and fit a straight line to $\\log N^*$ against $\\log C$. A power law is a line in log–log space, so this is ordinary least squares on logs, and the slope is the exponent $\\beta/(\\alpha+\\beta)$. This is Hoffmann et al.'s approach 2, and the code below."
+  },
+  {
+   "md": "**The whole surface.** Fit all five constants to every run at once (approach 3), which is what the figure does. The objective is not linear in $\\alpha$ and $\\beta$, but for fixed exponents it is linear in $E$, $A$ and $B$ — so search the exponents on a grid and solve the rest exactly at each point. Hoffmann et al. used a Huber loss on log-loss and L-BFGS; the principle is the same."
+  },
+  {
+   "md": "```python\nimport numpy as np\n\nE, A, B, a, b = 1.69, 406.4, 410.7, 0.34, 0.28        # the \"true\" law (Hoffmann 2022)\nL = lambda N, D: E + A / N**a + B / D**b\nrng = np.random.default_rng(0)\n\nbudgets = np.array([1e17, 3e17, 1e18, 3e18, 1e19])\nsizes = 10 ** np.linspace(7, 9, 7)\nn_opt = []\nfor C in budgets:                                       # one IsoFLOP curve per budget\n    D = C / (6 * sizes)\n    loss = L(sizes, D) * (1 + 0.005 * rng.standard_normal(len(sizes)))\n    c2, c1, c0 = np.polyfit(np.log10(sizes), loss, 2)   # a parabola in log N\n    n_opt.append(10 ** (-c1 / (2 * c2)))                # its minimum\n\nslope, icpt = np.polyfit(np.log10(budgets), np.log10(n_opt), 1)\nprint(f\"fitted  N* ~ C^{slope:.3f}   (true exponent {b/(a+b):.3f})\")\nG = (a * A / (b * B)) ** (1 / (a + b))\nfor C in (1e19, 1e23):\n    fit, true = 10 ** (icpt + slope * np.log10(C)), G * (C / 6) ** (b / (a + b))\n    print(f\"C={C:.0e}: N* fitted {fit:.3g}, true {true:.3g}, error {fit/true - 1:+.0%}\")\n```"
+  },
+  {
+   "md": "It prints a fitted exponent of 0.442 against the true 0.452, an $N^*$ within 2% at $10^{19}$ FLOPs — inside the runs — and 7% low at $10^{23}$, four orders of magnitude out. Half a per cent of noise on the losses became 7% on the answer."
+  },
+  {
+   "h": "How far to trust it"
+  },
+  {
+   "md": "Use the figure's buttons, and press **New noise** several times for each, because one draw proves nothing. With all 35 runs and half a per cent of noise, the fitted $N^*$ at $10^{23}$ FLOPs is typically within about ten per cent of the truth. With only the **two smallest budgets** the IsoFLOP valleys are seen at one end of the range, $\\alpha$ and $\\beta$ trade off against each other, and the typical error is three times larger — tens of per cent, and now and then a factor of two — while the fit to the runs it saw looks just as good. (I measured this over 30 noise draws: median error 10% with all runs, 36% with the two smallest budgets, 30% with the two largest.) **The residuals on your runs do not tell you the error at the target.** A spread of budgets does."
+  },
+  {
+   "md": "Two further cautions. The law's constants belong to one data mixture, one tokenizer and one architecture family; change any of them and refit. And the published fit itself was later found to be imprecise: Besiroglu et al. (2024) re-extracted the data and found the approach-3 constants inconsistent with the paper's other two methods. Indeed the constants above do not give a fixed ratio at all: the optimum is about 26 tokens per parameter at $10^{18}$ FLOPs, 40 at $10^{20}$, 78 at $10^{23}$ and 98 at $10^{24}$, growing as $C^{0.097}$ — not the famous 20 that approaches 1 and 2 produced. A scaling law is a measurement with error bars, not a constant of nature."
+  },
+  {
+   "h": "Hyperparameters that survive the extrapolation"
+  },
+  {
+   "md": "A scaling law assumes every run is well tuned, and the best learning rate of a small model is not the best for a large one: under standard parametrisation it shrinks roughly as the width grows, so a sweep at 100M parameters says little about 10B. **μP** (maximal update parametrisation; [Yang et al., 2022](https://arxiv.org/abs/2203.03466)) rescales the initialisation and the per-layer learning rates with width — the output layer and the Adam learning rate of hidden matrices by $1/\\text{width}$ — so that the optimal learning rate stays put as the model grows. Tune once on a small proxy, transfer to the big run."
+  },
+  {
+   "md": "Batch size has its own law. [McCandlish et al. (2018)](https://arxiv.org/abs/1812.06162) define a **critical batch size** from the gradient noise: below it, doubling the batch halves the steps (free parallelism); above it, the extra tokens are wasted. It is not fixed — it grows as the loss falls — which is why big runs use bigger batches, and why the learning rate is retuned with the batch rather than copied."
+  },
+  {
+   "md": "Finally the schedule. A cosine schedule has to know the run's length in advance, so every point on a data axis needs its own run from scratch. **Warmup–stable–decay** (WSD; [Hu et al., 2024](https://arxiv.org/abs/2404.06395), MiniCPM) holds the learning rate constant after warm-up and decays only over the last ~10% of training. One long stable run can then be branched at any checkpoint and decayed briefly, and each branch is a finished model at that token count: many $D$ points for little more than the cost of the longest."
+  },
+  {
+   "callout": "note",
+   "md": "Lesson D2's other point still stands: the compute-optimal model minimises *training* cost for a given loss. A model that will serve billions of requests is deliberately trained far past $D^*$ — smaller, and cheaper every time it is run. Every small model a local assistant runs is \"over-trained\" in this sense."
+  }
+ ],
+ "anims": [
+  {
+   "id": "s6-fit",
+   "kind": "frames",
+   "title": "Fit a scaling law, then trust it",
+   "caption": "Thirty-five runs on an **IsoFLOP grid**: five compute budgets, seven model sizes each, losses drawn from a known law plus noise. **Click cells** in the grid to choose which runs you can afford, fit $L = E + A/N^\\alpha + B/D^\\beta$ to them, and read off the compute-optimal model for a budget far beyond any run. The truth is known here, so the error is too.",
+   "note": "The true law is the Chinchilla fit (Hoffmann et al., 2022): E = 1.69, A = 406.4, α = 0.34, B = 410.7, β = 0.28. The fit is least squares on the loss: for each (α, β) on a grid the rest is linear, solved exactly, then the grid is refined around the best. Noise is multiplicative and seeded.",
+   "size": [
+    720,
+    476
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "s6-fit/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "as first shown",
+    "label": "preset",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "s6-fit/v1-0.webp"
+       }
+      ],
+      "key": "preset=two smallest budgets",
+      "label": "two smallest budgets"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "s6-fit/v2-0.webp"
+       }
+      ],
+      "key": "preset=two largest budgets",
+      "label": "two largest budgets"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "L(N, D) = E + A/N^α + B/D^β: irreducible loss, plus what the model size and the data size each leave on the table.",
+  "Under C = 6ND the optimum is N* ∝ C^(β/(α+β)), D* ∝ C^(α/(α+β)) — both near √C, so grow model and data together.",
+  "Fit in log space: parabolas through IsoFLOP valleys, then a line through log N* against log C; or all five constants at once.",
+  "Extrapolation error is set by which runs you have — a spread of budgets — far more than by how well the fit matches them."
+ ],
+ "exercises": [
+  {
+   "q": "Using the Chinchilla constants ($E = 1.69$, $A = 406.4$, $\\alpha = 0.34$, $B = 410.7$, $\\beta = 0.28$), what is the compute-optimal number of parameters $N^*$ for a budget of $C = 10^{23}$ FLOPs?",
+   "answer": {
+    "num": 14598306275.268362,
+    "tol": 0.03
+   },
+   "unit": "parameters",
+   "hint": "G = (αA/(βB))^(1/(α+β)) ≈ 1.345; N* = G · (C/6)^(β/(α+β)), with β/(α+β) = 0.4516.",
+   "solution": "$G = (0.34 \\times 406.4 / (0.28 \\times 410.7))^{1/0.62} = 1.2016^{1.613} = 1.345$. $(C/6)^{0.4516} = (1.667\\times10^{22})^{0.4516} = 1.085\\times10^{10}$. So $N^* \\approx$ **1.46 × 10¹⁰**, about 15B parameters."
+  },
+  {
+   "q": "For the same budget, how many tokens per parameter ($D^*/N^*$) does that law prescribe?",
+   "answer": {
+    "num": 78.20667241092121,
+    "tol": 0.03
+   },
+   "unit": "tokens/parameter",
+   "hint": "D* = C/(6N*); divide by N* again.",
+   "solution": "$D^* = 10^{23} / (6 \\times 1.46\\times10^{10}) = 1.14\\times10^{12}$ tokens, so $D^*/N^* \\approx$ **78** — not the famous 20. Approach 3's constants disagree with approaches 1 and 2, as Besiroglu et al. (2024) pointed out."
+  },
+  {
+   "q": "If you instead follow the rule of thumb $D = 20N$, what $N$ spends a budget of $5.76\\times10^{23}$ FLOPs?",
+   "answer": {
+    "num": 69282032302.7551,
+    "tol": 0.02
+   },
+   "unit": "parameters",
+   "hint": "C = 6ND = 6N(20N) = 120N².",
+   "solution": "$N = \\sqrt{C/120} = \\sqrt{4.8\\times10^{21}} =$ **6.93 × 10¹⁰** — the 70B parameters and 1.4T tokens of Chinchilla itself."
+  },
+  {
+   "q": "You want finished models at 10B, 20B, 50B and 100B tokens. With a cosine schedule that is four runs from scratch. With WSD, one stable run is branched at 90% of each target and decayed for the last 10%. How many billion tokens does the WSD plan train in total?",
+   "answer": {
+    "num": 108,
+    "tol": 0.01
+   },
+   "unit": "billion tokens",
+   "hint": "The stable trunk must reach 90B; each branch adds 10% of its own target.",
+   "solution": "Trunk to $0.9\\times100 = 90$B, plus decays of $1 + 2 + 5 + 10 = 18$B: **108B** tokens, against $10 + 20 + 50 + 100 = 180$B for four cosine runs — 40% less, and the saving grows with the number of points."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Your fit matches all your small runs to within 0.3%, but they all used the two smallest budgets. What can you say about its prediction of N* at 10⁴ times the compute?",
+   "options": [
+    {
+     "label": "Little: α and β trade off, so equally good fits diverge far out",
+     "right": true,
+     "why": "A narrow range of budgets leaves a direction unconstrained. Fits that match equally well disagree at the target; a spread of budgets pins them."
+    },
+    {
+     "label": "About 0.3%, the same as the in-sample error",
+     "why": "That is the in-sample error. The figure's 30-draw test: median error 36% with the smallest budgets, 10% with all."
+    },
+    {
+     "label": "It is biased low by exactly the noise level",
+     "why": "The error depends on the geometry of the runs, not just the noise, and its sign varies from draw to draw."
+    },
+    {
+     "label": "It is reliable, since 14 runs pin five constants with room to spare",
+     "why": "The count of runs is not the issue; where they sit is. Fourteen runs at two budgets constrain the exponents poorly."
+    }
+   ]
+  },
+  {
+   "q": "Under L = E + A/N^α + B/D^β with α = β, how should model size and tokens grow when compute grows 100×?",
+   "options": [
+    {
+     "label": "Both by 10×",
+     "right": true,
+     "why": "With α = β both exponents are ½: N* ∝ C^½ and D* ∝ C^½, and 10 × 10 = 100."
+    },
+    {
+     "label": "Model 100×, tokens unchanged",
+     "why": "That was roughly Kaplan's advice, and it is what Chinchilla overturned."
+    },
+    {
+     "label": "Tokens 100×, model unchanged",
+     "why": "The model then cannot use the data; the A/N^α term stops the loss falling."
+    },
+    {
+     "label": "Model 20×, tokens 5×",
+     "why": "That split favours parameters; it would follow from α < β. With α = β the two grow equally."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Scaling Laws for Neural Language Models",
+   "who": "Kaplan, McCandlish, Henighan, et al.",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2001.08361",
+   "why": "The first systematic power laws in N, D and C, and the advice that Chinchilla revised."
+  },
+  {
+   "title": "Training Compute-Optimal Large Language Models",
+   "who": "Hoffmann, Borgeaud, Mensch, et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2203.15556",
+   "why": "IsoFLOP curves, three fitting approaches, and the 70B model that beat Gopher."
+  },
+  {
+   "title": "Chinchilla Scaling: A Replication Attempt",
+   "who": "Besiroglu, Erdil, Barnett, You",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2404.10102",
+   "why": "Why approach 3's published constants are off, and how much a scaling-law fit's error bars matter."
+  },
+  {
+   "title": "Tensor Programs V: Tuning Large Neural Networks via Zero-Shot Hyperparameter Transfer",
+   "who": "Yang, Hu, Babuschkin, et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2203.03466",
+   "why": "μP: the parametrisation under which a small model's best learning rate is the large model's too."
+  },
+  {
+   "title": "MiniCPM: Unveiling the Potential of Small Language Models with Scalable Training Strategies",
+   "who": "Hu, Tu, Han, et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2404.06395",
+   "why": "The warmup–stable–decay schedule, and scaling experiments run off one stable trunk."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-s.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

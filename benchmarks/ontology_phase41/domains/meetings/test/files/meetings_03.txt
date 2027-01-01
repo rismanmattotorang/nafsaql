@@ -1,0 +1,16 @@
+DATA GOVERNANCE - MINUTES
+Meeting: November Data Governance Review, 12 November 2026
+Chaired by: Margaret Osei (Chief Data Officer)
+Present: Margaret Osei, Raul Montes, Fiona Blake, Nora Elling (observer)
+
+1. Log retention
+Raul Montes, who heads the Security Office, presented the proposal to shorten log retention to 90 days. Project Beacon is run by the Security Office. Decision SC-11: adopt 90-day log retention for Project Beacon was approved without objection.
+
+2. Data catalog
+Fiona Blake, lead of the Analytics Guild, reported that Project Lantern has catalogued 1,400 tables so far. Project Lantern is owned by the Analytics Guild. Decision SC-12: Project Lantern becomes the system of record for dataset owners. Nora Elling asked how disputes over ownership will be settled; this will be covered next month.
+
+3. Actions
+SC-A1: publish the retention runbook (Project Beacon) - owner Raul Montes - due 2026-11-30
+SC-A2: tag all personal-data tables in Project Lantern - owner Fiona Blake - due 2026-12-15
+
+Next review: 10 December 2026.

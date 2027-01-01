@@ -1,0 +1,660 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "n3",
+ "track": "n",
+ "title": "The calibrated gate and its certificate",
+ "mins": 10,
+ "blurb": "The gate as a threshold on a calibrated score, the trade between coverage and risk, and a certificate: an upper bound on the error among kept answers, at a stated confidence.",
+ "keywords": [
+  "gate",
+  "threshold",
+  "selective prediction",
+  "risk-coverage",
+  "coverage",
+  "Clopper-Pearson",
+  "certified bin",
+  "Bonferroni",
+  "DKW",
+  "budget mode"
+ ],
+ "terms": [
+  "risk_coverage",
+  "certified_bin",
+  "clopper_pearson",
+  "dkw_bound",
+  "escalation"
+ ],
+ "prereq": [
+  "n2"
+ ],
+ "goals": [
+  "Write the gate's rule as a threshold on the calibrated error estimate, and say what moves it.",
+  "Read coverage and risk for a rule, and compute them from per-bin counts.",
+  "State exactly what a per-bin certificate promises, compute a zero-error bound, and size a sample with the DKW bound."
+ ],
+ "body": [
+  {
+   "md": "Nafs-Aql's gate is a decision, not a guess. After the draft it escalates if and only if\n\n$$L\\,(\\hat e_1 - \\hat e_2) > \\lambda\\,\\Delta c,$$\n\nwhere $\\hat e_1$ is the calibrated probability that the quick draft is wrong, $\\hat e_2$ the thorough model's error rate in the same domain, $L$ the cost of a wrong answer, $\\Delta c$ the extra seconds the thorough path costs, and $\\lambda$ the price of a second, which the speed–care control sets (default 0.2). Rearranged, it is a threshold: keep the draft when $\\hat e_1 \\le \\hat e_2 + \\lambda\\Delta c/L$. The gate adds no model call; its features are by-products of the draft and it decides in about 0.08 s."
+  },
+  {
+   "h": "Coverage and risk"
+  },
+  {
+   "md": "A gate that keeps some answers and passes on the rest is a *selective* predictor. Two numbers describe it: **coverage**, the share of drafts it keeps, and **risk**, the share of kept drafts that are wrong. Lowering the threshold trades one for the other, and the curve of risk against coverage is the [[risk_coverage|risk–coverage curve]]. Keeping every draft on the young ledger of 203 labelled drafts gives coverage 100 % at risk 25.1 %; a good gate gives up some coverage to cut the risk far more."
+  },
+  {
+   "h": "From an average to a certificate"
+  },
+  {
+   "md": "Lesson [[lesson:n2|n2]] ended on a weakness: a small ECE bounds the miscalibration *on average*, but each draft falls in one bin. A [[certified_bin|certificate]] bounds each bin separately (decision 015, after vLLM Semantic Router's cascade). The fitted calibration keeps $B$ equal-size bins of held-out $\\hat e_1$ with their counts: $n_b$ drafts, $k_b$ of them wrong. For each bin it computes the one-sided [[clopper_pearson|Clopper–Pearson]] upper bound $u_b$ at level $\\alpha/B$: the largest error rate still consistent with seeing only $k_b$ errors in $n_b$. A bin is certified when $u_b \\le$ `max_risk` (0.15), and a draft is kept only in a certified bin. The claim is precise: *with probability at least $1-\\alpha = 0.95$ over the held-out sample, every certified bin's true error rate is at most its bound.* Dividing $\\alpha$ by $B$ (Bonferroni) pays for testing five bins at once."
+  },
+  {
+   "md": "With no errors at all the bound has a closed form, $u = 1 - (\\alpha/B)^{1/n}$, and it is sobering: twenty drafts with no mistake, at $\\alpha/B = 0.01$, still bound the error at 0.21. A young ledger certifies little and escalates more; the bounds tighten as the ledger grows, by themselves."
+  },
+  {
+   "anim": "n3-bins"
+  },
+  {
+   "md": "On the refit of 1,294 drafts one bin is certified at 0.15 (16 wrong of 259, bound 0.106) and two sit just above it, at 0.157 and 0.161 (decision 019). At `max_risk` 0.15 the gate would keep 20 % of drafts; at 0.20, 60 %; at 0.25, 80 %. That is a risk–coverage curve read off five bins."
+  },
+  {
+   "h": "What it cost on a young ledger"
+  },
+  {
+   "md": "On the earlier ledger of 203 drafts the certificate **held out of sample**: among about 1,300 held-out bin tests, one broke its bound significantly. But it cost coverage (`docs/spec/router_harness_upgrade_spec.md`, section 5a):\n\n| rule (same held-out drafts) | kept | wrong among kept |\n|---|---|---|\n| fixed rule, in force | 78.2 % | 10.1 % |\n| calibrated, expected loss only | 85.8 % | 16.6 % |\n| calibrated + certified, risk 0.40 | 63.6 % | 9.5 % |\n| calibrated + certified, risk 0.25 | 54.5 % | 9.9 % |\n| calibrated + certified, risk 0.15 | 5.4 % | 12.4 % |\n\nThe fixed rule, which uses the agreement of cheap samples, was the better rule at that size, so it stays in force until the ledger reaches the promotion floor."
+  },
+  {
+   "anim": "n3-coverage"
+  },
+  {
+   "h": "How many labels: the DKW bound"
+  },
+  {
+   "md": "In budget mode the operator fixes the escalation rate instead of $\\lambda$, and the gate sets its threshold at an empirical quantile of the calibration scores. The [[dkw_bound|Dvoretzky–Kiefer–Wolfowitz inequality]] (with Massart's constant) says how many scores make that quantile trustworthy: the realised rate is within $\\varepsilon$ of the target with probability $1-\\delta$ when $n \\ge \\ln(2/\\delta)/(2\\varepsilon^2)$. At $\\varepsilon = 0.025$, $\\delta = 0.05$ that is 2,952 (`dkw_n_for_budget_mode` in the refit file), the scale of the 2,900-draft promotion floor; at $\\varepsilon = 0.02$ it is the 4,600 tasks the baseline needs."
+  },
+  {
+   "callout": "warn",
+   "md": "A certificate is a statement about bins and about a sample, not about one answer. A kept draft can still be wrong; what is bounded is how often that happens in its bin. And the bound holds only if new drafts resemble the held-out ones: a new domain, a new model or a new prompt layout needs a new calibration."
+  }
+ ],
+ "anims": [
+  {
+   "id": "n3-bins",
+   "kind": "scene",
+   "title": "Five bins, each with its own bound",
+   "caption": "Each bar is a bin's one-sided Clopper–Pearson upper bound on its error rate at level α/B = 0.05/5, from the refit on 1,294 labelled drafts (decision 019). A bin is certified, and its drafts may be kept, when its bar is under the line. Change `max_risk` to see coverage grow.",
+   "view": [
+    760,
+    290
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "controls": [
+    {
+     "key": "max_risk",
+     "type": "seg",
+     "label": "max_risk",
+     "options": [
+      "0.15",
+      "0.20",
+      "0.25"
+     ],
+     "value": "0.15"
+    }
+   ],
+   "elements": [
+    {
+     "id": "b",
+     "bars": {
+      "x": 60,
+      "y": 28,
+      "w": 640,
+      "h": 165,
+      "values": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "ê₁ 0–0.086",
+       "0.086–0.094",
+       "0.094–0.096",
+       "0.096–0.359",
+       "0.359–1"
+      ],
+      "max": 0.8,
+      "format": 3,
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "hl",
+     "highlight": {
+      "rect": [
+       324,
+       16,
+       112,
+       200
+      ],
+      "tone": "accent",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "k0",
+     "label": {
+      "x": 124,
+      "y": 232,
+      "text": "27 / 258 wrong",
+      "size": 11,
+      "tone": "muted",
+      "align": "center",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "k1",
+     "label": {
+      "x": 252,
+      "y": 232,
+      "text": "28 / 259 wrong",
+      "size": 11,
+      "tone": "muted",
+      "align": "center",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "k2",
+     "label": {
+      "x": 380,
+      "y": 232,
+      "text": "16 / 259 wrong",
+      "size": 11,
+      "tone": "muted",
+      "align": "center",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "k3",
+     "label": {
+      "x": 508,
+      "y": 232,
+      "text": "38 / 259 wrong",
+      "size": 11,
+      "tone": "muted",
+      "align": "center",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "k4",
+     "label": {
+      "x": 636,
+      "y": 232,
+      "text": "171 / 259 wrong",
+      "size": 11,
+      "tone": "muted",
+      "align": "center",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "note",
+     "label": {
+      "x": 60,
+      "y": 266,
+      "text": "",
+      "size": 12,
+      "tone": "accent",
+      "weight": 600,
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "held-out bins",
+     "ms": 1000,
+     "caption": "Five bins of equal size along the estimated error ê₁. The bar is not the error seen in the bin but an upper bound on its true error rate.",
+     "set": {
+      "b": {
+       "values": [
+        0.157,
+        0.161,
+        0.106,
+        0.205,
+        0.728
+       ]
+      }
+     }
+    },
+    {
+     "label": "count the errors",
+     "ms": 700,
+     "caption": "Each bound comes from two counts the exact verifier supplies for free: drafts in the bin and wrong ones among them.",
+     "set": {
+      "k0": {
+       "opacity": 1
+      },
+      "k1": {
+       "opacity": 1
+      },
+      "k2": {
+       "opacity": 1
+      },
+      "k3": {
+       "opacity": 1
+      },
+      "k4": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "certify",
+     "ms": 700,
+     "caption": "Keep a draft only if it falls in a certified bin; escalate the rest with `rule: uncertified_bin`.",
+     "set": {
+      "note": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the certified bin",
+     "ms": 700,
+     "caption": "At 0.15 only bin 3 qualifies: 16 wrong of 259, bound 0.106. Raising max_risk to 0.20 adds bins 1 and 2; 0.25 adds bin 4.",
+     "set": {
+      "hl": {
+       "opacity": 1
+      }
+     }
+    }
+   ],
+   "variants": {
+    "max_risk=0.15": {
+     "set": {
+      "b": {
+       "tones": [
+        "red",
+        "red",
+        "green",
+        "red",
+        "red"
+       ],
+       "ref": {
+        "value": 0.15,
+        "label": "max_risk 0.15",
+        "tone": "accent"
+       }
+      },
+      "note": {
+       "text": "1 bin certified: keeps 259 of 1,294 (20 %), 6.2 % of them wrong"
+      }
+     }
+    },
+    "max_risk=0.20": {
+     "set": {
+      "b": {
+       "tones": [
+        "green",
+        "green",
+        "green",
+        "red",
+        "red"
+       ],
+       "ref": {
+        "value": 0.2,
+        "label": "max_risk 0.20",
+        "tone": "accent"
+       }
+      },
+      "note": {
+       "text": "3 bins certified: keeps 776 of 1,294 (60 %), 9.1 % of them wrong"
+      }
+     }
+    },
+    "max_risk=0.25": {
+     "set": {
+      "b": {
+       "tones": [
+        "green",
+        "green",
+        "green",
+        "green",
+        "red"
+       ],
+       "ref": {
+        "value": 0.25,
+        "label": "max_risk 0.25",
+        "tone": "accent"
+       }
+      },
+      "note": {
+       "text": "4 bins certified: keeps 1,035 of 1,294 (80 %), 10.5 % of them wrong"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "n3-coverage",
+   "kind": "scene",
+   "title": "Coverage and risk on a young ledger",
+   "caption": "Five rules on the same held-out drafts: 203 labelled drafts, 51 wrong, 400 random 60/40 splits (`benchmarks/gate_report.txt`). Coverage is the share kept; risk is the share of the kept that were wrong.",
+   "view": [
+    760,
+    270
+   ],
+   "autoplay": true,
+   "hold": 1200,
+   "controls": [
+    {
+     "key": "measure",
+     "type": "seg",
+     "label": "show",
+     "options": [
+      "coverage",
+      "risk"
+     ],
+     "value": "coverage"
+    }
+   ],
+   "elements": [
+    {
+     "id": "b",
+     "bars": {
+      "x": 200,
+      "y": 16,
+      "w": 460,
+      "h": 200,
+      "orient": "h",
+      "values": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "fixed rule (in force)",
+       "expected loss only",
+       "certified, risk 0.40",
+       "certified, risk 0.25",
+       "certified, risk 0.15"
+      ],
+      "max": 100,
+      "format": 1,
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "hl",
+     "highlight": {
+      "rect": [
+       196,
+       18,
+       470,
+       36
+      ],
+      "tone": "accent",
+      "pad": 3,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "note",
+     "label": {
+      "x": 20,
+      "y": 250,
+      "text": "",
+      "size": 12,
+      "tone": "muted",
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "same drafts",
+     "ms": 900,
+     "caption": "Each rule decides on the same held-out drafts, split after split.",
+     "set": {
+      "note": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the rule in force",
+     "ms": 700,
+     "caption": "The fixed rule, which reads the agreement of cheap samples: 78.2 % kept at 10.1 % wrong.",
+     "set": {
+      "hl": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "expected loss only",
+     "ms": 700,
+     "caption": "The calibrated rule without certificates keeps the most, 85.8 %, but 16.6 % of what it keeps is wrong.",
+     "set": {
+      "hl": {
+       "rect": [
+        196,
+        58,
+        470,
+        36
+       ]
+      }
+     }
+    },
+    {
+     "label": "certified bins",
+     "ms": 800,
+     "caption": "With certificates the risk falls to about 10 %, but bounds from about a hundred drafts per bin are wide, so coverage falls to 63.6 % or less.",
+     "set": {
+      "hl": {
+       "rect": [
+        196,
+        98,
+        470,
+        116
+       ]
+      }
+     }
+    }
+   ],
+   "variants": {
+    "measure=coverage": {
+     "set": {
+      "b": {
+       "values": [
+        78.2,
+        85.8,
+        63.6,
+        54.5,
+        5.4
+       ],
+       "tone": "blue",
+       "max": 100,
+       "ref": null
+      },
+      "note": {
+       "text": "coverage: % of held-out drafts kept (the rest are escalated)"
+      }
+     }
+    },
+    "measure=risk": {
+     "set": {
+      "b": {
+       "values": [
+        10.1,
+        16.6,
+        9.5,
+        9.9,
+        12.4
+       ],
+       "tone": "c7",
+       "max": 30,
+       "ref": {
+        "value": 25.1,
+        "label": "keep all: 25.1 %",
+        "tone": "muted"
+       }
+      },
+      "note": {
+       "text": "risk: % wrong among the kept drafts; keeping every draft gives 25.1 %"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "takeaways": [
+  "The gate escalates iff L(ê₁ − ê₂) > λΔc: a threshold on a calibrated error estimate, priced in seconds.",
+  "Coverage is the share kept; risk is the error among the kept. Moving the threshold trades one for the other.",
+  "A certified bin has a one-sided Clopper–Pearson bound at α/B under max_risk: with 95 % confidence, every certified bin's error is at most its bound.",
+  "Bounds need data: twenty error-free drafts still bound the error at 0.21, and at 203 drafts the fixed rule was the better rule.",
+  "The DKW bound sizes the sample for a quantile threshold: 2,952 for ±2.5 points at 95 %."
+ ],
+ "exercises": [
+  {
+   "q": "A bin holds 20 held-out drafts and none was wrong. With α = 0.05 and B = 5 bins, what is its one-sided Clopper–Pearson upper bound, $1 - (\\alpha/B)^{1/n}$?",
+   "answer": {
+    "num": 0.2057,
+    "tol": 0.02
+   },
+   "hint": "α/B = 0.01; 0.01^(1/20) = e^(ln 0.01 / 20).",
+   "solution": "$0.01^{1/20} = e^{-4.605/20} = e^{-0.230} = 0.794$, so $u = 0.206$. Twenty perfect drafts do not certify a bin at `max_risk` 0.15."
+  },
+  {
+   "q": "The refit's bins hold 258, 259, 259, 259 and 259 drafts with upper bounds 0.157, 0.161, 0.106, 0.205 and 0.728. At `max_risk` 0.20, what share of the 1,294 drafts does the gate keep (coverage, in %)?",
+   "answer": {
+    "num": 59.97,
+    "tol": 0.02
+   },
+   "unit": "%",
+   "hint": "Add the sizes of the bins whose bound is at most 0.20.",
+   "solution": "Bins 1, 2 and 3 qualify: $258 + 259 + 259 = 776$; $776/1294 = 60.0\\,\\%$. Their wrong counts, 27 + 28 + 16 = 71, give a risk of 9.1 %."
+  },
+  {
+   "q": "Budget mode sets its threshold from an empirical quantile. How many calibration scores does the DKW bound $n \\ge \\ln(2/\\delta)/(2\\varepsilon^2)$ require for $\\varepsilon = 0.025$ and $\\delta = 0.05$? (Round up.)",
+   "answer": {
+    "num": 2952,
+    "tol": 0.005
+   },
+   "unit": "drafts",
+   "hint": "ln 40 = 3.689; 2 × 0.025² = 0.00125.",
+   "solution": "$3.689 / 0.00125 = 2951.1$, so $n = 2952$, the `dkw_n_for_budget_mode` recorded with the refit."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "What does a certified bin at max_risk 0.15 promise?",
+   "options": [
+    {
+     "label": "With probability at least 0.95 over the held-out sample, the bin's true error rate is at most its bound, which is at most 0.15",
+     "right": true,
+     "why": "It is a confidence statement about the bin's rate, with α split over the B bins (Bonferroni)."
+    },
+    {
+     "label": "Every draft kept from that bin is right",
+     "why": "A rate bound says how often kept drafts are wrong, not that none are."
+    },
+    {
+     "label": "The gate's average calibration error is under 0.15",
+     "why": "That is what the ECE measures; the certificate is the stronger, per-bin statement."
+    },
+    {
+     "label": "The next draft in that bin is wrong with probability exactly 0.15",
+     "why": "0.15 is a ceiling on the rate, not its value: the certified bin of the refit saw 16 wrong of 259 (6.2 %)."
+    }
+   ]
+  },
+  {
+   "q": "On 203 labelled drafts the certified rule at risk 0.25 kept 54.5 % at 9.9 % wrong; the fixed rule kept 78.2 % at 10.1 %. Why did the certificate lose?",
+   "options": [
+    {
+     "label": "With about a hundred drafts per bin the bounds are wide, so few bins certify and coverage collapses",
+     "right": true,
+     "why": "The bound shrinks roughly with the square root of the bin size; the label stream exists to grow the ledger."
+    },
+    {
+     "label": "The certificate failed out of sample",
+     "why": "It held: one of about 1,300 held-out bin tests broke its bound significantly."
+    },
+    {
+     "label": "Clopper–Pearson is the wrong interval for error counts",
+     "why": "It is the exact binomial interval; the problem is the sample size, not the method."
+    }
+   ]
+  },
+  {
+   "q": "Why are the bins tested at α/B rather than at α?",
+   "options": [
+    {
+     "label": "To keep the chance that any of the B bins breaks its bound at α or less",
+     "right": true,
+     "why": "Bonferroni: B tests at α/B each have a combined error of at most α."
+    },
+    {
+     "label": "Because each bin holds 1/B of the drafts",
+     "why": "Bin size enters through n_b; the division of α is about testing several bins at once."
+    },
+    {
+     "label": "To make the bounds tighter",
+     "why": "A smaller level makes each bound wider, the price of a guarantee that covers every bin."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Selective Classification for Deep Neural Networks",
+   "who": "Geifman and El-Yaniv",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1705.08500",
+   "why": "Coverage, risk and a threshold chosen to guarantee risk with high probability: the idea behind certified bins."
+  },
+  {
+   "title": "The Use of Confidence or Fiducial Limits Illustrated in the Case of the Binomial",
+   "who": "Clopper and Pearson",
+   "year": 1934,
+   "url": "https://doi.org/10.1093/biomet/26.4.404",
+   "why": "The exact binomial interval each bin's bound comes from."
+  },
+  {
+   "title": "The Tight Constant in the Dvoretzky–Kiefer–Wolfowitz Inequality",
+   "who": "Massart",
+   "year": 1990,
+   "url": "https://doi.org/10.1214/aop/1176990746",
+   "why": "The constant 2 that gives n ≥ ln(2/δ)/(2ε²)."
+  },
+  {
+   "title": "Router and harness upgrade specification",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/spec/router_harness_upgrade_spec.md`: FR-R1 (certified bins) and the measurements of section 5a."
+  }
+ ],
+ "source": {
+  "from": "nafs-aql",
+  "grounding": [
+   "docs/decisions/015-router-harness-phase22.md",
+   "docs/decisions/019-routing-knowledge-memory-phase26.md",
+   "docs/spec/router_harness_upgrade_spec.md",
+   "benchmarks/gate_report.txt",
+   "benchmarks/router_phase26/gate_refit.json",
+   "docs/report/sections/gate.tex",
+   "docs/report/sections/model.tex",
+   "docs/spec/nafs_aql_spec.tex",
+   "docs/roadmap/machine_bound_plan.md"
+  ]
+ }
+}

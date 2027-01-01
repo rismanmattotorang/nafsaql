@@ -1,0 +1,210 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "e7",
+ "track": "e",
+ "title": "Attention at scale",
+ "mins": 6,
+ "blurb": "The N×N matrix in lesson C3 is never actually written down in a serious implementation. Here is what is done instead.",
+ "keywords": [
+  "flash",
+  "attention",
+  "tiling",
+  "online",
+  "softmax",
+  "memory",
+  "bandwidth",
+  "long",
+  "context"
+ ],
+ "terms": [
+  "pattern",
+  "layer"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L6 Kernels, Triton"
+  },
+  {
+   "course": "CS336",
+   "lec": "L5 GPUs, TPUs"
+  }
+ ],
+ "goals": [
+  "Compute the memory a materialised attention matrix would take.",
+  "Carry out one step of the online softmax rescaling.",
+  "Separate what tiling saves (memory traffic) from what it does not (quadratic arithmetic)."
+ ],
+ "body": [
+  {
+   "md": "Lesson C3 drew the whole attention matrix as a square, which is the right picture of *what is computed*. It is the wrong picture of what is *stored*. At 8,000 tokens that square is 64 million numbers per head per layer; writing it to memory and reading it back costs more traffic than everything else in the layer put together."
+  },
+  {
+   "anim": "e7-flash"
+  },
+  {
+   "h": "The trick"
+  },
+  {
+   "md": "Compute the square one block at a time, and never keep it. For each block of queries, walk the blocks of keys, and carry three running quantities: the largest score seen so far, the running sum of exponentials, and the running weighted sum of values. When a new block has a larger maximum, rescale what you have by the ratio of the exponentials and carry on."
+  },
+  {
+   "md": "That is an **online softmax**, and it is exactly correct — not an approximation. The result is the same numbers, computed with the big matrix living only inside the processor's cache. The tiled loop, with its running maximum and sum, is written out as code in [[lesson:s2|S2]]."
+  },
+  {
+   "callout": "note",
+   "md": "The same reasoning is why Smiley Core, Nafs-Aql's engine, computes prefill in blocks rather than one position at a time, and why its blocked kernel is checked bit for bit against a scalar reference: a reordering that is supposed to be exact has to be *shown* to be exact, or it is just a different model that happens to be quicker."
+  },
+  {
+   "h": "What it does not fix"
+  },
+  {
+   "md": "Tiling removes the memory cost of the square. The **arithmetic** is still quadratic in the length — every query still scores every key — so at very long context attention still comes to dominate a token's cost, as lesson B4's curve shows. Making that sub-quadratic needs a different mechanism (sliding windows, sparsity, linear attention), and every one of them gives something up."
+  }
+ ],
+ "anims": [
+  {
+   "id": "e7-flash",
+   "kind": "frames",
+   "title": "The matrix that is never written down",
+   "caption": "Attention's score matrix is $N\\times N$. Writing it out and reading it back is more memory traffic than the whole rest of the layer, and at long context it does not fit anywhere useful. **Tiling** computes it a block at a time and keeps a running softmax, so the matrix exists only inside the processor's own cache.",
+   "note": "The softmax is carried from block to block as a running maximum and a running sum, rescaled as each new block arrives — which is what makes the tiled result identical to the one that would have been written out, not an approximation of it.",
+   "size": [
+    720,
+    450
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "e7-flash/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "8192",
+    "label": "context",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "e7-flash/v1-0.webp"
+       }
+      ],
+      "key": "nTok=57600",
+      "label": "57600"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "At long context the N × N score matrix dwarfs everything else in memory traffic.",
+  "Tiled attention never writes it out: blocks of keys stream past blocks of queries in cache.",
+  "The online softmax carries a running maximum, sum and weighted sum, rescaling when the maximum changes — exactly, not approximately.",
+  "Arithmetic stays quadratic; making it sub-quadratic needs a different mechanism and gives something up."
+ ],
+ "exercises": [
+  {
+   "q": "At 8,000 tokens, how many MB (10⁶ bytes) would one head's attention score matrix take in 32-bit floats?",
+   "answer": {
+    "num": 256,
+    "tol": 0.01
+   },
+   "unit": "MB",
+   "hint": "8,000² numbers × 4 bytes.",
+   "solution": "$8000^2 \\times 4 = 2.56\\times10^8$ bytes $= 256$ MB — per head, per layer."
+  },
+  {
+   "q": "Online softmax: so far the running maximum is $m = 3$ and the running sum is $s = \\sum e^{x - 3} = 5$. A new block has maximum 5 and $\\sum e^{x - 5} = 2$. What is the new running sum, relative to the new maximum 5?",
+   "answer": {
+    "num": 2.6768,
+    "tol": 0.01
+   },
+   "hint": "Rescale the old sum by e^(3 − 5), then add the block's sum.",
+   "solution": "$s' = 5\\,e^{3-5} + 2 = 5 \\times 0.1353 + 2 = 2.677$. The running weighted sum of values is rescaled by the same $e^{-2}$."
+  },
+  {
+   "q": "Attention does about $4T^2d$ FLOPs per head per layer ($QK^\\top$ and the product with $V$, 2 FLOPs per multiply-add). At $T = 8000$ and $d = 128$, how many FLOPs is that?",
+   "answer": {
+    "num": 32768000000,
+    "tol": 0.01
+   },
+   "unit": "FLOPs",
+   "hint": "4 × 64×10⁶ × 128.",
+   "solution": "$4 \\times 8000^2 \\times 128 = 3.28\\times10^{10}$ FLOPs per head per layer — and tiling leaves this number unchanged."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Tiled attention computes the same numbers as the naive version. What does it actually save?",
+   "options": [
+    {
+     "label": "Memory traffic — the N×N matrix is never written out or read back",
+     "right": true,
+     "why": "The arithmetic is identical and still quadratic. What tiling removes is the round trip of the score matrix through main memory, which at long context is the dominant cost."
+    },
+    {
+     "label": "Arithmetic — fewer scores are computed",
+     "why": "Every query still scores every key. Skipping scores is a different technique with a different trade-off."
+    },
+    {
+     "label": "Accuracy, in exchange for speed",
+     "why": "The online softmax is exact. That is its whole appeal over approximations."
+    }
+   ]
+  },
+  {
+   "q": "Why does the online softmax subtract a running maximum at all, rather than summing raw exponentials?",
+   "options": [
+    {
+     "label": "To keep the exponentials from overflowing; rescaling by e^(old max − new max) keeps the result exact",
+     "right": true,
+     "why": "Scores can be large, and e^x overflows quickly. Subtracting the maximum is the standard stable softmax; the online version updates it block by block."
+    },
+    {
+     "label": "To approximate the softmax cheaply",
+     "why": "The result is exact; nothing is approximated."
+    },
+    {
+     "label": "To make the attention weights sparse",
+     "why": "Every weight stays positive; nothing is zeroed."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+   "who": "Dao et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2205.14135",
+   "why": "Tiled exact attention, analysed by memory traffic rather than FLOPs."
+  },
+  {
+   "title": "Online normalizer calculation for softmax",
+   "who": "Milakov and Gimelshein",
+   "year": 2018,
+   "url": "https://arxiv.org/abs/1805.02867",
+   "why": "The running-maximum rescaling, on its own."
+  },
+  {
+   "title": "Self-attention Does Not Need O(n²) Memory",
+   "who": "Rabe and Staats",
+   "year": 2021,
+   "url": "https://arxiv.org/abs/2112.05682",
+   "why": "The same chunked computation, argued for memory rather than speed."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons4.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

@@ -1,0 +1,21 @@
+Subject: PO-4471 confirmed - Fernhill Outdoor
+
+Hi team,
+
+Fernhill Outdoor placed PO-4471 on 6 October 2026. The order ships from the Reno Fulfillment Center once the last line is in stock, so please do not split it.
+
+Line items for PO-4471:
+SKU      Product                    Qty   Unit price
+HL-200   Halcyon Desk Lamp          40    USD 34.00
+TR-15    Trailhead Thermos 1L       120   USD 18.50
+CB-09    Cobalt Bivy Bag            25    USD 96.00
+
+The Halcyon Desk Lamp is made by Lumora Lighting Co., and the Trailhead Thermos 1L and the Cobalt Bivy Bag are both supplied by Northpeak Goods. The Cobalt Bivy Bag replaces the older Cobalt Bivy Classic.
+
+Stock check: the Reno Fulfillment Center holds the Halcyon Desk Lamp and the Trailhead Thermos 1L. The Cobalt Bivy Bag is held at the Ogden Distribution Hub for now.
+
+Fernhill Outdoor also asked about PO-4390, which it submitted last month. PO-4390 was fulfilled from the Ogden Distribution Hub and has been billed on invoice INV-77120.
+
+Thanks,
+Marta Ruiz
+Order desk

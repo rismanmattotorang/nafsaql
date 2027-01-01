@@ -2,8 +2,13 @@
 //! Assets are embedded in the gateway binary; set NAFS_WEB_DIR to serve them from disk while editing.
 pub const INDEX_HTML: &str = include_str!("../assets/index.html");
 pub const APP_JS: &str = include_str!("../assets/app.js");
+pub const RENDER_JS: &str = include_str!("../assets/render.js");
+pub const NIVO_JS: &str = include_str!("../assets/nivo.js");
 pub const APP_CSS: &str = include_str!("../assets/app.css");
 pub const FAVICON_SVG: &str = include_str!("../assets/favicon.svg");
+/// The Learn page (Phase 43): course map, lesson reader, scene and frame players.
+pub const LEARN_JS: &str = include_str!("../assets/learn.js");
+pub const LEARN_CSS: &str = include_str!("../assets/learn.css");
 
 /// Return (content, mime) for a UI asset, preferring files under `dir` when given.
 pub fn asset(name: &str, dir: Option<&str>) -> Option<(String, &'static str)> {
@@ -21,8 +26,12 @@ pub fn asset(name: &str, dir: Option<&str>) -> Option<(String, &'static str)> {
     let s = match name {
         "index.html" => INDEX_HTML,
         "app.js" => APP_JS,
+        "render.js" => RENDER_JS,
+        "nivo.js" => NIVO_JS,
         "app.css" => APP_CSS,
         "favicon.svg" => FAVICON_SVG,
+        "learn.js" => LEARN_JS,
+        "learn.css" => LEARN_CSS,
         _ => return None,
     };
     Some((s.to_string(), mime))
@@ -67,7 +76,12 @@ mod tests {
     #[test]
     fn ui_copy_has_no_internal_references() {
         let mut found = vec![];
-        for (file, text) in [("app.js", APP_JS), ("index.html", INDEX_HTML)] {
+        for (file, text) in [
+            ("app.js", APP_JS),
+            ("render.js", RENDER_JS),
+            ("learn.js", LEARN_JS),
+            ("index.html", INDEX_HTML),
+        ] {
             for (n, line) in text.lines().enumerate() {
                 // Comments may cite requirements; a line marked `copy-lint: allow` holds a pattern, not copy.
                 if line.trim_start().starts_with("//") || line.contains("copy-lint: allow") {

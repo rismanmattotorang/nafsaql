@@ -1,0 +1,141 @@
+{
+ "entity_types": [
+  {
+   "description": "A named agreement, contract, lease, deed, amendment or addendum",
+   "keys": [
+    "name"
+   ],
+   "name": "Contract",
+   "properties": {
+    "contract_value": {
+     "type": "number"
+    },
+    "effective_date": {
+     "type": "date"
+    },
+    "name": {
+     "required": true,
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A company, agency or other organization named in the text, such as a contracting party, guarantor or reseller",
+   "keys": [
+    "name"
+   ],
+   "name": "Party",
+   "properties": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "party_role": {
+     "enum_values": [
+      "client",
+      "vendor",
+      "licensor",
+      "licensee",
+      "landlord",
+      "tenant",
+      "guarantor",
+      "other"
+     ],
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A named individual, such as a signatory, officer, lawyer or notice contact",
+   "keys": [
+    "name"
+   ],
+   "name": "Person",
+   "properties": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "title": {
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A numbered section or clause, named by its number and heading as written, e.g. 'Section 9 Termination'",
+   "keys": [
+    "name"
+   ],
+   "name": "Clause",
+   "properties": {
+    "name": {
+     "required": true,
+     "type": "string"
+    },
+    "section_number": {
+     "type": "string"
+    }
+   }
+  },
+  {
+   "description": "A named city, state, region or country",
+   "keys": [
+    "name"
+   ],
+   "name": "Place",
+   "properties": {
+    "country_code": {
+     "type": "string"
+    },
+    "name": {
+     "required": true,
+     "type": "string"
+    }
+   }
+  }
+ ],
+ "relation_types": [
+  {
+   "description": "Party is a contracting party to (or guarantor under) Contract",
+   "name": "PARTY_TO",
+   "source": "Party",
+   "target": "Contract"
+  },
+  {
+   "description": "Person signed or executed Contract",
+   "name": "SIGNED",
+   "source": "Person",
+   "target": "Contract"
+  },
+  {
+   "description": "Person is an officer, employee, signatory or notice contact of Party",
+   "name": "REPRESENTS",
+   "source": "Person",
+   "target": "Party"
+  },
+  {
+   "description": "Contract contains Clause",
+   "name": "HAS_CLAUSE",
+   "source": "Contract",
+   "target": "Clause"
+  },
+  {
+   "description": "Contract is governed by the law of Place",
+   "name": "GOVERNED_BY",
+   "source": "Contract",
+   "target": "Place"
+  },
+  {
+   "description": "Party is headquartered, registered or based in Place",
+   "name": "LOCATED_IN",
+   "source": "Party",
+   "target": "Place"
+  },
+  {
+   "description": "Contract amends, renews or supplements an earlier Contract",
+   "name": "AMENDS",
+   "source": "Contract",
+   "target": "Contract"
+  }
+ ]
+}

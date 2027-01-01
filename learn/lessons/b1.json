@@ -1,0 +1,284 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "b1",
+ "track": "b",
+ "title": "Tokens: cutting text into pieces",
+ "mins": 7,
+ "blurb": "A model never sees letters or words. It sees a sequence of integers, and which integers depends on a vocabulary the model was born with.",
+ "keywords": [
+  "tokenizer",
+  "bpe",
+  "byte",
+  "pair",
+  "encoding",
+  "vocabulary",
+  "subword"
+ ],
+ "terms": [
+  "token",
+  "vocabulary"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L14 Tokenization and multilinguality"
+  },
+  {
+   "course": "CS336",
+   "lec": "L1 Overview, tokenization"
+  }
+ ],
+ "goals": [
+  "Run one byte-pair-encoding merge by hand: count adjacent pairs, merge the most frequent.",
+  "Compute how a merge changes the length of an encoded corpus.",
+  "Relate a vocabulary's size to its base alphabet and its number of learned merges.",
+  "Explain why token counts and tokens per second are not comparable across models."
+ ],
+ "body": [
+  {
+   "md": "Everything in Track A operated on numbers. Text is not numbers, so something has to go first: a **tokenizer**, which cuts the text into pieces and looks each piece up in a fixed list. The model's entire experience of language is the resulting sequence of indices."
+  },
+  {
+   "anim": "b1-split"
+  },
+  {
+   "h": "Why sub-words won"
+  },
+  {
+   "md": "Characters make the model learn spelling before it can learn anything else, and stretch every sentence to five times the length. Words make a fixed list that can never cover a new name, a typo or another language. Sub-words give short sequences for common text and a guaranteed fallback for everything else — any string can be spelt out of smaller pieces, down to single bytes."
+  },
+  {
+   "anim": "b1-merge"
+  },
+  {
+   "md": "The merges above are learned by counting, not designed. Frequent pairs become single tokens; everything else stays in pieces. Run it on English and you get common endings and whole frequent words; run it on code and you get indentation and bracket pairs."
+  },
+  {
+   "h": "Build it: a byte-level BPE trainer"
+  },
+  {
+   "md": "The whole training algorithm fits in forty lines of standard-library Python. It starts from the **256 byte values**, so any string at all can be encoded; reserves one **special token** that is never merged; cuts the text into chunks with a regular expression (**pre-tokenisation**) so that no merge ever spans a word and the space before it is glued to the word; and then repeats one step — count every adjacent pair, merge the most frequent into a new token — until the vocabulary is full or nothing is left to merge."
+  },
+  {
+   "md": "```python\nimport re\nfrom collections import Counter\nPAT = re.compile(r\" ?[A-Za-z]+| ?[0-9]+| ?[^\\sA-Za-z0-9]+|\\s+\")   # pre-tokenisation\nSPECIAL = \"<|endoftext|>\"\n\ndef train(text, vocab_size):\n    vocab = {i: bytes([i]) for i in range(256)}          # the 256 base bytes\n    vocab[256] = SPECIAL.encode()                         # one special token, never merged\n    words = Counter()                                     # merges never cross a chunk\n    for doc in text.split(SPECIAL):\n        for chunk in PAT.findall(doc):\n            words[tuple(chunk.encode())] += 1\n    merges = []\n    while len(vocab) < vocab_size:\n        pairs = Counter()\n        for w, n in words.items():\n            for a, b in zip(w, w[1:]):\n                pairs[a, b] += n\n        if not pairs: break\n        (a, b), _ = max(pairs.items(), key=lambda kv: (kv[1], kv[0]))  # ties: larger ids\n        new = len(vocab)\n        vocab[new] = vocab[a] + vocab[b]\n        merges.append((a, b))\n        merged = Counter()\n        for w, n in words.items():                        # rewrite every (a, b) as `new`\n            out, i = [], 0\n            while i < len(w):\n                if i + 1 < len(w) and (w[i], w[i + 1]) == (a, b):\n                    out.append(new); i += 2\n                else:\n                    out.append(w[i]); i += 1\n            merged[tuple(out)] += n\n        words = merged\n    return vocab, merges, sum(len(w) * n for w, n in words.items())\n\ntext = (\"the cat sat on the mat. the dog sat on the log. \" * 20 + SPECIAL) * 2\nvocab, merges, tokens = train(text, 300)\nprint(\"first merges:\", [vocab[257 + k].decode() for k in range(5)])\nnbytes = len(text.replace(SPECIAL, \"\").encode())\nprint(len(merges), \"merges;\", nbytes, \"bytes ->\", tokens, \"tokens =\", round(nbytes / tokens, 2), \"bytes/token\")\n```"
+  },
+  {
+   "md": "Run as written (Python 3.9 or later), it prints `first merges: ['th', 'the', 'at', ' the', 'sat']` and then `17 merges; 1920 bytes -> 562 tokens = 3.42 bytes/token`. It stops after 17 merges, not the 43 that would fill a 300-entry vocabulary, because by then every chunk of this tiny corpus is a single token and no pair is left. Real tokenizers do the same on billions of bytes and stop at a vocabulary of 32,000 to 260,000 entries; on English prose they reach about four bytes per token. GPT-2's pre-tokenisation pattern uses Unicode classes that Python's `re` lacks, so this one is an ASCII simplification."
+  },
+  {
+   "anim": "b1-encode"
+  },
+  {
+   "callout": "note",
+   "md": "**This is why token counts are strange.** \"the\" is one token; a rare surname may be four; a run of spaces in badly formatted code can be several. When an assistant reports a speed in tokens per second, that is the unit — and the same sentence in a different model's vocabulary is a different number of tokens. The whole vocabulary is stored in the model file's metadata ([[lesson:f1|lesson F1]])."
+  },
+  {
+   "callout": "warn",
+   "md": "A model run with the wrong tokenizer or the wrong chat template does not error. It produces fluent, confident nonsense — which is the single most common cause of a local model \"being bad\"."
+  }
+ ],
+ "anims": [
+  {
+   "id": "b1-split",
+   "kind": "frames",
+   "title": "Three ways to cut up a sentence",
+   "caption": "Type anything. **Characters** are too fine — the model spends its capacity learning to spell. **Words** are too coarse — an unseen word has no representation at all. Sub-words are the compromise every real model makes, and the pieces are *learned from the text*, not chosen by anyone.",
+   "size": [
+    720,
+    160
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "b1-split/0.webp"
+    }
+   ]
+  },
+  {
+   "id": "b1-merge",
+   "kind": "frames",
+   "title": "Byte-pair encoding, learning its own vocabulary",
+   "caption": "Start with single characters and repeatedly glue together **the pair that occurs most often**. After a few dozen merges the common endings appear; after a few hundred, whole words. This is the actual procedure, run on the course's corpus — the counts are real.",
+   "size": [
+    720,
+    286
+   ],
+   "mode": "time",
+   "loop": true,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "0.7 s",
+     "src": "b1-merge/0.webp"
+    },
+    {
+     "label": "3.4 s",
+     "src": "b1-merge/1.webp"
+    },
+    {
+     "label": "6.0 s",
+     "src": "b1-merge/2.webp"
+    },
+    {
+     "label": "8.6 s",
+     "src": "b1-merge/3.webp"
+    },
+    {
+     "label": "11.3 s",
+     "src": "b1-merge/4.webp"
+    }
+   ]
+  },
+  {
+   "id": "b1-encode",
+   "kind": "frames",
+   "title": "Encoding one word with the merges it learned",
+   "caption": "A word is encoded by applying the learned merges in the order they were learned, greedily, until none applies. The result is the token sequence the model actually sees — and the reason a rare word costs more tokens than a common one.",
+   "size": [
+    720,
+    246
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "b1-encode/0.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "A model sees integers: a tokenizer cuts text into pieces and looks each up in a fixed vocabulary.",
+  "Sub-words won because they keep common text short and can still spell anything, down to bytes.",
+  "BPE merges are learned by counting: the most frequent adjacent pair becomes a new token, repeatedly.",
+  "The same sentence is a different number of tokens in a different vocabulary.",
+  "A wrong tokenizer or chat template gives fluent nonsense, not an error."
+ ],
+ "exercises": [
+  {
+   "q": "The trainer above reads 1,920 bytes of text (the special token excluded) and ends with 562 tokens. What is its compression ratio, in bytes per token?",
+   "answer": {
+    "num": 3.4164,
+    "tol": 0.01
+   },
+   "unit": "bytes/token",
+   "hint": "Bytes divided by tokens.",
+   "solution": "$1920 / 562 \\approx 3.42$ bytes per token. Before any merge every byte is its own token, a ratio of exactly 1."
+  },
+  {
+   "q": "By what percentage did those 17 merges shorten the sequence, compared with one token per byte?",
+   "answer": {
+    "num": 70.73,
+    "tol": 0.01
+   },
+   "unit": "%",
+   "hint": "(bytes − tokens) / bytes.",
+   "solution": "$(1920 - 562)/1920 = 1358/1920 \\approx 0.707$, so 70.7 % fewer tokens — the attention and the per-token cost of every later lesson shrink with it."
+  },
+  {
+   "q": "A toy corpus is *cat* ×4, *cats* ×3, *hat* ×5, *that* ×2, *chat* ×1, split into characters. Counting adjacent pairs inside words, weighted by frequency, how many times does the most frequent pair occur?",
+   "answer": {
+    "num": 15,
+    "tol": 0.001
+   },
+   "unit": "occurrences",
+   "hint": "List the pairs of each word and add the word's count to each. Which pair appears in all five words?",
+   "solution": "*a t* appears once in every word: $4 + 3 + 5 + 2 + 1 = 15$. The others: *h a* $5 + 2 + 1 = 8$, *c a* $4 + 3 = 7$, *t s* 3, *t h* 2, *c h* 1. So the first merge is *a t* → *at*."
+  },
+  {
+   "q": "Before any merge the corpus above is 51 symbols long. How long is it after the first merge?",
+   "answer": {
+    "num": 36,
+    "tol": 0.001
+   },
+   "unit": "symbols",
+   "hint": "Every occurrence of the merged pair turns two symbols into one.",
+   "solution": "Before: $3·4 + 4·3 + 3·5 + 4·2 + 4·1 = 51$. The merge applies 15 times, removing one symbol each time: $51 - 15 = 36$. *chat* is now *c h at*, three tokens."
+  },
+  {
+   "q": "GPT-2's byte-level BPE vocabulary has 50,257 entries: the 256 single bytes, one special end-of-text token, and the rest learned merges. How many merges were learned?",
+   "answer": {
+    "num": 50000,
+    "tol": 0.001
+   },
+   "unit": "merges",
+   "hint": "Each merge adds exactly one new entry to the vocabulary.",
+   "solution": "$50{,}257 - 256 - 1 = 50{,}000$. The bytes guarantee any input can be spelt; the merges are what make common text short."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why can a sub-word tokenizer handle a word it has never seen, while a word-level one cannot?",
+   "options": [
+    {
+     "label": "Any string can be spelt from smaller pieces, down to bytes",
+     "right": true,
+     "why": "The vocabulary always contains the atoms as well as the glued pairs, so there is a fallback for every possible input — just a longer one."
+    },
+    {
+     "label": "It maps the unknown word to the nearest word in its vocabulary",
+     "why": "No guessing happens. The merge procedure is deterministic and simply stops when no learned merge applies."
+    },
+    {
+     "label": "It asks the model to spell the word first",
+     "why": "Tokenization happens before the model is involved at all."
+    }
+   ]
+  },
+  {
+   "q": "Two models generate the same paragraph. One reports 30 tokens per second, the other 25. Which wrote the paragraph faster?",
+   "options": [
+    {
+     "label": "You cannot tell without each model's token count for it",
+     "right": true,
+     "why": "A token is a different unit in each vocabulary. If the second model's vocabulary uses 20 % fewer tokens for the same text, the two are equally fast in words per second."
+    },
+    {
+     "label": "The first, because 30 tokens per second is more than 25",
+     "why": "Only if both cut the text into the same number of pieces, which two vocabularies rarely do."
+    },
+    {
+     "label": "The second — fewer tokens per second means larger tokens",
+     "why": "Speed in tokens per second says nothing about token size by itself; you need the token count for the same text."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Neural machine translation of rare words with subword units",
+   "who": "Sennrich, Haddow, Birch",
+   "year": 2016,
+   "url": "https://arxiv.org/abs/1508.07909",
+   "why": "Byte-pair encoding applied to text: the merge-by-counting procedure of this lesson."
+  },
+  {
+   "title": "Language models are unsupervised multitask learners (GPT-2)",
+   "who": "Radford, Wu, Child, Luan, Amodei, Sutskever",
+   "year": 2019,
+   "url": "https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf",
+   "why": "Byte-level BPE: starting from the 256 bytes so that every input can be encoded."
+  },
+  {
+   "title": "SentencePiece: a simple and language independent subword tokenizer and detokenizer",
+   "who": "Kudo, Richardson",
+   "year": 2018,
+   "url": "https://arxiv.org/abs/1808.06226",
+   "why": "Tokenizing raw text without pre-splitting on spaces — what many multilingual vocabularies use."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

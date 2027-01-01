@@ -1,0 +1,337 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "s2",
+ "track": "s",
+ "title": "The GPU: memory, kernels and fusion",
+ "mins": 9,
+ "blurb": "A GPU can do hundreds of FLOPs in the time it reads one byte from its own memory. Most of making training fast is not wasting those reads.",
+ "keywords": [
+  "gpu",
+  "sm",
+  "hbm",
+  "sram",
+  "arithmetic",
+  "intensity",
+  "roofline",
+  "kernel",
+  "fusion",
+  "tiling",
+  "flashattention",
+  "triton"
+ ],
+ "terms": [
+  "hbm",
+  "intensity",
+  "fusion"
+ ],
+ "prereq": [
+  "e6",
+  "e7",
+  "s1"
+ ],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L5 GPUs"
+  },
+  {
+   "course": "CS336",
+   "lec": "L6 Kernels, Triton"
+  }
+ ],
+ "goals": [
+  "Describe a GPU as streaming multiprocessors with small fast SRAM in front of large slow HBM.",
+  "Compute an operation's arithmetic intensity and say from the ridge point whether it is memory- or compute-bound.",
+  "Explain why fusing a chain of elementwise operations makes it several times faster with identical arithmetic.",
+  "Explain why FlashAttention is an IO-aware algorithm rather than a faster way to do the arithmetic."
+ ],
+ "body": [
+  {
+   "md": "Lesson [[lesson:e6|E6]] drew the roofline for a CPU decoding one token. The same picture governs a GPU training a model, with bigger numbers on both axes and the ridge point much further to the right. This lesson is about what that means for the code."
+  },
+  {
+   "h": "What is inside"
+  },
+  {
+   "md": "An H100 has 132 **streaming multiprocessors** (SMs). Each runs thousands of threads in groups of 32, has its own tensor cores for small matrix products, a 256 KB register file, and **256 KB of combined L1 cache and shared memory**, of which up to 228 KB can be set aside as programmer-managed shared memory — the fast on-chip **SRAM** a kernel tiles into. All SMs share a **50 MB L2 cache**. Behind that sits 80 GB of [[hbm|HBM]], read at 3.35 TB/s. The arithmetic units can do 989 trillion bf16 FLOPs a second."
+  },
+  {
+   "md": "Divide one by the other: $989\\times10^{12} / 3.35\\times10^{12} \\approx 295$. To keep the tensor cores busy, an operation must do about **295 FLOPs for every byte** it reads from or writes to HBM. That ratio is the ridge point, and an operation's FLOPs per byte is its [[intensity|arithmetic intensity]]."
+  },
+  {
+   "h": "Two kinds of operation"
+  },
+  {
+   "md": "A large matrix product is far above the ridge. Multiplying two $n\\times n$ bf16 matrices does $2n^3$ FLOPs and moves at least $3\\cdot 2n^2$ bytes, an intensity of $n/3$ — 1,365 at $n = 4096$. These are **compute-bound**, and cuBLAS gets them near the roof."
+  },
+  {
+   "md": "The matrix products in a transformer are not square, though: a batch of $B$ tokens of width $d$ meets a $d\\times d$ weight. That costs $2Bd^2$ FLOPs and moves $2(Bd + d^2 + Bd)$ bytes in bf16, so\n$$\\text{intensity} = \\frac{2Bd^2}{2d^2 + 4Bd} = \\frac{B}{1 + 2B/d} \\approx B \\quad (B \\ll d).$$\nAt $d = 4096$: one token gives 1.0 FLOP/byte, 64 tokens give 62.1, 512 give 409.6. **The intensity of a weight product is roughly the number of tokens sharing the weights**, so an H100 needs about 300–350 tokens in every matmul before the tensor cores rather than HBM are the limit. Training batches and prefill clear that easily; decoding one token for one user sits at 1, which is the whole story of [[lesson:e6|E6]] and of why serving batches users together."
+  },
+  {
+   "md": "Everything else in a transformer — adding a bias, a GELU, dropout, a residual add, a normalisation, the softmax — is **elementwise** or nearly so: a handful of FLOPs per element, and four bytes moved (two in, two out, in bf16). Intensity well under one. These are **memory-bound** by a factor of hundreds, so their time is bytes ÷ bandwidth, and the FLOPs are free."
+  },
+  {
+   "anim": "s2-fuse"
+  },
+  {
+   "h": "Fusion"
+  },
+  {
+   "md": "Written naively, a chain of four elementwise operations is four [[fusion|kernels]]. Each reads its input from HBM and writes its output back, so the tensor crosses the HBM boundary eight times. Fused into one kernel, each thread loads its elements once, applies all four operations in registers and stores once: two crossings. The arithmetic is identical; the time falls by nearly the ratio of the bytes."
+  },
+  {
+   "md": "This is what `torch.compile` does for you, and what a hand-written kernel does on purpose. Kernel launches matter too: each costs a few microseconds, which for a small tensor can be more than the work itself."
+  },
+  {
+   "md": "```python\n# A roofline model of a chain of elementwise ops on an H100, fused and unfused.\nPEAK, BW, LAUNCH = 989e12, 3.35e12, 4e-6     # FLOP/s (bf16), byte/s (HBM), s/kernel\nn = 8 * 4096 * 4096                          # elements: batch 8, seq 4096, width 4096\nB = 2                                        # bytes per bf16 element\nchain = [(\"x*scale\", 1), (\"+bias\", 1), (\"gelu\", 8), (\"+residual\", 1)]   # FLOPs/elt\nextra = {\"+residual\": 1}                     # ops that read a second tensor\n\ndef kernel_time(flops, nbytes):\n    return max(flops / PEAK, nbytes / BW) + LAUNCH\n\nunfused_t = unfused_b = 0\nfor name, f in chain:\n    nbytes = n * B * (2 + extra.get(name, 0))          # read in, (read other), write out\n    unfused_t += kernel_time(n * f, nbytes)\n    unfused_b += nbytes\n    print(f\"{name:10} intensity {n * f / nbytes:5.2f} FLOP/byte\")\n\nfused_b = n * B * (2 + sum(extra.values()))           # read once, write once\nfused_t = kernel_time(n * sum(f for _, f in chain), fused_b)\nprint(f\"unfused: {unfused_b/1e9:.2f} GB moved, {unfused_t*1e3:.3f} ms\")\nprint(f\"fused:   {fused_b/1e9:.2f} GB moved, {fused_t*1e3:.3f} ms \"\n      f\"({unfused_t/fused_t:.1f}x faster)\")\nprint(f\"ridge point: {PEAK/BW:.0f} FLOP/byte\")\n```"
+  },
+  {
+   "md": "It prints intensities of 0.25, 0.25, 2.00 and 0.17 FLOP/byte, then `2.42 GB moved, 0.737 ms` unfused against `0.81 GB moved, 0.244 ms (3.0x faster)` fused, and a ridge point of 295."
+  },
+  {
+   "h": "Tiling, and FlashAttention as an IO algorithm"
+  },
+  {
+   "md": "When an operation is too big for SRAM, **tiling** breaks it into blocks that fit, loads each block once and reuses it as many times as possible before evicting it. A tiled matrix product reads each input tile once per tile of output rather than once per output element, which is how its intensity reaches $n/3$ in practice."
+  },
+  {
+   "md": "Attention is the case that made this famous. Naively, the $s\\times s$ score matrix is written to HBM, read back for the softmax, written again and read again for the product with $V$ — four passes over $s^2$ numbers. [[lesson:e7|FlashAttention]] computes the same result tile by tile with an **online softmax**, so the score matrix lives only in SRAM. It does *more* FLOPs than the naive version (it recomputes in the backward pass) and is still several times faster, because it moves far fewer bytes. Dao et al. called it **IO-aware**: the algorithm was designed by counting HBM accesses, not FLOPs."
+  },
+  {
+   "md": "Here it is in numpy, small enough to read: the outer loop takes a block of queries, the inner loop streams blocks of keys and values, and three running quantities — row maximum, sum of exponentials, weighted sum of values — are rescaled whenever a new block raises the maximum."
+  },
+  {
+   "md": "```python\nimport numpy as np\n\ndef naive(Q, K, V):\n    S = Q @ K.T / np.sqrt(Q.shape[1])            # s x s scores: written to HBM\n    P = np.exp(S - S.max(1, keepdims=True))     # read, exponentiate, write\n    return (P / P.sum(1, keepdims=True)) @ V    # read again for P @ V\n\ndef tiled(Q, K, V, Br=64, Bc=64):\n    s, d = Q.shape\n    O = np.zeros_like(Q)\n    for i in range(0, s, Br):                   # one block of queries\n        q = Q[i:i + Br] / np.sqrt(d)\n        m = np.full(len(q), -np.inf)            # running max of each row\n        l = np.zeros(len(q))                    # running sum of exponentials\n        acc = np.zeros((len(q), d))             # running weighted sum of values\n        for j in range(0, s, Bc):               # stream blocks of keys and values\n            S = q @ K[j:j + Bc].T               # a Br x Bc tile, never stored\n            m_new = np.maximum(m, S.max(1))\n            scale = np.exp(m - m_new)           # rescale what we had\n            P = np.exp(S - m_new[:, None])\n            l = l * scale + P.sum(1)\n            acc = acc * scale[:, None] + P @ V[j:j + Bc]\n            m = m_new\n        O[i:i + Br] = acc / l[:, None]\n    return O\n\nrng = np.random.default_rng(0)\ns, d = 1024, 64\nQ, K, V = (rng.standard_normal((s, d)) for _ in range(3))\ndiff = np.abs(naive(Q, K, V) - tiled(Q, K, V)).max()\nprint(f\"max |naive - tiled| = {diff:.1e}\")\nprint(f\"score-matrix traffic, naive: {4 * s * s * 2 / 1e6:.1f} MB per head (bf16)\")\nprint(f\"Q, K, V, O once, tiled:      {4 * s * d * 2 / 1e6:.2f} MB per head\")\n```"
+  },
+  {
+   "md": "It prints `max |naive - tiled| = 2.3e-16` — the same numbers to float64 rounding — then `8.4 MB` of score-matrix traffic per head for the naive version against `0.52 MB` for reading $Q, K, V$ and writing $O$ once. The ratio is $4s^2\\cdot2 / 4sd\\cdot2 = s/d$: 16 here, 64 at 8k context with 128-wide heads. (A real FlashAttention kernel re-reads each $K, V$ block once per query block, so it lands between the two, mostly served from L2.)"
+  },
+  {
+   "h": "Triton, in a paragraph"
+  },
+  {
+   "md": "Writing such kernels in CUDA means managing threads, warps, shared memory and synchronisation by hand. **Triton** is a Python-embedded language in which you write a kernel for one *block* of the data — load a tile, compute on it, store it — and the compiler handles the threads within the block, memory coalescing and the use of shared memory. A fused GELU-plus-bias is a dozen lines; a FlashAttention forward pass is about a hundred. It is how most custom kernels in research code are now written, and what `torch.compile` generates under the hood."
+  },
+  {
+   "h": "Timing a GPU honestly"
+  },
+  {
+   "md": "Three rules, because GPU timings are easy to get wrong. **Warm up** first: the first calls pay for compilation, autotuning and memory allocation. **Synchronise before reading the clock** (`torch.cuda.synchronize()`, or CUDA events): kernel launches return immediately, so an unsynchronised timer measures how fast Python can queue work. **Report the median of many runs**, not one, and not the minimum of a noisy few."
+  },
+  {
+   "callout": "warn",
+   "md": "This figure's times are a model, not a measurement: the roofline is an upper bound, and real elementwise kernels reach perhaps 80–90% of HBM bandwidth. The *ratio* between fused and unfused is what carries over, and it is what matters when deciding whether a fusion is worth writing."
+  }
+ ],
+ "anims": [
+  {
+   "id": "s2-fuse",
+   "kind": "frames",
+   "title": "One kernel or many: the bytes decide",
+   "caption": "Every unfused elementwise kernel reads its input from **HBM** and writes its output back — a fraction of a FLOP per byte, far left on the roofline, so the GPU waits on memory. **Fused**, the chain reads once and writes once, the intermediates live in registers, and the same arithmetic finishes in a fraction of the time. Play it: the timeline runs at the unfused chain's speed.",
+   "note": "Times are the roofline model, max(FLOPs ÷ peak, bytes ÷ bandwidth), plus about 4 µs to launch each kernel. Real kernels land a little below the roof; the ratio between the two lanes is what carries over.",
+   "size": [
+    720,
+    466
+   ],
+   "mode": "time",
+   "loop": false,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "0.7 s",
+     "src": "s2-fuse/0.webp"
+    },
+    {
+     "label": "2.2 s",
+     "src": "s2-fuse/1.webp"
+    },
+    {
+     "label": "3.6 s",
+     "src": "s2-fuse/2.webp"
+    },
+    {
+     "label": "5.0 s",
+     "src": "s2-fuse/3.webp"
+    },
+    {
+     "label": "6.0 s",
+     "src": "s2-fuse/4.webp"
+    }
+   ],
+   "variants": {
+    "default": "H100",
+    "label": "GPU",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "0.7 s",
+        "src": "s2-fuse/v1-0.webp"
+       },
+       {
+        "label": "2.2 s",
+        "src": "s2-fuse/v1-1.webp"
+       },
+       {
+        "label": "3.6 s",
+        "src": "s2-fuse/v1-2.webp"
+       },
+       {
+        "label": "5.0 s",
+        "src": "s2-fuse/v1-3.webp"
+       },
+       {
+        "label": "6.0 s",
+        "src": "s2-fuse/v1-4.webp"
+       }
+      ],
+      "key": "gpu=A100",
+      "label": "A100"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "A GPU is many SMs, each with a little fast SRAM, in front of large slow HBM. An H100 needs ≈ 295 FLOPs per HBM byte to be compute-bound.",
+  "Large matrix products are compute-bound (intensity ≈ n/3); elementwise operations are memory-bound by a factor of hundreds.",
+  "Fusion cuts HBM traffic — read once, write once — and so cuts the time of memory-bound chains nearly in proportion.",
+  "FlashAttention is fusion plus tiling: more FLOPs, far fewer bytes, faster. Count bytes, not just FLOPs."
+ ],
+ "exercises": [
+  {
+   "q": "What is the ridge point of an H100 (989 TFLOP/s dense bf16, 3.35 TB/s HBM), in FLOPs per byte?",
+   "answer": {
+    "num": 295.2238805970149,
+    "tol": 0.02
+   },
+   "unit": "FLOP/byte",
+   "hint": "Peak FLOP/s divided by bytes per second.",
+   "solution": "$989\\times10^{12} / 3.35\\times10^{12} = 295$ FLOP/byte. An operation needs at least that intensity before the tensor cores, not HBM, are the limit."
+  },
+  {
+   "q": "What is the arithmetic intensity of multiplying two $4096\\times4096$ bf16 matrices into a third, counting each matrix read or written once?",
+   "answer": {
+    "num": 1365.3333333333333,
+    "tol": 0.02
+   },
+   "unit": "FLOP/byte",
+   "hint": "FLOPs are 2n³. Bytes are three matrices of n² elements at 2 bytes each.",
+   "solution": "$2n^3 / 6n^2 = n/3 = 4096/3 \\approx$ **1,365** FLOP/byte — well above the ridge point, so compute-bound."
+  },
+  {
+   "q": "Four unary elementwise ops (each reads 2 bytes and writes 2 bytes per element) are fused into one kernel on a tensor of $10^9$ bf16 elements. At 3.35 TB/s and ignoring arithmetic, how many milliseconds does the fused kernel take?",
+   "answer": {
+    "num": 1.1940298507462688,
+    "tol": 0.02
+   },
+   "unit": "ms",
+   "hint": "Fused: read once and write once, 4 bytes per element in total.",
+   "solution": "Fused bytes $= 10^9 \\times 4 = 4\\times10^9$; time $= 4\\times10^9 / 3.35\\times10^{12} = 1.19$ ms. Unfused it would move $4 \\times 4\\times10^9 = 1.6\\times10^{10}$ bytes, 4.78 ms — four times longer for the same arithmetic."
+  },
+  {
+   "q": "A batch of $B = 512$ tokens of width $d = 4096$ multiplies a $4096\\times4096$ bf16 weight matrix. What is the arithmetic intensity, $B/(1 + 2B/d)$?",
+   "answer": {
+    "num": 409.6,
+    "tol": 0.01
+   },
+   "unit": "FLOP/byte",
+   "hint": "FLOPs 2Bd²; bytes 2(Bd + d² + Bd).",
+   "solution": "$2Bd^2 / (2d^2 + 4Bd) = B/(1 + 2B/d) = 512/1.25 =$ **409.6** FLOP/byte — above the H100's ridge of 295. At $B = 1$ it is 1.0; at $B = 64$, 62.1."
+  },
+  {
+   "q": "Naive attention writes and reads the $s\\times s$ score matrix four times (write $S$, read it, write $P$, read it). In bf16, at $s = 8192$, how many bytes is that per head?",
+   "answer": {
+    "num": 536870912,
+    "tol": 0.02
+   },
+   "unit": "bytes",
+   "hint": "4 passes × s² elements × 2 bytes.",
+   "solution": "$4 \\times 8192^2 \\times 2 = 5.37\\times10^8$ bytes, about 537 MB per head per layer. Reading $Q, K, V$ and writing $O$ once at head width 128 is $4 \\times 8192 \\times 128 \\times 2 = 8.4$ MB — $s/d = 64$ times less."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "FlashAttention performs more FLOPs than standard attention, yet runs several times faster. Why?",
+   "options": [
+    {
+     "label": "It never writes the s×s score matrix to HBM",
+     "right": true,
+     "why": "Attention is memory-bound. The extra FLOPs (recomputation in the backward pass) are cheap; the HBM round trips of an s² matrix were the real cost."
+    },
+    {
+     "label": "Its online softmax is an approximation that skips small scores",
+     "why": "The online softmax is exact: the running maximum and sum are rescaled so the result equals the ordinary softmax, up to rounding."
+    },
+    {
+     "label": "It runs attention in fp8 instead of bf16",
+     "why": "Precision is a separate choice. The speed-up holds at the same precision as the naive kernel."
+    },
+    {
+     "label": "It skips the masked half of the causal score matrix",
+     "why": "Skipping masked blocks helps, but at most 2× and naive kernels can do it too. The large gain is the bytes never moved."
+    }
+   ]
+  },
+  {
+   "q": "A LayerNorm runs at 2% of the GPU's peak FLOP/s. What does that tell you?",
+   "options": [
+    {
+     "label": "Nothing bad yet: it is memory-bound, so judge it by achieved HBM bandwidth",
+     "right": true,
+     "why": "Far below the ridge point an operation can never approach peak FLOP/s. If it reaches 80–90% of HBM bandwidth it is as fast as it can be without fusion."
+    },
+    {
+     "label": "The kernel is badly written; a good one would reach 50% of peak",
+     "why": "No elementwise-style kernel can: at under one FLOP per byte, bandwidth caps it long before the tensor cores matter."
+    },
+    {
+     "label": "The GPU is thermally throttling during the normalisation",
+     "why": "Throttling would slow everything by tens of per cent, not explain a 50× gap. Low FLOP/s is what memory-bound looks like."
+    },
+    {
+     "label": "It should run on the CPU, whose peak is lower anyway",
+     "why": "The CPU's memory bandwidth is lower still, and moving the tensor off the GPU and back would cost more than the operation."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness",
+   "who": "Dao, Fu, Ermon, Rudra, Ré",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2205.14135",
+   "why": "The IO-aware argument made concrete: count HBM accesses, tile through SRAM, recompute rather than store."
+  },
+  {
+   "title": "Roofline: An Insightful Visual Performance Model for Multicore Architectures",
+   "who": "Williams, Waterman, Patterson",
+   "year": 2009,
+   "url": "https://doi.org/10.1145/1498765.1498785",
+   "why": "The original roofline paper: arithmetic intensity, the ridge point, and how to read a kernel against them."
+  },
+  {
+   "title": "Triton: An Intermediate Language and Compiler for Tiled Neural Network Computations",
+   "who": "Tillet, Kung, Cox",
+   "year": 2019,
+   "url": "https://doi.org/10.1145/3315508.3329973",
+   "why": "Block-level programming of GPUs, the model behind most research kernels today."
+  },
+  {
+   "title": "FlashAttention-2: Faster Attention with Better Parallelism and Work Partitioning",
+   "who": "Dao",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2307.08691",
+   "why": "What changes when the bottleneck moves from bytes to how work is split across SMs and warps."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-s.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped"
+ }
+}

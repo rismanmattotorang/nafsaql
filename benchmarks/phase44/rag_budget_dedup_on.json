@@ -1,0 +1,875 @@
+{
+  "dedup": true,
+  "kb": "zvazrb4a326upn05d2ke",
+  "paper50": {
+    "k4_b1200": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 2157,
+      "chars_per_prompt": 1200,
+      "duplicates": {
+        "exact": 3,
+        "near": 8,
+        "packed_chars": 60017,
+        "prompts_with_a_repeat": 11,
+        "repeated_chars": 2278,
+        "sentences": 312
+      },
+      "questions": 50,
+      "sources_per_prompt": 3.4
+    },
+    "k4_b1800": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 2784,
+      "chars_per_prompt": 1744,
+      "duplicates": {
+        "exact": 10,
+        "near": 22,
+        "packed_chars": 87200,
+        "prompts_with_a_repeat": 23,
+        "repeated_chars": 7625,
+        "sentences": 425
+      },
+      "questions": 50,
+      "sources_per_prompt": 3.9
+    },
+    "k4_b2400": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 3225,
+      "chars_per_prompt": 2166,
+      "duplicates": {
+        "exact": 24,
+        "near": 38,
+        "packed_chars": 108335,
+        "prompts_with_a_repeat": 30,
+        "repeated_chars": 13994,
+        "sentences": 515
+      },
+      "questions": 50,
+      "sources_per_prompt": 4.0
+    },
+    "k4_b3600": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 3572,
+      "chars_per_prompt": 2513,
+      "duplicates": {
+        "exact": 26,
+        "near": 55,
+        "packed_chars": 125688,
+        "prompts_with_a_repeat": 33,
+        "repeated_chars": 19527,
+        "sentences": 577
+      },
+      "questions": 50,
+      "sources_per_prompt": 4.0
+    },
+    "k4_b4800": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 3587,
+      "chars_per_prompt": 2528,
+      "duplicates": {
+        "exact": 27,
+        "near": 55,
+        "packed_chars": 126430,
+        "prompts_with_a_repeat": 33,
+        "repeated_chars": 19663,
+        "sentences": 579
+      },
+      "questions": 50,
+      "sources_per_prompt": 4.0
+    },
+    "k4_b800": {
+      "answer_in_prompt": 0.92,
+      "answers": 46,
+      "block_chars_per_prompt": 1666,
+      "chars_per_prompt": 799,
+      "duplicates": {
+        "exact": 2,
+        "near": 4,
+        "packed_chars": 39954,
+        "prompts_with_a_repeat": 6,
+        "repeated_chars": 1171,
+        "sentences": 217
+      },
+      "questions": 50,
+      "sources_per_prompt": 3.0
+    },
+    "k6_b1200": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 2270,
+      "chars_per_prompt": 1205,
+      "duplicates": {
+        "exact": 4,
+        "near": 7,
+        "packed_chars": 60292,
+        "prompts_with_a_repeat": 11,
+        "repeated_chars": 2320,
+        "sentences": 322
+      },
+      "questions": 50,
+      "sources_per_prompt": 4.0
+    },
+    "k6_b1800": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 3069,
+      "chars_per_prompt": 1796,
+      "duplicates": {
+        "exact": 12,
+        "near": 18,
+        "packed_chars": 89826,
+        "prompts_with_a_repeat": 23,
+        "repeated_chars": 7132,
+        "sentences": 462
+      },
+      "questions": 50,
+      "sources_per_prompt": 5.1
+    },
+    "k6_b2400": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 3751,
+      "chars_per_prompt": 2374,
+      "duplicates": {
+        "exact": 21,
+        "near": 37,
+        "packed_chars": 118740,
+        "prompts_with_a_repeat": 29,
+        "repeated_chars": 12609,
+        "sentences": 579
+      },
+      "questions": 50,
+      "sources_per_prompt": 5.6
+    },
+    "k6_b3600": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 4736,
+      "chars_per_prompt": 3300,
+      "duplicates": {
+        "exact": 36,
+        "near": 62,
+        "packed_chars": 165042,
+        "prompts_with_a_repeat": 34,
+        "repeated_chars": 22586,
+        "sentences": 789
+      },
+      "questions": 50,
+      "sources_per_prompt": 5.9
+    },
+    "k6_b4800": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 5088,
+      "chars_per_prompt": 3653,
+      "duplicates": {
+        "exact": 39,
+        "near": 67,
+        "packed_chars": 182676,
+        "prompts_with_a_repeat": 34,
+        "repeated_chars": 24988,
+        "sentences": 865
+      },
+      "questions": 50,
+      "sources_per_prompt": 5.9
+    },
+    "k6_b800": {
+      "answer_in_prompt": 0.94,
+      "answers": 47,
+      "block_chars_per_prompt": 1751,
+      "chars_per_prompt": 806,
+      "duplicates": {
+        "exact": 2,
+        "near": 5,
+        "packed_chars": 40334,
+        "prompts_with_a_repeat": 7,
+        "repeated_chars": 1504,
+        "sentences": 214
+      },
+      "questions": 50,
+      "sources_per_prompt": 3.4
+    },
+    "k8_b1200": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 2359,
+      "chars_per_prompt": 1209,
+      "duplicates": {
+        "exact": 3,
+        "near": 7,
+        "packed_chars": 60474,
+        "prompts_with_a_repeat": 10,
+        "repeated_chars": 2127,
+        "sentences": 328
+      },
+      "questions": 50,
+      "sources_per_prompt": 4.5
+    },
+    "k8_b1800": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 3207,
+      "chars_per_prompt": 1803,
+      "duplicates": {
+        "exact": 11,
+        "near": 17,
+        "packed_chars": 90170,
+        "prompts_with_a_repeat": 23,
+        "repeated_chars": 6536,
+        "sentences": 473
+      },
+      "questions": 50,
+      "sources_per_prompt": 5.8
+    },
+    "k8_b2400": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 3930,
+      "chars_per_prompt": 2387,
+      "duplicates": {
+        "exact": 16,
+        "near": 29,
+        "packed_chars": 119373,
+        "prompts_with_a_repeat": 27,
+        "repeated_chars": 10612,
+        "sentences": 598
+      },
+      "questions": 50,
+      "sources_per_prompt": 6.5
+    },
+    "k8_b3600": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 5203,
+      "chars_per_prompt": 3501,
+      "duplicates": {
+        "exact": 36,
+        "near": 59,
+        "packed_chars": 175082,
+        "prompts_with_a_repeat": 34,
+        "repeated_chars": 21764,
+        "sentences": 837
+      },
+      "questions": 50,
+      "sources_per_prompt": 7.3
+    },
+    "k8_b4800": {
+      "answer_in_prompt": 0.96,
+      "answers": 48,
+      "block_chars_per_prompt": 6059,
+      "chars_per_prompt": 4309,
+      "duplicates": {
+        "exact": 46,
+        "near": 70,
+        "packed_chars": 215482,
+        "prompts_with_a_repeat": 34,
+        "repeated_chars": 27216,
+        "sentences": 1020
+      },
+      "questions": 50,
+      "sources_per_prompt": 7.5
+    },
+    "k8_b800": {
+      "answer_in_prompt": 0.92,
+      "answers": 46,
+      "block_chars_per_prompt": 1830,
+      "chars_per_prompt": 807,
+      "duplicates": {
+        "exact": 2,
+        "near": 5,
+        "packed_chars": 40396,
+        "prompts_with_a_repeat": 7,
+        "repeated_chars": 1504,
+        "sentences": 224
+      },
+      "questions": 50,
+      "sources_per_prompt": 3.8
+    }
+  },
+  "para": {
+    "k4_b1200": {
+      "answer_in_prompt": 0.144,
+      "answers": 21,
+      "block_chars_per_prompt": 1931,
+      "chars_per_prompt": 1098,
+      "duplicates": {
+        "exact": 3,
+        "near": 1,
+        "packed_chars": 160443,
+        "prompts_with_a_repeat": 4,
+        "repeated_chars": 855,
+        "sentences": 918
+      },
+      "questions": 146,
+      "sources_per_prompt": 3.0
+    },
+    "k4_b1800": {
+      "answer_in_prompt": 0.158,
+      "answers": 23,
+      "block_chars_per_prompt": 2412,
+      "chars_per_prompt": 1538,
+      "duplicates": {
+        "exact": 5,
+        "near": 8,
+        "packed_chars": 224628,
+        "prompts_with_a_repeat": 10,
+        "repeated_chars": 2898,
+        "sentences": 1230
+      },
+      "questions": 146,
+      "sources_per_prompt": 3.3
+    },
+    "k4_b2400": {
+      "answer_in_prompt": 0.171,
+      "answers": 25,
+      "block_chars_per_prompt": 2756,
+      "chars_per_prompt": 1874,
+      "duplicates": {
+        "exact": 9,
+        "near": 14,
+        "packed_chars": 273649,
+        "prompts_with_a_repeat": 13,
+        "repeated_chars": 5409,
+        "sentences": 1462
+      },
+      "questions": 146,
+      "sources_per_prompt": 3.3
+    },
+    "k4_b3600": {
+      "answer_in_prompt": 0.185,
+      "answers": 27,
+      "block_chars_per_prompt": 3030,
+      "chars_per_prompt": 2142,
+      "duplicates": {
+        "exact": 13,
+        "near": 25,
+        "packed_chars": 312829,
+        "prompts_with_a_repeat": 17,
+        "repeated_chars": 9917,
+        "sentences": 1641
+      },
+      "questions": 146,
+      "sources_per_prompt": 3.3
+    },
+    "k4_b4800": {
+      "answer_in_prompt": 0.185,
+      "answers": 27,
+      "block_chars_per_prompt": 3048,
+      "chars_per_prompt": 2160,
+      "duplicates": {
+        "exact": 13,
+        "near": 26,
+        "packed_chars": 315464,
+        "prompts_with_a_repeat": 17,
+        "repeated_chars": 10214,
+        "sentences": 1655
+      },
+      "questions": 146,
+      "sources_per_prompt": 3.3
+    },
+    "k4_b800": {
+      "answer_in_prompt": 0.11,
+      "answers": 16,
+      "block_chars_per_prompt": 1540,
+      "chars_per_prompt": 759,
+      "duplicates": {
+        "exact": 1,
+        "near": 1,
+        "packed_chars": 110835,
+        "prompts_with_a_repeat": 2,
+        "repeated_chars": 243,
+        "sentences": 653
+      },
+      "questions": 146,
+      "sources_per_prompt": 2.8
+    },
+    "k6_b1200": {
+      "answer_in_prompt": 0.137,
+      "answers": 20,
+      "block_chars_per_prompt": 2020,
+      "chars_per_prompt": 1103,
+      "duplicates": {
+        "exact": 3,
+        "near": 2,
+        "packed_chars": 161176,
+        "prompts_with_a_repeat": 5,
+        "repeated_chars": 964,
+        "sentences": 938
+      },
+      "questions": 146,
+      "sources_per_prompt": 3.5
+    },
+    "k6_b1800": {
+      "answer_in_prompt": 0.178,
+      "answers": 26,
+      "block_chars_per_prompt": 2555,
+      "chars_per_prompt": 1551,
+      "duplicates": {
+        "exact": 5,
+        "near": 6,
+        "packed_chars": 226508,
+        "prompts_with_a_repeat": 10,
+        "repeated_chars": 1809,
+        "sentences": 1255
+      },
+      "questions": 146,
+      "sources_per_prompt": 3.9
+    },
+    "k6_b2400": {
+      "answer_in_prompt": 0.178,
+      "answers": 26,
+      "block_chars_per_prompt": 2984,
+      "chars_per_prompt": 1952,
+      "duplicates": {
+        "exact": 8,
+        "near": 13,
+        "packed_chars": 284993,
+        "prompts_with_a_repeat": 14,
+        "repeated_chars": 4781,
+        "sentences": 1542
+      },
+      "questions": 146,
+      "sources_per_prompt": 4.1
+    },
+    "k6_b3600": {
+      "answer_in_prompt": 0.212,
+      "answers": 31,
+      "block_chars_per_prompt": 3584,
+      "chars_per_prompt": 2527,
+      "duplicates": {
+        "exact": 14,
+        "near": 30,
+        "packed_chars": 368945,
+        "prompts_with_a_repeat": 20,
+        "repeated_chars": 10629,
+        "sentences": 1971
+      },
+      "questions": 146,
+      "sources_per_prompt": 4.3
+    },
+    "k6_b4800": {
+      "answer_in_prompt": 0.219,
+      "answers": 32,
+      "block_chars_per_prompt": 3810,
+      "chars_per_prompt": 2747,
+      "duplicates": {
+        "exact": 16,
+        "near": 38,
+        "packed_chars": 401172,
+        "prompts_with_a_repeat": 22,
+        "repeated_chars": 13230,
+        "sentences": 2122
+      },
+      "questions": 146,
+      "sources_per_prompt": 4.3
+    },
+    "k6_b800": {
+      "answer_in_prompt": 0.103,
+      "answers": 15,
+      "block_chars_per_prompt": 1596,
+      "chars_per_prompt": 760,
+      "duplicates": {
+        "exact": 0,
+        "near": 1,
+        "packed_chars": 111008,
+        "prompts_with_a_repeat": 1,
+        "repeated_chars": 83,
+        "sentences": 660
+      },
+      "questions": 146,
+      "sources_per_prompt": 3.0
+    },
+    "k8_b1200": {
+      "answer_in_prompt": 0.137,
+      "answers": 20,
+      "block_chars_per_prompt": 2033,
+      "chars_per_prompt": 1103,
+      "duplicates": {
+        "exact": 3,
+        "near": 1,
+        "packed_chars": 161158,
+        "prompts_with_a_repeat": 4,
+        "repeated_chars": 787,
+        "sentences": 946
+      },
+      "questions": 146,
+      "sources_per_prompt": 3.5
+    },
+    "k8_b1800": {
+      "answer_in_prompt": 0.178,
+      "answers": 26,
+      "block_chars_per_prompt": 2588,
+      "chars_per_prompt": 1552,
+      "duplicates": {
+        "exact": 5,
+        "near": 5,
+        "packed_chars": 226609,
+        "prompts_with_a_repeat": 9,
+        "repeated_chars": 1726,
+        "sentences": 1266
+      },
+      "questions": 146,
+      "sources_per_prompt": 4.1
+    },
+    "k8_b2400": {
+      "answer_in_prompt": 0.178,
+      "answers": 26,
+      "block_chars_per_prompt": 3035,
+      "chars_per_prompt": 1952,
+      "duplicates": {
+        "exact": 8,
+        "near": 12,
+        "packed_chars": 285038,
+        "prompts_with_a_repeat": 13,
+        "repeated_chars": 4612,
+        "sentences": 1531
+      },
+      "questions": 146,
+      "sources_per_prompt": 4.4
+    },
+    "k8_b3600": {
+      "answer_in_prompt": 0.205,
+      "answers": 30,
+      "block_chars_per_prompt": 3706,
+      "chars_per_prompt": 2581,
+      "duplicates": {
+        "exact": 14,
+        "near": 30,
+        "packed_chars": 376898,
+        "prompts_with_a_repeat": 20,
+        "repeated_chars": 10615,
+        "sentences": 2007
+      },
+      "questions": 146,
+      "sources_per_prompt": 4.6
+    },
+    "k8_b4800": {
+      "answer_in_prompt": 0.219,
+      "answers": 32,
+      "block_chars_per_prompt": 4063,
+      "chars_per_prompt": 2925,
+      "duplicates": {
+        "exact": 20,
+        "near": 44,
+        "packed_chars": 427129,
+        "prompts_with_a_repeat": 24,
+        "repeated_chars": 14905,
+        "sentences": 2246
+      },
+      "questions": 146,
+      "sources_per_prompt": 4.7
+    },
+    "k8_b800": {
+      "answer_in_prompt": 0.103,
+      "answers": 15,
+      "block_chars_per_prompt": 1605,
+      "chars_per_prompt": 760,
+      "duplicates": {
+        "exact": 0,
+        "near": 1,
+        "packed_chars": 110979,
+        "prompts_with_a_repeat": 1,
+        "repeated_chars": 83,
+        "sentences": 661
+      },
+      "questions": 146,
+      "sources_per_prompt": 3.1
+    }
+  },
+  "passages": 847,
+  "quoted": {
+    "k4_b1200": {
+      "answer_in_prompt": 0.933,
+      "answers": 56,
+      "block_chars_per_prompt": 2048,
+      "chars_per_prompt": 1190,
+      "duplicates": {
+        "exact": 1,
+        "near": 4,
+        "packed_chars": 71417,
+        "prompts_with_a_repeat": 4,
+        "repeated_chars": 874,
+        "sentences": 410
+      },
+      "questions": 60,
+      "sources_per_prompt": 3.4
+    },
+    "k4_b1800": {
+      "answer_in_prompt": 0.967,
+      "answers": 58,
+      "block_chars_per_prompt": 2615,
+      "chars_per_prompt": 1708,
+      "duplicates": {
+        "exact": 4,
+        "near": 11,
+        "packed_chars": 102488,
+        "prompts_with_a_repeat": 7,
+        "repeated_chars": 2690,
+        "sentences": 559
+      },
+      "questions": 60,
+      "sources_per_prompt": 3.8
+    },
+    "k4_b2400": {
+      "answer_in_prompt": 0.967,
+      "answers": 58,
+      "block_chars_per_prompt": 2971,
+      "chars_per_prompt": 2044,
+      "duplicates": {
+        "exact": 5,
+        "near": 12,
+        "packed_chars": 122655,
+        "prompts_with_a_repeat": 9,
+        "repeated_chars": 2898,
+        "sentences": 656
+      },
+      "questions": 60,
+      "sources_per_prompt": 3.9
+    },
+    "k4_b3600": {
+      "answer_in_prompt": 0.967,
+      "answers": 58,
+      "block_chars_per_prompt": 3246,
+      "chars_per_prompt": 2311,
+      "duplicates": {
+        "exact": 8,
+        "near": 15,
+        "packed_chars": 138701,
+        "prompts_with_a_repeat": 9,
+        "repeated_chars": 4553,
+        "sentences": 719
+      },
+      "questions": 60,
+      "sources_per_prompt": 3.9
+    },
+    "k4_b4800": {
+      "answer_in_prompt": 0.967,
+      "answers": 58,
+      "block_chars_per_prompt": 3262,
+      "chars_per_prompt": 2328,
+      "duplicates": {
+        "exact": 8,
+        "near": 15,
+        "packed_chars": 139682,
+        "prompts_with_a_repeat": 9,
+        "repeated_chars": 4553,
+        "sentences": 724
+      },
+      "questions": 60,
+      "sources_per_prompt": 3.9
+    },
+    "k4_b800": {
+      "answer_in_prompt": 0.917,
+      "answers": 55,
+      "block_chars_per_prompt": 1551,
+      "chars_per_prompt": 795,
+      "duplicates": {
+        "exact": 1,
+        "near": 2,
+        "packed_chars": 47745,
+        "prompts_with_a_repeat": 2,
+        "repeated_chars": 578,
+        "sentences": 292
+      },
+      "questions": 60,
+      "sources_per_prompt": 2.8
+    },
+    "k6_b1200": {
+      "answer_in_prompt": 0.967,
+      "answers": 58,
+      "block_chars_per_prompt": 2179,
+      "chars_per_prompt": 1203,
+      "duplicates": {
+        "exact": 3,
+        "near": 3,
+        "packed_chars": 72196,
+        "prompts_with_a_repeat": 5,
+        "repeated_chars": 985,
+        "sentences": 433
+      },
+      "questions": 60,
+      "sources_per_prompt": 4.2
+    },
+    "k6_b1800": {
+      "answer_in_prompt": 0.983,
+      "answers": 59,
+      "block_chars_per_prompt": 2894,
+      "chars_per_prompt": 1777,
+      "duplicates": {
+        "exact": 3,
+        "near": 11,
+        "packed_chars": 106644,
+        "prompts_with_a_repeat": 9,
+        "repeated_chars": 2072,
+        "sentences": 592
+      },
+      "questions": 60,
+      "sources_per_prompt": 4.9
+    },
+    "k6_b2400": {
+      "answer_in_prompt": 1.0,
+      "answers": 60,
+      "block_chars_per_prompt": 3492,
+      "chars_per_prompt": 2302,
+      "duplicates": {
+        "exact": 5,
+        "near": 15,
+        "packed_chars": 138166,
+        "prompts_with_a_repeat": 10,
+        "repeated_chars": 3398,
+        "sentences": 759
+      },
+      "questions": 60,
+      "sources_per_prompt": 5.4
+    },
+    "k6_b3600": {
+      "answer_in_prompt": 1.0,
+      "answers": 60,
+      "block_chars_per_prompt": 4307,
+      "chars_per_prompt": 3072,
+      "duplicates": {
+        "exact": 9,
+        "near": 22,
+        "packed_chars": 184364,
+        "prompts_with_a_repeat": 14,
+        "repeated_chars": 5890,
+        "sentences": 972
+      },
+      "questions": 60,
+      "sources_per_prompt": 5.6
+    },
+    "k6_b4800": {
+      "answer_in_prompt": 1.0,
+      "answers": 60,
+      "block_chars_per_prompt": 4580,
+      "chars_per_prompt": 3333,
+      "duplicates": {
+        "exact": 10,
+        "near": 23,
+        "packed_chars": 200019,
+        "prompts_with_a_repeat": 14,
+        "repeated_chars": 6568,
+        "sentences": 1042
+      },
+      "questions": 60,
+      "sources_per_prompt": 5.7
+    },
+    "k6_b800": {
+      "answer_in_prompt": 0.917,
+      "answers": 55,
+      "block_chars_per_prompt": 1649,
+      "chars_per_prompt": 803,
+      "duplicates": {
+        "exact": 1,
+        "near": 2,
+        "packed_chars": 48234,
+        "prompts_with_a_repeat": 2,
+        "repeated_chars": 578,
+        "sentences": 303
+      },
+      "questions": 60,
+      "sources_per_prompt": 3.4
+    },
+    "k8_b1200": {
+      "answer_in_prompt": 0.967,
+      "answers": 58,
+      "block_chars_per_prompt": 2217,
+      "chars_per_prompt": 1203,
+      "duplicates": {
+        "exact": 3,
+        "near": 2,
+        "packed_chars": 72233,
+        "prompts_with_a_repeat": 4,
+        "repeated_chars": 936,
+        "sentences": 437
+      },
+      "questions": 60,
+      "sources_per_prompt": 4.4
+    },
+    "k8_b1800": {
+      "answer_in_prompt": 1.0,
+      "answers": 60,
+      "block_chars_per_prompt": 2993,
+      "chars_per_prompt": 1784,
+      "duplicates": {
+        "exact": 4,
+        "near": 8,
+        "packed_chars": 107070,
+        "prompts_with_a_repeat": 8,
+        "repeated_chars": 1722,
+        "sentences": 604
+      },
+      "questions": 60,
+      "sources_per_prompt": 5.6
+    },
+    "k8_b2400": {
+      "answer_in_prompt": 1.0,
+      "answers": 60,
+      "block_chars_per_prompt": 3666,
+      "chars_per_prompt": 2336,
+      "duplicates": {
+        "exact": 4,
+        "near": 12,
+        "packed_chars": 140183,
+        "prompts_with_a_repeat": 8,
+        "repeated_chars": 2810,
+        "sentences": 766
+      },
+      "questions": 60,
+      "sources_per_prompt": 6.3
+    },
+    "k8_b3600": {
+      "answer_in_prompt": 1.0,
+      "answers": 60,
+      "block_chars_per_prompt": 4796,
+      "chars_per_prompt": 3322,
+      "duplicates": {
+        "exact": 7,
+        "near": 23,
+        "packed_chars": 199366,
+        "prompts_with_a_repeat": 14,
+        "repeated_chars": 5616,
+        "sentences": 1057
+      },
+      "questions": 60,
+      "sources_per_prompt": 7.1
+    },
+    "k8_b4800": {
+      "answer_in_prompt": 1.0,
+      "answers": 60,
+      "block_chars_per_prompt": 5511,
+      "chars_per_prompt": 4019,
+      "duplicates": {
+        "exact": 13,
+        "near": 29,
+        "packed_chars": 241196,
+        "prompts_with_a_repeat": 18,
+        "repeated_chars": 8723,
+        "sentences": 1255
+      },
+      "questions": 60,
+      "sources_per_prompt": 7.2
+    },
+    "k8_b800": {
+      "answer_in_prompt": 0.917,
+      "answers": 55,
+      "block_chars_per_prompt": 1689,
+      "chars_per_prompt": 804,
+      "duplicates": {
+        "exact": 1,
+        "near": 2,
+        "packed_chars": 48272,
+        "prompts_with_a_repeat": 2,
+        "repeated_chars": 578,
+        "sentences": 310
+      },
+      "questions": 60,
+      "sources_per_prompt": 3.6
+    }
+  }
+}

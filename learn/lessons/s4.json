@@ -1,0 +1,327 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "s4",
+ "track": "s",
+ "title": "Parallelism: splitting one model over many GPUs",
+ "mins": 10,
+ "blurb": "A 70-billion-parameter model needs over a terabyte of training state. Five ways to divide it, and what each one costs in communication or idle time.",
+ "keywords": [
+  "data",
+  "parallel",
+  "all-reduce",
+  "zero",
+  "fsdp",
+  "tensor",
+  "parallel",
+  "megatron",
+  "pipeline",
+  "parallel",
+  "bubble",
+  "gpipe",
+  "1f1b",
+  "expert",
+  "parallel",
+  "3d",
+  "parallelism"
+ ],
+ "terms": [
+  "allreduce",
+  "zero",
+  "bubble",
+  "moe"
+ ],
+ "prereq": [
+  "s1",
+  "s2",
+  "e3"
+ ],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L7 Parallelism I"
+  },
+  {
+   "course": "CS336",
+   "lec": "L8 Parallelism II"
+  },
+  {
+   "course": "CS231n",
+   "lec": "L11 Large-scale distributed training"
+  }
+ ],
+ "goals": [
+  "Compute the per-GPU memory of data parallelism with ZeRO stages 1–3.",
+  "Explain the ring all-reduce and why its cost barely depends on the number of GPUs.",
+  "Describe Megatron's column and row split of an MLP and where its two all-reduces go.",
+  "Compute the pipeline bubble (p−1)/(m+p−1) and say what 1F1B changes and what it does not."
+ ],
+ "body": [
+  {
+   "md": "Lesson S1 showed that a 70B model needs $70\\times10^9 \\times 16 = 1.12$ TB of model state, fourteen 80 GB GPUs' worth before any activations. And a run of $10^{24}$ FLOPs would keep a single H100 busy for about 80 years at 40% MFU. So training is parallel by necessity, and there are exactly a few things to split: the **batch**, the **state**, each **layer**, the **stack of layers**, and the **experts**."
+  },
+  {
+   "h": "Data parallelism, and the all-reduce"
+  },
+  {
+   "md": "Give every GPU a full copy of the model and a different slice of the batch. Each computes gradients on its slice; before the optimiser step, the gradients are summed across GPUs so every copy takes the same step. That sum is an [[allreduce|all-reduce]]."
+  },
+  {
+   "md": "Done as a **ring**, it is two passes around the GPUs. In the reduce-scatter pass each GPU sends one $1/n$-th chunk to its neighbour $n-1$ times, adding as it goes, until each holds the full sum of one chunk; the all-gather pass circulates the finished chunks. Each GPU sends $2\\,\\frac{n-1}{n}$ times the gradient size — **nearly independent of $n$**, which is why data parallelism scales. For a 1.3B model in bf16 on 8 GPUs that is $2 \\times \\tfrac{7}{8} \\times 2.6$ GB $= 4.55$ GB per step, overlapped with the backward pass."
+  },
+  {
+   "h": "ZeRO and FSDP: stop storing the same thing n times"
+  },
+  {
+   "md": "Plain data parallelism keeps all 16 bytes per parameter on every GPU. [[zero|ZeRO]] (Rajbhandari et al., 2020) observes that most of it is redundant and shards it across the $n$ data-parallel GPUs:\n\n| | weights | gradients | optimiser (12 B) | bytes per parameter per GPU |\n|---|---|---|---|---|\n| plain DP | 2 | 2 | 12 | 16 |\n| ZeRO-1 | 2 | 2 | 12/n | 4 + 12/n |\n| ZeRO-2 | 2 | 2/n | 12/n | 2 + 14/n |\n| ZeRO-3 / FSDP | 2/n | 2/n | 12/n | 16/n |\n\nStages 1 and 2 cost no extra communication: the all-reduce is already a reduce-scatter plus an all-gather, and they simply keep only their shard after the first half. Stage 3 must all-gather each layer's weights before using it, in the forward and again in the backward pass, which is about 1.5× the traffic."
+  },
+  {
+   "h": "Tensor parallelism: split each layer"
+  },
+  {
+   "md": "When one layer's activations or weights are too big, split the matrices themselves. Megatron-LM (Shoeybi et al., 2019) does it for an MLP $Y = \\text{GELU}(XA)\\,B$ with no communication in between: split $A$ by **columns** so each GPU computes its own slice of $XA$ and applies GELU locally (GELU is elementwise, so it commutes with the split), then split $B$ by **rows** so each GPU produces a partial sum of $Y$. One all-reduce adds the partial sums. Attention splits the same way, by heads. That is two all-reduces of the activations per layer forward, two backward — on the critical path, every layer — so tensor parallelism lives inside one node, where GPUs talk over NVLink at hundreds of GB/s."
+  },
+  {
+   "h": "Pipeline parallelism, and the bubble"
+  },
+  {
+   "md": "Split the stack of layers into $p$ **stages** on $p$ GPUs. Stage 2 cannot start until stage 1 hands over its activations, so a single batch would leave all but one GPU idle. GPipe (Huang et al., 2019) cuts the batch into $m$ **micro-batches** and streams them through: while stage 2 works on micro-batch 1, stage 1 works on micro-batch 2. There is still a ramp at the start and a drain at the end. With forward time $t_f$ and backward $t_b$, a step takes $(m+p-1)(t_f+t_b)$ instead of the ideal $m(t_f+t_b)$, so the idle share — the [[bubble|bubble]] — is\n$$\\frac{p-1}{m+p-1}.$$"
+  },
+  {
+   "anim": "s4-plan"
+  },
+  {
+   "md": "**1F1B** (PipeDream-Flush) interleaves the backward passes as soon as possible: after a short warm-up each stage alternates one forward and one backward. The bubble is the same — run the planner with both — but each stage holds at most $p$ micro-batches' activations instead of all $m$, which is why it is the default. Interleaved schedules (Narayanan et al., 2021) give each GPU several non-adjacent stages and cut the bubble further, at the price of more communication."
+  },
+  {
+   "md": "```python\n# Simulate a pipeline schedule: p stages, m micro-batches, forward = 1, backward = 2.\ndef simulate(p, m, order):\n    done, free = {}, [0] * p           # finish time of each op; when each stage is idle\n    queues = [order(i, p, m) for i in range(p)]\n    while any(queues):\n        for i in range(p):\n            if not queues[i]:\n                continue\n            kind, j = queues[i][0]\n            dep = ((\"F\", i - 1, j) if i > 0 else None) if kind == \"F\" else \\\n                  ((\"B\", i + 1, j) if i < p - 1 else (\"F\", i, j))\n            if dep and dep not in done:\n                continue                  # waiting on a neighbour\n            start = max(free[i], done.get(dep, 0))\n            done[(kind, i, j)] = free[i] = start + (1 if kind == \"F\" else 2)\n            queues[i].pop(0)\n    return max(free)\n\ngpipe = lambda i, p, m: [(\"F\", j) for j in range(m)] + [(\"B\", j) for j in range(m)]\ndef one_f_one_b(i, p, m):\n    w = min(p - 1 - i, m)\n    ops = [(\"F\", j) for j in range(w)]\n    for j in range(m - w):\n        ops += [(\"F\", w + j), (\"B\", j)]\n    return ops + [(\"B\", j) for j in range(m - w, m)]\n\nfor p, m in [(4, 4), (4, 16), (8, 32)]:\n    for name, order in [(\"GPipe\", gpipe), (\"1F1B\", one_f_one_b)]:\n        T = simulate(p, m, order)\n        print(f\"p={p} m={m:>2} {name:5}: bubble {1 - 3*m/T:.3f}\"\n              f\"  formula {(p-1)/(m+p-1):.3f}\")\n```"
+  },
+  {
+   "md": "Both schedules print the same bubble as the formula: 0.429 at $p=4, m=4$; 0.158 at $p=4, m=16$; 0.179 at $p=8, m=32$."
+  },
+  {
+   "h": "Experts, and putting it together"
+  },
+  {
+   "md": "A [[moe|mixture-of-experts]] layer has many independent MLPs and a router. **Expert parallelism** puts different experts on different GPUs and sends each token to wherever its experts live — an **all-to-all** exchange before the experts and another after. It adds parameters without adding per-token FLOPs, at the price of that traffic and of load imbalance when the router favours some experts."
+  },
+  {
+   "h": "Sequence and context parallelism"
+  },
+  {
+   "md": "Tensor parallelism splits the matrix products but leaves the LayerNorms and dropouts replicated on every GPU of the group, so their activations are stored $t$ times over. That is why the planner's activation term is $s\\,d\\,(10 + 24/t)$ bytes per layer — Korthikanti et al. (2022)'s count without **sequence parallelism**. Splitting those elementwise regions along the sequence instead (the all-reduce becomes a reduce-scatter and an all-gather, at the same cost) brings it down to $34\\,s\\,d/t$, everything divided by the TP degree."
+  },
+  {
+   "md": "At very long context even one sequence's activations do not fit, and **context parallelism** splits the sequence itself across GPUs. Attention is the only operation that mixes positions, so each GPU keeps its own block of queries and the key-value blocks travel round a ring: at each step a GPU computes attention against the block it holds, with the online softmax of lesson S2, while passing that block on and receiving the next. This is [ring attention](https://arxiv.org/abs/2310.01889) (Liu, Zaharia and Abbeel, 2023); with $c$ GPUs the communication of a block overlaps the compute on the previous one, and the context grows by $c$."
+  },
+  {
+   "md": "Real runs combine them as **3-D parallelism**: tensor parallel within a node (fast links, frequent small messages), pipeline parallel across a few nodes (one point-to-point send per micro-batch per stage boundary), data parallel with ZeRO across everything else (one large, overlappable collective per step). The total is $\\text{DP} \\times \\text{TP} \\times \\text{PP}$ GPUs, and the planner above is the arithmetic for choosing the three numbers."
+  }
+ ],
+ "anims": [
+  {
+   "id": "s4-plan",
+   "kind": "frames",
+   "title": "A parallelism planner",
+   "caption": "Choose how to split a training step over **DP × TP × PP** GPUs. The bars show the memory each device holds and what it must send per step; the timeline is the pipeline schedule, simulated pass by pass — the pale cells are the **bubble**, time a stage spends waiting for its neighbours. Play it to watch micro-batches flow down the stages and back.",
+   "note": "Mixed-precision AdamW (16 bytes per parameter). One micro-batch is one 4,096-token sequence; the shape is Llama 2's real configuration at 7B, 13B and 70B (80 layers × 8192, 8 key-value heads) and N ≈ 12·L·d² elsewhere. Activation memory is Korthikanti et al. (2022)'s count for tensor parallelism without sequence parallelism, s·d·(10 + 24/TP) bytes per layer, with FlashAttention removing the score-matrix term; with sequence parallelism it would be 34·s·d/TP. Communication is what one device sends per step with ring collectives; a forward pass is drawn as one unit of time and a backward as two.",
+   "size": [
+    720,
+    332
+   ],
+   "mode": "time",
+   "loop": false,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "1.0 s",
+     "src": "s4-plan/0.webp"
+    },
+    {
+     "label": "2.9 s",
+     "src": "s4-plan/1.webp"
+    },
+    {
+     "label": "4.8 s",
+     "src": "s4-plan/2.webp"
+    },
+    {
+     "label": "6.7 s",
+     "src": "s4-plan/3.webp"
+    },
+    {
+     "label": "8.0 s",
+     "src": "s4-plan/4.webp"
+    }
+   ],
+   "variants": {
+    "default": "1F1B",
+    "label": "schedule",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "1.0 s",
+        "src": "s4-plan/v1-0.webp"
+       },
+       {
+        "label": "2.9 s",
+        "src": "s4-plan/v1-1.webp"
+       },
+       {
+        "label": "4.8 s",
+        "src": "s4-plan/v1-2.webp"
+       },
+       {
+        "label": "6.7 s",
+        "src": "s4-plan/v1-3.webp"
+       },
+       {
+        "label": "8.0 s",
+        "src": "s4-plan/v1-4.webp"
+       }
+      ],
+      "key": "sched=gpipe",
+      "label": "GPipe"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Data parallel: a ring all-reduce sends 2(n−1)/n × the gradients per GPU per step, almost independent of n.",
+  "ZeRO-1/2/3 shard optimiser state, then gradients, then weights over the DP group: 16 → 4 + 12/n → 2 + 14/n → 16/n bytes per parameter.",
+  "Tensor parallel splits each matrix (column then row), with all-reduces on every layer's critical path — keep it inside a node.",
+  "Pipeline parallel idles for (p−1)/(m+p−1) of a step; 1F1B keeps the bubble but bounds activation memory at p micro-batches."
+ ],
+ "exercises": [
+  {
+   "q": "A pipeline has $p = 4$ stages and $m = 16$ micro-batches. What fraction of the step is bubble?",
+   "answer": {
+    "num": 0.15789473684210525,
+    "tol": 0.01
+   },
+   "hint": "(p − 1) / (m + p − 1).",
+   "solution": "$(4-1)/(16+4-1) = 3/19 =$ **0.158**, about 16% of every step idle. Doubling to $m = 32$ cuts it to $3/35 = 8.6\\%$."
+  },
+  {
+   "q": "With mixed-precision AdamW and ZeRO-1 over 8 data-parallel GPUs, how many bytes per parameter does each GPU hold?",
+   "answer": {
+    "num": 5.5,
+    "tol": 0.01
+   },
+   "unit": "bytes",
+   "hint": "Weights and gradients stay whole; the 12 bytes of optimiser state are split 8 ways.",
+   "solution": "$2 + 2 + 12/8 =$ **5.5** bytes per parameter, against 16 without ZeRO — nearly a threefold saving for no extra communication."
+  },
+  {
+   "q": "With ZeRO-3 over 64 GPUs, how many gigabytes of model state (16 bytes per parameter) does each GPU hold for a 7B model?",
+   "answer": {
+    "num": 1.75,
+    "tol": 0.02
+   },
+   "unit": "GB",
+   "hint": "Everything is sharded: 16/n bytes per parameter.",
+   "solution": "$16 \\times 7\\times10^9 / 64 = 1.75\\times10^9$ bytes $=$ **1.75 GB** per GPU, leaving the rest of the card for activations."
+  },
+  {
+   "q": "In a ring all-reduce over 8 GPUs, how many bytes does each GPU send to all-reduce the bf16 gradients of a 1.3B model?",
+   "answer": {
+    "num": 4550000000,
+    "tol": 0.02
+   },
+   "unit": "bytes",
+   "hint": "2(n − 1)/n times the tensor size; the tensor is 1.3e9 × 2 bytes.",
+   "solution": "$2 \\times \\tfrac{7}{8} \\times 2.6\\times10^9 = 4.55\\times10^9$ bytes. On a 400 Gb/s (50 GB/s) link that is about 0.09 s — small next to the backward pass it overlaps."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why is tensor parallelism usually kept within a single 8-GPU node?",
+   "options": [
+    {
+     "label": "Its all-reduces block every layer, so it needs NVLink",
+     "right": true,
+     "why": "Activations are all-reduced several times per layer on the critical path. Data parallelism communicates once per step and overlaps it."
+    },
+    {
+     "label": "Weight matrices cannot be split more than eight ways",
+     "why": "They can be split any number of ways. It stops paying because each GPU's share shrinks while the communication does not."
+    },
+    {
+     "label": "It needs every GPU to hold a full copy of the optimiser state",
+     "why": "Tensor parallelism shards the weights and their optimiser state; replication is the data-parallel problem ZeRO solves."
+    },
+    {
+     "label": "Its gradients are all-reduced after every micro-batch",
+     "why": "That describes data parallelism without accumulation. Tensor parallelism's traffic is activations, inside each layer."
+    }
+   ]
+  },
+  {
+   "q": "Compared with GPipe, what does the 1F1B schedule improve?",
+   "options": [
+    {
+     "label": "Peak activation memory: each stage holds at most p micro-batches, not m",
+     "right": true,
+     "why": "The bubble is (p−1)/(m+p−1) for both — the planner shows them equal. 1F1B starts backward passes early so activations are freed sooner."
+    },
+    {
+     "label": "The bubble: early backward passes fill the idle ramp",
+     "why": "Non-interleaved 1F1B has exactly GPipe's bubble. Interleaving stages is what reduces it."
+    },
+    {
+     "label": "Communication: activations cross each stage boundary only once",
+     "why": "The same activations and gradients cross the same boundaries in both schedules."
+    },
+    {
+     "label": "Throughput, since stages never wait for each other",
+     "why": "Stages still wait during warm-up and cool-down; that waiting is the bubble, unchanged."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "ZeRO: Memory Optimizations Toward Training Trillion Parameter Models",
+   "who": "Rajbhandari, Rasley, Ruwase, He",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/1910.02054",
+   "why": "The three stages, their memory and their communication, derived carefully."
+  },
+  {
+   "title": "Megatron-LM: Training Multi-Billion Parameter Language Models Using Model Parallelism",
+   "who": "Shoeybi, Patwary, Puri, et al.",
+   "year": 2019,
+   "url": "https://arxiv.org/abs/1909.08053",
+   "why": "The column-then-row split of the MLP and the head split of attention."
+  },
+  {
+   "title": "GPipe: Efficient Training of Giant Neural Networks using Pipeline Parallelism",
+   "who": "Huang, Cheng, Bapna, et al.",
+   "year": 2019,
+   "url": "https://arxiv.org/abs/1811.06965",
+   "why": "Micro-batching and the bubble."
+  },
+  {
+   "title": "Efficient Large-Scale Language Model Training on GPU Clusters Using Megatron-LM",
+   "who": "Narayanan, Shoeybi, Casper, et al.",
+   "year": 2021,
+   "url": "https://arxiv.org/abs/2104.04473",
+   "why": "3-D parallelism in practice: 1F1B, interleaved stages, and how to choose the degrees."
+  },
+  {
+   "title": "GShard: Scaling Giant Models with Conditional Computation and Automatic Sharding",
+   "who": "Lepikhin, Lee, Xu, et al.",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2006.16668",
+   "why": "Expert parallelism and the all-to-all."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-s.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped"
+ }
+}

@@ -1,0 +1,195 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "a7",
+ "track": "a",
+ "title": "Generalisation, and the gap",
+ "mins": 8,
+ "blurb": "Fitting the data you have is easy. The only question that matters is what happens on data you do not.",
+ "keywords": [
+  "overfitting",
+  "generalisation",
+  "held",
+  "out",
+  "validation",
+  "capacity",
+  "early",
+  "stopping",
+  "regularisation"
+ ],
+ "terms": [],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS231n",
+   "lec": "L3 Regularization and optimization"
+  }
+ ],
+ "goals": [
+  "Pick the best checkpoint of a run from its held-out curve (early stopping).",
+  "Explain why a model with enough capacity can fit noise exactly, and why that is a failure.",
+  "Compute an L2 penalty and say what it discourages.",
+  "List the four standard remedies for a widening gap and when each applies."
+ ],
+ "body": [
+  {
+   "md": "A model with enough capacity can fit any finite set of points exactly, noise and all. That is not a success; it is the failure mode the whole discipline is organised around avoiding."
+  },
+  {
+   "anim": "a7-gap"
+  },
+  {
+   "md": "Train both and watch. The small network's two curves stay together — it does not have the capacity to memorise the noise, so what it learns is the signal. The large one's training loss keeps falling and its held-out loss turns back up: it has started to learn the particular noise in the particular points it was shown."
+  },
+  {
+   "h": "What to do about it"
+  },
+  {
+   "md": "- **More data.** The most reliable fix, and usually the most expensive. Raise the \"training points\" control and watch the gap close with no change to the model.\n- **Stop earlier.** The held-out curve has a minimum; the model at that minimum is the best one the run produced. This is why a validation split is not optional.\n- **Penalise complexity.** The playground's L1 and L2 options add a cost for large weights; dropout removes units at random so no single one can be relied on.\n- **A smaller model.** Always available, always worth trying first."
+  },
+  {
+   "callout": "note",
+   "md": "**And then, at scale, something strange happens.** Very large models trained on very large corpora often keep improving on held-out data long after they could in principle have memorised the training set — the gap does not open the way this figure says it must. That is an active area of research, and it is an honest caveat to carry out of this lesson: the picture here is the right default instinct, and it is not the whole story at the frontier."
+  },
+  {
+   "h": "Why this lesson is in a course about language models"
+  },
+  {
+   "md": "Because the headline number of every model you will ever read about is a held-out measurement, and every one of them is a measurement with a spread. Lesson D9 is about that spread; this lesson is about why anyone bothers holding data out in the first place."
+  }
+ ],
+ "anims": [
+  {
+   "id": "a7-gap",
+   "kind": "frames",
+   "title": "Fitting, and over-fitting",
+   "caption": "Two networks on the same noisy data: one with four hidden units, one with sixty-four. Both are trained here, now. The small one cannot fit the noise and its two curves stay together; the large one fits it beautifully and its held-out curve turns back up. **The gap is the thing to watch**, not the training loss.",
+   "note": "Both networks see exactly the same points and the same held-out half. Nothing about this figure is pre-computed.",
+   "size": [
+    720,
+    333
+   ],
+   "mode": "time",
+   "loop": false,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "before training",
+     "src": "a7-gap/0.webp"
+    },
+    {
+     "label": "after 2.5 s of training",
+     "src": "a7-gap/1.webp"
+    },
+    {
+     "label": "after 8 s of training",
+     "src": "a7-gap/2.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "Fitting the training set is easy; the held-out measurement is the only one that answers the real question.",
+  "The best model of a run is at the held-out minimum, not at the end.",
+  "More data, earlier stopping, a complexity penalty or a smaller model all close the gap.",
+  "Very large models often keep improving held-out after they could memorise — the simple picture is a default, not the whole story."
+ ],
+ "exercises": [
+  {
+   "q": "A run's held-out loss after epochs 1–6 is 2.10, 1.82, 1.65, 1.58, 1.61, 1.70, while its training loss falls every epoch. Which epoch's model should you keep?",
+   "answer": {
+    "num": 4,
+    "tol": 0.001
+   },
+   "unit": "epoch",
+   "hint": "Early stopping keeps the held-out minimum.",
+   "solution": "The smallest held-out loss is 1.58, at epoch 4. After that the held-out loss rises while the training loss still falls: the model has begun learning the training set's noise."
+  },
+  {
+   "q": "A polynomial can pass exactly through any 10 points with distinct $x$ if it has enough coefficients. How many coefficients does it need?",
+   "answer": {
+    "num": 10,
+    "tol": 0.001
+   },
+   "unit": "coefficients",
+   "hint": "A polynomial of degree $n$ has $n + 1$ coefficients and can pass through $n + 1$ points.",
+   "solution": "Degree 9, so 10 coefficients — one free number per point. Such a fit has zero training error and, on noisy data, wiggles wildly between the points: the lesson's large network in miniature."
+  },
+  {
+   "q": "An L2 penalty adds $\\lambda \\sum_i w_i^2$ to the loss. With $\\lambda = 0.01$ and weights $(3, -4)$, how much does it add?",
+   "answer": {
+    "num": 0.25,
+    "tol": 0.01
+   },
+   "hint": "Square each weight, sum, multiply by $\\lambda$.",
+   "solution": "$3^2 + (-4)^2 = 25$; $0.01 × 25 = 0.25$. Its gradient, $2\\lambda w$, pulls every weight towards zero in proportion to its size, so large weights pay most."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A model's training loss is still falling and its held-out loss has been rising for a while. What is the best model the run has produced?",
+   "options": [
+    {
+     "label": "The one from the step where the held-out loss was at its minimum",
+     "right": true,
+     "why": "That is early stopping, and it is why a validation split exists. Everything after that point is the model learning the training set's particular noise."
+    },
+    {
+     "label": "The latest one — the training loss is still improving",
+     "why": "Training loss stopped being evidence about anything the moment the held-out curve turned."
+    },
+    {
+     "label": "The one with the smallest gap between the two curves",
+     "why": "That is usually very early in training, when both are bad. The gap matters as a signal, not as a thing to minimise on its own."
+    }
+   ]
+  },
+  {
+   "q": "You tried forty settings and picked the one with the best validation score. What does that validation score now tell you?",
+   "options": [
+    {
+     "label": "Optimistic: choosing with it made it part of the fitting",
+     "right": true,
+     "why": "Selecting the best of forty measurements picks some lucky noise too. The validation set was used to fit the hyperparameters; only data untouched by any choice gives an honest estimate."
+    },
+    {
+     "label": "It is an unbiased estimate of how it will perform on new data",
+     "why": "It would be if you had measured one setting. The maximum of forty noisy scores is biased upwards."
+    },
+    {
+     "label": "Nothing, because validation scores are never meaningful",
+     "why": "They are meaningful for choosing. They stop being an honest *report* once you have chosen with them."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Dropout: a simple way to prevent neural networks from overfitting",
+   "who": "Srivastava, Hinton, Krizhevsky, Sutskever, Salakhutdinov",
+   "year": 2014,
+   "url": "https://jmlr.org/papers/v15/srivastava14a.html",
+   "why": "The regulariser the lesson's playground mentions, and why removing units at random closes the gap."
+  },
+  {
+   "title": "Understanding deep learning requires rethinking generalization",
+   "who": "Zhang, Bengio, Hardt, Recht, Vinyals",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1611.03530",
+   "why": "Networks that fit random labels exactly — capacity alone does not explain why they generalise on real ones."
+  },
+  {
+   "title": "Deep double descent: where bigger models and more data hurt",
+   "who": "Nakkiran et al.",
+   "year": 2019,
+   "url": "https://arxiv.org/abs/1912.02292",
+   "why": "The \"something strange at scale\" of the lesson's note: held-out error that falls again past the interpolation point."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons4.js"
+  ]
+ }
+}

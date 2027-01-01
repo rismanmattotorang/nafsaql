@@ -1,0 +1,241 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "e3",
+ "track": "e",
+ "title": "Mixture of experts",
+ "mins": 8,
+ "blurb": "Many feed-forward networks, two used per token. More knowledge for the same arithmetic — and a memory problem that can be solved by streaming.",
+ "keywords": [
+  "mixture",
+  "of",
+  "experts",
+  "moe",
+  "router",
+  "top-k",
+  "load",
+  "balancing",
+  "sparse"
+ ],
+ "terms": [
+  "ffn",
+  "layer"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L4 Attention alternatives and MoE"
+  }
+ ],
+ "goals": [
+  "Count total and active parameters of a mixture-of-experts model.",
+  "Compute a load-balancing loss and explain why routers collapse without it.",
+  "Estimate the disk traffic of streaming experts under a residency budget."
+ ],
+ "body": [
+  {
+   "md": "A dense model uses every weight for every token. A **mixture-of-experts** layer replaces the single feed-forward network with eight, or sixty-four, or two hundred and fifty-six, and a small router picks two of them per token."
+  },
+  {
+   "anim": "e3-moe"
+  },
+  {
+   "md": "The arithmetic per token barely changes — two experts instead of one network — while the number of parameters multiplies. That is the whole appeal: capacity scales with memory rather than with compute."
+  },
+  {
+   "h": "Keeping the experts busy"
+  },
+  {
+   "md": "Left alone, a router collapses: a few experts get picked, get better, get picked more. Training adds a **load-balancing** term that penalises uneven routing. Turn the control off in the figure and watch the spread between the busiest and quietest expert open up."
+  },
+  {
+   "h": "Why this is hard on a laptop"
+  },
+  {
+   "md": "The arithmetic is small; the memory is not. Any expert might be needed for the next token, so a naive implementation wants all of them resident. An 18.5 GB model will not fit in 32 GB of RAM alongside everything else."
+  },
+  {
+   "md": "One answer is to keep a **budget** of experts resident and stream the rest from disk as they are called, with every hit, load and eviction counted. The figure's bottom line is that mechanism: pick the budget and see the hit rate. Over a real corpus the routing is far from uniform, which is why a budget of a fraction of the experts still serves most tokens from memory — an 18.5 GB model running in 2.6 GB."
+  },
+  {
+   "callout": "note",
+   "md": "Measured, not assumed: the Edge0 round in `docs/EDGE0-RESULTS.md` records the hit rates, the eviction counts and the cost of every budget tried, including the ones that did not pay."
+  }
+ ],
+ "anims": [
+  {
+   "id": "e3-moe",
+   "kind": "frames",
+   "title": "A router, eight experts and a budget",
+   "caption": "In a mixture-of-experts layer the feed-forward network is replaced by many, and a small **router** picks a couple per token. The arithmetic per token stays small; the *memory* does not, because any expert may be needed next. The bottom strip is one answer: keep a budget's worth resident and stream the rest from disk.",
+   "size": [
+    720,
+    320
+   ],
+   "mode": "time",
+   "loop": true,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "0.8 s",
+     "src": "e3-moe/0.webp"
+    },
+    {
+     "label": "3.9 s",
+     "src": "e3-moe/1.webp"
+    },
+    {
+     "label": "7.0 s",
+     "src": "e3-moe/2.webp"
+    },
+    {
+     "label": "10.1 s",
+     "src": "e3-moe/3.webp"
+    },
+    {
+     "label": "13.2 s",
+     "src": "e3-moe/4.webp"
+    }
+   ],
+   "variants": {
+    "default": "on",
+    "label": "load balancing",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "0.8 s",
+        "src": "e3-moe/v1-0.webp"
+       },
+       {
+        "label": "3.9 s",
+        "src": "e3-moe/v1-1.webp"
+       },
+       {
+        "label": "7.0 s",
+        "src": "e3-moe/v1-2.webp"
+       },
+       {
+        "label": "10.1 s",
+        "src": "e3-moe/v1-3.webp"
+       },
+       {
+        "label": "13.2 s",
+        "src": "e3-moe/v1-4.webp"
+       }
+      ],
+      "key": "balance=off",
+      "label": "off"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "An MoE layer replaces one feed-forward network with many; a router sends each token to the top k.",
+  "Parameters scale with the number of experts; arithmetic per token scales only with k.",
+  "Without a balancing term the router collapses onto a few experts.",
+  "On a laptop memory binds: keep a budget of experts resident and stream the rest, with the hit rate measured."
+ ],
+ "exercises": [
+  {
+   "q": "Qwen3-30B-A3B has 48 layers, each with 128 experts; every expert is three matrices of $2048 \\times 768$ (gate, up, down). How many expert parameters in total, in billions?",
+   "answer": {
+    "num": 28.99,
+    "tol": 0.01
+   },
+   "unit": "billion",
+   "hint": "Per expert 3 × 2048 × 768, then × 128 × 48.",
+   "solution": "Per expert $3 \\times 2048 \\times 768 = 4{,}718{,}592$. Times $128 \\times 48 = 6144$ experts: $2.90\\times10^{10}$, about 29.0 billion."
+  },
+  {
+   "q": "The router picks the top 8 of 128 experts per layer. How many expert parameters are active per token, in billions?",
+   "answer": {
+    "num": 1.812,
+    "tol": 0.01
+   },
+   "unit": "billion",
+   "hint": "8 experts × 48 layers × parameters per expert.",
+   "solution": "$8 \\times 48 \\times 4{,}718{,}592 = 1.81\\times10^9$ — one-sixteenth of the expert parameters, which is the \"A3B\": about 3 billion active once attention and embeddings are added."
+  },
+  {
+   "q": "An engine keeps 32 of the 128 experts per layer resident. Assume uniform routing, so a selected expert is resident with probability 32/128. Experts are stored at 4.5 bits per weight and streamed from an SSD at 2 GB/s (2×10⁹ B/s). How many seconds per token does the streaming take?",
+   "answer": {
+    "num": 0.3822,
+    "tol": 0.02
+   },
+   "unit": "s",
+   "hint": "Misses per layer = 8 × (1 − 1/4). Bytes per expert = 4,718,592 × 4.5 / 8.",
+   "solution": "Misses: $8 \\times 0.75 = 6$ per layer, $288$ over 48 layers. Bytes per expert: $4{,}718{,}592 \\times 0.5625 = 2.654\\times10^6$. Per token: $288 \\times 2.654\\times10^6 = 7.64\\times10^8$ bytes, $/2\\times10^9 = 0.382$ s. Real routing is far from uniform, which is why the measured hit rate is much better than 25 %."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A mixture-of-experts model has eight times the parameters of a dense one but similar arithmetic per token. What becomes the binding constraint?",
+   "options": [
+    {
+     "label": "Memory — any expert may be needed next, so they all have to be reachable",
+     "right": true,
+     "why": "Capacity scales with memory rather than compute, which is exactly the trade. On a machine with limited RAM the answer is a residency budget plus streaming, with the hit rate measured."
+    },
+    {
+     "label": "The router's own cost",
+     "why": "The router is one small matrix. Its cost is negligible."
+    },
+    {
+     "label": "The context length",
+     "why": "Unchanged by the expert structure."
+    }
+   ]
+  },
+  {
+   "q": "The Switch Transformer's balancing loss is N · Σ fᵢPᵢ, where fᵢ is the share of tokens sent to expert i and Pᵢ the router's mean probability for it. With 4 experts, f = [0.4, 0.3, 0.2, 0.1] and P = [0.35, 0.3, 0.2, 0.15], what is it, and what would perfect balance give?",
+   "options": [
+    {
+     "label": "1.14, against 1.0 for perfect balance",
+     "right": true,
+     "why": "4 × (0.14 + 0.09 + 0.04 + 0.015) = 4 × 0.285 = 1.14. With f and P both uniform at 1/N the loss is N × N × (1/N)² = 1, its minimum."
+    },
+    {
+     "label": "0.285, against 0.25 for perfect balance",
+     "why": "That is the sum before multiplying by N = 4."
+    },
+    {
+     "label": "1.0, the same as perfect balance",
+     "why": "Uneven routing raises the loss above 1; that is what it is for."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer",
+   "who": "Shazeer et al.",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1701.06538",
+   "why": "Top-k gating and the first balancing losses."
+  },
+  {
+   "title": "Switch Transformers: Scaling to Trillion Parameter Models with Simple and Efficient Sparsity",
+   "who": "Fedus, Zoph and Shazeer",
+   "year": 2021,
+   "url": "https://arxiv.org/abs/2101.03961",
+   "why": "Top-1 routing, the N·Σ fᵢPᵢ balancing loss and capacity factors."
+  },
+  {
+   "title": "Mixtral of Experts",
+   "who": "Jiang et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2401.04088",
+   "why": "An open 8-expert, top-2 model, with routing statistics by domain."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons3.js"
+  ],
+  "edited": "Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

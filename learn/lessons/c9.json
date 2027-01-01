@@ -1,0 +1,245 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "c9",
+ "track": "c",
+ "title": "Choosing a word: temperature, top-k, top-p",
+ "mins": 7,
+ "blurb": "The model produces a distribution. Turning that into text is a separate decision, and the knobs are in every engine's settings.",
+ "keywords": [
+  "sampling",
+  "temperature",
+  "top-k",
+  "top-p",
+  "nucleus",
+  "greedy",
+  "decoding"
+ ],
+ "terms": [
+  "logit",
+  "logprob"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L4 Language models and RNNs"
+  }
+ ],
+ "goals": [
+  "Apply a temperature to scores and compute the resulting probabilities.",
+  "Apply a top-p cut: find the kept set and renormalise.",
+  "Explain why the order of temperature and cut matters and why greedy decoding loops."
+ ],
+ "body": [
+  {
+   "md": "The model's output is a score for every word in its vocabulary. Nothing in the model says which one to emit — that is sampling, and it is entirely outside the weights."
+  },
+  {
+   "anim": "c9-sample"
+  },
+  {
+   "md": "- **Temperature** divides the scores before the softmax. Below 1 the distribution sharpens towards the top word; above 1 it flattens; at 0 it is no longer sampling at all but simply \"take the maximum\", which is called greedy decoding.\n- **Top-k** keeps the k highest-scoring words and throws the rest away.\n- **Top-p** (nucleus) keeps the shortest list whose probabilities add up to p — so it keeps one word when the model is confident and forty when it is not, which is usually the better behaviour."
+  },
+  {
+   "callout": "warn",
+   "md": "These interact, and the order matters: temperature is applied first, then the cut, then renormalisation. A temperature of 1.5 with top-p 0.9 is a very different thing from top-p 0.9 with temperature 1.5 applied after — and engines do not all agree on the order. Record the exact settings used for every reply, or two replies cannot be compared."
+  },
+  {
+   "anim": "c9-gen"
+  },
+  {
+   "h": "Why anyone samples at all"
+  },
+  {
+   "md": "Greedy decoding is reproducible and often the best choice for code or arithmetic. It is also prone to loops: once a model's best continuation is a phrase it has already used, nothing breaks the cycle. Sampling costs some precision and buys variety and an escape from that trap — which is why sensible defaults differ per task, and why a benchmark fixes the seed when it wants two runs to be comparable."
+  }
+ ],
+ "anims": [
+  {
+   "id": "c9-sample",
+   "kind": "frames",
+   "title": "From scores to a word",
+   "caption": "The model's answer is a score for every word — nothing more. **Temperature** divides the scores before the softmax: below one sharpens, above one flattens. **Top-k** keeps only the k best; **top-p** keeps the shortest list whose probability adds to p. Whatever survives is renormalised, and one is drawn.",
+   "size": [
+    720,
+    325
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "c9-sample/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "1",
+    "label": "temperature",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c9-sample/v1-0.webp"
+       }
+      ],
+      "key": "temp=0.25",
+      "label": "0.25"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c9-sample/v2-0.webp"
+       }
+      ],
+      "key": "temp=1.75",
+      "label": "1.75"
+     }
+    ]
+   }
+  },
+  {
+   "id": "c9-gen",
+   "kind": "frames",
+   "title": "One word at a time",
+   "caption": "Generation is this loop: score, choose, append, and run the whole thing again with the chosen word included. Every token of every answer you have ever had from a model was produced exactly this way.",
+   "size": [
+    720,
+    271
+   ],
+   "mode": "time",
+   "loop": true,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "0.5 s",
+     "src": "c9-gen/0.webp"
+    },
+    {
+     "label": "2.5 s",
+     "src": "c9-gen/1.webp"
+    },
+    {
+     "label": "4.5 s",
+     "src": "c9-gen/2.webp"
+    },
+    {
+     "label": "6.5 s",
+     "src": "c9-gen/3.webp"
+    },
+    {
+     "label": "8.5 s",
+     "src": "c9-gen/4.webp"
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "The model outputs a distribution; choosing a token from it is a separate step outside the weights.",
+  "Temperature divides the scores: below 1 sharpens, above 1 flattens, 0 is greedy.",
+  "Top-k keeps a fixed number; top-p keeps the smallest set whose probability reaches $p$, so it adapts to confidence.",
+  "Order matters: temperature, then the cut, then renormalisation.",
+  "Greedy is reproducible and loop-prone; sampling buys variety and an escape."
+ ],
+ "exercises": [
+  {
+   "q": "Scores are $(2, 1, 0)$. At temperature 0.5, what probability does the top token get?",
+   "answer": {
+    "num": 0.86681,
+    "tol": 0.01
+   },
+   "hint": "Divide the scores by 0.5 first: $(4, 2, 0)$.",
+   "solution": "$e^4 / (e^4 + e^2 + e^0) = 54.60 / 63.99 ≈ 0.867$. At temperature 1 it was 0.665: halving the temperature doubled the score gaps and sharpened the distribution."
+  },
+  {
+   "q": "Probabilities in order are $0.50, 0.20, 0.15, 0.10, 0.05$. With top-p 0.8, how many tokens are kept?",
+   "answer": {
+    "num": 3,
+    "tol": 0.001
+   },
+   "unit": "tokens",
+   "hint": "Add probabilities from the top until the total reaches 0.8.",
+   "solution": "Running totals: 0.50, 0.70, 0.85. The total first reaches 0.8 at the third token, so three are kept."
+  },
+  {
+   "q": "After that cut, the kept probabilities are renormalised. What is the top token's probability now?",
+   "answer": {
+    "num": 0.58824,
+    "tol": 0.01
+   },
+   "hint": "Divide by the kept total, 0.85.",
+   "solution": "$0.50 / 0.85 ≈ 0.588$. The kept set sums to one again; the two tail tokens can no longer be sampled."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A model gives the top word 95 % and the next forty words a fraction of a percent each. What does top-p 0.9 do?",
+   "options": [
+    {
+     "label": "Keeps only the top word, whose 95 % already passes 0.9",
+     "right": true,
+     "why": "That is why nucleus sampling is usually preferred over top-k: the size of the kept set adapts to how confident the model is, rather than being fixed in advance."
+    },
+    {
+     "label": "Keeps the top 90 % of the vocabulary, ranked by their scores",
+     "why": "p is a probability mass, not a share of the vocabulary."
+    },
+    {
+     "label": "Keeps every word whose own probability is above 0.9",
+     "why": "Close, but the rule is cumulative: words are added in order until their total reaches p."
+    }
+   ]
+  },
+  {
+   "q": "Lowering the temperature from 1.0 to 0.7 changes which token is most likely?",
+   "options": [
+    {
+     "label": "Never: dividing all scores by one number keeps their order",
+     "right": true,
+     "why": "Temperature rescales the gaps between scores, not their ranking. The top token stays on top; it just gets a larger share."
+    },
+    {
+     "label": "Yes, it can promote a second-place token that was close behind",
+     "why": "That would need the scores to change order, and dividing all of them by 0.7 cannot do that."
+    },
+    {
+     "label": "Only when top-p is also on, since the cut reshapes the head",
+     "why": "A top-p cut removes tokens from the tail. It cannot reorder the head either."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "The curious case of neural text degeneration",
+   "who": "Holtzman, Buys, Du, Forbes, Choi",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/1904.09751",
+   "why": "Nucleus (top-p) sampling, and why greedy and beam search produce repetitive text."
+  },
+  {
+   "title": "Hierarchical neural story generation",
+   "who": "Fan, Lewis, Dauphin",
+   "year": 2018,
+   "url": "https://arxiv.org/abs/1805.04833",
+   "why": "Top-k sampling as used for open-ended generation."
+  },
+  {
+   "title": "Neural text generation with unlikelihood training",
+   "who": "Welleck et al.",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/1908.04319",
+   "why": "The repetition loops of greedy decoding, measured, and one way of training them out."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons2.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

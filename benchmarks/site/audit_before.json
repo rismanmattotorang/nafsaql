@@ -1,0 +1,713 @@
+{
+  "what": "scripts/site_audit.py: headless Chrome, empty cache, 1366x900 (360x800 for the narrow check)",
+  "date": "2026-12-25 10:14:18",
+  "target": "site/ served from 127.0.0.1",
+  "load_average_1m": 191.3,
+  "note": "Timings depend on the machine and, for a remote URL, on the network; compare only runs made together. Contrast is computed from solid colours; text over pictures or gradients is counted as not judged.",
+  "pages": [
+    {
+      "url": "http://127.0.0.1:49765/404.html",
+      "network": {
+        "requests": 2,
+        "transfer_bytes": 6336,
+        "transfer_bytes_without_media": 6336,
+        "media_requests": 0,
+        "third_party_requests": 0,
+        "third_party_hosts": [],
+        "failed_requests": [
+          "http://127.0.0.1:49765/favicon.ico"
+        ],
+        "by_type": {
+          "Document": {
+            "requests": 1,
+            "bytes": 5681
+          },
+          "Other": {
+            "requests": 1,
+            "bytes": 655
+          }
+        },
+        "settled": true
+      },
+      "timing": {
+        "first_paint_ms": 160,
+        "first_contentful_paint_ms": 160,
+        "dom_content_loaded_ms": 92,
+        "load_ms": 93,
+        "layout_shift": 0,
+        "dom_elements": 52
+      },
+      "structure": {
+        "h1": 1,
+        "header": 1,
+        "nav": 1,
+        "main": 1,
+        "footer": 1,
+        "skip_link": true,
+        "lang": true,
+        "images": 0,
+        "images_without_alt": 0,
+        "images_without_size": 0,
+        "images_lazy": 0,
+        "videos": 0,
+        "videos_with_captions": 0,
+        "videos_autoplay": 0,
+        "meta_description": true,
+        "open_graph": false
+      },
+      "contrast": {
+        "light": {
+          "text_nodes_judged": 21,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 5.83,
+          "failing_text_nodes": 0,
+          "failing_styles": []
+        },
+        "dark": {
+          "text_nodes_judged": 21,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 7.93,
+          "failing_text_nodes": 0,
+          "failing_styles": []
+        }
+      },
+      "keyboard": {
+        "tab_stops_tried": 14,
+        "without_visible_focus": 0,
+        "examples": []
+      },
+      "motion": {
+        "running_animations": 0,
+        "running_animations_when_reduced": 0,
+        "smooth_scroll_when_reduced": false
+      },
+      "narrow_360": {
+        "scroll_width": 360,
+        "viewport": 360,
+        "horizontal_scroll": false,
+        "overflowing": []
+      },
+      "without_javascript": {
+        "main_text_chars": 194,
+        "text_blocks": 2,
+        "text_blocks_hidden": 0,
+        "nav_links_visible": 6,
+        "images": 0
+      },
+      "checks": {
+        "no_third_party_requests": true,
+        "no_failed_requests": false,
+        "one_h1": true,
+        "landmarks": true,
+        "skip_link": true,
+        "images_have_alt": true,
+        "images_have_size": true,
+        "contrast_light": true,
+        "contrast_dark": true,
+        "focus_visible": true,
+        "reduced_motion_respected": true,
+        "no_horizontal_scroll_360": true,
+        "works_without_javascript": false,
+        "videos_captioned_no_autoplay": true,
+        "layout_shift_under_0.1": true
+      },
+      "passed": 13,
+      "of": 15,
+      "page": "404.html",
+      "audit_seconds": 31.0
+    },
+    {
+      "url": "http://127.0.0.1:49765/docs.html",
+      "network": {
+        "requests": 6,
+        "transfer_bytes": 519512,
+        "transfer_bytes_without_media": 519512,
+        "media_requests": 0,
+        "third_party_requests": 0,
+        "third_party_hosts": [],
+        "failed_requests": [],
+        "by_type": {
+          "Document": {
+            "requests": 1,
+            "bytes": 22945
+          },
+          "Image": {
+            "requests": 2,
+            "bytes": 469414
+          },
+          "Other": {
+            "requests": 1,
+            "bytes": 510
+          },
+          "Script": {
+            "requests": 1,
+            "bytes": 3427
+          },
+          "Stylesheet": {
+            "requests": 1,
+            "bytes": 23216
+          }
+        },
+        "settled": true
+      },
+      "timing": {
+        "first_paint_ms": 268,
+        "first_contentful_paint_ms": 268,
+        "dom_content_loaded_ms": 148,
+        "load_ms": 149,
+        "layout_shift": 0,
+        "dom_elements": 373
+      },
+      "structure": {
+        "h1": 1,
+        "header": 1,
+        "nav": 1,
+        "main": 1,
+        "footer": 1,
+        "skip_link": true,
+        "lang": true,
+        "images": 2,
+        "images_without_alt": 0,
+        "images_without_size": 0,
+        "images_lazy": 2,
+        "videos": 0,
+        "videos_with_captions": 0,
+        "videos_autoplay": 0,
+        "meta_description": true,
+        "open_graph": true
+      },
+      "contrast": {
+        "light": {
+          "text_nodes_judged": 256,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 5.51,
+          "failing_text_nodes": 0,
+          "failing_styles": []
+        },
+        "dark": {
+          "text_nodes_judged": 256,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 7.27,
+          "failing_text_nodes": 0,
+          "failing_styles": []
+        }
+      },
+      "keyboard": {
+        "tab_stops_tried": 60,
+        "without_visible_focus": 0,
+        "examples": []
+      },
+      "motion": {
+        "running_animations": 0,
+        "running_animations_when_reduced": 0,
+        "smooth_scroll_when_reduced": false
+      },
+      "narrow_360": {
+        "scroll_width": 360,
+        "viewport": 360,
+        "horizontal_scroll": false,
+        "overflowing": []
+      },
+      "without_javascript": {
+        "main_text_chars": 7473,
+        "text_blocks": 91,
+        "text_blocks_hidden": 0,
+        "nav_links_visible": 6,
+        "images": 2
+      },
+      "checks": {
+        "no_third_party_requests": true,
+        "no_failed_requests": true,
+        "one_h1": true,
+        "landmarks": true,
+        "skip_link": true,
+        "images_have_alt": true,
+        "images_have_size": true,
+        "contrast_light": true,
+        "contrast_dark": true,
+        "focus_visible": true,
+        "reduced_motion_respected": true,
+        "no_horizontal_scroll_360": true,
+        "works_without_javascript": true,
+        "videos_captioned_no_autoplay": true,
+        "layout_shift_under_0.1": true
+      },
+      "passed": 15,
+      "of": 15,
+      "page": "docs.html",
+      "audit_seconds": 31.2
+    },
+    {
+      "url": "http://127.0.0.1:49765/evidence.html",
+      "network": {
+        "requests": 4,
+        "transfer_bytes": 72587,
+        "transfer_bytes_without_media": 72587,
+        "media_requests": 0,
+        "third_party_requests": 0,
+        "third_party_hosts": [],
+        "failed_requests": [],
+        "by_type": {
+          "Document": {
+            "requests": 1,
+            "bytes": 45434
+          },
+          "Other": {
+            "requests": 1,
+            "bytes": 510
+          },
+          "Script": {
+            "requests": 1,
+            "bytes": 3427
+          },
+          "Stylesheet": {
+            "requests": 1,
+            "bytes": 23216
+          }
+        },
+        "settled": true
+      },
+      "timing": {
+        "first_paint_ms": 72,
+        "first_contentful_paint_ms": 72,
+        "dom_content_loaded_ms": 21,
+        "load_ms": 25,
+        "layout_shift": 0,
+        "dom_elements": 724
+      },
+      "structure": {
+        "h1": 1,
+        "header": 1,
+        "nav": 1,
+        "main": 1,
+        "footer": 1,
+        "skip_link": true,
+        "lang": true,
+        "images": 0,
+        "images_without_alt": 0,
+        "images_without_size": 0,
+        "images_lazy": 0,
+        "videos": 0,
+        "videos_with_captions": 0,
+        "videos_autoplay": 0,
+        "meta_description": true,
+        "open_graph": true
+      },
+      "contrast": {
+        "light": {
+          "text_nodes_judged": 447,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 5.51,
+          "failing_text_nodes": 0,
+          "failing_styles": []
+        },
+        "dark": {
+          "text_nodes_judged": 447,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 7.27,
+          "failing_text_nodes": 0,
+          "failing_styles": []
+        }
+      },
+      "keyboard": {
+        "tab_stops_tried": 60,
+        "without_visible_focus": 0,
+        "examples": []
+      },
+      "motion": {
+        "running_animations": 0,
+        "running_animations_when_reduced": 0,
+        "smooth_scroll_when_reduced": false
+      },
+      "narrow_360": {
+        "scroll_width": 360,
+        "viewport": 360,
+        "horizontal_scroll": false,
+        "overflowing": []
+      },
+      "without_javascript": {
+        "main_text_chars": 19844,
+        "text_blocks": 63,
+        "text_blocks_hidden": 0,
+        "nav_links_visible": 6,
+        "images": 0
+      },
+      "checks": {
+        "no_third_party_requests": true,
+        "no_failed_requests": true,
+        "one_h1": true,
+        "landmarks": true,
+        "skip_link": true,
+        "images_have_alt": true,
+        "images_have_size": true,
+        "contrast_light": true,
+        "contrast_dark": true,
+        "focus_visible": true,
+        "reduced_motion_respected": true,
+        "no_horizontal_scroll_360": true,
+        "works_without_javascript": true,
+        "videos_captioned_no_autoplay": true,
+        "layout_shift_under_0.1": true
+      },
+      "passed": 15,
+      "of": 15,
+      "page": "evidence.html",
+      "audit_seconds": 35.8
+    },
+    {
+      "url": "http://127.0.0.1:49765/how-it-works.html",
+      "network": {
+        "requests": 4,
+        "transfer_bytes": 75498,
+        "transfer_bytes_without_media": 75498,
+        "media_requests": 0,
+        "third_party_requests": 0,
+        "third_party_hosts": [],
+        "failed_requests": [],
+        "by_type": {
+          "Document": {
+            "requests": 1,
+            "bytes": 48345
+          },
+          "Other": {
+            "requests": 1,
+            "bytes": 510
+          },
+          "Script": {
+            "requests": 1,
+            "bytes": 3427
+          },
+          "Stylesheet": {
+            "requests": 1,
+            "bytes": 23216
+          }
+        },
+        "settled": true
+      },
+      "timing": {
+        "first_paint_ms": 2764,
+        "first_contentful_paint_ms": 2764,
+        "dom_content_loaded_ms": 2710,
+        "load_ms": 2710,
+        "layout_shift": 0,
+        "dom_elements": 624
+      },
+      "structure": {
+        "h1": 1,
+        "header": 1,
+        "nav": 1,
+        "main": 1,
+        "footer": 1,
+        "skip_link": true,
+        "lang": true,
+        "images": 4,
+        "images_without_alt": 0,
+        "images_without_size": 0,
+        "images_lazy": 4,
+        "videos": 0,
+        "videos_with_captions": 0,
+        "videos_autoplay": 0,
+        "meta_description": true,
+        "open_graph": true
+      },
+      "contrast": {
+        "light": {
+          "text_nodes_judged": 326,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 5.41,
+          "failing_text_nodes": 0,
+          "failing_styles": []
+        },
+        "dark": {
+          "text_nodes_judged": 326,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 6.4,
+          "failing_text_nodes": 0,
+          "failing_styles": []
+        }
+      },
+      "keyboard": {
+        "tab_stops_tried": 41,
+        "without_visible_focus": 0,
+        "examples": []
+      },
+      "motion": {
+        "running_animations": 0,
+        "running_animations_when_reduced": 0,
+        "smooth_scroll_when_reduced": false
+      },
+      "narrow_360": {
+        "scroll_width": 360,
+        "viewport": 360,
+        "horizontal_scroll": false,
+        "overflowing": []
+      },
+      "without_javascript": {
+        "main_text_chars": 19071,
+        "text_blocks": 123,
+        "text_blocks_hidden": 0,
+        "nav_links_visible": 6,
+        "images": 4
+      },
+      "checks": {
+        "no_third_party_requests": true,
+        "no_failed_requests": true,
+        "one_h1": true,
+        "landmarks": true,
+        "skip_link": true,
+        "images_have_alt": true,
+        "images_have_size": true,
+        "contrast_light": true,
+        "contrast_dark": true,
+        "focus_visible": true,
+        "reduced_motion_respected": true,
+        "no_horizontal_scroll_360": true,
+        "works_without_javascript": true,
+        "videos_captioned_no_autoplay": true,
+        "layout_shift_under_0.1": true
+      },
+      "passed": 15,
+      "of": 15,
+      "page": "how-it-works.html",
+      "audit_seconds": 22.5
+    },
+    {
+      "url": "http://127.0.0.1:49765/index.html",
+      "network": {
+        "requests": 5,
+        "transfer_bytes": 383992,
+        "transfer_bytes_without_media": 383992,
+        "media_requests": 0,
+        "third_party_requests": 0,
+        "third_party_hosts": [],
+        "failed_requests": [],
+        "by_type": {
+          "Document": {
+            "requests": 1,
+            "bytes": 38392
+          },
+          "Image": {
+            "requests": 1,
+            "bytes": 318447
+          },
+          "Other": {
+            "requests": 1,
+            "bytes": 510
+          },
+          "Script": {
+            "requests": 1,
+            "bytes": 3427
+          },
+          "Stylesheet": {
+            "requests": 1,
+            "bytes": 23216
+          }
+        },
+        "settled": true
+      },
+      "timing": {
+        "first_paint_ms": 116,
+        "first_contentful_paint_ms": 116,
+        "dom_content_loaded_ms": 37,
+        "load_ms": 74,
+        "layout_shift": 0,
+        "dom_elements": 577
+      },
+      "structure": {
+        "h1": 1,
+        "header": 1,
+        "nav": 1,
+        "main": 1,
+        "footer": 1,
+        "skip_link": true,
+        "lang": true,
+        "images": 8,
+        "images_without_alt": 0,
+        "images_without_size": 0,
+        "images_lazy": 7,
+        "videos": 0,
+        "videos_with_captions": 0,
+        "videos_autoplay": 0,
+        "meta_description": true,
+        "open_graph": true
+      },
+      "contrast": {
+        "light": {
+          "text_nodes_judged": 324,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 5.51,
+          "failing_text_nodes": 0,
+          "failing_styles": []
+        },
+        "dark": {
+          "text_nodes_judged": 324,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 6.52,
+          "failing_text_nodes": 0,
+          "failing_styles": []
+        }
+      },
+      "keyboard": {
+        "tab_stops_tried": 39,
+        "without_visible_focus": 0,
+        "examples": []
+      },
+      "motion": {
+        "running_animations": 0,
+        "running_animations_when_reduced": 0,
+        "smooth_scroll_when_reduced": false
+      },
+      "narrow_360": {
+        "scroll_width": 360,
+        "viewport": 360,
+        "horizontal_scroll": false,
+        "overflowing": []
+      },
+      "without_javascript": {
+        "main_text_chars": 15098,
+        "text_blocks": 131,
+        "text_blocks_hidden": 0,
+        "nav_links_visible": 6,
+        "images": 8
+      },
+      "checks": {
+        "no_third_party_requests": true,
+        "no_failed_requests": true,
+        "one_h1": true,
+        "landmarks": true,
+        "skip_link": true,
+        "images_have_alt": true,
+        "images_have_size": true,
+        "contrast_light": true,
+        "contrast_dark": true,
+        "focus_visible": true,
+        "reduced_motion_respected": true,
+        "no_horizontal_scroll_360": true,
+        "works_without_javascript": true,
+        "videos_captioned_no_autoplay": true,
+        "layout_shift_under_0.1": true
+      },
+      "passed": 15,
+      "of": 15,
+      "page": "index.html",
+      "audit_seconds": 19.0
+    },
+    {
+      "url": "http://127.0.0.1:49765/use-cases.html",
+      "network": {
+        "requests": 4,
+        "transfer_bytes": 48049,
+        "transfer_bytes_without_media": 48049,
+        "media_requests": 0,
+        "third_party_requests": 0,
+        "third_party_hosts": [],
+        "failed_requests": [],
+        "by_type": {
+          "Document": {
+            "requests": 1,
+            "bytes": 20896
+          },
+          "Other": {
+            "requests": 1,
+            "bytes": 510
+          },
+          "Script": {
+            "requests": 1,
+            "bytes": 3427
+          },
+          "Stylesheet": {
+            "requests": 1,
+            "bytes": 23216
+          }
+        },
+        "settled": true
+      },
+      "timing": {
+        "first_paint_ms": 56,
+        "first_contentful_paint_ms": 56,
+        "dom_content_loaded_ms": 29,
+        "load_ms": 29,
+        "layout_shift": 0,
+        "dom_elements": 401
+      },
+      "structure": {
+        "h1": 1,
+        "header": 1,
+        "nav": 1,
+        "main": 1,
+        "footer": 1,
+        "skip_link": true,
+        "lang": true,
+        "images": 0,
+        "images_without_alt": 0,
+        "images_without_size": 0,
+        "images_lazy": 0,
+        "videos": 0,
+        "videos_with_captions": 0,
+        "videos_autoplay": 0,
+        "meta_description": true,
+        "open_graph": true
+      },
+      "contrast": {
+        "light": {
+          "text_nodes_judged": 261,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 5.83,
+          "failing_text_nodes": 0,
+          "failing_styles": []
+        },
+        "dark": {
+          "text_nodes_judged": 261,
+          "text_nodes_not_judged": 0,
+          "lowest_ratio": 7.93,
+          "failing_text_nodes": 0,
+          "failing_styles": []
+        }
+      },
+      "keyboard": {
+        "tab_stops_tried": 29,
+        "without_visible_focus": 0,
+        "examples": []
+      },
+      "motion": {
+        "running_animations": 0,
+        "running_animations_when_reduced": 0,
+        "smooth_scroll_when_reduced": false
+      },
+      "narrow_360": {
+        "scroll_width": 360,
+        "viewport": 360,
+        "horizontal_scroll": false,
+        "overflowing": []
+      },
+      "without_javascript": {
+        "main_text_chars": 8295,
+        "text_blocks": 56,
+        "text_blocks_hidden": 0,
+        "nav_links_visible": 6,
+        "images": 0
+      },
+      "checks": {
+        "no_third_party_requests": true,
+        "no_failed_requests": true,
+        "one_h1": true,
+        "landmarks": true,
+        "skip_link": true,
+        "images_have_alt": true,
+        "images_have_size": true,
+        "contrast_light": true,
+        "contrast_dark": true,
+        "focus_visible": true,
+        "reduced_motion_respected": true,
+        "no_horizontal_scroll_360": true,
+        "works_without_javascript": true,
+        "videos_captioned_no_autoplay": true,
+        "layout_shift_under_0.1": true
+      },
+      "passed": 15,
+      "of": 15,
+      "page": "use-cases.html",
+      "audit_seconds": 106.3
+    }
+  ]
+}

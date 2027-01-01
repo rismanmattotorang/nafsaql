@@ -7,6 +7,8 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
+homepage.workspace = true
+publish = false
 
 [dependencies]
 nafs-types = { path = "../nafs-types" }
@@ -15,10 +17,8 @@ nafs-verify = { path = "../nafs-verify" }
 tokio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-uuid = { workspace = true }
-chrono = { workspace = true }
+time = { workspace = true }
 fastrand = { workspace = true }
-tracing = { workspace = true }
 reqwest = { workspace = true }
 clap = { workspace = true }
 anyhow = { workspace = true }
@@ -29,3 +29,4 @@ path = "src/main.rs"
 
 [dev-dependencies]
 nafs-memory = { path = "../nafs-memory" }
+uuid = { workspace = true }

@@ -1,0 +1,726 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "n11",
+ "track": "n",
+ "title": "Memory",
+ "mins": 10,
+ "blurb": "A model forgets everything between conversations. Nafs-Aql's memory is text the host keeps, reads back only when a rule says so, lets the person read and undo, and checks before it is used.",
+ "keywords": [
+  "memory",
+  "recall",
+  "long-term memory",
+  "notes",
+  "memory files",
+  "undo",
+  "diff log",
+  "gate",
+  "polarity guard",
+  "elbow",
+  "half-life",
+  "support check",
+  "grounding",
+  "personal harness",
+  "privacy"
+ ],
+ "terms": [
+  "recall_memory",
+  "memory_file",
+  "support_check",
+  "bm25",
+  "rrf"
+ ],
+ "prereq": [
+  "n7"
+ ],
+ "goals": [
+  "Explain when Nafs-Aql reads its memory and what an impersonal question pays for it.",
+  "Describe how notes are ranked and trimmed, and how a memory file is merged, logged and undone.",
+  "Say what the support check and the personal program's checks can and cannot catch."
+ ],
+ "body": [
+  {
+   "md": "A model's weights hold what it was trained on; its context holds this conversation. Between conversations it forgets everything. Memory in Nafs-Aql is therefore not inside the model. It is text kept by the host, read back into the prompt as data when a rule says it is needed, and readable and deletable by the person it is about. Three parts: [[recall_memory|recall memory]] of earlier conversations, [[memory_file|memory files]] with an undo log, and checks before anything recalled is used."
+  },
+  {
+   "h": "Recall memory: write little, read rarely"
+  },
+  {
+   "md": "Each finished turn of a stored conversation becomes a note `Q: … A: …`, the answer clipped to 1,200 characters with the reasoning removed; every third turn also stores a window of the last five (decision 019). Greetings, turns under 30 characters and answers that declined are not stored. A message that opens with \"Remember that …\" is kept as a note the size limit never removes.\n\nThe gate is the important part. The memory is read only when the question speaks in the first person or points back (\"my\", \"we\", \"last time\", \"you said\"), and never when passages from a knowledge base are already in the prompt. An impersonal question pays nothing: no search and no prompt tokens. When the gate opens the step costs 0.13 to 0.58 s, nearly all of it one embedding call."
+  },
+  {
+   "anim": "n11-recall"
+  },
+  {
+   "md": "Ranking reuses [[lesson:n7|lesson N7]]'s machinery: notes are searched by [[bm25|BM25]] and by meaning and fused by [[rrf|reciprocal rank]]. Three additions suit notes:\n- a **polarity guard** drops a note that answers the opposite question;\n- an **elbow** cuts the tail below the largest drop in relevance (rejected for passages, it suits a short list of notes);\n- the rest is ordered by relevance, kind and age with a half-life of 30 days, cleared of duplicates that have the same words **and the same numbers** (\"budget 10K\" and \"budget 12K\" stay apart), and cut to three notes and 1,500 characters.\n\nThe live check passed 14 of 14: a fact kept with \"Remember that …\" and a fact said in passing were both recalled from other conversations; an impersonal question and a private request read nothing; a forgotten note and the notes of a deleted conversation were not recalled. What is **not** measured is recall over a long history: no set of multi-session conversations with known answers exists here."
+  },
+  {
+   "h": "Memory files, with undo"
+  },
+  {
+   "md": "Phase 29 made memories files under `nafs://memory`: typed Markdown keyed by what they are about (decision 022). Each kind has its own merge rule. A `profile` line such as `city: …` replaces the old value; an `entities` file appends new lines not already there; an `events` file is never merged, each event gets its own key. Every write is a diff row with the time, the session, the operation (add, update, delete, skip), the body before and after, and the reason. **Undo** restores the body before. Saving a chat extracts memories by rule (\"remember that …\", \"I prefer …\", \"my X is …\"): 13 of 14 found, and 1 false, on messages written after the rules were final."
+  },
+  {
+   "code": "---\nkind: preferences\nkey: answer-language\ntitle: Answer language\nupdated: 2026-11-13T07:00:00Z\nsources: [nafs://sessions/2f1c...]\n---\nAnswer in Indonesian unless the question is in English.",
+   "lang": "markdown"
+  },
+  {
+   "h": "Check before use"
+  },
+  {
+   "md": "Two kinds of check stand between memory and an answer. The first decides what may be assembled at all. Phase 40 gives each person a small rule program, a JSON program interpreted in Rust with no model call and no I/O (decision 030). Its `keep` filter runs *before* ranking, so a reversed statement (\"I quit black tea\") cannot crowd out the newer one, and a forgotten subject stays out. Text the program wants to add as guidance is refused unless 60 % of its content words are in the person's history and every name is copied exactly; the name rule was added after the thorough model wrote \"India\" for the band \"Hindia\" in a line that passed the 60 % share."
+  },
+  {
+   "anim": "n11-program"
+  },
+  {
+   "md": "The second checks the answer. The [[support_check|support check]] splits an answer from documents into sentences and asks of each: does one passage hold at least 60 % of its content words, and is every number in the passages or the question (decision 019)? It needs no model and costs microseconds. On 50 questions it passed every sentence of 41 of 42 right answers from passages, and flagged 38 of 44 answers made up without them (AUC 0.90). It says *this sentence is not in your sources*, not *this sentence is false*: three of five wrong answers passed, each quoting a number that is in a passage, the wrong one."
+  },
+  {
+   "callout": "warn",
+   "md": "Private requests, rooms and the Lab neither write nor read memory, and build no program: what is said in a room is shared by its members. Deleting a conversation deletes its notes, and deleting a person's data deletes their program in the same transaction."
+  }
+ ],
+ "anims": [
+  {
+   "id": "n11-recall",
+   "kind": "scene",
+   "title": "Said once, recalled elsewhere",
+   "caption": "One case of the live recall check, which passed 14 of 14 (decision 019, `benchmarks/kb_phase26/recall_check.json`): a fact stated in one conversation, found from another through the meaning arm. Recall over a long history is not measured.",
+   "view": [
+    760,
+    280
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "elements": [
+    {
+     "id": "l1",
+     "label": {
+      "x": 16,
+      "y": 12,
+      "text": "an earlier conversation",
+      "size": 11,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "u1",
+     "token": {
+      "x": 16,
+      "y": 24,
+      "text": "my sister's dog is called Biscuit",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "note",
+     "box": {
+      "x": 520,
+      "y": 16,
+      "w": 230,
+      "h": 44,
+      "text": "note",
+      "sub": "Q: … A: … · written by rule",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "a1",
+     "arrow": {
+      "from": "u1",
+      "to": "note",
+      "progress": 0
+     }
+    },
+    {
+     "id": "l2",
+     "label": {
+      "x": 16,
+      "y": 98,
+      "text": "later, another conversation",
+      "size": 11,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "u2",
+     "token": {
+      "x": 16,
+      "y": 110,
+      "text": "which pet does my sibling own?",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "gate",
+     "box": {
+      "x": 320,
+      "y": 104,
+      "w": 130,
+      "h": 44,
+      "text": "gate",
+      "sub": "\"my\": open",
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "a2",
+     "arrow": {
+      "from": "u2",
+      "to": "gate",
+      "progress": 0
+     }
+    },
+    {
+     "id": "tw",
+     "token": {
+      "x": 500,
+      "y": 90,
+      "text": "words: little overlap",
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "tm",
+     "token": {
+      "x": 500,
+      "y": 144,
+      "text": "meaning: finds the note",
+      "tone": "green",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "aw",
+     "arrow": {
+      "from": "gate",
+      "to": "tw",
+      "progress": 0
+     }
+    },
+    {
+     "id": "am",
+     "arrow": {
+      "from": "gate",
+      "to": "tm",
+      "tone": "green",
+      "progress": 0
+     }
+    },
+    {
+     "id": "hn",
+     "highlight": {
+      "target": "note",
+      "tone": "green",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "ans",
+     "token": {
+      "x": 400,
+      "y": 210,
+      "text": "Your sister's dog is called Biscuit.",
+      "tone": "accent",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "aa",
+     "arrow": {
+      "from": "tm",
+      "to": "ans",
+      "tone": "accent",
+      "progress": 0
+     }
+    },
+    {
+     "id": "lc",
+     "label": {
+      "x": 16,
+      "y": 262,
+      "text": "the memory step: 0.13 to 0.58 s when the gate opens, nothing when it stays shut",
+      "size": 12,
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "said once",
+     "ms": 600,
+     "caption": "In passing, in an ordinary turn of a stored conversation.",
+     "set": {
+      "u1": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "kept as a note",
+     "ms": 700,
+     "caption": "The finished turn becomes a note `Q: … A: …`, by rule, with no model call. Every third turn also stores a window of the last five.",
+     "set": {
+      "a1": {
+       "progress": 1
+      },
+      "note": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "a later question",
+     "ms": 600,
+     "caption": "Days later, in another conversation, with none of the same nouns.",
+     "set": {
+      "u2": {
+       "opacity": 1
+      },
+      "l2": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the gate",
+     "ms": 700,
+     "caption": "\"my\" opens the gate. An impersonal question would not, and would pay nothing for memory.",
+     "set": {
+      "a2": {
+       "progress": 1
+      },
+      "gate": {
+       "opacity": 1,
+       "tone": "accent"
+      }
+     }
+    },
+    {
+     "label": "two arms",
+     "ms": 800,
+     "caption": "Words (BM25) find little: \"pet\" is not \"dog\", \"sibling\" is not \"sister\". Meaning finds the note. The two are fused by rank.",
+     "set": {
+      "tw": {
+       "opacity": 1
+      },
+      "tm": {
+       "opacity": 1
+      },
+      "aw": {
+       "progress": 1
+      },
+      "am": {
+       "progress": 1
+      },
+      "hn": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "used, as data",
+     "ms": 800,
+     "caption": "The note goes into the prompt as data, marked as memory, and the answer uses it.",
+     "set": {
+      "aa": {
+       "progress": 1
+      },
+      "ans": {
+       "opacity": 1
+      },
+      "lc": {
+       "opacity": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "n11-program",
+   "kind": "scene",
+   "title": "A person's own memory program against the shared workflow",
+   "caption": "Measured on generated users (decision 030, `benchmarks/persona_phase40/`): the shared workflow every person had before Phase 40, against each person's own rule program. \"Context right\": the assembled notes hold what the request needs and nothing it must not.",
+   "view": [
+    760,
+    280
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "elements": [
+    {
+     "id": "lt",
+     "label": {
+      "x": 60,
+      "y": 12,
+      "text": "40 TEST users, % (none of them seen while the generator was chosen)",
+      "size": 11,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "b",
+     "bars": {
+      "x": 60,
+      "y": 40,
+      "w": 640,
+      "h": 140,
+      "values": [
+       41.5,
+       100.0,
+       57.5,
+       100.0,
+       50.0,
+       100.0,
+       0.0,
+       100.0
+      ],
+      "labels": [
+       "shared",
+       "own",
+       "shared",
+       "own",
+       "shared",
+       "own",
+       "shared",
+       "own"
+      ],
+      "max": 100,
+      "format": 1,
+      "tones": [
+       "c7",
+       "green",
+       "c7",
+       "green",
+       "c7",
+       "green",
+       "c7",
+       "green"
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "m0",
+     "label": {
+      "x": 140.0,
+      "y": 214,
+      "text": "context right",
+      "size": 12,
+      "weight": 700,
+      "align": "center",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "m1",
+     "label": {
+      "x": 300.0,
+      "y": 214,
+      "text": "plain tasks alone",
+      "size": 12,
+      "weight": 700,
+      "align": "center",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "m2",
+     "label": {
+      "x": 460.0,
+      "y": 214,
+      "text": "reversed kept out",
+      "size": 12,
+      "weight": 700,
+      "align": "center",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "m3",
+     "label": {
+      "x": 620.0,
+      "y": 214,
+      "text": "forgotten kept out",
+      "size": 12,
+      "weight": 700,
+      "align": "center",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "h",
+     "highlight": {
+      "rect": [
+       386.0,
+       24,
+       148.0,
+       192
+      ],
+      "tone": "accent",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "ln",
+     "label": {
+      "x": 60,
+      "y": 242,
+      "text": "",
+      "size": 12,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "la",
+     "label": {
+      "x": 60,
+      "y": 266,
+      "text": "answers, quick model, 60 requests: 44 right without, 53 with (12 gained, 3 lost, p = 0.035)",
+      "size": 12,
+      "weight": 700,
+      "tone": "accent",
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "context",
+     "ms": 800,
+     "caption": "Each person's rule program, written in milliseconds with no model, decides what memory a request may read. Context right: 41.5 % to 100 %.",
+     "set": {
+      "b": {
+       "opacity": 1
+      },
+      "m0": {
+       "opacity": 1
+      },
+      "m1": {
+       "opacity": 1
+      },
+      "m2": {
+       "opacity": 1
+      },
+      "m3": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "reversed statements",
+     "ms": 700,
+     "caption": "\"I quit black tea\" must win over the older \"I drink black tea\". The keep filter runs before ranking, so the stale note cannot crowd out the new one.",
+     "set": {
+      "h": {
+       "opacity": 1
+      },
+      "ln": {
+       "opacity": 1,
+       "text": "keep filter before ranking: a reversed statement cannot crowd out the newer one"
+      }
+     }
+    },
+    {
+     "label": "forgotten subjects",
+     "ms": 700,
+     "caption": "A subject the person asked to forget stays out of every prompt; the shared workflow never kept one out.",
+     "set": {
+      "h": {
+       "rect": [
+        546.0,
+        24,
+        148.0,
+        192
+       ]
+      },
+      "ln": {
+       "text": "a forgotten subject stays out: never before, every time after"
+      }
+     }
+    },
+    {
+     "label": "plain tasks",
+     "ms": 700,
+     "caption": "A plain task with \"my\" in it no longer drags in notes it does not need, and its first token comes sooner.",
+     "set": {
+      "h": {
+       "rect": [
+        226.0,
+        24,
+        148.0,
+        192
+       ]
+      },
+      "ln": {
+       "text": "plain tasks: 0 of 24 prompts given notes, first token 0.42 s (was 11 of 24, 1.52 s)"
+      }
+     }
+    },
+    {
+     "label": "answers",
+     "ms": 700,
+     "caption": "Better context changed answers: 9 more right of 60, and the 12-to-3 split of the changed answers is unlikely to be chance.",
+     "set": {
+      "la": {
+       "opacity": 1
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "Memory lives in the host, not the model: notes and files, read back as data only when a rule opens the gate.",
+  "An impersonal question pays nothing for memory; a first-person one costs 0.13 to 0.58 s.",
+  "Notes are ranked by words and meaning with a polarity guard, an elbow, a 30-day half-life and number-aware duplicates, then cut to three.",
+  "Memory files merge by kind, and every write is a logged diff the person can undo.",
+  "Checks before use: a keep filter for reversed and forgotten statements, grounded guidance, and a per-sentence support check that flags unsupported sentences, not false ones."
+ ],
+ "exercises": [
+  {
+   "q": "Notes are weighted by age with a half-life of 30 days. Relative to a note written today, what weight does a 45-day-old note get?",
+   "answer": {
+    "num": 0.3536,
+    "tol": 0.01
+   },
+   "hint": "$0.5^{t/30}$.",
+   "solution": "$0.5^{45/30} = 0.5^{1.5} = $ **0.354**. Age is one factor beside relevance and kind, so an old note that answers the question exactly can still outrank a new one that does not."
+  },
+  {
+   "q": "The support check needs one passage to hold at least 60 % of a sentence's content words. A sentence has 9 content words. At least how many must one passage hold?",
+   "answer": {
+    "num": 6,
+    "tol": 0
+   },
+   "unit": "words",
+   "hint": "0.6 × 9, rounded up.",
+   "solution": "$0.6 \\times 9 = 5.4$, so **6** of the 9. Its numbers must also all appear in the passages or the question; words the answer repeats from the question count as found."
+  },
+  {
+   "q": "Of 44 answers the quick model made up without passages (and that made a claim), the support check flagged 38. What share did it catch?",
+   "answer": {
+    "num": 0.8636,
+    "tol": 0.01
+   },
+   "hint": "38 / 44.",
+   "solution": "$38/44 = $ **0.864**, against 1 false flag among 42 right answers from passages (0.024). It catches invention well and misreading poorly."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Someone asks \"What is the boiling point of water at sea level?\" in a stored conversation. What does recall memory do?",
+   "options": [
+    {
+     "label": "Nothing: the question is impersonal, so the gate stays shut and no memory is searched or added",
+     "right": true,
+     "why": "The memory is read only for first-person or pointing-back questions (decision 019). The question pays nothing."
+    },
+    {
+     "label": "Searches the notes and adds the best three",
+     "why": "That happens only when the gate opens; an impersonal question does not open it."
+    },
+    {
+     "label": "Searches the notes but adds only those above a similarity threshold",
+     "why": "No search is made at all; that is what saves the 0.13 to 0.58 s."
+    }
+   ]
+  },
+  {
+   "q": "Two notes read \"the budget is 10K\" and \"the budget is 12K\". Does the duplicate filter merge them?",
+   "options": [
+    {
+     "label": "No: duplicates must share the same words and the same numbers",
+     "right": true,
+     "why": "Number-aware duplicates (decision 019): a change of figure is information, not repetition."
+    },
+    {
+     "label": "Yes, keeping the newer one",
+     "why": "Words alone would call them duplicates; the filter also compares the numbers."
+    },
+    {
+     "label": "Yes, keeping the one with the higher relevance",
+     "why": "They are not duplicates, so neither is dropped by this filter."
+    }
+   ]
+  },
+  {
+   "q": "An answer from documents passes the support check on every sentence, and is still wrong. How?",
+   "options": [
+    {
+     "label": "It quotes a number that is in a passage, but the wrong one",
+     "right": true,
+     "why": "Three of five wrong answers passed this way (decision 019). The check finds unsupported sentences, not false ones."
+    },
+    {
+     "label": "The check cannot read numbers",
+     "why": "It checks every number against the passages and the question; that is exactly why a wrong but present number passes."
+    },
+    {
+     "label": "It is impossible: passing the check means the answer is right",
+     "why": "Passing means each sentence is in the sources; the sources may be misread or wrong."
+    }
+   ]
+  },
+  {
+   "q": "A person said \"I drink black tea\" last month and \"I quit black tea\" today. What stops the old note from shaping a suggestion?",
+   "options": [
+    {
+     "label": "The program's keep filter drops the reversed statement before ranking",
+     "right": true,
+     "why": "Decision 030: applied before ranking, so the stale note can neither crowd out the newer one nor move the elbow. Reversed statements kept out: 50 % to 100 %."
+    },
+    {
+     "label": "The 30-day half-life makes the old note score lower",
+     "why": "Decay lowers it but does not remove it, and a strongly matching old note can still rank first."
+    },
+    {
+     "label": "The polarity guard",
+     "why": "The polarity guard drops a note that answers the opposite *question*; a changed habit is a reversed *statement*, which the keep filter handles."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "HyperHarness: Learning to Generate Personalized Agent Harnesses from User Histories",
+   "who": "Tan et al.",
+   "year": 2026,
+   "url": "https://arxiv.org/abs/2611.29062",
+   "why": "The three-layer design (fixed host, frozen generator, one program per person) behind decision 030."
+  },
+  {
+   "title": "MemGPT: Towards LLMs as Operating Systems",
+   "who": "Packer et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2310.08560",
+   "why": "Memory as pages the system moves in and out of the context; compare a gate that reads rarely."
+  },
+  {
+   "title": "Routing, knowledge and memory gaps (Phase 26)",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/research/router_memory_gaps.md` §4-5: the support check and the recall memory, with their measurements and limits."
+  },
+  {
+   "title": "Context filesystem specification",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/spec/context_fs_spec.md` §5-6: memory kinds, merge rules, the diff log and undo."
+  }
+ ],
+ "source": {
+  "from": "nafs-aql",
+  "grounding": [
+   "docs/decisions/019-routing-knowledge-memory-phase26.md",
+   "docs/decisions/022-context-filesystem-phase29.md",
+   "docs/decisions/030-personal-harness-phase40.md",
+   "docs/research/router_memory_gaps.md",
+   "docs/spec/context_fs_spec.md"
+  ]
+ }
+}

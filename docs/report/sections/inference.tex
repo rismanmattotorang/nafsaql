@@ -1,0 +1,307 @@
+\section{Inference on Four Cores}
+\label{sec:inference}
+
+The reference machine is an Intel Core i3-8100: four cores, no simultaneous
+multithreading, AVX2 and FMA, no AVX-512, 32\,GB of dual-channel DDR4. A
+multi-threaded streaming read reaches 12.9, 17.2, 18.4 and 19.5\,GB/s with one
+to four threads. By Proposition~\ref{prop:roofline} decode speed is that
+bandwidth over the bytes read per token (1{,}094\,MB for \Sone, 2{,}503\,MB for
+\Stwo), and prefill is bound by arithmetic. Table~\ref{tab:measured} gives
+the baseline throughput. Everything in this section follows from one fact:
+\emph{decode is memory-bound and prefill is compute-bound}, so the gains are in
+not repeating work, not in more threads.
+
+\begin{table}[t]
+\caption{Baseline throughput on the reference machine (llama.cpp, 4 threads, 512-token prefill, 128-token decode; mean $\pm$ s.d. over 3 runs)}
+\label{tab:measured}
+\centering\scriptsize
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Model (GGUF) & Size & Prefill tok/s & Decode tok/s \\
+\midrule
+Qwen3-0.6B Q8\_0 & 604\,MiB & $180.6\pm2.4$ & $32.6\pm1.8$ \\
+Qwen3-1.7B Q4\_K\_M & 1.26\,GiB & $94.1\pm9.5$ & $15.5\pm3.4$ \\
+\MEASUREDROWS
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{The engine}
+\label{sec:engine}
+The default backend is Smiley Core, ParagonCorp's CPU inference engine: a Rust
+library with a GGUF loader, a byte-level BPE tokenizer, the Qwen forward
+passes with AVX2 and FMA kernels, an F16 or int8 key--value cache, grouped
+online-softmax attention, and telemetry that reports the bytes moved per
+token beside the tokens per second, so that a run can be checked against the
+memory roofline. A thin server exposes it through the same OpenAI-compatible
+contract as \texttt{llama-server}, with log-probabilities for the gate,
+top-$k$ and min-$p$ sampling, and a reasoning budget enforced by closing the
+reasoning span and continuing the turn. The engine's phase split puts 86 to
+97\,\% of decode in the matrix products and the output head; sampling is 0.1
+to 0.3\,\% and attention 1 to 3\,\% at these context lengths. It runs within
+60 to 95\,\% of the machine's bandwidth.
+
+\textbf{A second engine, chosen per model.} Peregrine, RantAI's Rust CPU
+engine \cite{peregrine2026}, serves the same GGUF files behind the same
+contract. It batches every active request into one pass over the weights,
+accepts $n>1$ without streaming, and constrains a reply to a JSON Schema.
+Smiley Core keeps ShadowPrefill and memory tokens, which Peregrine lacks. Each
+role names its engine (\texttt{[backend] system1}, \texttt{system2}); a
+selection such as \texttt{peregrine/smiley} runs \Sone\ on Peregrine and
+\Stwo\ on Smiley Core, and the two roles share no server. Three client-side
+rules hide the engines' differences. Peregrine reads an absent seed as 42, so
+the client seeds every unseeded sample; otherwise the gate's agreement samples
+would always agree. Peregrine refuses streamed $n$, so $n$ choices become $n$
+concurrent streams that it batches. Query embeddings carry Qwen3-Embedding's
+instruction in the text, not in an engine-specific field. The gateway's
+engine comparison sends identical greedy requests to both engines, taking
+turns within rounds and swapping their order between rounds, and pauses
+idle-time work while it runs (Section~\ref{sec:eval:inference}).
+
+\textbf{Three threads to write, four to read.} Three decode threads beat four
+in all six interleaved pairs ($+4\,\%$ on \Sone, $+8\,\%$ on \Stwo\ at the
+median): on a shared host the fourth worker is the one the scheduler preempts,
+and every matrix product waits for its slowest worker. Reading a prompt is
+the opposite case. It is bound by arithmetic, not by memory, and scales
+almost linearly with cores (22, 44, 60 and 72 prompt tokens per second on one
+to four threads for \Sone). The engine therefore keeps two worker pools, a
+narrow one for decode steps and a wide one for prompt chunks; an idle pool's
+workers park, so the two never compete, and the weight products do not depend
+on how rows are shared among workers. With four threads for prompts and three
+for tokens, both models read prompts 23\,\% faster with unchanged decode
+speed (Section~\ref{sec:eval:inference}). The same split exists in llama.cpp
+as separate thread counts for batch and generation.
+
+\textbf{A prefix store.} A session with a single cache benefits only when a
+prompt follows a conversation with the same beginning; alternating a chat
+prompt and the agent's prompt prefilled the latter in full each time. The
+engine keeps the cache of each finished conversation as a snapshot (114 to
+147\,KB per position, 768\,MB per model, least recently used evicted) and
+restores the one that shares the longest beginning with the new prompt, in
+the manner of prefix-sharing caches \cite{zheng2024sglang}. The answers are
+byte-identical with the store on and off.
+
+\textbf{Several users in one pass over the weights.} A decode step reads
+every weight once, so serving $n$ users one after another reads the model $n$
+times where one pass would do. Decode is bound by memory (19.5\,GB/s) and not
+by arithmetic (about 460\,GFLOP/s), and Q4\_K needs 0.56 bytes per weight, so
+the roofline ridge sits near seven rows: up to about seven users, another row
+costs almost no extra time. The forward pass takes a position and a cache
+\emph{per row}; rows of different users share one read of the weights while
+each attends only to its own history, one row at a time, so a user's logits
+are bit-identical to a solo run's. A slot scheduler runs either one chunk of
+one prompt or one token for every ready user in a step, in the manner of
+vLLM's serving core \cite{kwon2023pagedattention}, and the prefix store is
+shared by all slots.
+
+\textbf{A kernel guard.} Updating the engine once produced a fourfold decode
+slowdown with byte-identical kernels: a helper built with
+\texttt{std::array::from\_fn} was inlined or not depending on how much
+unrelated code the crate contained, which put a function call inside the dot
+kernel (679\,ns per row against 96). A kernel whose speed depends on an
+optimiser decision about code elsewhere has to be guarded by a benchmark; one
+is now part of the crate.
+
+\subsection{Batching and context depth}
+\label{sec:batching}
+A server that decodes its slots in one batch makes a few more streams cheap,
+until compute saturates. Let $c(N)$ be the cost of a batch of $N$ streams in
+units of one stream. Table~\ref{tab:batch} shows that the gain falls with
+context: from 2.7$\times$ to 1.5$\times$ for \Stwo, and a repair prompt (the
+earlier candidate and the verifier's evidence) is about 1{,}600 tokens deep.
+
+\begin{table}[t]
+\centering
+\caption{Batched decode, four streams against one (llama.cpp slots, idle machine, tokens/s).}
+\label{tab:batch}
+\scriptsize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Model, context & 1 stream & 4 streams & gain & $c(4)$ \\
+\midrule
+System 1, short & 15.8 & 36.9 & 2.34$\times$ & 1.71 \\
+System 2, short & 5.12 & 13.78 & 2.69$\times$ & 1.60 \\
+System 2, 800 tokens & 5.03 & 9.17 & 1.82$\times$ & 2.24 \\
+System 2, 1,600 tokens & 4.09 & 6.14 & 1.50$\times$ & 3.40 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{One request with $n$ choices.} Candidates sent as separate requests
+each prefill the whole prompt, and prefill gains nothing from batching. With a
+703-token prompt and a 24-token answer one request takes 31.7\,s, four
+separate concurrent requests 124.5\,s and one request with $n=4$ 39.1\,s: the
+server prefills once and forks the cache. Every multi-candidate round is sent
+this way, and each choice is verified as its own stream ends.
+
+\textbf{When does a concurrent round pay?} Take $R+1$ rounds, one-attempt
+success probability $p$ and independent candidates. The verified answers per
+single-attempt time are
+\begin{equation}
+U(N)=\frac{1-(1-p)^{N(R+1)}}{c(N)\sum_{k=0}^{R}(1-p)^{Nk}} .
+\label{eq:util}
+\end{equation}
+\begin{proposition}[Limits of widening] \textnormal{[exact]}
+\label{prop:wide}
+As $p\to0$, $U(N)/U(1)\to N/c(N)$: widening pays iff the batch is cheaper than
+the same streams in series. As $p\to1$, $U(N)/U(1)\to 1/c(N)<1$: it never pays.
+\end{proposition}
+\begin{proof}
+For small $p$, $1-(1-p)^{N(R+1)}\approx N(R+1)p$ and the sum tends to $R+1$, so
+$U(N)\approx Np/c(N)$ and $U(1)\approx p$. For $p\to1$ numerator and sum tend
+to 1. \qed
+\end{proof}
+With the short-context costs the policy widens for $p\le0.48$; with the
+1{,}600-token costs it widens only for $p\le0.07$. Concurrent hedging on
+\Stwo\ is implemented and off (Section~\ref{sec:eval:negative}).
+
+\textbf{Cheap samples before the expensive model.} Where batching is cheap
+(\Sone, short context) and the verifier is exact, the cores are better spent
+\emph{before} \Stwo. When a draft fails its exact check, four \Sone\ samples
+are drawn in one request, each verified as it finishes, and the first that
+passes is kept.
+\begin{proposition}[Rescue break-even] \textnormal{[exact]}
+\label{prop:rescue}
+Let $f$ be the share of requests whose draft fails, $r$ the share of those
+that a sample rescues, $\rho$ the cost of the rescue stage and $E$ the cost of
+an escalation. The saving per request is $f\,(rE-\rho)$, positive iff
+$r>\rho/E$.
+\end{proposition}
+The agreement samples of the gate are fused into the draft's batch for the
+same reason: drawn after the draft they cost $1+c(2)=2.33$ draft times, in its
+batch $c(3)=1.78$.
+
+\subsection{The model switch}
+Both models are resident, each in its own process with its own mapped
+weights, so a switch inside a request is routing plus a warm prefix: there is
+nothing to freeze, copy or reload. From the gate's decision to \Stwo's first
+reasoning token takes 0.4 to 1.4\,s (median 0.85\,s over six escalated
+requests). When both servers decode at once each keeps about half to two
+thirds of its solo rate and the pair writes 7.1 to 7.8 tokens/s together
+under every thread and polling setting tried; the cores are the bottleneck
+and no co-scheduling policy was worth building. At the reasoning budget the
+server continues the turn with the reasoning so far as the assistant's
+prefix; the prefix must repeat the generated text exactly, or every reasoning
+token is prefilled again (5 tokens and 0.2\,s when exact, against 108 tokens
+and 2.2\,s at a budget of 200 when one newline differed).
+
+\textbf{Keeping the other model warm.} Within one question the switch costs
+little, but a conversation is another matter: \Stwo\ has never read the turns
+\Sone\ answered, so after three quick turns it reads about 500 tokens of
+conversation at some 20 tokens a second before its first token (25.8 to
+51.9\,s). ShadowPrefill \cite{qiu2026shadowprefill} keeps the model a session
+may switch to warm by having it read the session's context in capacity that
+would otherwise go unused. The engine has a \emph{shadow} request class for
+it: a shadow only reads its prompt into the cache, at the lowest priority
+(its chunks run only when no real prompt waits), is never decoded, is
+stopped when its caller goes, keeps to a duty cap when it is the only work,
+and is taken over by a real request that shares its beginning, which
+restores what the shadow read and never waits for it. On one CPU the unused
+capacity is the time a person spends reading an answer: after each reply,
+once nothing has run for 1.5\,s, the model that did not answer reads the
+conversation including that reply, and the next request stops it. This pays
+only if the next prompt begins with the last one, which the prompt layout did
+not ensure: the domain instruction, retrieved answers, passages and notes
+were in the system prompt and changed with every question. The system prompt
+now holds only the assistant's own text, and what changes with the question
+goes before it. A shadow beside the draft, as in the paper's
+SLO-slack harvest, is built but off: the two models share the cores, and it
+made every draft 75\,\% slower.
+
+\subsection{Hand-offs, the first token and unclaimed work}
+\label{sec:inference:handoff}
+FreeToken \cite{yang2026freetoken} serves Mixture-of-Experts models whose
+experts do not fit the GPU, on a personal machine, by treating the GPU, the
+CPU and the link between them as one platform. None of its mechanisms applies
+to a dense model on four cores: there are no experts, no second device and no
+recurrent state, and its published code places its one context anchor at the
+tool-call opener, off by default and without effect for a full-attention
+model. Its reasoning does apply, and five changes to the engine follow from
+it (Table~\ref{tab:engine34}).
+
+\emph{One residency.} The store of earlier prompts copied a conversation's
+cache out when a request ended and back in when the next began. A request
+that continues a kept conversation now takes that cache over, and gives it
+back by a move. The store decides between taking and copying from the chat
+template: a kept cache is taken when the new prompt holds everything the kept
+one does, or departs from it inside the last turn and goes on to open a new
+turn, which is the shape of a reply that was generated after a reasoning
+block and is replayed without one. A second sample of the same question
+departs inside the last turn and opens none, so it copies, and the first
+sample's cache stays for the next one.
+
+\emph{No hand-off between reading and writing.} The last token of a prompt
+had a pass over the weights of its own, after the chunk before it. It now
+rides in the last chunk, and the first token is sampled from that chunk's
+last row.
+
+\emph{Unclaimed work is anybody's.} Every matrix product was divided into one
+fixed share per thread, and a fork-join waits for its slowest thread; on a
+shared machine one descheduled thread holds the other three. Each thread
+still starts on its own share, in blocks, from the front, and a thread that
+finishes takes blocks from the \emph{back} of another's share; the owner keeps
+its last block. Taking from the front, where the owner is reading, was 5 to
+10\,\% slower than fixed shares on three threads.
+
+\emph{Loading overlaps computing.} A fresh server has the model file mapped
+and none of it in memory; a background thread now advises the system of the
+whole range and touches its pages while the first request is being read.
+
+\emph{Idle time serves the answering model too.} A reply is generated after a
+reasoning block and replayed without one, so the model that answered must
+read its own reply again at the next turn. The between-turns shadow of
+Section~\ref{sec:inference} now runs for the answering model first, then for
+the other. The store's budget can be changed and flushed while serving.
+
+\begin{table}[t]
+\centering
+\caption{Engine changes of the second release, interleaved comparisons on the
+reference machine while it was shared (load averages 6 to over 20). Old and
+new are the same build with one switch changed, except the first two rows
+(two builds).}
+\label{tab:engine34}
+\footnotesize
+\begin{tabular}{@{}p{0.47\columnwidth}rr@{}}
+\toprule
+Quantity & Before & After \\
+\midrule
+Taking over and returning a kept conversation of 2{,}048 tokens, \Sone & 240\,ms & 0 \\
+\quad same, \Stwo & 457\,ms & 0 \\
+First token, conversation extended by 8 tokens, \Sone & 329\,ms & 229\,ms \\
+\quad same, \Stwo & 1{,}075\,ms & 568\,ms \\
+Writing on four threads, \Sone\ (12 of 12 rounds) & 1.00 & 1.19 \\
+Reading on four threads, \Sone\ (12 of 12) & 1.00 & 1.14 \\
+Writing on four threads, \Stwo\ (8 of 8) & 1.00 & 1.33 \\
+Reading on four threads, \Stwo\ (7 of 8) & 1.00 & 1.10 \\
+First request of a fresh server, file not cached & 14.6\,s & 9.2\,s \\
+First token of a later quick turn (median of 9) & 4.25\,s & 0.71\,s \\
+First token of a later reasoning turn (median of 6) & 18.6\,s & 2.4\,s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The kernels did not change speed (95\,ns a row of 4-bit weights in both
+builds). On three threads, the default for writing, claimed blocks are inside
+noise on \Sone\ (2\,\%, 7 of 12 rounds) and worth 8 to 15\,\% on \Stwo; a
+fourth writing thread was not compared with three after the change, and the
+default stays three to write and four to read. The between-turns gain needs
+the pause between turns to outlast the reading (3 to 5\,s for \Sone, 7 to
+17\,s for \Stwo\ on a shared machine): one reasoning turn of six arrived
+first and waited 18.6\,s, as before. In the gateway's own traffic most reuses
+are still copies, because short conversations share only the system prompt;
+those copies are short, and the take matters where the copy was long. A paged
+cache with shared prefix pages, FreeToken's radix tree proper, was not built:
+it would save memory, not time, at the price of an indirection in the
+engine's hottest loop.
+
+\subsection{Alternative backends}
+\texttt{llama-server} keeps four things the default engine's server does not
+expose: decoding grammars, $n$-choice requests, a raw continuation endpoint
+and four parallel slots per model. With Smiley Core as the backend the rescue
+and the cascade therefore have one candidate instead of four, the agent
+relies on the free-text parser, and the adaptive reasoning exit is off;
+llama.cpp is one command away and is the choice for a workload dominated by
+the code agent. vLLM's CPU backend runs the same API in a Linux container; on
+an AVX2-only host it must run in FP32 with a small context and is a
+portability profile, not a speed contest. Ollama is not supported because its
+OpenAI endpoint does not return log-probabilities, which the gate requires.

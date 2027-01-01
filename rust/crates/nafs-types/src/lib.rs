@@ -1,9 +1,57 @@
 //! nafs-types: shared types and wire contracts (IF-005) for Nafs-Aql.
 //! The JSON shapes mirror `api/openapi.yaml` and `api/schemas/*.schema.json`.
-use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+pub use time::OffsetDateTime;
 use uuid::Uuid;
+
+/// Every timestamp this project writes, after Phase 38 (chrono replaced: RUSTSEC-2026-0543, chrono unmaintained,
+/// no fixed version; the advisory's own two recommended alternatives are `jiff`, still pre-1.0 with no 1.0 date as of
+/// this writing, and `time`, the mature 0.3 branch this project already needed nothing beyond: a UTC instant, RFC
+/// 3339 text, and plain day/hour/minute arithmetic, none of which needs `jiff`'s timezone database).
+///
+/// `to_rfc3339()` keeps the method-call shape chrono's `DateTime<Utc>` had, so most call sites are an import and a
+/// type-name change. Formatting always uses whatever sub-second precision the instant actually carries (`time`'s own
+/// RFC 3339 writer; the same shape chrono's default produced), so a comparison between a value written before this
+/// change and one written after sorts the same way its text always did: by the whole-second part first. Parsing
+/// accepts any RFC 3339 text — any fractional width, `Z` or a numeric offset — so timestamps the previous engine
+/// wrote still read back.
+pub trait Rfc3339Ext {
+    fn to_rfc3339(&self) -> String;
+}
+impl Rfc3339Ext for OffsetDateTime {
+    fn to_rfc3339(&self) -> String {
+        self.format(&time::format_description::well_known::Rfc3339)
+            .expect("an OffsetDateTime always formats as RFC 3339")
+    }
+}
+
+/// The current instant, in UTC. Replaces `chrono::Utc::now()`.
+pub fn now_utc() -> OffsetDateTime {
+    OffsetDateTime::now_utc()
+}
+
+/// RFC 3339 text (any fractional width, `Z` or a numeric offset) as a UTC instant. Replaces
+/// `chrono::DateTime::parse_from_rfc3339(s).map(|t| t.with_timezone(&Utc))`.
+pub fn parse_rfc3339(s: &str) -> std::result::Result<OffsetDateTime, time::error::Parse> {
+    OffsetDateTime::parse(s, &time::format_description::well_known::Rfc3339)
+        .map(|t| t.to_offset(time::UtcOffset::UTC))
+}
+
+/// `#[serde(with = "nafs_types::rfc3339")]` on an `OffsetDateTime` field: the same RFC 3339 text on the wire and in
+/// storage that chrono's own `Serialize`/`Deserialize` impl for `DateTime<Utc>` produced and accepted.
+pub mod rfc3339 {
+    use super::{OffsetDateTime, Rfc3339Ext};
+    use serde::{Deserialize, Deserializer, Serializer};
+
+    pub fn serialize<S: Serializer>(t: &OffsetDateTime, s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&t.to_rfc3339())
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<OffsetDateTime, D::Error> {
+        let s = String::deserialize(d)?;
+        super::parse_rfc3339(&s).map_err(serde::de::Error::custom)
+    }
+}
 
 /// Path that produced a reply (IF-003).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Hash)]
@@ -31,6 +79,8 @@ pub enum TraceState {
     M,
     T,
     X,
+    /// Phase 38: answered from the reasoning cache (a stored program ran; no model answered).
+    C,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Hash, Default)]
@@ -155,6 +205,21 @@ impl VerificationInputs {
     }
 }
 
+/// FR-K20: which knowledge base a chat request answers from, and how.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct KnowledgeRequest {
+    /// Knowledge base id.
+    pub kb: String,
+    /// How the knowledge base answers: `auto` (the best mode this base can serve, FR-K24), `rag` (the best passages
+    /// as numbered sources), `graph` (relations around the question's entities first), `memory` (Memorilla's memory
+    /// tokens, quick model only), `hybrid` (memory tokens and the top passages), `off` (none). Default `rag`.
+    #[serde(default)]
+    pub mode: Option<String>,
+    /// Passages to use (default from `[knowledge] rag_k`).
+    #[serde(default)]
+    pub k: Option<usize>,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct ChatRequest {
     #[serde(default)]
@@ -179,6 +244,11 @@ pub struct ChatRequest {
     /// Do not persist the conversation (evaluation and benchmark traffic).
     #[serde(default)]
     pub ephemeral: Option<bool>,
+    /// Phase 35: before answering, go back in the stored conversation to its first `rewind_to` messages (0 = the
+    /// start) and drop the rest. An edited message, or an answer asked for again, replaces what followed it instead
+    /// of being added after it. Ignored for ephemeral requests and refused for rooms.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rewind_to: Option<usize>,
     /// Force this request into the audit stream (FR-040); evaluation and operator use.
     #[serde(default)]
     pub audit: Option<bool>,
@@ -188,9 +258,24 @@ pub struct ChatRequest {
     /// FR-061: use (true) or skip (false) retrieval of earlier verified answers; default from config.
     #[serde(default)]
     pub retrieve: Option<bool>,
+    /// FR-K20 (Phase 20): answer from a knowledge base.
+    #[serde(default)]
+    pub knowledge: Option<KnowledgeRequest>,
     /// FR-082: use (true) or skip (false) the adaptive reasoning exit; default from config.
     #[serde(default)]
     pub adaptive_exit: Option<bool>,
+    /// ShadowPrefill (Phase 30): "off", "between" (after the reply, the models read the conversation as the next turn
+    /// will show it), "other" (only the model that did not answer, as before Phase 34), "arrival" (warm the
+    /// reasoning model while the quick one drafts) or "both"; default from `[shadow]`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shadow: Option<String>,
+    /// Phase 30: keep what changes with each question out of the system prompt; default from `[shadow]`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stable_prefix: Option<bool>,
+    /// Gate-calibration probe: with `force_mode = fast`, still draw the k agreement samples, so the draft's gate
+    /// features are recorded with no System 2 call behind them. Used by the evaluation system `fast_probe`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gate_probe: Option<bool>,
     /// Phase 8: stopping rule of the adaptive exit on non-verifiable tasks, "consistency" (k consecutive
     /// agreeing probes) or "posterior" (majority posterior above a collapsing bound); default from config.
     #[serde(default)]
@@ -211,10 +296,38 @@ pub struct ChatRequest {
     /// FR-092: allow a code retry to answer with a Codex patch to the candidate; default from configuration.
     #[serde(default)]
     pub patch_repair: Option<bool>,
+    /// FR-094: candidates generated at once per System 2 round on a verifiable task (1 = one at a time, the
+    /// sequential loop); default from the width policy in configuration. Capped by the System 2 slots.
+    #[serde(default)]
+    pub parallel: Option<u32>,
+    /// FR-094: repair rounds after the first on a verifiable task (0 = fresh candidates only), at most the domain's
+    /// configured R; default is the configured R. Lets a round of concurrent candidates replace serial repairs.
+    #[serde(default)]
+    pub repair_rounds: Option<u32>,
+    /// FR-094: run the first attempt alone and widen only after it fails (the concurrent round then replaces the serial
+    /// repairs). Easy tasks pass the first attempt and pay nothing for the width; default from configuration.
+    #[serde(default)]
+    pub hedge_after_failure: Option<bool>,
+    /// FR-096: System 1 samples drawn at once, and verified as they finish, when the draft fails its exact check and before
+    /// System 2 is used (0 = escalate at once); at most 4 (the System 1 slots). Default from configuration.
+    #[serde(default)]
+    pub rescue: Option<u32>,
+    /// FR-095: draw the agreement samples of an unverified draft (math) together with the draft in one batch instead of
+    /// after it; default from configuration.
+    #[serde(default)]
+    pub fuse_samples: Option<bool>,
+    /// Phase 38: try the reasoning cache before the models (`false` turns it off for this request; default from
+    /// `[arc]`).
+    #[serde(default)]
+    pub arc: Option<bool>,
     /// In-process lab traffic (evaluation and load-test runs). Never read from HTTP; such replies are stored
     /// as ephemeral and kept out of the operational alerts (OR-004), which describe the live service.
     #[serde(skip)]
     pub lab: bool,
+    /// Phase 40, evaluation only: personal context (recalled records and guidance, already delimited) assembled for
+    /// a supplied history, put where the memory of earlier conversations goes. Never read from HTTP.
+    #[serde(skip)]
+    pub personal_context: Option<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -311,6 +424,10 @@ pub struct GateFeatures {
     pub draft_verified: Option<bool>,
     pub prompt_tokens: u32,
     pub draft_tokens: u32,
+    /// FR-R3: the question repeats the previous user turn of the conversation (content-word overlap at or above
+    /// `[gate] reask_overlap`), which is evidence the last answer did not satisfy.
+    #[serde(default)]
+    pub reask: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -321,13 +438,25 @@ pub enum GateRule {
     Budget,
     ForcedFailedVerification,
     ForcedOverride,
+    /// FR-R1: the calibrated rule would keep the draft, but its e1 bin's certified error bound is above
+    /// `[gate] max_risk`, so it was escalated.
+    UncertifiedBin,
+    /// FR-R2: a feature the gate needs was missing (no log-probabilities), and `[gate] on_unknown` decided.
+    UnknownEscalate,
+    UnknownKeep,
+    /// Phase 26: the quick answer from documents states what its passages do not (`[knowledge]
+    /// support_escalate_below`), so the reasoning model answers from the same passages.
+    UnsupportedBySources,
+    /// Phase 38: answered by running a trusted entry of the reasoning cache; no model was asked to answer.
+    ReasoningCache,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DecisionRecord {
     pub decision_id: Uuid,
     pub request_id: String,
-    pub timestamp: DateTime<Utc>,
+    #[serde(with = "rfc3339")]
+    pub timestamp: OffsetDateTime,
     pub config_hash: String,
     pub model_profile: String,
     pub backend: String,
@@ -376,6 +505,9 @@ pub struct ChatReply {
     /// FR-061: earlier verified answers placed in the prompt as data (provenance and score).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub retrieved: Vec<Value>,
+    /// FR-K21: knowledge-base passages placed in the prompt as numbered sources (document, heading, page, scores).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sources: Vec<Value>,
 }
 
 /// SSE / WebSocket stream events (FR-006).
@@ -449,7 +581,8 @@ pub struct TraceRecord {
     pub request_id: String,
     pub decision_id: Uuid,
     pub conversation_id: Option<Uuid>,
-    pub timestamp: DateTime<Utc>,
+    #[serde(with = "rfc3339")]
+    pub timestamp: OffsetDateTime,
     pub config_hash: String,
     pub model_profile: String,
     pub backend: String,
@@ -581,12 +714,41 @@ pub struct CodeAgentRequest {
     /// Override of `harness.first_step_thinking_budget` (0 = off, else 64..=4096).
     #[serde(default)]
     pub first_step_thinking_budget: Option<u32>,
+    /// Phase 14 override of `harness.cascade`: the first step on System 1 with several candidates, System 2 after.
+    #[serde(default)]
+    pub cascade: Option<bool>,
+    /// Override of `harness.cascade_samples` (1..=4).
+    #[serde(default)]
+    pub cascade_samples: Option<u32>,
+    /// Phase 16 override of `harness.lint`: refuse an edit whose Python file does not compile.
+    #[serde(default)]
+    pub lint: Option<bool>,
+    /// Phase 16 override of `harness.rollback`: restore the best version when a change scores lower.
+    #[serde(default)]
+    pub rollback: Option<bool>,
+    /// Phase 16 override of `harness.stuck_after` (0 = never, else 2..=12).
+    #[serde(default)]
+    pub stuck_after: Option<u32>,
+    /// Phase 22 (FR-H2): cut older long observations before compacting (default true); false compacts at once.
+    #[serde(default)]
+    pub prune: Option<bool>,
+    /// Phase 22: an older observation over this many bytes is cut when pruning (200..=4,000; default 1,200).
+    #[serde(default)]
+    pub prune_over: Option<u32>,
+    /// Phase 22: override of `harness.compact_at_tokens` for this run (400..=20,000), to make a short run reach
+    /// compaction when measuring it.
+    #[serde(default)]
+    pub compact_at_tokens: Option<u32>,
+    /// Phase 16: the caller's conventions for this workspace (at most 2,000 characters), shown to the model with
+    /// the task, as AGENTS.md, CLAUDE.md and GEMINI.md are in the agents that read them.
+    #[serde(default)]
+    pub guidance: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodeAgentStep {
     pub step: u32,
-    /// patch, write, run, submit, none or model_error.
+    /// patch, write, run, submit, none, rejected (an edit the compile check refused) or model_error.
     pub action: String,
     /// What the model was shown after the action.
     pub observation: String,
@@ -602,6 +764,24 @@ pub struct CodeAgentStep {
     /// The transcript was compacted before this step's call.
     #[serde(default)]
     pub compacted: bool,
+    /// Older observations were cut before this step's call (FR-H2).
+    #[serde(default)]
+    pub pruned: bool,
+    /// The model this step went to ("system1" on a cascade step).
+    #[serde(default)]
+    pub model: String,
+    /// Candidates judged on this step (1 outside a cascade step).
+    #[serde(default = "one")]
+    pub samples: u32,
+    /// Model calls retried before this step's reply arrived.
+    #[serde(default)]
+    pub retries: u32,
+    /// Phase 16: the change scored below the best version so far and the files were restored to that version.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rolled_back: bool,
+}
+fn one() -> u32 {
+    1
 }
 
 /// One model call of the code agent, as the server reported it (Phase 11).
@@ -628,7 +808,8 @@ pub struct CodeAgentUsage {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodeAgentReply {
     pub run_id: Uuid,
-    /// verified, exhausted, deadline or model_error.
+    /// verified, exhausted, deadline, model_error, stuck (the same failure on `stuck_after` consecutive steps) or
+    /// stopped (by the person who started it).
     pub status: String,
     /// `verified` only when the exact verifier accepted the returned files; otherwise `unverified`.
     pub assurance: Assurance,
@@ -667,4 +848,44 @@ pub struct CodeAgentReply {
     /// The run's net change as a unified diff (returned files against the starting ones).
     #[serde(default)]
     pub diff: String,
+    /// Phase 14: the first step went to System 1 with `cascade_samples` candidates.
+    #[serde(default)]
+    pub cascade: bool,
+    #[serde(default)]
+    pub cascade_samples: u32,
+    /// Phase 16: edits refused by the compile check (they cost no verifier run).
+    #[serde(default)]
+    pub lint_rejections: u32,
+    /// Phase 16: changes dropped because they scored below the best version so far.
+    #[serde(default)]
+    pub rollbacks: u32,
+}
+
+/// Lock acquisition that survives poisoning. A panic while a std lock was held poisons it, and `lock().unwrap()`
+/// would then panic in every later request; these recover the guard instead (every critical section in this
+/// workspace leaves its data valid or is a single statement), so one failed request cannot take the service down.
+pub trait LockExt<T> {
+    fn locked(&self) -> std::sync::MutexGuard<'_, T>;
+}
+impl<T> LockExt<T> for std::sync::Mutex<T> {
+    fn locked(&self) -> std::sync::MutexGuard<'_, T> {
+        self.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
+
+/// The same for `RwLock`.
+pub trait RwLockExt<T> {
+    fn read_locked(&self) -> std::sync::RwLockReadGuard<'_, T>;
+    fn write_locked(&self) -> std::sync::RwLockWriteGuard<'_, T>;
+}
+impl<T> RwLockExt<T> for std::sync::RwLock<T> {
+    fn read_locked(&self) -> std::sync::RwLockReadGuard<'_, T> {
+        self.read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+    fn write_locked(&self) -> std::sync::RwLockWriteGuard<'_, T> {
+        self.write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
 }

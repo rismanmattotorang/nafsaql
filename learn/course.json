@@ -1,0 +1,223 @@
+{
+ "schema": "nafs-learn/1",
+ "title": "How a language model works",
+ "blurb": "A course from a single multiplication, through attention, reinforcement learning, the GPU and the data pipeline, to the models this app runs and the two-model design it is built on. Ported from the Smiley course; the last track, The Semantic Duo, is about Nafs-Aql itself. Each lesson ends with problems checked on this computer. Nothing is sent anywhere.",
+ "tracks": [
+  {
+   "id": "a",
+   "title": "Foundations",
+   "sub": "What a neural network is, and how it learns",
+   "blurb": "Vectors, neurons, gradients, the loss, optimisers, and what keeps a run healthy. Nothing here is about language yet — it is the arithmetic every later lesson stands on.",
+   "tone": "blue",
+   "lessons": [
+    "a1",
+    "a2",
+    "a4",
+    "a5",
+    "a6",
+    "a7",
+    "a8"
+   ]
+  },
+  {
+   "id": "b",
+   "title": "Language into numbers",
+   "sub": "Tokens, embeddings, recurrence, and predicting what comes next",
+   "blurb": "How text becomes something a network can multiply, what came before the transformer and why it stalled, and what it means to say a model 'predicts the next token'.",
+   "tone": "c6",
+   "lessons": [
+    "b1",
+    "b2",
+    "b3",
+    "b4",
+    "b5"
+   ]
+  },
+  {
+   "id": "c",
+   "title": "Attention and the transformer",
+   "sub": "The architecture, taken apart and rebuilt",
+   "blurb": "The heart of the course. A real transformer — small enough to train in a browser, honest in every detail — opened one component at a time, then written out from scratch.",
+   "tone": "purple",
+   "lessons": [
+    "c1",
+    "c2",
+    "c3",
+    "c4",
+    "c5",
+    "c6",
+    "c7",
+    "c8",
+    "c9",
+    "c10",
+    "c11",
+    "c12"
+   ]
+  },
+  {
+   "id": "r",
+   "title": "Reinforcement learning",
+   "sub": "Decisions, rewards, and learning from what happened",
+   "blurb": "The theory alignment stands on. Markov decision processes, value and the Bellman equation, Q-learning, policy gradients, exploration, learning from people, and search — each one run on a problem small enough to watch.",
+   "tone": "red",
+   "lessons": [
+    "r1",
+    "r2",
+    "r3",
+    "r4",
+    "r5",
+    "r6"
+   ]
+  },
+  {
+   "id": "d",
+   "title": "Training and alignment",
+   "sub": "Pretraining, fine-tuning, and teaching a model what to prefer",
+   "blurb": "Where the weights come from. Pretraining, scaling, LoRA, instruction tuning, the reinforcement-learning family (PPO, TRPO, DPO, GRPO), reasoning with checkable rewards, distillation, and honest evaluation.",
+   "tone": "accent",
+   "lessons": [
+    "d1",
+    "d2",
+    "d3",
+    "d4",
+    "d5",
+    "d6",
+    "d7",
+    "d8",
+    "d9"
+   ]
+  },
+  {
+   "id": "s",
+   "title": "Systems, compute and data",
+   "sub": "What it costs to build one, and where the bytes go",
+   "blurb": "The accounting a model builder does before spending a cent: FLOPs and memory, the GPU and its kernels, number formats, the four kinds of parallelism, the data pipeline from crawl to corpus, and fitting a scaling law yourself.",
+   "tone": "c7",
+   "lessons": [
+    "s1",
+    "s2",
+    "s3",
+    "s4",
+    "s5",
+    "s6"
+   ]
+  },
+  {
+   "id": "e",
+   "title": "Making it fit, making it fast",
+   "sub": "Quantisation, cache, experts, speculation, serving",
+   "blurb": "Everything between a model that exists and a model that answers you on a laptop. These are the techniques a local assistant such as Nafs-Aql is built out of.",
+   "tone": "c7",
+   "lessons": [
+    "e1",
+    "e2",
+    "e3",
+    "e4",
+    "e5",
+    "e6",
+    "e7"
+   ]
+  },
+  {
+   "id": "p",
+   "title": "Building with language models",
+   "sub": "Prompts, retrieval, agents, evaluation and safety",
+   "blurb": "What happens after the weights are fixed: in-context learning, reasoning at test time, retrieval, agents and tool loops, evaluating an application, and defending it against the text it reads.",
+   "tone": "green",
+   "lessons": [
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6"
+   ]
+  },
+  {
+   "id": "g",
+   "title": "Modern open models",
+   "sub": "What today's open weights do differently",
+   "blurb": "Three mechanisms found in the open models you can run on your own computer: shrinking the cache, thinking modes and their switches, and drafting several tokens at once.",
+   "tone": "green",
+   "lessons": [
+    "g4",
+    "g8",
+    "g9"
+   ]
+  },
+  {
+   "id": "f",
+   "title": "Opening a real model",
+   "sub": "From the course to a model file",
+   "blurb": "The bridge to a real file: what is inside a GGUF, and whether a model's confidence means anything.",
+   "tone": "c8",
+   "lessons": [
+    "f1",
+    "f4"
+   ]
+  },
+  {
+   "id": "n",
+   "title": "The Semantic Duo",
+   "sub": "How Nafs-Aql pairs a quick model with a thorough one",
+   "blurb": "The design this app is built on, measured on this kind of computer: two models, a calibrated rule that decides when to think longer, the hand-off, speculative decoding and caches on four processor cores, retrieval over a governed knowledge graph, the reasoning cache, the harness and its checks, memory, and how to measure all of it honestly.",
+   "tone": "accent",
+   "lessons": [
+    "n1",
+    "n2",
+    "n3",
+    "n4",
+    "n5",
+    "n6",
+    "n7",
+    "n8",
+    "n9",
+    "n10",
+    "n11",
+    "n12"
+   ]
+  }
+ ],
+ "paths": [
+  {
+   "id": "builder",
+   "title": "Build one",
+   "who": "You want to train and serve a model yourself",
+   "tracks": [
+    "a",
+    "b",
+    "c",
+    "d",
+    "s",
+    "e"
+   ]
+  },
+  {
+   "id": "practitioner",
+   "title": "Use one well",
+   "who": "You build products on models other people trained",
+   "tracks": [
+    "b",
+    "c",
+    "p",
+    "g",
+    "e",
+    "n"
+   ]
+  },
+  {
+   "id": "duo",
+   "title": "How this app works",
+   "who": "You want to know what Nafs-Aql does with your question",
+   "tracks": [
+    "e",
+    "p",
+    "n"
+   ]
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "note": "Lessons of tracks a-f are ported from the Smiley course (Apache-2.0, ParagonCorp) by tools/learn/convert_smiley.mjs; Track N is new."
+ }
+}

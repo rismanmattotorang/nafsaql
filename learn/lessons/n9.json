@@ -1,0 +1,770 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "n9",
+ "track": "n",
+ "title": "The reasoning cache",
+ "mins": 9,
+ "blurb": "Keep the reasoning, not the answer: a checked program that recomputes a solved maths problem for new numbers in a tenth of a second, found by template, shape or meaning, and trusted only after it has agreed with the models.",
+ "keywords": [
+  "reasoning cache",
+  "semantic cache",
+  "CPU-ARC",
+  "semantic functions",
+  "similarity threshold",
+  "verified writes",
+  "trust",
+  "quarantine",
+  "staleness",
+  "break-even",
+  "sandbox"
+ ],
+ "terms": [
+  "reasoning_cache",
+  "semantic_function",
+  "similarity_floor",
+  "sandbox"
+ ],
+ "prereq": [
+  "n1",
+  "n7"
+ ],
+ "goals": [
+  "Trace a new question through the **template, shape and meaning** tiers and say where each kind of rewording lands.",
+  "Compute an entry's **similarity floor** and the **break-even** of a build.",
+  "Explain why entries are written only from verified or thorough answers, and how one is taken out of service."
+ ],
+ "body": [
+  {
+   "md": "On this machine the [[thorough_model|thorough model]] takes about a minute and a half to answer even a grade-school word problem: 85.5 s at the median in chat (decision 028). Ask it the same problem with other numbers and it spends the same minute and a half again, because nothing it worked out was kept in a form that applies to new numbers. The KV [[prefix_cache|prefix store]] ([[lesson:n6|lesson N6]]) stops matching at the first changed token, and a stored answer is only a hint the model must still read. The [[reasoning_cache|reasoning cache]], after NVIDIA's CPU-ARC, keeps the *reasoning* instead of the answer."
+  },
+  {
+   "h": "What is stored"
+  },
+  {
+   "md": "When the thorough model has answered a maths question in a stored conversation, the question joins a build queue. While no request is in flight, the thorough model is asked once more, for three sections: a **template** of the question with its values as placeholders, the **parameters** (name, type, description, value), and **code**, plain Python [[semantic_function|semantic functions]] that compute the answer from the parameters and narrate each step.\n\nThe build is checked before anything is kept: the template filled with the values must equal the question, the code must return the known answer on the original values and run without error on other values, and the original question must find the new entry. A failed check is fed back for up to three rounds. All 12 builds of the Phase 38 set succeeded, 7 in one round and 5 in two; a build takes 461 s on average, 7.2 times the thorough model's own 64 s solve."
+  },
+  {
+   "h": "Keyed by meaning, guarded by rules"
+  },
+  {
+   "md": "A new question is looked up in three tiers, cheapest first:\n1. **Template.** The stored template is compiled to a pattern; the new question's numbers are the values. No model.\n2. **Shape.** The question with its numbers masked equals a stored question's. No model.\n3. **Meaning.** The cosine between the question's embedding and the entry's reaches the entry's [[similarity_floor|similarity floor]]; the quick model then reads the values and is asked directly whether it is the same question.\n\nRules guard every tier, without a model. Every value must be written in the question, and every number in the question must be used. A pair of contrast words (area/perimeter, odd/even, total/average) refuses a meaning match. The direct question to the quick model matters: the extraction's own `same` field let 6 of 14 near misses through, all answered wrong; with the contrast words and the direct question, none got through."
+  },
+  {
+   "anim": "n9-lookup"
+  },
+  {
+   "md": "A hit runs the entry's code in the [[sandbox|sandbox]], which refuses imports outside the standard library, `open`, `exec` and `eval`. The reply shows the narration as its working and is labelled as reused."
+  },
+  {
+   "h": "Trust is earned, and lost"
+  },
+  {
+   "md": "The cache writes nothing on its own say-so. Only answers from the thorough model, or verified ones, are admitted to the build queue; private chats, rooms and Lab traffic never are. A new entry is a **candidate**: it runs beside the models, at about 0.1 s, and its answer is compared with theirs. After agreeing twice (`trust_after = 2`) it is **trusted** and answers on its own. A checked disagreement on the template or shape tier **quarantines** it at once.\n\nOn the meaning tier each entry learns its own floor, after vCache:\n\n$$\\text{floor} = \\max\\big(0.80,\\ \\min(0.85,\\ s_{\\text{agreed}}),\\ s_{\\text{disagreed}} + 0.005\\big).$$\n\nIt starts at 0.85, moves down to the lowest similarity at which the entry agreed, never below 0.80, and always stays above the highest similarity at which it was wrong."
+  },
+  {
+   "md": "**Staleness** is handled by the choice of domain rather than by a timer. Maths is the default because an exact comparison exists to judge an entry (decision 028), and a maths function does not go out of date: a rectangle's perimeter is the same next month. What can go wrong with a maths entry is that it was wrong from the start, and quarantine on the first checked disagreement removes it. Past `max_entries`, the least-used entry that no other entry calls is evicted. Nafs-Aql has no expiry rule; caching questions whose answers change (prices, schedules, the news) would need one, and that is one reason they are not cached."
+  },
+  {
+   "anim": "n9-cost"
+  },
+  {
+   "md": "The result on 64 variants of the 12 seed problems: re-numbered questions 24 of 24 answered and right, by the template, median 95 ms with no model. Reworded, 13 of 14 (the miss writes \"Five\" as a word, refused by design). Reworded *and* re-numbered, only 4 of 12; the rest fell below a similarity of 0.80. After the checks the cache gave 53 answers, and all 53 were right."
+  },
+  {
+   "callout": "note",
+   "md": "The contrast-word list was written while looking at this item set, so its share of the near-miss result is optimistic (decision 028). The direct quick-model question was measured on the set unchanged: 21 of 23 judgements right. Rewording is where a 1.7B model is the weak link."
+  }
+ ],
+ "anims": [
+  {
+   "id": "n9-lookup",
+   "kind": "scene",
+   "title": "Three ways to find an entry, cheapest first",
+   "caption": "The path each kind of question takes, with the outcomes measured on the Phase 38 item set (decision 028): re-numbered 24 of 24 by the template; reworded 13 of 14 by meaning; near misses 0 of 14 answered once the checks were in.",
+   "view": [
+    760,
+    290
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "elements": [
+    {
+     "id": "q",
+     "token": {
+      "x": 12,
+      "y": 114,
+      "text": "re-numbered",
+      "tone": "accent"
+     }
+    },
+    {
+     "id": "t1",
+     "box": {
+      "x": 190,
+      "y": 24,
+      "w": 210,
+      "h": 46,
+      "text": "template",
+      "sub": "pattern match · no model",
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "t2",
+     "box": {
+      "x": 190,
+      "y": 104,
+      "w": 210,
+      "h": 46,
+      "text": "shape",
+      "sub": "numbers masked · no model",
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "t3",
+     "box": {
+      "x": 190,
+      "y": 184,
+      "w": 210,
+      "h": 46,
+      "text": "meaning",
+      "sub": "cosine ≥ floor, then \"same?\"",
+      "tone": "purple"
+     }
+    },
+    {
+     "id": "sb",
+     "box": {
+      "x": 460,
+      "y": 104,
+      "w": 150,
+      "h": 46,
+      "text": "run in sandbox",
+      "sub": "no model, no network",
+      "tone": "c6"
+     }
+    },
+    {
+     "id": "th",
+     "box": {
+      "x": 460,
+      "y": 190,
+      "w": 150,
+      "h": 46,
+      "text": "thorough model",
+      "sub": "the usual path",
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "ans",
+     "token": {
+      "x": 650,
+      "y": 114,
+      "text": "answer",
+      "tone": "green",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "bq",
+     "box": {
+      "x": 646,
+      "y": 196,
+      "w": 104,
+      "h": 34,
+      "text": "build queue",
+      "tone": "muted",
+      "size": 12,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "a_q1",
+     "arrow": {
+      "from": "q",
+      "to": "t1",
+      "tone": "accent",
+      "progress": 0
+     }
+    },
+    {
+     "id": "a_12",
+     "arrow": {
+      "from": "t1",
+      "to": "t2",
+      "dashed": true,
+      "progress": 0
+     }
+    },
+    {
+     "id": "a_23",
+     "arrow": {
+      "from": "t2",
+      "to": "t3",
+      "dashed": true,
+      "progress": 0
+     }
+    },
+    {
+     "id": "a_1s",
+     "arrow": {
+      "from": "t1",
+      "to": "sb",
+      "tone": "c6",
+      "progress": 0
+     }
+    },
+    {
+     "id": "a_3s",
+     "arrow": {
+      "from": "t3",
+      "to": "sb",
+      "tone": "c6",
+      "progress": 0
+     }
+    },
+    {
+     "id": "a_3t",
+     "arrow": {
+      "from": "t3",
+      "to": "th",
+      "progress": 0
+     }
+    },
+    {
+     "id": "a_sa",
+     "arrow": {
+      "from": "sb",
+      "to": "ans",
+      "tone": "green",
+      "progress": 0
+     }
+    },
+    {
+     "id": "a_tb",
+     "arrow": {
+      "from": "th",
+      "to": "bq",
+      "progress": 0
+     }
+    },
+    {
+     "id": "hit",
+     "highlight": {
+      "target": "t1",
+      "tone": "accent",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "res",
+     "label": {
+      "x": 12,
+      "y": 268,
+      "text": "",
+      "size": 13,
+      "mono": true,
+      "weight": 700,
+      "tone": "accent",
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "template",
+     "ms": 700,
+     "caption": "The stored question with its values as placeholders, compiled to a pattern. A match gives the values directly.",
+     "set": {
+      "a_q1": {
+       "progress": 1
+      }
+     }
+    },
+    {
+     "label": "shape",
+     "ms": 700,
+     "caption": "Failing that: mask the numbers and compare the question's shape with the stored one's. Still no model.",
+     "set": {
+      "a_12": {
+       "progress": 1
+      }
+     }
+    },
+    {
+     "label": "meaning",
+     "ms": 700,
+     "caption": "Failing that: compare embeddings. A hit needs the entry's similarity floor, no contrast word, and a plain \"yes, the same question\" from the quick model.",
+     "set": {
+      "a_23": {
+       "progress": 1
+      }
+     }
+    },
+    {
+     "label": "run, or fall through",
+     "ms": 800,
+     "caption": "A hit runs the entry's code in the sandbox with the new values. A miss goes on to the models as usual.",
+     "set": {
+      "a_1s": {
+       "progress": 1
+      },
+      "a_3s": {
+       "progress": 1
+      },
+      "a_3t": {
+       "progress": 1
+      }
+     }
+    },
+    {
+     "label": "outcome",
+     "ms": 800,
+     "caption": "The cache either answers, with its working shown, or the thorough model does, and that answer may become a new entry.",
+     "set": {
+      "a_sa": {
+       "progress": 1
+      },
+      "a_tb": {
+       "progress": 1
+      },
+      "ans": {
+       "opacity": 1
+      },
+      "bq": {
+       "opacity": 1
+      },
+      "hit": {
+       "opacity": 1
+      },
+      "res": {
+       "opacity": 1
+      }
+     }
+    }
+   ],
+   "controls": [
+    {
+     "key": "question",
+     "type": "seg",
+     "label": "the new question",
+     "options": [
+      "re-numbered",
+      "reworded",
+      "near miss"
+     ],
+     "value": "re-numbered"
+    }
+   ],
+   "variants": {
+    "question=re-numbered": {
+     "set": {
+      "a_q1": {
+       "opacity": 1
+      },
+      "a_12": {
+       "opacity": 0
+      },
+      "a_23": {
+       "opacity": 0
+      },
+      "a_1s": {
+       "opacity": 1
+      },
+      "a_3s": {
+       "opacity": 0
+      },
+      "a_3t": {
+       "opacity": 0
+      },
+      "a_sa": {
+       "opacity": 1
+      },
+      "a_tb": {
+       "opacity": 0
+      },
+      "q": {
+       "text": "re-numbered"
+      },
+      "hit": {
+       "target": "t1"
+      },
+      "bq": {
+       "opacity": 0
+      },
+      "res": {
+       "text": "template hit: 24 of 24 right, median 95 ms, no model"
+      }
+     }
+    },
+    "question=reworded": {
+     "set": {
+      "a_q1": {
+       "opacity": 1
+      },
+      "a_12": {
+       "opacity": 1
+      },
+      "a_23": {
+       "opacity": 1
+      },
+      "a_1s": {
+       "opacity": 0
+      },
+      "a_3s": {
+       "opacity": 1
+      },
+      "a_3t": {
+       "opacity": 0
+      },
+      "a_sa": {
+       "opacity": 1
+      },
+      "a_tb": {
+       "opacity": 0
+      },
+      "q": {
+       "text": "reworded"
+      },
+      "hit": {
+       "target": "t3"
+      },
+      "bq": {
+       "opacity": 0
+      },
+      "res": {
+       "text": "meaning hit: 13 of 14 right, median 7.7 s (three quick calls)"
+      }
+     }
+    },
+    "question=near miss": {
+     "set": {
+      "a_q1": {
+       "opacity": 1
+      },
+      "a_12": {
+       "opacity": 1
+      },
+      "a_23": {
+       "opacity": 1
+      },
+      "a_1s": {
+       "opacity": 0
+      },
+      "a_3s": {
+       "opacity": 0
+      },
+      "a_3t": {
+       "opacity": 1
+      },
+      "a_sa": {
+       "opacity": 0
+      },
+      "a_tb": {
+       "opacity": 1
+      },
+      "q": {
+       "text": "near miss"
+      },
+      "hit": {
+       "target": "th"
+      },
+      "ans": {
+       "opacity": 0
+      },
+      "res": {
+       "text": "\"not the same\": 0 of 14 answered from the cache"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "n9-cost",
+   "kind": "scene",
+   "title": "What the cache saves, and when a build pays for itself",
+   "caption": "Measured medians, interleaved, all answers right (decision 028). Break-even = build time / time saved per question, rounded up: 461/(85.5 − 0.12) and 461/(20.8 − 0.12).",
+   "view": [
+    760,
+    270
+   ],
+   "autoplay": true,
+   "hold": 1100,
+   "elements": [
+    {
+     "id": "lt",
+     "label": {
+      "x": 40,
+      "y": 16,
+      "text": "seconds in chat, re-numbered question (median of 6)",
+      "size": 11,
+      "tone": "muted"
+     }
+    },
+    {
+     "id": "tt",
+     "bars": {
+      "x": 40,
+      "y": 50,
+      "w": 330,
+      "h": 150,
+      "values": [
+       0.12,
+       20.8,
+       85.5
+      ],
+      "labels": [
+       "cache",
+       "usual path",
+       "thorough"
+      ],
+      "max": 90,
+      "format": 2,
+      "tones": [
+       "green",
+       "blue",
+       "purple"
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "lb",
+     "label": {
+      "x": 430,
+      "y": 16,
+      "text": "questions until one 461 s build is repaid",
+      "size": 11,
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "be",
+     "bars": {
+      "x": 430,
+      "y": 50,
+      "w": 300,
+      "h": 150,
+      "values": [
+       6,
+       23
+      ],
+      "labels": [
+       "vs thorough",
+       "vs usual path"
+      ],
+      "max": 25,
+      "format": 0,
+      "tones": [
+       "purple",
+       "blue"
+      ],
+      "opacity": 0
+     }
+    },
+    {
+     "id": "lbuild",
+     "label": {
+      "x": 40,
+      "y": 248,
+      "text": "a build: one thorough-model call while idle, 461 s mean (7.2 × its own 64 s solve)",
+      "size": 12,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "hb",
+     "highlight": {
+      "rect": [
+       443,
+       38,
+       120,
+       178
+      ],
+      "tone": "accent",
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "three paths",
+     "ms": 800,
+     "caption": "The same re-numbered problem: 0.12 s from the cache, 20.8 s on the usual path, 85.5 s from the thorough model.",
+     "set": {
+      "tt": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the build",
+     "ms": 600,
+     "caption": "The cache is not free: each entry costs one more thorough-model call, made while no request waits.",
+     "set": {
+      "lbuild": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "break-even",
+     "ms": 800,
+     "caption": "Divide the build by the saving per question.",
+     "set": {
+      "be": {
+       "opacity": 1
+      },
+      "lb": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "where it pays",
+     "ms": 700,
+     "caption": "Six repeats of a problem that would have gone to the thorough model repay its build; against the usual path it takes 23.",
+     "set": {
+      "hb": {
+       "opacity": 1
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "The cache stores a checked program that recomputes the answer, not the answer; a re-numbered question costs 0.12 s instead of 85.5 s.",
+  "Lookup goes template, then shape, then meaning; the first two need no model, the third needs the entry's floor and the quick model's direct \"same question?\".",
+  "Entries are built only from thorough or verified answers, start as candidates, are trusted after two agreements and quarantined on a checked disagreement.",
+  "Staleness is avoided by caching maths only; there is no expiry rule.",
+  "A 461 s build is repaid after about 6 questions that would have gone to the thorough model."
+ ],
+ "exercises": [
+  {
+   "q": "A build costs 461 s. A re-numbered question takes 85.5 s from the thorough model and 0.12 s from the cache. How many such questions does it take to repay the build? (Round up.)",
+   "answer": {
+    "num": 6,
+    "tol": 0
+   },
+   "unit": "questions",
+   "hint": "Build time divided by the time saved per question.",
+   "solution": "$461 / (85.5 - 0.12) = 461 / 85.38 = 5.4$, so **6** questions. This is the record's \"about 6\"."
+  },
+  {
+   "q": "Against the usual path (20.8 s for the same question), how many re-numbered questions repay the build? (Round up.)",
+   "answer": {
+    "num": 23,
+    "tol": 0
+   },
+   "unit": "questions",
+   "hint": "The saving per question is now 20.8 − 0.12 s.",
+   "solution": "$461 / 20.68 = 22.3$, so **23**. Most of the cache's value is on questions that would otherwise escalate."
+  },
+  {
+   "q": "An entry has `min_similarity` 0.80 and `serve_similarity` 0.85. On the meaning tier it has agreed with the models at similarities 0.88 and 0.83, and disagreed once at 0.81. What is its floor?",
+   "answer": {
+    "num": 0.83,
+    "abs": 0.001
+   },
+   "hint": "$\\max(0.80, \\min(0.85, s_{\\text{agreed}}), s_{\\text{disagreed}} + 0.005)$, with $s_{\\text{agreed}}$ the lowest agreement.",
+   "solution": "$\\min(0.85, 0.83) = 0.83$; $0.81 + 0.005 = 0.815$; $\\max(0.80, 0.83, 0.815) = $ **0.83**. A new question at 0.82 is now a miss for this entry, though it would pass the global minimum."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A trusted entry computes a rectangle's *area*. A new question asks for the *perimeter* of a rectangle with the same numbers, and its embedding is very close. What happens?",
+   "options": [
+    {
+     "label": "The contrast pair area/perimeter refuses the meaning match before any model is asked",
+     "right": true,
+     "why": "Decision 028, rule 3: a pair of words that turns one question into another refuses a meaning-tier match. The quick model's direct question is a second guard behind it."
+    },
+    {
+     "label": "The cache answers with the area, because the similarity is above 0.85",
+     "why": "Similarity alone let 6 of 14 near misses through in the first version, all wrong. That is why the guards exist."
+    },
+    {
+     "label": "The template tier matches, because the numbers are the same",
+     "why": "A template match needs the whole stored question's words, and \"perimeter\" is not \"area\"."
+    }
+   ]
+  },
+  {
+   "q": "Why does a new entry run as a candidate beside the models instead of answering at once?",
+   "options": [
+    {
+     "label": "Passing its build checks shows it reproduces one question; agreeing with the models on live questions twice is evidence it generalises",
+     "right": true,
+     "why": "Trust is earned (decision 028, rule 5, after Krites): about 0.1 s per candidate run buys that evidence for free."
+    },
+    {
+     "label": "Because the sandbox is too slow to answer in chat",
+     "why": "A sandbox run takes about 0.1 s; the median template answer was 95 ms."
+    },
+    {
+     "label": "Because the quick model must approve each entry",
+     "why": "The quick model is asked only on the meaning tier, whether two questions are the same. It never approves entries."
+    }
+   ]
+  },
+  {
+   "q": "Which event takes a trusted entry out of service immediately?",
+   "options": [
+    {
+     "label": "A checked disagreement on the template or shape tier",
+     "right": true,
+     "why": "FR-ARC-07: such a disagreement quarantines the entry. On the meaning tier a disagreement first raises the entry's floor."
+    },
+    {
+     "label": "Its age passing 30 days",
+     "why": "There is no expiry: maths entries do not go stale. Eviction is by use, and only past `max_entries`."
+    },
+    {
+     "label": "A quick model's answer that differs from it",
+     "why": "Unverified quick answers are not evidence (FR-ARC-07); only checked, consensus or thorough answers count."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "CPU-ARC: Agentic Reasoning Caching for on-CPU Reasoning Reuse",
+   "who": "Belcak, Heinrich, Muralidharan, Diao and Molchanov (NVIDIA)",
+   "year": 2026,
+   "url": "https://arxiv.org/abs/2611.09891",
+   "why": "The idea the cache adapts: the strong model writes code once, a small model reads values, the CPU runs it."
+  },
+  {
+   "title": "vCache: Verified Semantic Prompt Caching",
+   "who": "Schroeder et al. (ICLR)",
+   "year": 2026,
+   "url": "https://arxiv.org/abs/2502.03771",
+   "why": "Per-entry similarity thresholds learned from agreements and disagreements, the source of the floor rule."
+  },
+  {
+   "title": "PAL: Program-aided Language Models",
+   "who": "Gao et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2211.10435",
+   "why": "Reasoning written as a program that an interpreter runs; the cache keeps such programs."
+  },
+  {
+   "title": "Reasoning cache assessment",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/research/reasoning_cache.md`: the design against the paper, what was not built and why, and the full measurements."
+  }
+ ],
+ "source": {
+  "from": "nafs-aql",
+  "grounding": [
+   "docs/decisions/028-reasoning-cache-phase38.md",
+   "docs/spec/reasoning_cache_spec.md",
+   "docs/research/reasoning_cache.md"
+  ]
+ }
+}

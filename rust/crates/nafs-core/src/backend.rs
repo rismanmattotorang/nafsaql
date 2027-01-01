@@ -47,6 +47,15 @@ pub struct GenRequest {
     /// where the unit ends; the content is cut there and `finish_reason` is "action_complete". Dropping the
     /// stream stops generation on the server, so nothing after the unit is decoded.
     pub stop_after: Option<fn(&str) -> Option<usize>>,
+    /// Memorilla's memory tokens (Phase 20): vectors for the placeholder token's positions in the prompt. Only the
+    /// Smiley Core server reads them.
+    pub memory_embeds: Option<std::sync::Arc<Vec<Vec<f32>>>>,
+    /// The token that marks those positions (`[knowledge] memory_placeholder`). The server defaults to
+    /// `<|fim_pad|>`, so it must be told whenever the gateway was configured with another one.
+    pub memory_placeholder: Option<String>,
+    /// How long the stream may stay silent before the request fails, in place of `[backend_retry]
+    /// stream_idle_timeout_ms` (Phase 40: an idle-time build may read a long prompt on a busy host).
+    pub idle_timeout_ms: Option<u64>,
 }
 
 /// Early-escalation thresholds on the draft's token log-probs. `below_mean` is the P7-T03 rule (running
@@ -276,6 +285,9 @@ pub struct BackendHealth {
     pub error: Option<String>,
     pub in_flight: usize,
     pub max_in_flight: usize,
+    /// How the engine holds its weights ("dense" or "littlebit"), when the server says (Smiley Core does).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub weights: Option<String>,
 }
 
 pub struct Backend {
@@ -322,11 +334,22 @@ impl Backend {
         }
         if let Some(s) = req.seed {
             b["seed"] = json!(s);
+        } else if self.kind == "peregrine" && req.temperature > 0.0 {
+            // Phase 39: Peregrine draws from (seed, turn, position) and reads an absent seed as 42, so two unseeded
+            // samples of one prompt would be the same text. The gate's agreement feature and the rescue samples need
+            // independent draws, as llama-server and Smiley Core give them.
+            b["seed"] = json!(fastrand::u32(..));
         }
         if let Some(rf) = &req.response_format {
             b["response_format"] = rf.clone();
         } else if let Some(g) = req.grammar.as_ref().filter(|_| self.supports_grammar()) {
             b["grammar"] = json!(g);
+        }
+        if let Some(m) = &req.memory_embeds {
+            b["memory_embeds"] = json!({"vectors": m.as_ref()});
+            if let Some(p) = &req.memory_placeholder {
+                b["memory_embeds"]["placeholder"] = json!(p);
+            }
         }
         if let Some(budget) = req.thinking_budget {
             // Server-side budget forcing (Prop. 9): llama-server closes the reasoning span at the budget;
@@ -338,6 +361,16 @@ impl Backend {
             }
         }
         b
+    }
+
+    /// Slots this backend can run at once (`max_in_flight`).
+    pub fn slots(&self) -> usize {
+        self.cfg.max_in_flight.max(1)
+    }
+
+    /// Slots free right now: the width a concurrent round can use without queueing behind itself.
+    pub fn free_slots(&self) -> usize {
+        self.sem.available_permits()
     }
 
     async fn acquire(&self) -> Result<tokio::sync::OwnedSemaphorePermit> {
@@ -415,6 +448,207 @@ impl Backend {
         Ok(out)
     }
 
+    /// FR-094: `n` completions of one prompt in one streaming request. llama-server prefills the prompt once and forks
+    /// its KV cache into `n` slots, so a round of candidates costs one prefill plus one batched decode: measured on
+    /// System 2 with a 703-token prompt, one request takes 31.7 s, four separate concurrent requests 124.5 s (each
+    /// prefills its own slot) and one request with n = 4 39.1 s (`benchmarks/prefill_share.json`).
+    ///
+    /// Each choice is sent on `tx` the moment its own stream ends, so the caller can verify it while the others are
+    /// still decoding. Returns the request's prompt tokens when every choice has ended; dropping the future closes the
+    /// connection, which stops all of them on the server. Needs `n` free slots on the server and takes `n` permits.
+    pub async fn stream_n(
+        &self,
+        req: &GenRequest,
+        n: usize,
+        tx: tokio::sync::mpsc::UnboundedSender<(usize, Result<GenOutput>)>,
+    ) -> Result<u32> {
+        let tq = Instant::now();
+        let _permit = {
+            let sem = self.sem.clone();
+            cancellable(req, async move {
+                sem.acquire_many_owned(n.max(1) as u32)
+                    .await
+                    .map_err(|_| NafsError::BackendUnavailable("semaphore closed".into()))
+            })
+            .await?
+        };
+        let queue_ms = tq.elapsed().as_millis() as u64;
+        if !self.supports_stream_n() {
+            return self.stream_n_separate(req, n, tx, queue_ms).await;
+        }
+        let _g = InflightGuard::new(&self.role);
+        let t0 = Instant::now();
+        let mut body = self.body(req, true);
+        body["n"] = json!(n);
+        let resp = cancellable(req, self.post(&body)).await?;
+        let mut events = resp.bytes_stream().eventsource();
+        let idle = Duration::from_millis(
+            req.idle_timeout_ms
+                .unwrap_or(self.retry.stream_idle_timeout_ms),
+        );
+        let mut outs: Vec<GenOutput> = (0..n).map(|_| GenOutput::default()).collect();
+        let mut splits: Vec<ThinkSplitter> = (0..n).map(|_| ThinkSplitter::default()).collect();
+        let mut deltas = vec![0u32; n];
+        let mut sent = vec![false; n];
+        let mut prompt_tokens = 0u32;
+        let mut last = Instant::now();
+        let mut timings: Option<Value> = None;
+        'read: loop {
+            let next = tokio::select! {
+                ev = events.next() => ev,
+                _ = tokio::time::sleep(Duration::from_millis(250)) => {
+                    if req.cancel.as_ref().map(|c| c.is_set()).unwrap_or(false) {
+                        return Err(NafsError::Cancelled);
+                    }
+                    if last.elapsed() > idle {
+                        return Err(NafsError::BackendTimeout(format!("{}: no data for {:?}", self.role, idle)));
+                    }
+                    continue;
+                }
+            };
+            last = Instant::now();
+            if req.cancel.as_ref().map(|c| c.is_set()).unwrap_or(false) {
+                return Err(NafsError::Cancelled);
+            }
+            let Some(ev) = next else { break };
+            let ev = ev
+                .map_err(|e| NafsError::BackendProtocol(format!("{}: SSE error {e}", self.role)))?;
+            if ev.data.trim() == "[DONE]" {
+                break;
+            }
+            let v: Value = match serde_json::from_str(&ev.data) {
+                Ok(v) => v,
+                Err(_) => continue,
+            };
+            if let Some(t) = v.get("timings").filter(|t| t.is_object()) {
+                timings = Some(t.clone());
+            }
+            if let Some(u) = v.get("usage").filter(|u| !u.is_null()) {
+                prompt_tokens = u["prompt_tokens"].as_u64().unwrap_or(0) as u32;
+            }
+            let Some(choices) = v["choices"].as_array() else {
+                continue;
+            };
+            for choice in choices {
+                let i = choice["index"].as_u64().unwrap_or(0) as usize;
+                if i >= n || sent[i] {
+                    continue;
+                }
+                let out = &mut outs[i];
+                let delta = &choice["delta"];
+                let reasoning = delta
+                    .get("reasoning_content")
+                    .and_then(|x| x.as_str())
+                    .or_else(|| delta.get("reasoning").and_then(|x| x.as_str()))
+                    .unwrap_or("");
+                if !reasoning.is_empty() {
+                    out.reasoning_tokens += 1;
+                    deltas[i] += 1;
+                    if out.ttft_ms.is_none() {
+                        out.ttft_ms = Some(t0.elapsed().as_millis() as u64);
+                    }
+                    out.reasoning.push_str(reasoning);
+                }
+                if let Some(c) = delta.get("content").and_then(|x| x.as_str()) {
+                    let pieces = splits[i].push(c);
+                    if splits[i].in_think || pieces.iter().any(|(_, r)| *r) {
+                        out.reasoning_tokens += 1;
+                    }
+                    if !c.is_empty() {
+                        deltas[i] += 1;
+                    }
+                    for (t, r) in pieces {
+                        if t.is_empty() {
+                            continue;
+                        }
+                        if out.ttft_ms.is_none() {
+                            out.ttft_ms = Some(t0.elapsed().as_millis() as u64);
+                        }
+                        if r {
+                            out.reasoning.push_str(&t);
+                        } else {
+                            out.content.push_str(&t);
+                        }
+                    }
+                }
+                if let Some(f) = choice["finish_reason"].as_str() {
+                    out.finish_reason = f.to_string();
+                    if let Some((t, r)) = splits[i].flush() {
+                        if r {
+                            out.reasoning.push_str(&t);
+                        } else {
+                            out.content.push_str(&t);
+                        }
+                    }
+                    out.completion_tokens = deltas[i];
+                    out.queue_ms = queue_ms;
+                    finish(out, t0);
+                    sent[i] = true;
+                    let _ = tx.send((i, Ok(std::mem::take(out))));
+                    if sent.iter().all(|x| *x) {
+                        break 'read;
+                    }
+                }
+            }
+        }
+        // A choice whose stream ended without a finish reason is an error, not a silent loss.
+        for (i, done) in sent.iter().enumerate() {
+            if !done {
+                let _ = tx.send((
+                    i,
+                    Err(NafsError::BackendProtocol(format!(
+                        "{}: choice {i} ended without a finish reason",
+                        self.role
+                    ))),
+                ));
+            }
+        }
+        let _ = timings;
+        Ok(prompt_tokens)
+    }
+
+    /// Whether one streaming request may ask for `n > 1` choices. Peregrine refuses `n` with `stream` (400) and serves
+    /// concurrent requests in one batched weight pass instead, so its choices are sent as separate requests.
+    pub fn supports_stream_n(&self) -> bool {
+        self.kind != "peregrine"
+    }
+
+    /// `stream_n` for a server without streamed `n`: `n` concurrent single streams (the permits are already held),
+    /// each with its own seed, each choice sent on `tx` the moment it ends.
+    async fn stream_n_separate(
+        &self,
+        req: &GenRequest,
+        n: usize,
+        tx: tokio::sync::mpsc::UnboundedSender<(usize, Result<GenOutput>)>,
+        queue_ms: u64,
+    ) -> Result<u32> {
+        let _g = InflightGuard::new(&self.role);
+        let t0 = Instant::now();
+        let runs = (0..n).map(|i| {
+            let mut r = req.clone();
+            r.seed = Some(match req.seed {
+                Some(s) => s.wrapping_add(i as u64),
+                None => fastrand::u32(..) as u64,
+            });
+            let tx = tx.clone();
+            async move {
+                let mut sink = |_: &str, _: bool| {};
+                let res = self.stream_inner(&r, &mut sink, t0).await.map(|mut o| {
+                    o.queue_ms = queue_ms;
+                    o
+                });
+                let prompt = res.as_ref().map(|o| o.prompt_tokens).unwrap_or(0);
+                let _ = tx.send((i, res));
+                prompt
+            }
+        });
+        let prompts = futures::future::join_all(runs).await;
+        if req.cancel.as_ref().map(|c| c.is_set()).unwrap_or(false) {
+            return Err(NafsError::Cancelled);
+        }
+        Ok(prompts.into_iter().max().unwrap_or(0))
+    }
+
     async fn stream_inner(
         &self,
         req: &GenRequest,
@@ -424,7 +658,10 @@ impl Backend {
         let resp = cancellable(req, self.post(&self.body(req, true))).await?;
         let mut events = resp.bytes_stream().eventsource();
         let mut out = GenOutput::default();
-        let idle = Duration::from_millis(self.retry.stream_idle_timeout_ms);
+        let idle = Duration::from_millis(
+            req.idle_timeout_ms
+                .unwrap_or(self.retry.stream_idle_timeout_ms),
+        );
         let mut split = ThinkSplitter::default();
         let mut window = req
             .early_stop
@@ -638,6 +875,47 @@ impl Backend {
         self.kind == "llama"
     }
 
+    /// ShadowPrefill (Phase 30) is a Smiley Core server feature (`"shadow"` on a chat completion).
+    pub fn supports_shadow(&self) -> bool {
+        self.kind == "smiley"
+    }
+
+    /// ShadowPrefill: ask the server to read `messages` into its cache at the lowest priority, for a request that may
+    /// come later. Takes no request permit (a real request must never queue behind a shadow) and is not retried.
+    /// `messages` may end with the assistant's turn: then the conversation so far is read. `duty` is the share of time
+    /// the shadow may compute while it is the server's only work. Returns (positions read, positions already cached).
+    pub async fn shadow(
+        &self,
+        messages: &[Message],
+        thinking: bool,
+        duty: f32,
+    ) -> Result<(u64, u64)> {
+        if !self.supports_shadow() {
+            return Ok((0, 0));
+        }
+        let body = json!({
+            "model": self.cfg.model, "messages": messages, "max_tokens": 1, "temperature": 0.0,
+            "chat_template_kwargs": {"enable_thinking": thinking},
+            "shadow": {"duty": duty.clamp(0.05, 1.0)},
+        });
+        let url = format!("{}/chat/completions", self.cfg.url.trim_end_matches('/'));
+        let resp = self
+            .client
+            .post(&url)
+            .json(&body)
+            .send()
+            .await
+            .map_err(|e| NafsError::BackendUnavailable(format!("{}: {e}", self.role)))?;
+        let v: Value = resp
+            .json()
+            .await
+            .map_err(|e| NafsError::BackendProtocol(format!("{}: {e}", self.role)))?;
+        Ok((
+            v["timings"]["prompt_n"].as_u64().unwrap_or(0),
+            v["timings"]["cache_n"].as_u64().unwrap_or(0),
+        ))
+    }
+
     /// Raw continuation with a cached prefix is a llama-server feature (`/completion`, `/apply-template`).
     pub fn supports_raw(&self) -> bool {
         self.kind == "llama"
@@ -764,6 +1042,7 @@ impl Backend {
     pub async fn health(&self) -> BackendHealth {
         let url = format!("{}/models", self.cfg.url.trim_end_matches('/'));
         let t0 = Instant::now();
+        let mut weights = None;
         let (ok, served, error) = match self
             .client
             .get(&url)
@@ -773,6 +1052,7 @@ impl Backend {
         {
             Ok(r) if r.status().is_success() => {
                 let v: Value = r.json().await.unwrap_or(Value::Null);
+                weights = v["data"][0]["weights"].as_str().map(String::from);
                 let ids = v["data"]
                     .as_array()
                     .map(|a| {
@@ -810,6 +1090,7 @@ impl Backend {
             error,
             in_flight: max - self.sem.available_permits(),
             max_in_flight: max,
+            weights,
         }
     }
 }

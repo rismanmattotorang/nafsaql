@@ -1,0 +1,30 @@
+[0;1;38;5;250;48;5;236m Nafs-Aql [0;38;5;250;48;5;236m│ New chat                                                                                [0m
+[0m           [0;38;5;240m┌[0;1;38;5;80m Help · ↑↓ scroll · Esc closes [0;38;5;240m─────────────────────────────────────────────┐[0m           [0m
+[0;1;38;5;80m  Nafs-Aql[0m [0;38;5;240m│[0m [0;1;38;5;80mWriting[0m                                                                    [0;38;5;240m│[0m           [0m
+[0m  Two model[0;38;5;240m│[0m [0;38;5;80mEnter           [0m Send the question                                         [0;38;5;240m│[0mystem 2    [0m
+[0m  takes ove[0;38;5;240m│[0m [0;38;5;80mAlt+Enter       [0m New line (also Shift+Enter or Ctrl-J)                     [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80m↑ ↓             [0m Earlier questions, when the box is empty                  [0;38;5;240m│[0m           [0m
+[0m  [0;38;5;245mType a qu[0;38;5;240m│[0m [0;38;5;80m/               [0m Commands; Tab completes, Enter runs                       [0;38;5;240m│[0m           [0m
+[0m  [0;38;5;245mAlt+Enter[0;38;5;240m│[0m [0;38;5;80mCtrl-W Ctrl-U   [0m Delete a word, or to the start of the line                [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m                                                                            [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;1;38;5;80mAnswers[0m                                                                    [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80mEsc             [0m Stop the answer being written                             [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80mCtrl-C          [0m Stop; press twice to quit                                 [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80mCtrl-R          [0m Ask the last question again                               [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80mCtrl-T          [0m Show or hide the steps behind each answer                 [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80mPgUp PgDn       [0m Scroll; the mouse wheel works too                         [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80mCtrl-End        [0m Jump back to the newest text                              [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m                                                                            [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;1;38;5;80mScreens[0m                                                                    [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80mCtrl-N          [0m New chat                                                  [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80mCtrl-O  F2      [0m Chats: open, rename, pin, delete, search                  [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80mF3              [0m Knowledge bases                                           [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80mF4              [0m Files (nafs://)                                           [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80mF5              [0m Status                                                    [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80m?  F1           [0m This help                                                 [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;38;5;80mEsc             [0m Back to the chat                                          [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m                                                                            [0;38;5;240m│[0m           [0m
+[0m           [0;38;5;240m│[0m [0;1;38;5;80mCommands[0m                                                                   [0;38;5;240m│[0m           [0m
+[0;38;5;240m── [0;38;5;245mEnter se[0;38;5;240m│[0m [0;38;5;80m/new            [0m Start a new chat                                          [0;38;5;240m│───────────[0m
+[0;38;5;80m› [0;38;5;245mAsk anyth[0;38;5;240m└────────────────────────────────────────────────────────────────────────────┘[0m           [0m
+[0;38;5;114;48;5;236m ● online[0;38;5;250;48;5;236m · engine smiley[0;38;5;114;48;5;236m · S1 ● · S2 ●[0;38;5;250;48;5;236m · load 0 · Qwen3-1.7B                                ? help [0m

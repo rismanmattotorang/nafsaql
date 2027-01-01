@@ -1,0 +1,321 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "c12",
+ "track": "c",
+ "title": "A transformer from scratch, in code",
+ "mins": 10,
+ "blurb": "Seventy-eight lines of numpy: a tokenizer, embeddings, RMSNorm, causal multi-head attention with RoPE, a SwiGLU MLP, a tied head, the loss, its exact gradient and an AdamW step. Every parameter it allocates is counted, and the count matches real models.",
+ "keywords": [
+  "transformer",
+  "from",
+  "scratch",
+  "numpy",
+  "gpt",
+  "implementation",
+  "parameter",
+  "count",
+  "flops",
+  "rope",
+  "swiglu",
+  "rmsnorm",
+  "adamw",
+  "backward",
+  "pass",
+  "nanogpt"
+ ],
+ "terms": [
+  "rope",
+  "swiglu",
+  "tied_embeddings",
+  "normalisation",
+  "parameter"
+ ],
+ "prereq": [
+  "c7",
+  "c8",
+  "c11",
+  "a6"
+ ],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "A1 Basics: a transformer language model from scratch"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L5 Transformers; default project: GPT-2"
+  }
+ ],
+ "goals": [
+  "Read and run a complete decoder-only transformer — forward pass, loss, backward pass and AdamW — in plain numpy.",
+  "Count a transformer's parameters line by line from its configuration, and know when $12Ld^2$ is a good estimate.",
+  "Reproduce the published parameter totals of GPT-2, SmolLM2-360M, Qwen3-0.6B and Llama-3-8B from their configs.",
+  "Estimate forward and training FLOPs per token from the same count."
+ ],
+ "body": [
+  {
+   "md": "Track C took the transformer apart one component at a time. This lesson puts it back together as a program. The listing below is complete: paste the five panels into one file and it trains, printing its loss. It is the same shape as the course's micro-model (width 32, two layers, four heads, feed-forward width 64) and every architectural choice is the one current open models make — pre-norm RMSNorm, rotary positions, a SwiGLU MLP, a tied output head. Nothing is imported but numpy, so nothing is hidden; the one concession is that the backward pass is written by hand, which a real codebase leaves to autograd."
+  },
+  {
+   "h": "1. Tokens and parameters"
+  },
+  {
+   "md": "```python\nimport numpy as np\nrng = np.random.default_rng(0)\ntext = \"the cat sat on the mat. the dog sat on the log. \" * 40\nvocab = sorted(set(text)); V = len(vocab)          # tokenizer stub: one token per character\nids = np.array([vocab.index(ch) for ch in text])\nD, L, H, F, T = 32, 2, 4, 64, 32                    # width, layers, heads, SwiGLU width, context\nhd = D // H\nW = lambda i, o, s=1.0: rng.normal(0, s / np.sqrt(i), (i, o))\nP = {\"E\": rng.normal(0, 0.02, (V, D)), \"gf\": np.ones(D)}\nfor l in range(L):\n    P |= {f\"g1.{l}\": np.ones(D), f\"q.{l}\": W(D, D), f\"k.{l}\": W(D, D), f\"v.{l}\": W(D, D), f\"o.{l}\": W(D, D, .5),\n          f\"g2.{l}\": np.ones(D), f\"w1.{l}\": W(D, F), f\"w3.{l}\": W(D, F), f\"w2.{l}\": W(F, D, .5)}\nprint(\"parameters:\", sum(p.size for p in P.values()))\n```"
+  },
+  {
+   "md": "The tokenizer is a stub — one token per character, 14 of them — where a real model uses the byte-pair encoding of lesson B1; nothing downstream cares which. Every weight lives in one dictionary `P`. Projections are initialised at $1/\\sqrt{\\text{fan-in}}$ (lesson A8) and the two that write back into the residual stream, `o` and `w2`, at half that, so the stream does not grow with depth. The count it prints: the embedding $V d = 14 \\times 32 = 448$; per layer two gains ($2 \\times 32$), four attention matrices ($4 \\times 32^2 = 4{,}096$) and three MLP matrices ($3 \\times 32 \\times 64 = 6{,}144$), so $10{,}304$; twice that, plus the final gain of 32. **Total: 21,088.**"
+  },
+  {
+   "h": "2. The pieces: RMSNorm, RoPE, softmax"
+  },
+  {
+   "md": "```python\ndef rms(x, g):\n    r = 1 / np.sqrt((x * x).mean(-1, keepdims=True) + 1e-5); return x * r * g, (x * r, r)\ndef rms_back(dy, g, c):\n    n, r = c; dn = dy * g\n    return r * (dn - n * (dn * n).mean(-1, keepdims=True)), (dy * n).sum(0)\nang = np.arange(T)[:, None] * 10000.0 ** (-np.arange(0, hd, 2) / hd)\ncos, sin = np.cos(ang), np.sin(ang)\ndef rope(x, s=1):                                    # rotate each (even, odd) pair; s=-1 undoes it\n    a, b = x[..., ::2], x[..., 1::2]; y = np.empty_like(x)\n    y[..., ::2], y[..., 1::2] = a * cos - s * b * sin, s * a * sin + b * cos; return y\nsplit = lambda x: x.reshape(T, H, hd).transpose(1, 0, 2)\nmerge = lambda x: x.transpose(1, 0, 2).reshape(T, D)\nmask = np.triu(np.full((T, T), -np.inf), 1)\ndef softmax(z): e = np.exp(z - z.max(-1, keepdims=True)); return e / e.sum(-1, keepdims=True)\nsig = lambda z: 1 / (1 + np.exp(-z))\n```"
+  },
+  {
+   "md": "**RMSNorm** divides each position's vector by its root mean square and multiplies by a learned gain $g$ — $d$ parameters per norm. **RoPE** (Su et al., 2021) rotates each consecutive pair of query and key coordinates by an angle proportional to the position, at frequencies $10000^{-2i/d_h}$; a rotation is orthogonal, so its backward pass is the same rotation run the other way (`s=-1`). It has **no parameters** — which is why the counter below shows none for positions unless you pick GPT-2, whose learned position table adds $1024 \\times 768$. The mask puts $-\\infty$ above the diagonal, so after the softmax no position attends to a later one (lesson C3)."
+  },
+  {
+   "h": "3. The forward pass and the loss"
+  },
+  {
+   "md": "```python\ndef forward(x_ids, y_ids):\n    x, tape = P[\"E\"][x_ids], []\n    for l in range(L):\n        n, c1 = rms(x, P[f\"g1.{l}\"])\n        q, k, v = rope(split(n @ P[f\"q.{l}\"])), rope(split(n @ P[f\"k.{l}\"])), split(n @ P[f\"v.{l}\"])\n        a = softmax(q @ k.transpose(0, 2, 1) / np.sqrt(hd) + mask)\n        o = merge(a @ v); x = x + o @ P[f\"o.{l}\"]\n        m, c2 = rms(x, P[f\"g2.{l}\"])\n        h1, h3 = m @ P[f\"w1.{l}\"], m @ P[f\"w3.{l}\"]; u = h1 * sig(h1) * h3\n        x = x + u @ P[f\"w2.{l}\"]\n        tape.append((n, c1, q, k, v, a, o, m, c2, h1, h3, u))\n    f, cf = rms(x, P[\"gf\"])\n    p = softmax(f @ P[\"E\"].T)                        # tied head: the embedding, transposed\n    loss = -np.log(p[np.arange(T), y_ids]).mean()\n    return loss, (x_ids, y_ids, tape, f, cf, p)\n```"
+  },
+  {
+   "md": "Each block is the two-line recipe of lesson C7: $x \\leftarrow x + \\mathrm{Attn}(\\mathrm{RMSNorm}(x))$, then $x \\leftarrow x + \\mathrm{MLP}(\\mathrm{RMSNorm}(x))$. Attention splits the width into $H$ heads of $d_h = 8$, scores $qk^\\top/\\sqrt{d_h}$, masks, normalises, mixes values and merges the heads back: $4d^2$ parameters (`q, k, v, o`). The MLP is **SwiGLU** (Shazeer, 2020), $\\big(\\mathrm{SiLU}(xW_1)\\odot xW_3\\big)W_2$, $3dF$ parameters. The head reuses the embedding, $E^\\top$ — **tied**, zero new parameters — and the loss is the mean of $-\\log p$ of the true next token (lesson A5). At initialisation the loss is about 2.71, close to $\\ln 14 = 2.64$, as A8's checklist says it should."
+  },
+  {
+   "h": "4. The backward pass"
+  },
+  {
+   "md": "```python\ndef backward(cache):\n    x_ids, y_ids, tape, f, cf, p = cache; G = {}\n    dz = p.copy(); dz[np.arange(T), y_ids] -= 1; dz /= T\n    G[\"E\"] = dz.T @ f; dx, G[\"gf\"] = rms_back(dz @ P[\"E\"], P[\"gf\"], cf)\n    for l in reversed(range(L)):\n        n, c1, q, k, v, a, o, m, c2, h1, h3, u = tape[l]\n        G[f\"w2.{l}\"] = u.T @ dx; du = dx @ P[f\"w2.{l}\"].T; s = sig(h1)\n        dh3, dh1 = du * h1 * s, du * h3 * s * (1 + h1 * (1 - s))\n        G[f\"w1.{l}\"], G[f\"w3.{l}\"] = m.T @ dh1, m.T @ dh3\n        dm, G[f\"g2.{l}\"] = rms_back(dh1 @ P[f\"w1.{l}\"].T + dh3 @ P[f\"w3.{l}\"].T, P[f\"g2.{l}\"], c2)\n        dx = dx + dm\n        G[f\"o.{l}\"] = o.T @ dx; do = split(dx @ P[f\"o.{l}\"].T)\n        da, dv = do @ v.transpose(0, 2, 1), a.transpose(0, 2, 1) @ do\n        ds = a * (da - (da * a).sum(-1, keepdims=True)) / np.sqrt(hd)\n        dq, dk = merge(rope(ds @ k, -1)), merge(rope(ds.transpose(0, 2, 1) @ q, -1))\n        G[f\"q.{l}\"], G[f\"k.{l}\"], G[f\"v.{l}\"] = n.T @ dq, n.T @ dk, n.T @ merge(dv)\n        dn = dq @ P[f\"q.{l}\"].T + dk @ P[f\"k.{l}\"].T + merge(dv) @ P[f\"v.{l}\"].T\n        dn, G[f\"g1.{l}\"] = rms_back(dn, P[f\"g1.{l}\"], c1); dx = dx + dn\n    np.add.at(G[\"E\"], x_ids, dx); return G\n```"
+  },
+  {
+   "md": "This is lesson A4's chain rule, applied in reverse order to the operations the forward pass recorded. Three lines carry the ideas: the loss gradient at the logits is $p - y$ (A5); at each residual the gradient is **added** — `dx = dx + dm` — which is the additive path of lesson B5 working across layers; and the tied embedding collects gradient twice, from the head and from the lookup (`np.add.at`). Four random entries of every tensor in `G` were checked against central finite differences; the worst relative error was $5\\times10^{-7}$."
+  },
+  {
+   "h": "5. AdamW and the training loop"
+  },
+  {
+   "md": "```python\nM1 = {k: np.zeros_like(p) for k, p in P.items()}; M2 = {k: np.zeros_like(p) for k, p in P.items()}\ndef adamw(G, t, lr=3e-3, b1=.9, b2=.95, wd=.1, eps=1e-8):\n    for k in P:\n        M1[k] = b1 * M1[k] + (1 - b1) * G[k]; M2[k] = b2 * M2[k] + (1 - b2) * G[k] ** 2\n        step = (M1[k] / (1 - b1 ** t)) / (np.sqrt(M2[k] / (1 - b2 ** t)) + eps)\n        P[k] -= lr * (step + (wd * P[k] if P[k].ndim == 2 else 0))   # decay matrices, not gains\n\nfor t in range(1, 301):\n    i = rng.integers(0, len(ids) - T - 1)\n    loss, cache = forward(ids[i:i + T], ids[i + 1:i + T + 1])\n    adamw(backward(cache), t)\n    if t % 50 == 0: print(t, round(loss, 3))\n```"
+  },
+  {
+   "md": "AdamW exactly as A6 and A8 describe it: two moment estimates per parameter, bias-corrected, and decoupled weight decay applied to matrices but not to gains. The loop samples a random 32-character window, predicts each next character, and steps. It prints `parameters: 21088`, then the loss at steps 50 to 300: 0.821, 0.364, 0.102, 0.191, 0.108, 0.141 — from $\\ln 14$ to about a tenth of a nat on a text that is almost entirely predictable. Change `D, L, H, F` on the sixth line and everything else follows."
+  },
+  {
+   "h": "Counting it, for any model"
+  },
+  {
+   "md": "Each allocation in the listing is a shape, so a parameter count is a sum of products. Per layer, with $H$ query heads of width $d_h$, $K$ key/value heads and MLP width $F$:\n$$\\underbrace{d\\,H d_h}_{q} + \\underbrace{2\\,d\\,K d_h}_{k,\\,v} + \\underbrace{H d_h\\, d}_{o} + \\underbrace{3\\,d F}_{w_1, w_3, w_2} + \\underbrace{2d}_{\\text{gains}}$$\nplus $Vd$ for the embedding, $Vd$ again if the head is untied, and $d$ for the final gain. With classic choices — $H d_h = d$, $K = H$, a two-matrix MLP of width $4d$ — the matrices make $4d^2 + 8d^2 = 12d^2$ per layer, and the famous estimate $N \\approx 12Ld^2$. A SwiGLU MLP of width $8d/3$ also gives $8d^2$, so the estimate survives. Grouped-query attention, a narrower or wider MLP, and the vocabulary are what move a real model off it."
+  },
+  {
+   "anim": "c12-count"
+  },
+  {
+   "md": "The published configurations, from each release's `config.json`, and what the counter makes of them:\n\n| model | $V$ | $d$ | $L$ | $H$ / KV | $d_h$ | $F$ | head | count | card |\n|---|---|---|---|---|---|---|---|---|---|\n| GPT-2 small | 50,257 | 768 | 12 | 12 / 12 | 64 | 3,072 (GELU) | tied | 124,439,808 | 124M |\n| SmolLM2-360M | 49,152 | 960 | 32 | 15 / 5 | 64 | 2,560 | tied | 361,821,120 | 362M |\n| Qwen3-0.6B | 151,936 | 1,024 | 28 | 16 / 8 | 128 | 3,072 | tied | 596,049,920 | 0.6B |\n| Llama-3-8B | 128,256 | 4,096 | 32 | 32 / 8 | 128 | 14,336 | untied | 8,030,261,248 | 8.03B |\n\nGPT-2 adds learned positions, LayerNorm biases and a bias on every projection; Qwen3 adds an RMSNorm on each head's queries and keys ($2 \\times 128$ per layer) — QK-norm, a guard against attention logits growing until training spikes ([[lesson:a8|A8]] explains why). Its card gives 0.44B non-embedding parameters, and the count is 440,467,456. Note how far $12Ld^2$ misses on Qwen3-0.6B — 0.35B against 0.44B non-embedding — because its 16 heads of width 128 make attention twice as wide as the residual stream."
+  },
+  {
+   "callout": "note",
+   "md": "**FLOPs from the same count.** A matrix of $m$ parameters applied to one token costs $2m$ FLOPs (a multiply and an add each). So a forward pass costs about $2N$ per token plus attention's scores and value mix: $4LTHd_h$ for the **last** token of a full window of $T$ (it attends to all $T$ positions), and half that, $2LTHd_h$, averaged over the positions of a causal sequence. With $Hd_h = d$ that is the $4Lsd$ / $2Lsd$ of lesson S1, and the attention share of the matrix work is about $s/(12d)$. Training — forward, then a backward pass that costs about twice as much — about $6N$ per token. That is the $6ND$ of lesson D2 and of Track S's budgets: Llama-3-8B on 15 trillion tokens is about $7\\times10^{23}$ FLOPs."
+  },
+  {
+   "callout": "warn",
+   "md": "A parameter count says what is stored, not what is computed. Tied heads are stored once and multiplied every token; a mixture of experts (lesson E3) stores every expert and runs only a few. Quote both numbers for such models — \"30B total, 3B active\" — or quote neither."
+  }
+ ],
+ "anims": [
+  {
+   "id": "c12-count",
+   "kind": "frames",
+   "title": "Every parameter, by the line of code that makes it",
+   "caption": "The rows are the lines of the listing above that allocate weights; the count is their shape multiplied out. Pick a published model and the total lands on its model card. The classic estimate $12\\,L\\,d^2$ counts only the matrices inside the blocks, assuming four-wide MLPs and as many key/value heads as query heads — watch where it holds and where grouped-query attention, wide vocabularies and odd MLP widths pull it away.",
+   "note": "FLOPs per token: forward ≈ 2 × (every matrix multiplied, including the output head) + 4·L·T·H·d_h for attention — the cost of the last token of a full window of T; the average over a causal sequence is half that. Training ≈ 3 × forward. Changing any slider switches to a custom model.",
+   "size": [
+    720,
+    294
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "c12-count/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "this lesson's listing",
+    "label": "model",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c12-count/v1-0.webp"
+       }
+      ],
+      "key": "preset=gpt2",
+      "label": "GPT-2 small"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c12-count/v2-0.webp"
+       }
+      ],
+      "key": "preset=smol",
+      "label": "SmolLM2-360M"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c12-count/v3-0.webp"
+       }
+      ],
+      "key": "preset=qwen",
+      "label": "Qwen3-0.6B"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "A complete decoder-only transformer — RMSNorm, RoPE attention, SwiGLU, tied head, cross-entropy, backward pass, AdamW — is under eighty lines of numpy.",
+  "Per layer: $dHd_h + 2dKd_h + Hd_hd$ for attention, $3dF$ for a SwiGLU MLP, $2d$ for the gains; plus $Vd$ (twice if untied).",
+  "$12Ld^2$ is exact for the classic shape and close for SwiGLU at $F = 8d/3$; GQA, odd head widths and big vocabularies move real models off it.",
+  "These formulas reproduce the published totals: GPT-2 124.4M, SmolLM2 362M, Qwen3-0.6B 596M (0.44B non-embedding), Llama-3-8B 8.03B.",
+  "Forward ≈ $2N$ FLOPs per token, training ≈ $6N$, plus the attention term that grows with context."
+ ],
+ "exercises": [
+  {
+   "q": "Llama-3-8B: $V = 128{,}256$, $d = 4{,}096$, $L = 32$, 32 query heads and 8 key/value heads of width 128, SwiGLU width $F = 14{,}336$, untied head, RMSNorm gains only. Compute its total parameter count.",
+   "answer": {
+    "num": 8030261248,
+    "tol": 0.003
+   },
+   "unit": "parameters",
+   "hint": "Per layer: $q$ and $o$ are $4096 \\times 4096$ each, $k$ and $v$ are $4096 \\times 1024$ each, the MLP is $3 \\times 4096 \\times 14336$, and two gains of 4,096. Then the embedding and the head, $128256 \\times 4096$ each, and one final gain.",
+   "solution": "Attention: $2 \\times 16{,}777{,}216 + 2 \\times 4{,}194{,}304 = 41{,}943{,}040$. MLP: $176{,}160{,}768$. Gains: $8{,}192$. Per layer $218{,}112{,}000$; times 32 is $6{,}979{,}584{,}000$. Embedding and head: $2 \\times 525{,}336{,}576 = 1{,}050{,}673{,}152$. Final gain: $4{,}096$. **Total $8{,}030{,}261{,}248$** — the published 8.03B."
+  },
+  {
+   "q": "Qwen3-0.6B: $d = 1{,}024$, $L = 28$, 16 query heads and 8 key/value heads of width 128, SwiGLU width 3,072, RMSNorm gains plus a per-head RMSNorm on queries and keys (128 gains each). How many **non-embedding** parameters does it have (everything except the tied $V \\times d$ embedding)?",
+   "answer": {
+    "num": 440467456,
+    "tol": 0.003
+   },
+   "unit": "parameters",
+   "hint": "Here $H d_h = 2048 \\neq d$: $q$ is $1024 \\times 2048$, $k$ and $v$ are $1024 \\times 1024$, $o$ is $2048 \\times 1024$.",
+   "solution": "Attention: $2{,}097{,}152 + 2 \\times 1{,}048{,}576 + 2{,}097{,}152 = 6{,}291{,}456$. MLP: $3 \\times 1024 \\times 3072 = 9{,}437{,}184$. Gains: $2 \\times 1024 + 2 \\times 128 = 2{,}304$. Per layer $15{,}730{,}944$; times 28 is $440{,}466{,}432$; plus the final gain, **$440{,}467{,}456$** — the card's 0.44B. With the embedding ($151{,}936 \\times 1{,}024 = 155{,}582{,}464$) the total is $596{,}049{,}920$."
+  },
+  {
+   "q": "Evaluate the classic estimate $12Ld^2$ for GPT-2 small ($L = 12$, $d = 768$).",
+   "answer": {
+    "num": 84934656,
+    "tol": 0.003
+   },
+   "unit": "parameters",
+   "hint": "$12 \\times 12 \\times 768^2$.",
+   "solution": "$12 \\times 12 \\times 589{,}824 = 84{,}934{,}656$. The exact non-embedding count is $85{,}056{,}000$ — the extra $121{,}344$ are biases and LayerNorm parameters. The other 39.4M of GPT-2's 124.4M are the token and position embeddings."
+  },
+  {
+   "q": "SmolLM2-360M has 361,821,120 parameters and was trained on 4 trillion tokens. Using training ≈ $6N$ FLOPs per token, what was its training compute?",
+   "answer": {
+    "num": 8.68370688e+21,
+    "tol": 0.01
+   },
+   "unit": "FLOPs",
+   "hint": "$6 \\times N \\times D$.",
+   "solution": "$6 \\times 361{,}821{,}120 \\times 4\\times10^{12} = 8.68 \\times 10^{21}$ FLOPs. At a sustained $4\\times10^{14}$ FLOP/s per GPU, that is about 250 GPU-days — Track S does this accounting properly."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does the counter show zero parameters for positions in this lesson's listing?",
+   "options": [
+    {
+     "label": "RoPE rotates q and k by fixed angles; nothing is learned",
+     "right": true,
+     "why": "The angles are a deterministic function of position and pair index. GPT-2's learned table (1024 × 768) is the alternative that does cost parameters, and it cannot extend past its length."
+    },
+    {
+     "label": "Positions are folded into the token embedding matrix",
+     "why": "The embedding is indexed by token, not position; one row serves the token wherever it appears."
+    },
+    {
+     "label": "The causal mask already tells the model the order",
+     "why": "The mask says which positions are visible, not how far away they are. Models with no position encoding can infer a little order from it, but this listing relies on RoPE for position."
+    },
+    {
+     "label": "Positions are learned inside the q and k matrices themselves",
+     "why": "W_q and W_k act on each position's vector independently and identically, so they cannot tell positions apart without something positional in the input or a rotation."
+    }
+   ]
+  },
+  {
+   "q": "A model swaps full multi-head attention for grouped-query attention with a quarter as many key/value heads. What happens to the parameter count and to $12Ld^2$?",
+   "options": [
+    {
+     "label": "k, v shrink: count falls below 12Ld²; cache ÷ 4",
+     "right": true,
+     "why": "Attention goes from 4d² to 2d² + 2d·(d/4) = 2.5d² per layer. Parameters fall a little; the cache, which stores only keys and values, falls by four."
+    },
+    {
+     "label": "Nothing changes; GQA is purely a runtime speed trick",
+     "why": "The k and v projections genuinely have fewer output columns, so the stored weights change too — just not by much."
+    },
+    {
+     "label": "Parameters fall by four; the cache is unchanged",
+     "why": "Only k and v shrink, about a third of the attention weights, and the cache is exactly what shrinks by four."
+    },
+    {
+     "label": "Count rises: each query head needs its own key",
+     "why": "It is the opposite: groups of query heads share one key and one value head."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Attention Is All You Need",
+   "who": "A. Vaswani et al.",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1706.03762",
+   "why": "The original architecture; compare its post-norm, sinusoidal-position block with the listing's pre-norm RoPE block."
+  },
+  {
+   "title": "Language Models are Unsupervised Multitask Learners",
+   "who": "A. Radford et al.",
+   "year": 2019,
+   "url": "https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf",
+   "why": "GPT-2: the decoder-only recipe, pre-norm, and the residual-scaled initialisation."
+  },
+  {
+   "title": "RoFormer: Enhanced Transformer with Rotary Position Embedding",
+   "who": "J. Su et al.",
+   "year": 2021,
+   "url": "https://arxiv.org/abs/2104.09864",
+   "why": "RoPE derived: why rotating q and k makes the score depend only on relative position."
+  },
+  {
+   "title": "GLU Variants Improve Transformer",
+   "who": "N. Shazeer",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2002.05202",
+   "why": "SwiGLU and its siblings, compared at equal parameters — the source of the 8d/3 width."
+  },
+  {
+   "title": "nanoGPT",
+   "who": "A. Karpathy",
+   "year": 2022,
+   "url": "https://github.com/karpathy/nanoGPT",
+   "why": "The same model in about three hundred lines of PyTorch, with autograd doing section 4 and a real training loop around it."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-x.js"
+  ]
+ }
+}

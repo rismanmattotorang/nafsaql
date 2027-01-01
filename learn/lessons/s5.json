@@ -1,0 +1,292 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "s5",
+ "track": "s",
+ "title": "Data: from a web crawl to a training corpus",
+ "mins": 10,
+ "blurb": "Most of a model's text comes from the open web, and most of the open web is not worth training on. The pipeline that decides what is.",
+ "keywords": [
+  "common",
+  "crawl",
+  "warc",
+  "wet",
+  "extraction",
+  "language",
+  "id",
+  "quality",
+  "filter",
+  "classifier",
+  "toxicity",
+  "pii",
+  "deduplication",
+  "minhash",
+  "lsh",
+  "jaccard",
+  "mixture",
+  "contamination",
+  "fineweb"
+ ],
+ "terms": [
+  "dedup",
+  "minhash",
+  "contamination",
+  "token"
+ ],
+ "prereq": [
+  "d1",
+  "b1"
+ ],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L13 Data I"
+  },
+  {
+   "course": "CS336",
+   "lec": "L14 Data II"
+  },
+  {
+   "course": "CS336",
+   "lec": "A4 Data"
+  }
+ ],
+ "goals": [
+  "Name the stages from Common Crawl's WARC files to a deduplicated, filtered corpus, and what each one removes.",
+  "Compute a Jaccard similarity over shingles and explain why MinHash estimates it.",
+  "Choose LSH bands and rows for a similarity threshold, using the S-curve 1 − (1 − J^r)^b.",
+  "Explain what test-set contamination does to a benchmark and how decontamination works."
+ ],
+ "body": [
+  {
+   "md": "Pretraining corpora are measured in trillions of tokens, and nearly all of them start as one thing: **Common Crawl**, a non-profit's monthly snapshot of a few billion web pages. A snapshot is a few hundred terabytes of **WARC** files (the raw HTTP responses, HTML and all), with **WET** files alongside holding a crude text extraction. What a model learns depends heavily on what is done with them next."
+  },
+  {
+   "h": "The stages"
+  },
+  {
+   "md": "**Extraction.** HTML is mostly not text: navigation menus, cookie banners, footers, scripts. Extracting the main content from the WARC HTML (with a tool such as trafilatura) rather than using the WET text gives noticeably better models — FineWeb measured it. Pages with almost nothing left are dropped."
+  },
+  {
+   "md": "**Language identification.** A fast classifier (fastText's language ID is the standard) scores each page; keep the languages you want above a confidence threshold."
+  },
+  {
+   "md": "**Heuristic quality filters.** Rules that catch what is obviously not prose: too few words, too many symbols, lines that do not end in punctuation, a word repeated too often, lists of keywords. The Gopher and C4 rules are the classic sets; each removes a few per cent."
+  },
+  {
+   "md": "**Model-based quality filters.** A classifier trained to tell \"good\" text (Wikipedia, books, pages that Wikipedia links to, or pages an LLM rated as educational) from random web text, applied to everything. FineWeb-Edu kept only pages a classifier scored as educational and got a much stronger model per token. The risk is a narrow notion of \"good\" that drops dialects and topics the reference never covered."
+  },
+  {
+   "md": "**Safety and privacy.** Drop pages a toxicity classifier flags; mask email addresses, phone numbers and similar personal data rather than dropping the page."
+  },
+  {
+   "md": "**Deduplication**, exact and near — next section. **Decontamination**: remove anything that overlaps the evaluation sets. **Mixing**: decide how much of each source (web, code, books, papers, maths) goes into the final blend."
+  },
+  {
+   "anim": "s5-crawl"
+  },
+  {
+   "h": "Near duplicates: Jaccard, MinHash and LSH"
+  },
+  {
+   "md": "The web is full of copies: syndicated articles, mirrors, templates with one sentence changed. Exact copies are easy — hash the text. Near copies need a similarity. Turn each document into its set of **shingles** (here, every run of three consecutive words) and use the **Jaccard similarity**\n$$J(A,B) = \\frac{|A\\cap B|}{|A\\cup B|}.$$\nComputing it for every pair of a billion documents is impossible. [[minhash|MinHash]] (Broder, 1997) makes it cheap: apply a random hash function to every shingle and keep the **minimum**. For two documents, the minima agree exactly when the shingle with the smallest hash in $A\\cup B$ lies in $A\\cap B$, which happens with probability $J$. Use $k$ independent hash functions and the fraction that agree estimates $J$ with standard error $\\sqrt{J(1-J)/k}$ — the vertical spread of the dots in the figure. Try 16 hashes and 256."
+  },
+  {
+   "md": "That still leaves comparing every pair of signatures. **Locality-sensitive hashing** avoids it: cut each signature into $b$ bands of $r$ rows, and put two documents in the same bucket if any band matches exactly. A pair with similarity $J$ becomes a candidate with probability\n$$P = 1 - (1 - J^r)^b,$$\nan S-curve with its steep part near $(1/b)^{1/r}$. Choose $b$ and $r$ to put that step at your threshold; only pairs that share a bucket are ever compared. Turn **text extraction** off in the figure to see why extraction comes first. Each copy of an article now carries its own site's menu, the boilerplate shingles dilute what the copies share, and the pairs truly above 0.7 fall from 28 to 3 — the duplicates are still there, but the measurement can no longer see them. Meanwhile unrelated pages from the same site pick up a floor of shared similarity, the cluster near the origin."
+  },
+  {
+   "md": "```python\nimport random, zlib\n\ndef shingles(text, n=3):\n    w = text.split()\n    return {\" \".join(w[i:i + n]) for i in range(len(w) - n + 1)}\n\ndef minhash(sh, k=128, seed=0):\n    rnd = random.Random(seed)\n    P = (1 << 61) - 1                              # a large prime\n    ab = [(rnd.randrange(1, P), rnd.randrange(P)) for _ in range(k)]\n    xs = [zlib.crc32(s.encode()) for s in sh]\n    return [min((a * x + b) % P for x in xs) for a, b in ab]\n\ndef jaccard(a, b):\n    return len(a & b) / len(a | b)\n\nrnd = random.Random(1)\nvocab = [f\"w{i}\" for i in range(500)]\ndoc = [rnd.choice(vocab) for _ in range(200)]\nnear = doc[:]                                      # change 10% of the words\nfor i in rnd.sample(range(200), 20):\n    near[i] = rnd.choice(vocab)\nother = [rnd.choice(vocab) for _ in range(200)]\n\nA, B, O = (shingles(\" \".join(d)) for d in (doc, near, other))\nsa, sb, so = minhash(A), minhash(B), minhash(O)\nest = lambda x, y: sum(u == v for u, v in zip(x, y)) / len(x)\nprint(f\"near-duplicate: exact J {jaccard(A, B):.3f}, MinHash {est(sa, sb):.3f}\")\nprint(f\"unrelated:      exact J {jaccard(A, O):.3f}, MinHash {est(sa, so):.3f}\")\n# LSH: b bands of r rows; P(candidate) = 1 - (1 - J^r)^b\nb, r = 16, 8\nfor J in (0.3, 0.5, 0.7, 0.9):\n    print(f\"J={J}: chance two docs share a band = {1 - (1 - J**r)**b:.3f}\")\n```"
+  },
+  {
+   "md": "It prints an exact Jaccard of 0.578 and a MinHash estimate of 0.586 for the near-duplicate (changing one word in ten breaks nearly half the three-word shingles), 0 and 0 for the unrelated pair, and candidate probabilities of 0.001, 0.061, 0.613 and 1.000 along the S-curve."
+  },
+  {
+   "h": "Contamination, and the mixture"
+  },
+  {
+   "md": "If a benchmark's questions are on the web, they are in the crawl, and a model trained on them scores well without having the ability the benchmark measures. [[contamination|Decontamination]] drops training documents that share a long n-gram (13 words is common) with any evaluation item. It is necessary and not sufficient: paraphrases and translations slip through, which is why lesson [[lesson:d9|D9]] treats a single benchmark score with suspicion."
+  },
+  {
+   "md": "The last decision is the **mixture**: what share of the tokens comes from web text, code, scientific papers, books, maths, and other languages. It is set by small proxy runs — train small models on different mixtures, measure them on held-out tasks — and it matters as much as any architecture choice. High-quality sources are small, so they are often repeated for several epochs while the web is seen once."
+  },
+  {
+   "callout": "warn",
+   "md": "The crawl in the figure is a toy, generated from a fixed seed, with filters that are simplified versions of the real ones. The proportions it removes are illustrative. What carries over is the mechanism: every stage is a computation on the text, and each can be measured by how it changes a small model trained on the result."
+  }
+ ],
+ "anims": [
+  {
+   "id": "s5-crawl",
+   "kind": "frames",
+   "title": "From a crawl to a corpus",
+   "caption": "A toy crawl of 360 pages run through the stages of a real pipeline. Every filter is **computed on the words**: a language score, repetition and symbol ratios, a classifier, a hash for exact copies, **MinHash** signatures for near ones. In the scatter, each dot is a pair of documents: its true Jaccard similarity against MinHash's estimate of it.",
+   "note": "The pages are generated from a fixed seed: 12 sites with their own navigation menus, five languages, spam, symbol soup, a few toxic and personal-data tokens, exact and near copies, and a handful of pages that quote the test set. Switch off text extraction and the menus pollute the shingles: copies of one article on different sites drift apart and are missed, while unrelated pages from one site gain a floor of shared shingles.",
+   "size": [
+    720,
+    502
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "s5-crawl/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "128",
+    "label": "hashes",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "s5-crawl/v1-0.webp"
+       }
+      ],
+      "key": "k=16",
+      "label": "16"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "s5-crawl/v2-0.webp"
+       }
+      ],
+      "key": "k=64",
+      "label": "64"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "s5-crawl/v3-0.webp"
+       }
+      ],
+      "key": "k=256",
+      "label": "256"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Common Crawl WARC → extract main text → language ID → heuristic filters → quality classifier → safety/PII → exact and near dedup → decontaminate → mix.",
+  "Jaccard on shingles measures near-duplication; MinHash estimates it from k minima with error √(J(1−J)/k).",
+  "LSH with b bands of r rows flags a pair with probability 1 − (1 − J^r)^b; put the S-curve's step, ≈ (1/b)^(1/r), at your threshold.",
+  "Contamination inflates benchmarks; n-gram decontamination catches copies, not paraphrases."
+ ],
+ "exercises": [
+  {
+   "q": "Two documents have shingle sets of 120 and 100 shingles, sharing 80. What is their Jaccard similarity?",
+   "answer": {
+    "num": 0.5714285714285714,
+    "tol": 0.01
+   },
+   "hint": "|A ∪ B| = |A| + |B| − |A ∩ B|.",
+   "solution": "$|A\\cup B| = 120 + 100 - 80 = 140$, so $J = 80/140 =$ **0.571**."
+  },
+  {
+   "q": "LSH uses $b = 16$ bands of $r = 8$ rows. What is the probability that a pair with Jaccard similarity 0.7 becomes a candidate?",
+   "answer": {
+    "num": 0.6132677123375208,
+    "tol": 0.02
+   },
+   "hint": "P = 1 − (1 − J^r)^b.",
+   "solution": "$0.7^8 = 0.0576$; $1 - 0.0576 = 0.9424$; $0.9424^{16} = 0.387$; so $P = 1 - 0.387 =$ **0.613**. A threshold of 0.7 wants a steeper or earlier step — fewer rows per band."
+  },
+  {
+   "q": "MinHash with $k = 128$ hash functions estimates a pair whose true Jaccard is 0.5. What is the standard error of the estimate?",
+   "answer": {
+    "num": 0.04419417382415922,
+    "tol": 0.02
+   },
+   "hint": "Each hash agrees with probability J independently: a binomial proportion.",
+   "solution": "$\\sqrt{J(1-J)/k} = \\sqrt{0.25/128} =$ **0.0442**. Quadrupling $k$ to 512 halves it."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does MinHash estimate Jaccard similarity?",
+   "options": [
+    {
+     "label": "Minima agree exactly when A∪B's smallest-hash shingle is in A∩B",
+     "right": true,
+     "why": "Under a random hash that shingle is equally likely to be any element of A∪B, so P(agree) = |A∩B|/|A∪B| = J. Averaging k hashes estimates it."
+    },
+    {
+     "label": "A good hash maps nearby texts to nearby numbers, so minima stay close",
+     "why": "Ordinary hashes deliberately scramble similarity; one changed character gives an unrelated value. The minimum is what carries the signal."
+    },
+    {
+     "label": "Hash functions preserve distances between similar documents",
+     "why": "They do not; that is the opposite of what a hash is for. MinHash works through the minimum over a set."
+    },
+    {
+     "label": "The minimum hash approximates the size of the intersection",
+     "why": "A single minimum says nothing about size. The probability that two minima match is what equals J."
+    }
+   ]
+  },
+  {
+   "q": "In the figure, switching off text extraction makes near-dedup find far fewer near-duplicates. Why?",
+   "options": [
+    {
+     "label": "Each copy's site menu dilutes the shingles it shares with the others",
+     "right": true,
+     "why": "The copies are still there; their Jaccard fell below the threshold because each carries a different site's boilerplate. Extraction must come first."
+    },
+    {
+     "label": "MinHash is unreliable on long documents, and menus make pages longer",
+     "why": "MinHash's error depends on the number of hashes, not document length. The similarity itself changed, and MinHash measured it correctly."
+    },
+    {
+     "label": "Exact dedup has already removed all of the near copies",
+     "why": "Exact dedup removes byte-identical texts only. Near copies differ by a few words and survive it either way."
+    },
+    {
+     "label": "Language ID drops the copies, because menus are not prose",
+     "why": "The menus are English words and pass language ID; the funnel shows that stage keeping more pages, not fewer."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "On the Resemblance and Containment of Documents",
+   "who": "Broder",
+   "year": 1997,
+   "url": "https://doi.org/10.1109/SEQUEN.1997.666900",
+   "why": "MinHash, from the search engine that needed it."
+  },
+  {
+   "title": "The FineWeb Datasets: Decanting the Web for the Finest Text Data at Scale",
+   "who": "Penedo, Kydlíček, Ben Allal, et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2406.17557",
+   "why": "Every stage of a modern Common Crawl pipeline, each ablated by training small models, plus FineWeb-Edu's classifier."
+  },
+  {
+   "title": "Deduplicating Training Data Makes Language Models Better",
+   "who": "Lee, Ippolito, Nystrom, et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2107.06499",
+   "why": "How much duplication there is, what it does to memorisation, and exact-substring plus MinHash dedup."
+  },
+  {
+   "title": "Scaling Language Models: Methods, Analysis & Insights from Training Gopher",
+   "who": "Rae, Borgeaud, Cai, et al.",
+   "year": 2021,
+   "url": "https://arxiv.org/abs/2112.11446",
+   "why": "Appendix A: the heuristic quality filters most pipelines still borrow."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-s.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped"
+ }
+}

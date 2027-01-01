@@ -1,0 +1,239 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "c11",
+ "track": "c",
+ "title": "The shape of a real model",
+ "mins": 6,
+ "blurb": "Four numbers and some multiplication give you the parameter count, the memory, and most of the speed. Here they are for models you can actually run.",
+ "keywords": [
+  "architecture",
+  "config",
+  "grouped",
+  "query",
+  "attention",
+  "gqa",
+  "parameter",
+  "count",
+  "model",
+  "shape"
+ ],
+ "terms": [
+  "parameter",
+  "layer",
+  "head"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L3 Architectures, hyperparameters"
+  },
+  {
+   "course": "CS336",
+   "lec": "L2 PyTorch, resource accounting"
+  }
+ ],
+ "goals": [
+  "Compute a model's parameter count from layers, width, feed-forward width, heads, key/value heads and vocabulary.",
+  "Compute the KV cache per token, with and without grouped-query attention.",
+  "Explain why the embedding is a large share of a small model and a small share of a large one."
+ ],
+ "body": [
+  {
+   "md": "Every model you will download is described by a handful of integers in its header: how many layers, how wide the residual stream is, how wide the feed-forward network is, how many heads, how many *key/value* heads, and how big the vocabulary is. Everything else follows."
+  },
+  {
+   "anim": "c11-shape"
+  },
+  {
+   "h": "Where the parameters are"
+  },
+  {
+   "md": "For any model above about a billion parameters the feed-forward networks are roughly two thirds of the total, attention about a quarter, and the embedding whatever is left. For a *small* model the embedding is suddenly enormous — a vocabulary of 150,000 by a width of 1,536 is 230 million parameters before a single layer, which in a 1.5-billion-parameter model is a sixth of everything."
+  },
+  {
+   "callout": "note",
+   "md": "That is why a careful quantiser treats the embedding and output head as their own decision: on a small model they are a sixth to a third of the file, and no amount of layer pruning touches them."
+  },
+  {
+   "h": "Grouped-query attention"
+  },
+  {
+   "md": "The one shape that is not obvious. A model can have 32 query heads but only 8 key/value heads, with each key/value head shared by four queries. The weights barely change; the **cache** divides by four, because the cache stores keys and values and not queries. Given lesson E2's arithmetic, that is a factor of four off the memory of a long conversation for a small cost in quality — which is why essentially every model since 2023 does it."
+  },
+  {
+   "md": "Switch the control off in the figure to see what the same model's cache would cost without it."
+  }
+ ],
+ "anims": [
+  {
+   "id": "c11-shape",
+   "kind": "frames",
+   "title": "Where a model's parameters are",
+   "caption": "Pick a shape and the count follows from it — there is no mystery in a parameter count, only four numbers and some multiplication. **Grouped-query attention** is the one that is not obvious: fewer key/value heads than query heads shrinks the cache by that ratio and the weights barely at all.",
+   "size": [
+    720,
+    326
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "c11-shape/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "Qwen3 4B",
+    "label": "model",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c11-shape/v1-0.webp"
+       }
+      ],
+      "key": "preset=micro",
+      "label": "this course's"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c11-shape/v2-0.webp"
+       }
+      ],
+      "key": "preset=360m",
+      "label": "SmolLM2 360M"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c11-shape/v3-0.webp"
+       }
+      ],
+      "key": "preset=1_5b",
+      "label": "Qwen2.5 1.5B"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "A handful of header integers fix the parameter count, the memory and most of the speed.",
+  "Above about a billion parameters, feed-forward is about two thirds, attention about a quarter.",
+  "In a small model the embedding is a large share: 233 million of Qwen2.5-1.5B's 1.54 billion.",
+  "Grouped-query attention shares each key/value head among several query heads: cache ÷ ratio, weights barely change."
+ ],
+ "exercises": [
+  {
+   "q": "Using the figure's count — attention $L(2 D H d_h + 2 D\\,KV\\,d_h)$, feed-forward $3LDF$, embedding $VD$ (tied) — what is Qwen3-4B's total with $L = 36$, $D = 2560$, $F = 9728$, $H = 32$, $KV = 8$, $d_h = 128$, $V = 151{,}936$?",
+   "answer": {
+    "num": 4022272000,
+    "tol": 0.01
+   },
+   "unit": "parameters",
+   "hint": "Attention per layer: $2·2560·4096 + 2·2560·1024$.",
+   "solution": "Attention: $36 × (20{,}971{,}520 + 5{,}242{,}880) = 943{,}718{,}400$. Feed-forward: $3 × 36 × 2560 × 9728 = 2{,}689{,}597{,}440$. Embedding: $388{,}956{,}160$. Total $4{,}022{,}272{,}000 ≈ 4.02$ billion (norms omitted)."
+  },
+  {
+   "q": "Qwen3-4B's KV cache stores a key and a value per layer for 8 key/value heads of width 128, at 2 bytes per number. How many bytes per token?",
+   "answer": {
+    "num": 147456,
+    "tol": 0.001
+   },
+   "unit": "bytes",
+   "hint": "$2 × 36 × 8 × 128 × 2$.",
+   "solution": "$2 × 36 × 8 × 128 × 2 = 147{,}456$ bytes, 144 KiB per token. With 32 key/value heads (no grouping) it would be four times that, $589{,}824$ bytes."
+  },
+  {
+   "q": "Same count for Qwen2.5-1.5B: $L = 28$, $D = 1536$, $F = 8960$, $H = 12$, $KV = 2$, $d_h = 128$, $V = 151{,}936$. What percentage of its parameters is the embedding?",
+   "answer": {
+    "num": 15.119,
+    "tol": 0.02
+   },
+   "unit": "%",
+   "hint": "Embedding $= 151{,}936 × 1{,}536$; compute attention and feed-forward the same way as for 4B.",
+   "solution": "Attention $28 × (2·1536·1536 + 2·1536·256) = 154{,}140{,}672$; feed-forward $3 × 28 × 1536 × 8960 = 1{,}156{,}055{,}040$; embedding $233{,}373{,}696$; total $1{,}543{,}569{,}408$. Share: $15.1$ % — the lesson's \"a sixth of everything\"."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A model has 32 query heads and 8 key/value heads. What does that save?",
+   "options": [
+    {
+     "label": "Four times less KV cache, because only keys and values are stored",
+     "right": true,
+     "why": "Queries are consumed within the step that produces them; keys and values are kept for every earlier position. Sharing them across query heads divides the dominant memory cost of a long conversation."
+    },
+    {
+     "label": "Four times fewer parameters",
+     "why": "Only the K and V projections shrink, and those are a small part of the model. The saving is in memory at run time, not in the file."
+    },
+    {
+     "label": "Four times less arithmetic",
+     "why": "Every query head still attends. The arithmetic is essentially unchanged."
+    }
+   ]
+  },
+  {
+   "q": "In a 4-billion-parameter dense model, where are most of the parameters?",
+   "options": [
+    {
+     "label": "In the feed-forward networks — about two thirds",
+     "right": true,
+     "why": "For Qwen3-4B the figure's count gives 2.69 of 4.02 billion in the feed-forward matrices, 0.94 billion in attention and 0.39 billion in the embedding."
+    },
+    {
+     "label": "In attention, because it is the transformer's defining part",
+     "why": "Attention defines the architecture but holds about a quarter of the weights; its cost at long context is in run-time work and cache, not parameters."
+    },
+    {
+     "label": "In the embedding, because the vocabulary is so large",
+     "why": "That is true only of small models. At 4B it is under a tenth."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "GQA: training generalized multi-query transformer models from multi-head checkpoints",
+   "who": "Ainslie et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.13245",
+   "why": "Grouped-query attention, and the quality and cache trade-off between full multi-head and a single shared head."
+  },
+  {
+   "title": "Fast transformer decoding: one write-head is all you need",
+   "who": "Shazeer",
+   "year": 2019,
+   "url": "https://arxiv.org/abs/1911.02150",
+   "why": "Multi-query attention: the extreme case, one key/value head for all queries."
+  },
+  {
+   "title": "Scaling laws for neural language models",
+   "who": "Kaplan et al.",
+   "year": 2020,
+   "url": "https://arxiv.org/abs/2001.08361",
+   "why": "Counting non-embedding parameters from the shape, and why that count predicts loss."
+  },
+  {
+   "title": "Qwen3 technical report",
+   "who": "Qwen Team",
+   "year": 2025,
+   "url": "https://arxiv.org/abs/2505.09388",
+   "why": "The configuration of the model the lesson counts."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons4.js"
+  ],
+  "edited": "figure c11-shape: the \"Your own model\" button is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

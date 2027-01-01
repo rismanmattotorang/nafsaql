@@ -1,0 +1,30 @@
+ Nafs-Aql │ Files
+ File  nafs://memory/profile.md
+ Profile
+
+ • Prefers short answers with the result first.
+ • Works on a 4-core Intel Mac without a GPU.
+
+ Recent topics
+
+ 1. Release checklist
+ 2. Gate calibration
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ ↑↓ PgUp/PgDn read · Esc back to the list
+ ● online · engine smiley · S1 ● · S2 ● · load 0 · Qwen3-1.7B                                ? help

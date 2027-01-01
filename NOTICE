@@ -1,7 +1,15 @@
 Nafs-Aql
 Copyright 2026 Dirac R&D Team (https://dirac.id)
+Nafs-Aql is a product of Dirac (https://dirac.id).
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Inference engines:
+- Smiley Core (ParagonCorp): the default CPU inference engine, vendored as rust/crates/smiley-core and served by
+  rust/crates/nafs-smiley-server. Changes made for Nafs-Aql are marked `// nafs-aql:` in its source.
+- Peregrine (RantAI, https://rantai.dev, github.com/RantAI-dev/peregrine): Apache-2.0, Copyright RantAI and the
+  Peregrine contributors. The second selectable CPU inference engine (Phase 39). Not vendored: built from a separate
+  checkout in third_party/peregrine (commit 194bfb7, v0.3.0) and run as its own process by scripts/serve_peregrine.sh.
 
 Third-party components keep their own licences:
 - Qwen3 models (Alibaba Cloud / Qwen Team): Apache-2.0. Weights are not part of this repository.
@@ -12,6 +20,40 @@ Third-party components keep their own licences:
 - EAGLE-3 speculative heads (AngelSlim): Apache-2.0. Not part of this repository.
 - OpenAI Codex (codex-rs, Copyright 2025 OpenAI): Apache-2.0. The apply_patch parser and matcher, output
   truncation and the exec output format are derived from it in rust/crates/nafs-harness (see its NOTICE).
+- SurrealDB (SurrealDB Ltd): Business Source License 1.1. Not vendored or redistributed; the server binary is
+  downloaded by scripts/serve_surreal.sh into tools/surrealdb and run as a separate local process (Knowledge Base).
+- Memorilla (snap-stanford/memorilla, arXiv 2610.21375): Apache-2.0. The memory-module design and data layout are
+  followed in the Knowledge Base work; the reference checkout lives in third_party/memorilla (not in version control).
 - Open Math Harness (openmathmodel/open-math-harness): Apache-2.0. The Lean textual rules and verify protocol,
   the discovery scoring protocol and the candidate-tree policy are derived from it in rust/crates/nafs-harness
   (see its NOTICE).
+- Nivo (@nivo/*, Raphael Benitte): MIT, bundled with React (MIT) and d3 modules (ISC / BSD-3-Clause) into
+  rust/crates/nafs-web/assets/nivo.js by tools/nivo-bundle (pinned in its package-lock.json). Loaded by the chat page
+  only when an answer contains a chart.
+- Ontology Anything (github.com/gogoymh/ontology-anything, commit e8d4632): Apache-2.0, Copyright the Ontology
+  Anything authors. The quote normaliser, word-boundary and bounded fuzzy match, quote location and relation grounding
+  ladder, and short-form rules are adapted from it in rust/crates/nafs-kb/src/ground.rs (Phase 41, marked in the file
+  header); the ontology schema model, table reading, export formats and scoring follow its design. Its domain
+  benchmark (5 schemas, 30 self-authored documents with gold) is copied to benchmarks/ontology_phase41/domains with
+  its licence.
+- Smiley (ParagonCorp, gitlab.com/risman.adnan/smiley, commit 60cb890e35b3776c3b10eec2473d64d473e208a8): Apache-2.0 as
+  stated in its README. The Learn course (Phase 43) ports 63 of its lessons (text, quizzes, problem sets, readings,
+  glossary) into learn/ with tools/learn/convert_smiley.mjs, and the frames under learn/figures/ are pictures drawn by
+  its own figure code (ui/js/tutorviz.js, tutorlab.js, tutorlessons*.js), captured by tools/learn/capture_figures.py.
+  Each ported lesson records its source commit and files in its `source` field; Smiley-product references were
+  rewritten (tools/learn/rewrites.json). Track N (The Semantic Duo) is new and not derived from Smiley.
+- OpenAI Codex (github.com/openai/codex, codex-rs at revision f8cc658, Copyright 2025 OpenAI): Apache-2.0. Phase 47
+  follows these designs without copying code: core/src/agents_md.rs (nafs-harness/src/instructions.rs);
+  core/src/tools/handlers/plan.rs (plan.rs); rollout/src/recorder.rs and core/src/session/rollout_reconstruction.rs
+  (session.rs, nafs-memory/src/sessions.rs); execpolicy-rules/src/decision.rs, core/src/exec_policy.rs and
+  shell-command/src/command_safety/is_dangerous_command.rs (permission.rs); secrets/src/sanitizer.rs, the four
+  redaction patterns (nafs-memory/src/redact.rs). Its terminal client (codex-rs/tui) was read for conventions only.
+- OpenCode (github.com/anomalyco/opencode at revision 3ddd198, Copyright (c) 2025 opencode): MIT. Phase 47 follows
+  these designs without copying code: packages/core/src/permission.ts and util/wildcard.ts (nafs-harness/src/
+  permission.rs); tool/plugin/edit.ts missHint (hint.rs); session/compaction.ts flattenAndDropOldest (context.rs
+  shrink_ladder); snapshot.ts and session/revert.ts (snapshot.rs); tool/plugin/todo.ts (plan.rs);
+  instruction-discovery.ts (instructions.rs).
+- Model Context Protocol specification (github.com/modelcontextprotocol/modelcontextprotocol, commit 1840cf5),
+  revisions 2024-11-05 to 2026-07-28: implemented by rust/crates/nafs-mcp, read as a specification only.
+- ratatui (MIT), crossterm (MIT), unicode-width and unicode-segmentation (MIT / Apache-2.0): dependencies of the
+  terminal client rust/crates/nafs-tui.

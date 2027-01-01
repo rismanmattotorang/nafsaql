@@ -17,6 +17,7 @@ models/*
 tools/tectonic
 # Rust
 rust/target/
+desktop/target/
 # Third-party checkouts and their build output (re-create with the commands in third_party/README.md)
 third_party/*/
 run/
@@ -31,6 +32,8 @@ tools/venv-convert/
 tools/tectonic
 *.gguf
 *.safetensors
+# Parity fixtures of the Memorilla module (under 1 MB, needed by CI)
+!rust/crates/nafs-memorilla/tests/fixtures/**/*.safetensors
 *.bin
 # Machine-local state
 *.bak
@@ -41,3 +44,11 @@ tools/tectonic
 # Derived item sets: regenerate with `python3 -I scripts/build_item_set.py --no-fetch` (seeded; sha256 recorded in docs/status/PROGRESS.md)
 data/bench/calib_set.jsonl
 data/bench/core_set.jsonl
+# SurrealDB server binary (scripts/serve_surreal.sh fetches it)
+tools/surrealdb/
+
+# Source papers used as knowledge-base fixtures (59 MB of third-party PDFs; not part of the repository).
+papers/
+
+# Phase 38: the reasoning cache (entries, build queue, compiled module) is runtime data
+data/arc/

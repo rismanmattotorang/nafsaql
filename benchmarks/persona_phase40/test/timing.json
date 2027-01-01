@@ -1,0 +1,16 @@
+{
+  "assemble_us_median": {
+    "personal": 276.02,
+    "shared": 108.66
+  },
+  "assemble_us_p95": {
+    "personal": 362.87,
+    "shared": 145.42
+  },
+  "build_ms_median": 26.06,
+  "build_ms_p95": 100.7,
+  "note": "release build, one core, reference machine; measured while other work shared the host",
+  "programs_accepted_personal": 40,
+  "statements_read": 440,
+  "users": 40
+}

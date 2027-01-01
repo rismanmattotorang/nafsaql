@@ -1,0 +1,30 @@
+ Nafs-Aql │ Files
+ Files  nafs://
+▌▸ kb/                               Knowledge bases and their documents
+ ▸ memory/                           What is remembered about you and earlier chats
+ ▸ sessions/                         Chats, one folder each
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ Enter open · ← or Backspace up · r reload · Esc back
+ ● online · engine smiley · S1 ● · S2 ● · load 0 · Qwen3-1.7B                                ? help

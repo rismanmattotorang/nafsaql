@@ -9,6 +9,7 @@
 //! - Own process group (setsid), killed as a whole on exit, timeout, memory or output overrun.
 //! - CPU and file-size rlimits; memory enforced by RSS polling (macOS ignores RLIMIT_AS).
 //! - Output is streamed into bounded tail buffers; never more than a few KB is kept in memory.
+use nafs_types::LockExt;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -441,6 +442,48 @@ fn kill_group(pid: i32) {
     }
 }
 
+/// A private scratch directory (mode 0700: other local users cannot read the candidate or the hidden tests)
+/// that is removed when dropped, also when the request is cancelled mid-run. Model code may `chmod 000` what it
+/// created inside, so permissions are restored before the removal.
+struct Scratch {
+    path: PathBuf,
+}
+impl Scratch {
+    fn new() -> Result<Self, String> {
+        let raw = std::env::temp_dir().join(format!("nafs-sbx-{}", uuid::Uuid::new_v4()));
+        let mut builder = std::fs::DirBuilder::new();
+        builder.recursive(true);
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+        builder
+            .create(&raw)
+            .map_err(|e| format!("sandbox setup failed: {e}"))?;
+        // Seatbelt matches resolved paths: /var/folders is a symlink to /private/var/folders.
+        Ok(Scratch {
+            path: std::fs::canonicalize(&raw).unwrap_or(raw),
+        })
+    }
+}
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        #[cfg(unix)]
+        fn make_removable(p: &Path) {
+            use std::os::unix::fs::PermissionsExt;
+            if std::fs::symlink_metadata(p).is_ok_and(|m| m.is_dir()) {
+                let _ = std::fs::set_permissions(p, std::fs::Permissions::from_mode(0o700));
+                if let Ok(entries) = std::fs::read_dir(p) {
+                    for e in entries.flatten() {
+                        make_removable(&e.path());
+                    }
+                }
+            }
+        }
+        #[cfg(unix)]
+        make_removable(&self.path);
+        let _ = std::fs::remove_dir_all(&self.path);
+    }
+}
+
 /// Run `entry` (one of `files`) with `python` inside the sandbox. `stdin` is written then closed.
 pub async fn run(
     files: &[(&str, &str)],
@@ -449,10 +492,8 @@ pub async fn run(
     python: &str,
     limits: &SandboxLimits,
 ) -> Result<SandboxOutput, String> {
-    let raw = std::env::temp_dir().join(format!("nafs-sbx-{}", uuid::Uuid::new_v4()));
-    std::fs::create_dir_all(&raw).map_err(|e| format!("sandbox setup failed: {e}"))?;
-    // Seatbelt matches resolved paths: /var/folders is a symlink to /private/var/folders.
-    let dir: PathBuf = std::fs::canonicalize(&raw).unwrap_or(raw.clone());
+    let scratch = Scratch::new()?;
+    let dir = scratch.path.clone();
     let program = Program::Python {
         python: python.to_string(),
         entry: dir.join(entry),
@@ -460,7 +501,6 @@ pub async fn run(
     let result = run_in(&dir, files, &program, stdin, limits)
         .await
         .map(|o| o.relative_to(&dir));
-    let _ = std::fs::remove_dir_all(&dir);
     result
 }
 
@@ -475,9 +515,8 @@ pub async fn run_program(
     stdin: Option<&str>,
     limits: &SandboxLimits,
 ) -> Result<SandboxOutput, String> {
-    let raw = std::env::temp_dir().join(format!("nafs-sbx-{}", uuid::Uuid::new_v4()));
-    std::fs::create_dir_all(&raw).map_err(|e| format!("sandbox setup failed: {e}"))?;
-    let dir: PathBuf = std::fs::canonicalize(&raw).unwrap_or(raw.clone());
+    let scratch = Scratch::new()?;
+    let dir = scratch.path.clone();
     let program = Program::Native {
         exe: exe.to_path_buf(),
         args: args
@@ -493,7 +532,6 @@ pub async fn run_program(
     let result = run_in(&dir, files, &program, stdin, limits)
         .await
         .map(|o| o.relative_to(&dir));
-    let _ = std::fs::remove_dir_all(&dir);
     result
 }
 
@@ -590,10 +628,10 @@ async fn run_in(
                 Ok(0) | Err(_) => break,
                 Ok(n) => {
                     let total = {
-                        let mut t = tail.lock().unwrap();
+                        let mut t = tail.locked();
                         t.push(&buf[..n]);
                         t.total
-                    } + other.lock().unwrap().total;
+                    } + other.locked().total;
                     if total > hard {
                         over.store(true, Ordering::SeqCst);
                     }
@@ -627,7 +665,7 @@ async fn run_in(
                     else if over.load(Ordering::SeqCst) { Some(format!("output limit of {} bytes exceeded", hard)) }
                     else if pid > 0 && rss_bytes(pid).map(|b| b > mem_limit).unwrap_or(false) { Some(format!("memory limit of {} MB exceeded", limits.memory_mb)) }
                     else { None };
-                if let Some(r) = reason { *killed.lock().unwrap() = Some(r); if pid > 0 { kill_group(pid); } let _ = child.kill().await; break None; }
+                if let Some(r) = reason { *killed.locked() = Some(r); if pid > 0 { kill_group(pid); } let _ = child.kill().await; break None; }
             }
         }
     };
@@ -637,9 +675,9 @@ async fn run_in(
     for h in [so, se].into_iter().flatten() {
         let _ = tokio::time::timeout(Duration::from_secs(2), h).await;
     }
-    let killed = killed.lock().unwrap().clone();
-    let stdout = out_tail.lock().unwrap().text();
-    let stderr = err_tail.lock().unwrap().text();
+    let killed = killed.locked().clone();
+    let stdout = out_tail.locked().text();
+    let stderr = err_tail.locked().text();
     Ok(SandboxOutput {
         exit_ok: status.map(|s| s.success()).unwrap_or(false) && killed.is_none(),
         stdout,

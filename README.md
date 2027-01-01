@@ -4,252 +4,196 @@
 
 ### Fast when it can. Careful when it must.
 
-**A verifier-gated dual-process AI that runs on a CPU.**
-A small model answers at once. A reasoning model deliberates only when it pays. Exact checkers, not model agreement, decide what counts as correct.
+A private AI assistant that runs on **four CPU cores**, answers from **your own documents**,<br>
+and **tells you when it is not sure**.
 
 [![CI](https://github.com/rismanmattotorang/nafsaql/actions/workflows/ci.yml/badge.svg)](https://github.com/rismanmattotorang/nafsaql/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/badge/release-0.4.0-0f766e.svg)](docs/release/RELEASE-0.4.0.md)
+[![Runs on CPU](https://img.shields.io/badge/runs%20on-CPU-teal.svg)](docs/features_and_results.md)
+[![Rust](https://img.shields.io/badge/built%20with-Rust-b7410e.svg)](rust/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Rust 1.96+](https://img.shields.io/badge/rust-1.96%2B-orange.svg)](rust/Cargo.toml)
-[![CPU only](https://img.shields.io/badge/inference-CPU--only-teal.svg)](#measured-results)
-[![Status: research preview](https://img.shields.io/badge/status-research%20preview-8A2BE2.svg)](docs/roadmap/STATUS.md)
-[![Built by Dirac R&D Team](https://img.shields.io/badge/built%20by-Dirac%20R%26D%20Team-111827.svg)](https://dirac.id)
 
-[Technical report](docs/report/nafs_aql_report.pdf) ·
-[Slides](docs/slides/nafs_aql_slides.pdf) ·
-[Specification](docs/spec/nafs_aql_spec.pdf) ·
-[Roadmap](docs/roadmap/nafs_aql_roadmap.pdf) ·
-[Status](docs/roadmap/STATUS.md) ·
-[User guide](docs/user_guide.md)
+[**Website**](https://rismanmattotorang.github.io/nafsaql/) &nbsp;·&nbsp;
+[**Quick start**](#quick-start) &nbsp;·&nbsp;
+[**Product tour**](docs/product_tour.md) &nbsp;·&nbsp;
+[**Paper**](docs/report/nafs_aql_report.pdf) &nbsp;·&nbsp;
+[**Docs**](docs/index.md)
 
-<br>
-
-<img src="docs/shared/screenshots/chat.png" alt="Nafs-Aql chat: System 2 deliberation, judged answer, and the gate's decision record" width="920">
+<img src="docs/shared/screenshots/chat.png" alt="Nafs-Aql answering a question and showing how the answer was checked" width="880">
 
 </div>
 
----
+<br>
 
-## Why Nafs-Aql
-
-Reasoning models get hard questions right by spending inference compute, and waste it on easy ones. On a laptop-class CPU the waste is not abstract: Qwen3-4B-Thinking decodes at roughly 6–8 tokens/s on four cores, so one long chain of thought is minutes. Nafs-Aql asks a single question and answers it with measurements:
-
-> **When is deliberation worth its cost, and who decides that it worked?**
-
-Three design rules follow.
-
-| Rule | What it means in the code |
-|---|---|
-| **Cheap first** | System 1 (Qwen3-1.7B) drafts immediately. The *Aql Gate* escalates to System 2 (Qwen3-4B-Thinking-2507) only when the expected error saved outweighs the price of the extra latency: `L·(ê₁ − ê₂) > λ·Δc`. |
-| **Evidence, not agreement** | Where an exact checker exists (math references, Python unit tests in a sandbox, JSON Schema) its verdict is final. Agreement between samples is a *flag*, never proof. Everything else is labelled *consensus* or *unverified*, and the system can *abstain*. |
-| **Measure, then keep** | Every speed-up has to survive an interleaved A/B on the reference machine. The rejected ones are published next to the adopted ones. |
-
-## How it works
-
-```mermaid
-flowchart LR
-  U["Client · Web UI"] --> G["Rust gateway · axum"]
-  G --> O[Orchestrator]
-  O -->|"draft + log-probs"| S1["System 1<br/>Qwen3-1.7B"]
-  S1 --> V1{Exact verifier}
-  V1 -->|"passes"| T[Accepted · verified]
-  V1 -->|"fails, or the gate says so"| S2["System 2<br/>Qwen3-4B-Thinking<br/>draft-blind, budget-forced"]
-  S2 -->|"adaptive exit:<br/>probe, then verify"| V2{Verifier or judge}
-  V2 -->|"passes"| T
-  V2 -->|"no candidate in budget"| X["Abstain, with a notice"]
-  O --> L[("Muhasaba ledger<br/>audits · drift · calibration")]
-```
-
-Every request moves through a small, bounded automaton and the reply says where it ended up:
-
-| State | Meaning | Design vocabulary |
-|:--:|---|---|
-| **A** | System 1 drafts (fast, no reasoning) | *nafs*: the first impulse |
-| **L** | The gate or a verifier flags the draft | *lawwāma*: self-reproach |
-| **M** | System 2 deliberates, never seeing the draft, within a token budget | *ʿaql*: reflection |
-| **T** | Accepted with an assurance level: *verified*, *consensus* or *unverified* | *muṭmaʾinna*: at rest |
-| **X** | Abstain: no candidate earned acceptance | *tawaqquf*: withholding judgement |
-
-> The Islamic vocabulary of the self is a **design analogy**, not a theological claim. Engineering names are primary in code and documents; the analogy text is awaiting scholar review (gate G6, SR-005).
-
-## What is inside
-
-| | |
-|---|---|
-| 🧠 **Aql Gate** | A threshold rule derived from a decision-theoretic model, with a fixed-rule mode, a held-out *calibrated* mode (promoted only if ECE ≤ 0.05) and a *budget* mode with a target escalation rate. Early escalation stops a doomed draft after 32 tokens. |
-| ✅ **Verifier Hub** | Numeric and SymPy math, code tests in an OS sandbox (macOS `sandbox-exec`, Linux namespaces plus seccomp), JSON Schema. True- and false-accept rates are *measured* with a mutation harness and shown on every verdict. |
-| ⏱ **Adaptive reasoning exit** | System 2's reasoning is probed for its answer at reflection points; on verifiable tasks the exact checker decides whether to stop. The final answer is still generated after the reasoning, as on the standard path. |
-| 🔬 **Research lab in the browser** | Paired experiments with bootstrap CIs, exact McNemar tests and Bonferroni correction; a pooled *policy map* of the best System 1 / System 2 policy per domain and price of latency; human *Both* trials; resumable runs. |
-| 📈 **Latency attribution** | Every reply records where its time went: queue, prefill, decode and KV-cache reuse per model stage, straight from llama-server's timings. |
-| 🛡 **Operations built in** | Drift monitor (CUSUM with a shuffled negative control), alerts with a drill mode, Prometheus metrics, audit stream, retention purge, secure-by-default bind, token auth, TLS recipes. |
-| 🔁 **Distillation loop (Tazkiya)** | Verified System 2 traces become System 1 training data under a promotion gate with one-command rollback. The GPU training run itself is deferred. |
-| 👥 **Rooms** | Shared chats over WebSocket: everyone sees each question and the assistant's answer as it is written. Create, rename, search, share a link, export, and delete for good (the room, its messages and every ledger row made from it, in one transaction). Presence, typing, a queue of assistant turns, unique display names, automatic reconnection, and a join snapshot that delivers every turn exactly once however late you arrive. |
-| 🧭 **Sequential evidence (Phase 8)** | The rules that read a *stream* of evidence come from sequential analysis and decision neuroscience: a lowest-window confidence signal whose early crossing *is* the full-draft decision (a running minimum), a posterior stopping rule with a collapsing bound for the adaptive exit, Wald's bound on what an early escalation can promise, and the optimal probe interval. A review of quantum theories of consciousness is included as a negative result, with the test each idea failed. |
-| 🧮 **Math and code harness (Phase 10)** | Mechanisms taken from two open agent harnesses, as pure Rust in `nafs-harness`. From [Open Math Harness](https://github.com/openmathmodel/open-math-harness): **Lean 4 as an exact verifier** under its frozen-statement protocol (no `sorry`, no axioms, the elaborated type must match), and **best-first repair** over a tree of candidates scored by the verifier, with per-assert credit on code. From [OpenAI Codex](https://github.com/openai/codex): **`apply_patch` repairs** with its fuzzy matcher, head-and-tail evidence, and a **code agent** (`POST /v1/harness/code`) that patches and runs its workspace in the sandbox and stops only when the hidden tests pass. |
-| 🤖 **Codex-style agent harness (Phase 11)** | The code agent's loop rebuilt on the mechanisms of Codex's agent core, adapted to a 1.7B/4B model on four CPU cores: an **append-only transcript** so llama-server's prompt cache reuses every earlier exchange (a cold 1,969-token prompt prefilled in 64 s, the same prompt plus one exchange in 3 s), harness-written **compaction**, Codex's `apply_patch` grammar as a **per-step GBNF grammar** that keeps the reasoning span free and stops decoding at the end of the action, a **whole-file edit policy** for short files, budget reminders, the run's cap enforced inside a model call, and the run's net diff. |
-| 🔌 **Two serving profiles** | llama.cpp on bare metal (the reference), and vLLM's CPU backend in Docker, behind one OpenAI-compatible gateway. |
-
-<table>
+<table align="center">
 <tr>
-<td width="50%"><img src="docs/shared/screenshots/lab_insights.png" alt="Lab: the policy map answering when System 2 should be consulted"><br><sub><b>Lab.</b> Which policy wins, per domain and price of latency.</sub></td>
-<td width="50%"><img src="docs/shared/screenshots/performance_stages.png" alt="Performance: where the time goes, per stage"><br><sub><b>Performance.</b> Where every second goes, with prefill, decode and cache reuse.</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/shared/screenshots/muhasaba_drift_alerts.png" alt="Muhasaba: drift monitor and alerts"><br><sub><b>Muhasaba.</b> Drift per domain, alert rules over live traffic.</sub></td>
-<td width="50%"><img src="docs/shared/screenshots/lab_gates.png" alt="Roadmap gates computed from stored evidence"><br><sub><b>Gates.</b> Go / no-go computed from stored runs, never typed in by hand.</sub></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/shared/screenshots/rooms.png" alt="Rooms: three people in a shared chat with the assistant's answers"><br><sub><b>Rooms.</b> Presence, per-person bubbles, live answers, search and unread markers.</sub></td>
-<td width="50%"><img src="docs/shared/screenshots/rooms_delete.png" alt="Rooms: confirmation before deleting a room for everyone"><br><sub><b>Delete.</b> A room can be deleted for good; the dialog says what is lost.</sub></td>
+<td align="center" width="25%"><h2>36%</h2><sub>of the cost of always reasoning,<br>at the same accuracy on hard questions</sub></td>
+<td align="center" width="25%"><h2>18 / 20</h2><sub>held-out questions answered<br>with your documents, 2 / 20 without</sub></td>
+<td align="center" width="25%"><h2>0.7 s</h2><sub>to the first word of a later turn<br>in a quick chat, was 4.3 s</sub></td>
+<td align="center" width="25%"><h2>0 GPUs</h2><sub>no API key, and nothing<br>leaves your machine</sub></td>
 </tr>
 </table>
 
-## Measured results
+## Why
 
-> **Read this first.** All numbers come from one Intel Core i3-8100 (4 cores, AVX2, 32 GB) that was *shared* with other workloads (load average 5–40), with tens of items per comparison. They show direction, not release-grade statistics; absolute speeds are lower bounds. Each figure is generated from stored runs (`benchmarks/`, `docs/publication/`), and the release gates need 700–6,200 paired items.
+Small models are fast and wrong too often. Large models are careful and need a GPU or someone else's servers.
+Neither tells you which of its answers to trust. **Nafs-Aql runs both, locally, and makes each answer earn its label.**
 
-**What worked**
-
-| Change | Effect | Evidence |
+| **Checked, not guessed** | **Your documents, cited** | **Yours alone** |
 |---|---|---|
-| Gate with the exact verifier visible, vs always deliberating | Same accuracy (6/6 each) at **36 % of the cost** | Lab run on 6 mixed tasks |
-| Adaptive reasoning exit (System 2) | **−52 % reasoning tokens, −44 % mean time**, 11/11 correct in both arms | paired run, 12 GSM8K items |
-| Cheap samples only when the draft is uncertain | Factual fast path **12.6 s → 4.3 s** median; first token 1.37 s → 0.14 s | `benchmarks/samples_ab_factual.json` |
-| Skip samples when an exact verifier decides | Draft median **13.4 s → 7.9 s** | `benchmarks/reference-machine/samples_skip_ab_SHARED_MACHINE.txt` |
-| Early escalation of unconfident drafts | 100 % agreement with full-draft decisions on 40 prompts; ~116 tokens saved per early escalation | `benchmarks/early_escalation_study.json` |
-| Prompt-cache and verifier warm-up | First token 9.8 s → ~1 s; first verification 0.45 s → 3 ms | `docs/roadmap/STATUS.md` |
-| Agreement samples on unverified math drafts (Phase 8) | wrong drafts flagged with AUROC **0.76** (token confidence 0.56–0.65); "any disagreement" catches **8 of 12** wrong drafts at 25 % escalation, expected accuracy **0.80 → 0.91–0.93** | `benchmarks/confidence_signal_study.json` (60 drafts with samples) |
+| Maths, code and structured data are verified by a checker, not by the model. Every answer says *Checked*, *Cross-checked* or *Not checked*. | Every claim points at the passage that states it, and sentences the passages do not support are flagged. | Runs on a four-core computer. Chats, files and memory stay on it, and you can read and delete what it remembers. |
 
-**Verifier quality** (true-accept *r*, false-accept φ with 95 % upper bound)
+## How an answer is earned
 
-| Verifier | Correct / mutants | r | φ (upper) |
-|---|---|---|---|
-| Math (numeric + SymPy) | 2,000 / 2,800 | 1.000 | 0.000 (≤ 0.001) |
-| JSON Schema | 24 / 53 | 1.000 | 0.000 (≤ 0.067) |
-| Code tests, EvalPlus | 364 / 754 | 0.995 | 0.109 (≤ 0.133)¹ |
-| Rubric judge (System 2) | 23 / 22 | 1.000 | 0.045 (≤ 0.23) |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/shared/diagrams/answer-dark.svg">
+  <img alt="A small model drafts every question; a checker and a gate decide whether the reasoning model is worth the wait; the answer is labelled, or the assistant says it is not sure." src="docs/shared/diagrams/answer-light.svg" width="100%">
+</picture>
 
-<sub>¹ An upper bound inflated by behaviourally equivalent mutants that also pass the far larger EvalPlus suites.</sub>
+The gate escalates only when the error it expects to save is worth the waiting time. Where a checker exists its
+verdict is final; agreement between samples is a hint, never proof.
 
-**What we tried and did *not* adopt** (kept in the repo, because a negative result is a result)
+## What you get
 
-| Idea | Measured | Verdict |
-|---|---|---|
-| EAGLE-3 speculative heads (both models) | 1.04× / 0.99× decode at ~50 % acceptance; 8 draft tokens slower | verifying drafts costs real compute on 4 cores; opt-in only |
-| Draft-model and n-gram speculative decoding | 6.5 vs 7.3 tok/s | not adopted |
-| Flash attention, q8_0 KV cache, thread polling | no difference once runs were interleaved | a sequential run had shown a fake 30 % gain |
-| Q4_0 / IQ4_NL repacked weights | 17–18 vs 18.8 tok/s | Q4_K_M stays |
-| System 1 as the rubric judge | false-accept 0.27 vs 0.045 | a judge that accepts a quarter of wrong answers is not a verifier |
-| Qwen3.5-2B as System 1 | **+17 points** accuracy (95 % CI +7 to +30, n = 30) but **3.7× slower** | adoption rule allows ≤ 1.3×; revisit on a faster host |
-| Token-confidence escalation on unverified math (Phase 8) | best signal (lowest token) AUROC 0.65, lowest-window 0.58 on 150 drafts with exact labels; precision ≤ 0.47 against the 0.65 the gate's theorem needs at the default price | mechanism kept (exact, tested), threshold off; the study also showed the mean-log-prob rule escalates **0 of 31** wrong math drafts |
-| Posterior exit rule for non-verifiable deliberation (Phase 8) | same answers on 6 factual prompts, **382 vs 357** reasoning tokens (more cautious when probes disagree first) | an option, not the default: `benchmarks/exit_rule_run.json` |
-| A sequential test on the mean-log-prob early escalation | Wald's bound: ≥ 260 tokens to separate the threshold from its 0.04 margin at 5 % error; drafts are 47–291 tokens | kept as a measured heuristic, never made more aggressive |
-| Quantum-consciousness mechanisms (Orch OR and descendants) | decoherence 10⁻¹³ s against 10⁻³ s dynamics; a CPU can follow at most ~30 two-level systems | nothing transfers as an algorithm; negative result, `docs/research/quantum_neuro_review.md` |
+| Capability | What it does |
+|---|---|
+| **Chat that shows its work** | Quick, thorough or automatic. Tables, formulas, diagrams and charts drawn as you read; save in nine formats. |
+| **Your library** | PDF, Word, PowerPoint, Excel, CSV, LaTeX, web pages and notes, with a map of what they talk about. |
+| **Memory you control** | Remembered across chats as files you can edit and undo, with a personal rule for when to use them. |
+| **Code that passed its tests** | Describe a Python function and its tests; it is written and run in a sandbox with no network. |
+| **Fast second time** | Both models read ahead while you read; a solved maths method is kept as code and reruns in 0.1 s. |
+| **Use it anywhere** | Web app, native macOS and Windows app, terminal client, and an MCP server for other agents. Shared rooms. |
+| **Two engines** | Smiley Core by ParagonCorp (default) or Peregrine by [RantAI](https://rantai.dev), chosen per model. |
+| **Learn how it works** | 75 lessons in 11 tracks, with figures you can step through, exercises and quizzes. |
 
-**Quality of the build**: 95 Rust tests, 9 Python tests, a 26-probe security suite (one real sandbox-escape found and fixed), a 55-check end-to-end sweep over every endpoint and UI page (including phone-width layout), a 63-check live test of Rooms with simulated members (`scripts/rooms_test.py`), `clippy -D warnings` clean.
+[The full product tour](docs/product_tour.md) explains each one, with its measurements.
+
+## See it
+
+<table>
+<tr>
+<td width="50%"><img src="docs/shared/screenshots/knowledge_chat.png" alt="A chat answer with numbered sources"><br><sub><b>Answers with sources.</b> Click a number to read the passage.</sub></td>
+<td width="50%"><img src="docs/shared/screenshots/knowledge_graph.png" alt="The map of a set of documents"><br><sub><b>A map of your documents.</b> Each relation keeps the sentence that states it.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/shared/screenshots/desktop_chat.png" alt="The desktop app showing a checked answer"><br><sub><b>Native desktop app.</b> The same features as the Web app, tested side by side.</sub></td>
+<td width="50%"><img src="docs/shared/screenshots/files_memory.png" alt="Memory files and their change log"><br><sub><b>Memory you can edit.</b> Every change has a reason and can be undone.</sub></td>
+</tr>
+</table>
+
+<details>
+<summary><b>More screens</b>: library, files, code, charts, settings, lessons</summary>
+<br>
+<table>
+<tr>
+<td width="33%"><img src="docs/shared/screenshots/knowledge.png" alt="The Knowledge page"><br><sub>Library</sub></td>
+<td width="33%"><img src="docs/shared/screenshots/files.png" alt="A document overview on the Files page"><br><sub>Files</sub></td>
+<td width="33%"><img src="docs/shared/screenshots/files_search.png" alt="Search across documents, memory and skills"><br><sub>Search everything</sub></td>
+</tr>
+<tr>
+<td><img src="docs/shared/screenshots/rich_answer.png" alt="An answer with a table, flowchart and formulas"><br><sub>Rich answers (<a href="docs/shared/screenshots/rich_answer_dark.png">dark</a>)</sub></td>
+<td><img src="docs/shared/screenshots/charts.png" alt="Charts in an answer"><br><sub>Charts (<a href="docs/shared/screenshots/charts_dark.png">dark</a>)</sub></td>
+<td><img src="docs/shared/screenshots/code.png" alt="The Code page"><br><sub>Code</sub></td>
+</tr>
+<tr>
+<td><img src="docs/shared/screenshots/attach.png" alt="A CSV file attached to a question"><br><sub>A file beside one question</sub></td>
+<td><img src="docs/shared/screenshots/save_as.png" alt="The Save as dialog"><br><sub>Save as</sub></td>
+<td><img src="docs/shared/screenshots/palette.png" alt="The command palette"><br><sub>Command palette</sub></td>
+</tr>
+<tr>
+<td><img src="docs/shared/screenshots/welcome.png" alt="A new chat"><br><sub>A clear start</sub></td>
+<td><img src="docs/shared/screenshots/settings.png" alt="Settings"><br><sub>Settings</sub></td>
+<td><img src="docs/shared/screenshots/settings_speed.png" alt="Speed settings"><br><sub>Speed settings</sub></td>
+</tr>
+<tr>
+<td><img src="docs/shared/screenshots/web_models.png" alt="Choosing models"><br><sub>Models from Hugging Face</sub></td>
+<td><img src="docs/shared/screenshots/desktop_learn.png" alt="A lesson in the desktop app"><br><sub>Learn</sub></td>
+<td><img src="docs/shared/screenshots/desktop_learn_layout.png" alt="A lesson's takeaways and problems"><br><sub>Takeaways and problems</sub></td>
+</tr>
+</table>
+</details>
 
 ## Quick start
 
-**Requirements:** Rust 1.96+, Python 3.10+, and a CPU build of llama.cpp (tested with commit `797de63`).
+You need Rust 1.96+, Python 3.10+ and about 4 GB of disk.
 
 ```bash
 git clone https://github.com/rismanmattotorang/nafsaql.git && cd nafsaql
-
-# 1. llama.cpp, built CPU-only into third_party/ (about 5 minutes)
-git clone https://github.com/ggml-org/llama.cpp third_party/llama.cpp
-git -C third_party/llama.cpp checkout 797de63
-cmake -S third_party/llama.cpp -B third_party/llama.cpp/build -DGGML_METAL=OFF -DLLAMA_CURL=OFF -DCMAKE_BUILD_TYPE=Release
-cmake --build third_party/llama.cpp/build -j4 --target llama-server llama-bench
-
-# 2. Models (Qwen3-1.7B and Qwen3-4B-Thinking-2507, GGUF Q4_K_M, about 3.6 GB)
-make models
-
-# 3. Build the Rust gateway, start both model servers and the gateway
-make up
+make models   # download the models
+make up       # start everything; `make down` stops it
 ```
 
-Open **http://127.0.0.1:8080**. Try the *Verified math* example, then press **Think harder** on the answer to watch System 2 deliberate. `make down` stops everything.
+Then open **http://127.0.0.1:8080**.
 
-```bash
-make test        # Rust tests: gate modes, calibration, judge, audits, cancellation, verifiers, sandbox
-make contract    # live SSE events and stored records against the JSON Schemas
-make acceptance  # MVP acceptance tests A1–A9 against the running stack
-python3 scripts/e2e_sweep.py   # every endpoint and every UI page, in headless Chrome
-```
-
-<details>
-<summary><b>vLLM backend in Docker</b> (second serving profile)</summary>
-
-```bash
-scripts/serve_vllm_docker.sh start && scripts/serve_vllm_docker.sh wait   # vLLM CPU image on :8101
-python3 scripts/vllm_check.py                                              # drives every request path through the gateway
-```
-
-Switch with *Use this backend* on the System page. The recipe was built and debugged against a vLLM 0.30 x86 CPU image (override with `VLLM_IMAGE`). Facts worth knowing: on an AVX2-only VM oneDNN has no BF16 kernels, so the model runs in FP32; vLLM's three processes cost about 3 GB beyond the weights, so Qwen3-1.7B needs an 11–12 GiB Docker VM. The gateway-side check was **not yet completed** on the reference host because it was too short of memory (see `docs/roadmap/STATUS.md`, P7-T10).
-
-</details>
-
-<details>
-<summary><b>Configuration, security and deployment</b></summary>
-
-- Config lives in `config/nafs-aql.toml`; `rust/target/release/nafs-gateway --check` validates it and the bind policy.
-- The gateway refuses a non-loopback bind without tokens (`NAFS_AUTH_TOKENS` or `NAFS_AUTH_TOKENS_FILE`, 16+ characters each) unless `NAFS_ALLOW_INSECURE=1`. Browser requests must be same-origin.
-- Code is verified in a network-denied sandbox with CPU, memory and wall-clock limits; `python3 -I scripts/security_tests.py` runs 26 live probes (sandbox escape, injection, auth, limits).
-- **Platform notes.** macOS uses a `sandbox-exec` profile. Linux builds the same guarantees from namespaces and seccomp: new user, network, mount and PID namespaces; user data (`/home`, `/root`, `/tmp`, `/mnt`, `/media`, `/srv`, `/run/secrets` and others) replaced by empty mounts; every other mount read-only; no capabilities; a seccomp filter that denies `fork`, process spawning and mount-table changes; plus CPU, memory and wall-clock limits. The same escape tests run on both. What the Linux sandbox cannot hide is the gateway's own install, config and data directories (they stay readable, never writable), so keep those mode 0700 under a dedicated user (A-054). Linux needs unprivileged user namespaces (Ubuntu 24.04: `sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0`), `unshare` and `setpriv` from util-linux, and a python3 with ctypes; in Docker it also needs `seccomp=unconfined` and `apparmor=unconfined`, which the compose file sets. `nafs-gateway --check` runs the whole stack and reports whether it works.
-- Recipes for docker compose, systemd, launchd, Caddy and nginx TLS, Prometheus alerts and a Grafana dashboard are in `deploy/`; `scripts/verify_deploy.sh --live` checks them. The operator runbook is [docs/operations/operator_runbook.md](docs/operations/operator_runbook.md).
-
-</details>
+| Also | How |
+|---|---|
+| Desktop app | `cd desktop && cargo run --release` (Rust 1.100), or an installer from [releases](https://github.com/rismanmattotorang/nafsaql/releases) |
+| Terminal client | `cargo build --release -p nafs-tui` in `rust/`, then `nafs` or `nafs ask "What is 17 * 23?"` ([guide](docs/operations/tui.md)) |
+| MCP server | `cargo build --release -p nafs-mcp` in `rust/`, then, from there, `claude mcp add nafs-aql -- "$PWD/target/release/nafs-mcp" --stdio` ([guide](docs/operations/mcp.md)) |
+| Other ways to serve | [Serving and operations](docs/serving_and_operations.md) |
 
 ## Architecture
 
-A Rust workspace of nine crates:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/shared/diagrams/architecture-dark.svg">
+  <img alt="Web, desktop, terminal and MCP clients talk to one local gateway, which runs two models, exact checkers, a knowledge base and memory." src="docs/shared/diagrams/architecture-light.svg" width="100%">
+</picture>
 
-| Crate | Role |
+## From your files to a cited answer
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/shared/diagrams/documents-dark.svg">
+  <img alt="Files are read by layout into passages, searched by words and meaning, answered with citations, and checked for support." src="docs/shared/diagrams/documents-light.svg" width="100%">
+</picture>
+
+PDF layout reading finds 166 of 173 section titles (11 before). Searching by sentence puts the right passage first
+for 88% of quoted questions (77% before). [How search works](docs/product_tour.md#ask-your-documents).
+
+## Proof
+
+Measured on one shared 4-core Intel i3-8100; every figure comes from a stored run in [`benchmarks/`](benchmarks/).
+
+| What | Result |
 |---|---|
-| `nafs-gateway` | axum HTTP/SSE/WebSocket API (53 documented endpoints, OpenAPI 3.1), auth, metrics, background workers |
-| `nafs-core` | orchestrator and automaton, Aql Gate, calibration, drift, backends (llama.cpp, vLLM) |
-| `nafs-verify` | exact verifiers (numeric, SymPy, code tests, JSON Schema, Lean) and the sandbox, rubric judge support, mutation harness |
-| `nafs-harness` | derived from Open Math Harness and Codex: Lean protocol, scoring and candidate tree, `apply_patch` and its grammar (GBNF), truncation, the append-only transcript and compaction, the code agent loop |
-| `nafs-memory` | SQLite ledger, traces, retrieval memory (BM25), preferences |
-| `nafs-eval` | datasets, paired statistics, policy map, resumable evaluation runs |
-| `nafs-bench` | load-test protocol, latency breakdown |
-| `nafs-web` | the embedded web UI (vanilla JS, no build step) |
-| `nafs-types` | shared types and the error taxonomy |
+| Cost against always reasoning, same accuracy on hard questions | **36%** |
+| Search 847 passages by words and meaning | **0.15 s** |
+| Invented answers flagged by the check against passages | **38 of 44** (and 1 of 42 right ones) |
+| A maths problem asked again with new numbers | **0.1 s**, 24 of 24 right, no model |
+| Requests that get the right memory notes, own rules against one rule | **41.5% → 100%** |
+| Small Python functions passing tests on the first step | **12 of 12** |
 
-The mathematics behind the gate (threshold rule, verifier-bounded precision, Beta-prior stopping, sizes of the release gates) is in the [technical report](docs/report/nafs_aql_report.pdf); the 100 requirements and 45 tasks are in the [specification](docs/spec/nafs_aql_spec.pdf) and [roadmap](docs/roadmap/nafs_aql_roadmap.pdf).
+[All measurements](docs/product_tour.md#proof) · [What was built and how it compares](docs/features_and_results.md)
 
-## Where the project stands
+## Status
 
-Phases 0–10 of the roadmap are implemented on the CPU reference machine; GPU training and scale-out are deliberately deferred. Gates are computed from stored evidence, and today they say:
+A research preview, built in the open, running end to end on a CPU today. Release **0.4.0**
+([notes](docs/release/RELEASE-0.4.0.md)) · [status](docs/roadmap/STATUS.md)
 
-| Gate | Status | Why |
-|:--:|:--:|---|
-| G1 MVP and latency | ❌ | acceptance 8/9: the deliberate path took 354 s against the 240 s target while the host was shared |
-| G4 evaluation suite | ❌ | NFR-007: median 4-session p95 is 2.15× the single-session value (target ≤ 2×) |
-| G5 security and deployment | ✅ | 26/26 security probes, 0 open high findings, deployment checks pass |
-| G0, G2, G3, G6 | ⏳ | need release-scale runs (thousands of items), the first GPU training cycle, and the scholar review |
+- **Open:** a question worded differently from the document finds its passage in the first eight only a quarter of
+  the time.
+- **Needs a faster machine:** the release-scale evaluation, the first distillation cycle and the memory-token
+  pre-training.
+- **Did not work, and published:** speculative decoding, 1-bit weights and [more](docs/product_tour.md#status).
 
-**Next:** evidence at scale on a faster host, the first Tazkiya (distillation) cycle, adaptive early exit across more domains, a learned router built from the policy map and human preferences, and the scholar review. The details, with estimates, are in the [roadmap](docs/roadmap/nafs_aql_roadmap.pdf).
+**Who it is for:** people whose documents cannot leave the building and who need to know which answers were checked.
+The website sets out [sixteen use cases](https://rismanmattotorang.github.io/nafsaql/use-cases.html); no deployment
+is claimed for any of them.
 
 ## Documentation
 
-| | |
-|---|---|
-| [Technical report](docs/report/nafs_aql_report.pdf) | the model, the proofs, the implementation and its measured results |
-| [Slides](docs/slides/nafs_aql_slides.pdf) | the same story in 40 slides |
-| [Specification](docs/spec/nafs_aql_spec.pdf) | 100 requirements with identifiers, interfaces and a traceability matrix |
-| [Roadmap](docs/roadmap/nafs_aql_roadmap.pdf) · [Status](docs/roadmap/STATUS.md) | phases, gates, what is done and what is not |
-| [Assumptions](ASSUMPTIONS.md) | every judgement call and its impact if wrong (A-001 to A-074) |
-| [Results write-up](docs/publication/nafs_aql_lab_results.pdf) | numbers generated from stored runs |
-| [Quantum consciousness and neuroscience review](docs/research/quantum_neuro_review.md) | Phase 8: what transfers (sequential evidence) and what does not (quantum mechanisms), with proofs and measurements |
-| [Math and code harness](docs/research/harness_integration.md) · [Decision 005](docs/decisions/005-harness-integration.md) | Phase 10: what was taken from Open Math Harness and Codex, what was not, and why |
-| [Codex-style harness](docs/research/harness_integration.md#5-phase-11-the-codex-agent-harness-adapted-to-small-models-on-a-cpu) · [Decision 006](docs/decisions/006-codex-harness.md) | Phase 11: the Codex agent-core mechanisms ported, the measured A/B against the Phase 10 loop, and the defaults it set |
-| [User guide](docs/user_guide.md) · [Runbook](docs/operations/operator_runbook.md) · [API reference](docs/api/api_reference.md) | using, operating and integrating |
+| Start here | Go deeper | Operate |
+|---|---|---|
+| [User guide](docs/user_guide.md) | [Paper](docs/report/nafs_aql_report.pdf) | [Serving](docs/serving_and_operations.md) |
+| [Product tour](docs/product_tour.md) | [Features and results](docs/features_and_results.md) | [Runbook](docs/operations/operator_runbook.md) |
+| [Website](https://rismanmattotorang.github.io/nafsaql/) | [All specifications and research](docs/index.md) | [API reference](docs/api/api_reference.md) |
 
 ## Contributing
 
-Issues and pull requests are welcome. The house rules are few: run `make test`, keep `cargo fmt` and `cargo clippy -D warnings` clean, back every performance claim with an interleaved A/B (the scripts in `scripts/` show how), and record a judgement call in `ASSUMPTIONS.md` rather than burying it in code.
+Issues and pull requests are welcome. Run `make test`, keep `cargo fmt` and `cargo clippy -D warnings` clean, back a
+performance claim with an interleaved comparison, and record a judgement call in `ASSUMPTIONS.md`.
 
-## Cite
+<details>
+<summary><b>Cite</b></summary>
 
 ```bibtex
 @techreport{nafsaql2026,
@@ -261,15 +205,25 @@ Issues and pull requests are welcome. The house rules are few: run `make test`, 
 }
 ```
 
-## License
+</details>
 
-[Apache License 2.0](LICENSE). Qwen3 model weights, llama.cpp, vLLM and the evaluation datasets keep their own licences; see [NOTICE](NOTICE).
+<details>
+<summary><b>Credits</b></summary>
+
+- **Smiley Core**, the default inference engine, is ParagonCorp's Rust CPU engine, built into this repository (`rust/crates/smiley-core`).
+- **Peregrine**, the second engine, is [RantAI](https://rantai.dev)'s CPU engine ([RantAI-dev/peregrine](https://github.com/RantAI-dev/peregrine), Apache-2.0), built from `third_party/peregrine`.
+- **Ontology Anything** ([gogoymh/ontology-anything](https://github.com/gogoymh/ontology-anything), Apache-2.0): its evidence checks are adapted in `rust/crates/nafs-kb/src/ground.rs`, and its domain benchmark is in `benchmarks/ontology_phase41/`.
+- Qwen3 models by the Qwen team; llama.cpp, vLLM, SurrealDB and the other components listed in [NOTICE](NOTICE).
+
+</details>
 
 ---
 
 <div align="center">
 
-**Nafs-Aql is built by the Dirac R&D Team.**
-[Dirac](https://dirac.id) is an Indonesian deep-tech startup focused on quantum computing.
+**A product of [Dirac.id](https://dirac.id)**, an Indonesian deep-tech startup focused on quantum computing.<br>
+Built by the Dirac R&D Team · Engines: Smiley Core by ParagonCorp and Peregrine by [RantAI](https://rantai.dev)
+
+[Apache License 2.0](LICENSE). Model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences; see [NOTICE](NOTICE).
 
 </div>

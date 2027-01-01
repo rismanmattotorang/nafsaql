@@ -1,0 +1,30 @@
+ Nafs-Aql │ What is the capital of Australia, and why is it not Sydney?
+› What is the capital of Australia, and why is it not Sydney?
+
+● System 1 · quick  ⠋ Drafting · 1.9 s · 12.5 tok/s
+  The capital is Canberra. When the colonies joined in 1901, Sydney and Melbourne both wanted the
+  title, so a new city was built between
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+── Esc stops the answer ────────────────────────────────────────────────────────────────────────────
+› Ask anything, or type / for commands
+ ● online · engine smiley · S1 ● · S2 ● · load 0 · Qwen3-1.7B                                ? help

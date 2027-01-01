@@ -1,0 +1,213 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "c10",
+ "track": "c",
+ "title": "The two circuits: where to look, what to move",
+ "mins": 9,
+ "blurb": "An attention head is two independent maps that never meet. Separating them is the most useful habit there is for making sense of one.",
+ "keywords": [
+  "qk",
+  "ov",
+  "circuit",
+  "attention",
+  "head",
+  "interpretability",
+  "composition"
+ ],
+ "terms": [
+  "head",
+  "ov",
+  "induction"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "Guest: Interpretability"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L5 Transformers"
+  }
+ ],
+ "goals": [
+  "Write an attention score as a bilinear form $x_i^\\top W_{QK} x_j$ and compute it.",
+  "Bound the rank of a head's QK and OV circuits by its head width.",
+  "Separate a head into where it looks (QK) and what it moves (OV).",
+  "Explain how an earlier head's OV output can feed a later head's QK — composition."
+ ],
+ "body": [
+  {
+   "md": "Lesson C2 introduced three projections. Look again at where each one's output actually goes and a simpler structure appears."
+  },
+  {
+   "md": "The query and the key meet **only** in the score $q_i \\cdot k_j$. Expand that and the two matrices appear only as the product $W_Q^\\top W_K$ — one map from a pair of positions to a number. Nothing about the content that will be moved enters it."
+  },
+  {
+   "md": "The value and the output projection meet **only** in what gets written back: $W_O W_V$ — one map from what a position holds to what is added to the stream when that position is read. Nothing about *which* position was chosen enters it."
+  },
+  {
+   "anim": "c10-circuits"
+  },
+  {
+   "h": "Reading the two panels"
+  },
+  {
+   "md": "The left square is the **QK circuit** evaluated in the token basis: if the row's word is doing the asking, how high does it score the column's word as an answer? This is the head's address book, and it says nothing about what is in the envelopes."
+  },
+  {
+   "md": "The right column is the **OV circuit**, also in the token basis: if this word is read, which words does the head push the output *towards*? For the copying head you found in C4, the answer is \"itself and the things that follow it\" — which is the circuit doing exactly what the name says."
+  },
+  {
+   "callout": "aside",
+   "md": "**Why the decomposition is exact.** Both circuits are low rank: $W_Q^\\top W_K$ has rank at most $d_{head}$, which for this model is 8 out of 32. That is a real constraint on what a single head can express, and it is why heads specialise rather than each learning a bit of everything."
+  },
+  {
+   "h": "Composition"
+  },
+  {
+   "md": "A head in layer 2 reads a stream that layer 1 has already written to. So layer 1's OV circuit can *set up* the addresses that layer 2's QK circuit reads — which is precisely how an induction head is built: a previous-token head writes \"the token before me was X\" into the stream, and a later head's QK circuit keys on it. Two heads, neither of which does induction alone."
+  }
+ ],
+ "anims": [
+  {
+   "id": "c10-circuits",
+   "kind": "frames",
+   "title": "Where to look, and what to move",
+   "caption": "A head is two independent maps. The **QK circuit** $W_Q^\\top W_K$ decides *which* earlier position to read — it never touches the content that comes back. The **OV circuit** $W_V W_O$ decides *what* arrives when a position is read — it never looks at the query. Reading them separately is the single most useful habit for making sense of a head.",
+   "size": [
+    720,
+    373
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "c10-circuits/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "0",
+    "label": "layer",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "c10-circuits/v1-0.webp"
+       }
+      ],
+      "key": "layer=1",
+      "label": "1"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Queries and keys meet only in the score, as one matrix $W_Q^\\top W_K$: the QK circuit, where to look.",
+  "Values and output meet only in what is written, as $W_O W_V$: the OV circuit, what to move.",
+  "Both circuits have rank at most $d_{head}$, which is why heads specialise.",
+  "A later head's QK can read what an earlier head's OV wrote; an induction head is two heads composed."
+ ],
+ "exercises": [
+  {
+   "q": "A head's QK circuit, as one matrix, is $W = \\begin{pmatrix}1 & 0\\\\ 0 & -1\\end{pmatrix}$. With $x_i = (2, 1)$ asking and $x_j = (1, 3)$ answering, what is the score $x_i^\\top W x_j$?",
+   "answer": {
+    "num": -1,
+    "tol": 0.01
+   },
+   "hint": "Compute $W x_j$ first, then dot it with $x_i$.",
+   "solution": "$W x_j = (1, -3)$. $x_i \\cdot (1, -3) = 2 - 3 = -1$. The score depends on the pair through this one matrix; nothing about the values enters."
+  },
+  {
+   "q": "In this course's model (width 32, head width 8), $W_Q^\\top W_K$ is a 32 × 32 matrix. What is the largest rank it can have?",
+   "answer": {
+    "num": 8,
+    "tol": 0.001
+   },
+   "hint": "A product through an 8-dimensional space can have rank at most 8.",
+   "solution": "$W_K$ maps 32 dimensions down to 8 and $W_Q^\\top$ maps them back, so the product has rank at most 8 — a quarter of the full 32. A head can distinguish at most 8 independent directions in what it compares."
+  },
+  {
+   "q": "Stored as two factors, $W_Q$ and $W_K$ (each 8 × 32), the head's QK circuit takes how many parameters?",
+   "answer": {
+    "num": 512,
+    "tol": 0.001
+   },
+   "unit": "parameters",
+   "hint": "Two matrices of 8 × 32.",
+   "solution": "$2 × 8 × 32 = 512$, half the 1,024 entries of the full 32 × 32 matrix they multiply out to. The factoring is both a saving and the rank constraint."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Two heads in the same layer have identical QK circuits and completely different OV circuits. What differs between them?",
+   "options": [
+    {
+     "label": "They look at the same places and bring back different things",
+     "right": true,
+     "why": "QK decides where; OV decides what. Identical QK means identical attention patterns on every input, and the difference is entirely in what gets written into the stream."
+    },
+    {
+     "label": "They produce the same output",
+     "why": "Only if their OV circuits also agreed, which is exactly what the question says they do not."
+    },
+    {
+     "label": "One of them is redundant",
+     "why": "Not at all — reading the same positions for two different purposes is a sensible division of labour, and common in real models."
+    }
+   ]
+  },
+  {
+   "q": "Can a single attention head, on its own, be an induction head?",
+   "options": [
+    {
+     "label": "No: it needs an earlier previous-token head to compose with",
+     "right": true,
+     "why": "A single head's key at a position sees only that position's stream. The fact needed for induction — what preceded it — has to be put there first by a previous-token head in an earlier layer."
+    },
+    {
+     "label": "Yes, if its head width is large enough to hold the whole pattern",
+     "why": "Width does not supply information that is not in the stream. The previous token's identity has to be written there by another head."
+    },
+    {
+     "label": "Yes: its OV circuit can do the looking back on its own",
+     "why": "The OV circuit decides what is moved, not where to look. Looking is the QK circuit's job."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "A mathematical framework for transformer circuits",
+   "who": "Elhage et al.",
+   "year": 2021,
+   "url": "https://transformer-circuits.pub/2021/framework/index.html",
+   "why": "The QK/OV decomposition, the rank argument and composition between heads, derived from the weights."
+  },
+  {
+   "title": "In-context learning and induction heads",
+   "who": "Olsson et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2209.11895",
+   "why": "Composed induction heads found in real models, and when they form during training."
+  },
+  {
+   "title": "Interpretability in the wild: a circuit for indirect object identification in GPT-2 small",
+   "who": "Wang, Variengien, Conmy, Shlegeris, Steinhardt",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2211.00593",
+   "why": "A full circuit of composed heads in a real model, traced head by head."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons4.js"
+  ]
+ }
+}

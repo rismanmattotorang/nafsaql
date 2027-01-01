@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 196" width="960" height="196" role="img" aria-label="Files are read by layout into passages, searched by words and meaning, answered with citations, and each sentence is checked against the passages." font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif">
+<rect x="0.5" y="0.5" width="959" height="195" rx="14" fill="#0d1117" stroke="#30363d"/>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#8b949e"/></marker></defs>
+<rect x="28" y="36" width="152" height="96" rx="10" fill="#161b22" stroke="#3d444d" stroke-width="1.4"/>
+<text x="104.0" y="72.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#e6edf3">Your files</text>
+<text x="104.0" y="91.0" font-size="13" font-weight="400" text-anchor="middle" fill="#9da7b3">PDF, Office, CSV,</text>
+<text x="104.0" y="108.0" font-size="13" font-weight="400" text-anchor="middle" fill="#9da7b3">LaTeX, web, notes</text>
+<path d="M180 84 L214 84" fill="none" stroke="#8b949e" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="216" y="36" width="152" height="96" rx="10" fill="#161b22" stroke="#3d444d" stroke-width="1.4"/>
+<text x="292.0" y="72.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#e6edf3">Read by layout</text>
+<text x="292.0" y="91.0" font-size="13" font-weight="400" text-anchor="middle" fill="#9da7b3">headings, columns,</text>
+<text x="292.0" y="108.0" font-size="13" font-weight="400" text-anchor="middle" fill="#9da7b3">tables kept</text>
+<path d="M368 84 L402 84" fill="none" stroke="#8b949e" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="404" y="36" width="152" height="96" rx="10" fill="#1c1c3f" stroke="#8b8cf8" stroke-width="1.4"/>
+<text x="480.0" y="72.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#e0e7ff">Search</text>
+<text x="480.0" y="91.0" font-size="13" font-weight="400" text-anchor="middle" fill="#b4b8fb">words + meaning,</text>
+<text x="480.0" y="108.0" font-size="13" font-weight="400" text-anchor="middle" fill="#b4b8fb">sentence by sentence</text>
+<path d="M556 84 L590 84" fill="none" stroke="#8b949e" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="592" y="36" width="152" height="96" rx="10" fill="#0c2d2a" stroke="#2dd4bf" stroke-width="1.4"/>
+<text x="668.0" y="72.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#ccfbf1">Cited answer</text>
+<text x="668.0" y="91.0" font-size="13" font-weight="400" text-anchor="middle" fill="#7ee7d8">each claim points</text>
+<text x="668.0" y="108.0" font-size="13" font-weight="400" text-anchor="middle" fill="#7ee7d8">at its passage</text>
+<path d="M744 84 L778 84" fill="none" stroke="#8b949e" stroke-width="1.5" marker-end="url(#a)"/>
+<rect x="780" y="36" width="152" height="96" rx="10" fill="#0f2a17" stroke="#3fb950" stroke-width="1.4"/>
+<text x="856.0" y="72.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#d2f4da">Support check</text>
+<text x="856.0" y="91.0" font-size="13" font-weight="400" text-anchor="middle" fill="#7ee191">unsupported</text>
+<text x="856.0" y="108.0" font-size="13" font-weight="400" text-anchor="middle" fill="#7ee191">sentences flagged</text>
+<path d="M292 132 L292 160 L340 160" fill="none" stroke="#8b949e" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<text x="348" y="165" font-size="13" font-weight="400" text-anchor="start" fill="#9da7b3">a map of what your documents talk about, drawn with no model call</text>
+</svg>

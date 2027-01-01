@@ -1,0 +1,638 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "n5",
+ "track": "n",
+ "title": "Speculative decoding in the Duo",
+ "mins": 9,
+ "blurb": "Draft, verify, keep the matching prefix: why the trick that doubles GPU decoding did not pay on four CPU cores, with every drafter Nafs-Aql measured.",
+ "keywords": [
+  "speculative decoding",
+  "draft model",
+  "verification cost",
+  "acceptance rate",
+  "EAGLE-3",
+  "DSpark",
+  "n-gram",
+  "compute-bound",
+  "lossless"
+ ],
+ "terms": [
+  "speculative_decoding",
+  "acceptance_rate"
+ ],
+ "prereq": [
+  "e4",
+  "e6",
+  "n1"
+ ],
+ "goals": [
+  "Write the speed-up as (1 + k·a)/c(k) and explain why c(k) is far above 1 on four CPU cores.",
+  "Recover a step's cost from a measured acceptance and speed-up, and the acceptance a target speed-up needs.",
+  "Explain why the quick model makes a poor drafter for the thorough one on this machine."
+ ],
+ "body": [
+  {
+   "md": "Lesson [[lesson:e4|e4]] explained [[speculative_decoding|speculative decoding]]: a cheap drafter proposes $k$ tokens, the target model scores all of them in one pass, keeps the matching prefix and corrects the first mismatch. The output is exactly what the target would have written alone. The speed-up rests on one assumption: that scoring $k+1$ positions costs about as much as scoring one. On a GPU that is nearly true, because decoding leaves its arithmetic units idle while it waits for memory. This lesson asks whether it is true on four CPU cores, and answers with every measurement Nafs-Aql made."
+  },
+  {
+   "h": "The arithmetic, with a cost term"
+  },
+  {
+   "md": "If the [[acceptance_rate|acceptance rate]] per drafted token is $a$, a step commits on average $1 + k\\,a$ tokens (the accepted drafts plus the target's own token). If drafting $k$ tokens and verifying $k+1$ positions costs $c(k)$ ordinary decode steps, the speed-up is\n\n$$S = \\frac{1 + k\\,a}{c(k)} .$$\n\nLesson e4 took $c \\approx 1$. Decision 004 measured it on the thorough model with `llama-bench` at a context of 1,024 tokens: verifying 2 positions costs 1.44 decode steps, 4 cost 1.82, and 8 cost 3.82. The reason is the one behind decision 002: at a batch of one the CPU waits on memory, but each extra position multiplies the arithmetic, and four AVX2 cores run out of arithmetic after a few rows. Past that ridge there are no spare FLOPs to verify with (lesson [[lesson:e6|e6]])."
+  },
+  {
+   "anim": "n5-race"
+  },
+  {
+   "h": "What was measured"
+  },
+  {
+   "md": "**EAGLE-3** heads were converted for both models and measured interleaved (STATUS P7-T04). Acceptance was about half: 49 to 52 % on the quick model, 46 % on the thorough. With 4 draft tokens the quick model gained 4 % at temperature 0 and lost 5 % at the production temperature; the thorough model was level (0.99×). With 8 draft tokens both were slower (0.86 to 0.93×). From the thorough model's numbers, a step of 4 drafts plus verification costs 2.9 decode steps and a step of 8 costs 4.5. **A separate Qwen3-0.6B drafter** made decoding slower, 6.5 against 7.3 tokens/s: it competes for the same cores and memory bandwidth. **n-gram self-speculation** (drafts copied from the prompt) gained 12 % on code repair, where the answer repeats the prompt, and lost 16 % on JSON (decision 007)."
+  },
+  {
+   "md": "**DSpark** drafts a whole block of 7 in one pass, which should suit a steep verify curve (decision 004). Its only drafter for a 4B Qwen target was trained on base Qwen3-4B, not on the Thinking-2507 checkpoint the thorough model is. Acceptance was 45 % on maths (3.2 tokens per block), 29 % on code (2.1) and 20 % on factual prompts (1.4). Against a verify step of 3.82, and before counting the drafter's own cost, the best case is 1.10× on maths, 0.80× on code and 0.62× on factual prompts. The adoption rule asks for 1.2×; that needs about 3.6 accepted tokens per block. It was skipped, with conditions to re-open it: a drafter trained for Thinking-2507, spare memory, and an interleaved A/B on an idle host."
+  },
+  {
+   "anim": "n5-measured"
+  },
+  {
+   "h": "Why the quick model is not the drafter"
+  },
+  {
+   "md": "The Duo already has a small model. But on a CPU a drafter's cost per token is its bytes: the quick model reads 1,094 MB per token against the thorough model's 2,503, so each drafted token costs about 0.44 of a target step before any verification. A cheap drafter must be *much* cheaper than the target, as EAGLE heads and n-gram tables are; a 1.7B model drafting for a 4B one is not. What Nafs-Aql did instead to shorten the thorough path was to write fewer tokens: the adaptive reasoning exit cut reasoning tokens by 52 %, a larger gain than any drafter promised here."
+  },
+  {
+   "callout": "warn",
+   "md": "Speed is half the claim; identical output is the other half. In the DSpark probe the greedy outputs matched the plain server on only 2 of 3 prompts. Whatever the cause, a speculative setup that changes the answer is not lossless as configured, and no speed-up from it may be reported until the difference is explained."
+  },
+  {
+   "callout": "note",
+   "md": "Smiley Core's sampler keys each random draw to the token's position (decision 013), which makes speculation lossless at any temperature, not only at temperature 0. Prompt-lookup drafting on it is named as the next engine item, to be re-measured if the work becomes dominated by code edits that copy the prompt (decision 011)."
+  }
+ ],
+ "anims": [
+  {
+   "id": "n5-race",
+   "kind": "scene",
+   "title": "One verify step against plain decoding, same clock",
+   "caption": "EAGLE-3 on the thorough model (`benchmarks/eagle3_ab_system2.json`, via `docs/research/deepinfer_assessment.md`): each plain block is one decode step and one token. The purple block is one draft-and-verify step, drawn to its measured cost. The GPU setting is illustrative, not measured.",
+   "view": [
+    760,
+    230
+   ],
+   "autoplay": true,
+   "hold": 1200,
+   "controls": [
+    {
+     "key": "setting",
+     "type": "seg",
+     "label": "hardware",
+     "options": [
+      "GPU (illustrative)",
+      "CPU, k = 4",
+      "CPU, k = 8"
+     ],
+     "value": "CPU, k = 4"
+    }
+   ],
+   "elements": [
+    {
+     "id": "lp",
+     "label": {
+      "x": 20,
+      "y": 55,
+      "text": "plain decode",
+      "size": 12,
+      "weight": 600
+     }
+    },
+    {
+     "id": "ls",
+     "label": {
+      "x": 20,
+      "y": 145,
+      "text": "draft + verify",
+      "size": 12,
+      "weight": 600
+     }
+    },
+    {
+     "id": "p0",
+     "box": {
+      "x": 170,
+      "y": 40,
+      "w": 92,
+      "h": 30,
+      "text": "token 1",
+      "tone": "blue",
+      "size": 12,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "p1",
+     "box": {
+      "x": 270,
+      "y": 40,
+      "w": 92,
+      "h": 30,
+      "text": "token 2",
+      "tone": "blue",
+      "size": 12,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "p2",
+     "box": {
+      "x": 370,
+      "y": 40,
+      "w": 92,
+      "h": 30,
+      "text": "token 3",
+      "tone": "blue",
+      "size": 12,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "p3",
+     "box": {
+      "x": 470,
+      "y": 40,
+      "w": 92,
+      "h": 30,
+      "text": "token 4",
+      "tone": "blue",
+      "size": 12,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "p4",
+     "box": {
+      "x": 570,
+      "y": 40,
+      "w": 92,
+      "h": 30,
+      "text": "token 5",
+      "tone": "blue",
+      "size": 12,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "hl",
+     "highlight": {
+      "rect": [
+       170,
+       40,
+       282,
+       30
+      ],
+      "tone": "accent",
+      "pad": 4,
+      "opacity": 0
+     }
+    },
+    {
+     "id": "sp",
+     "box": {
+      "x": 170,
+      "y": 130,
+      "w": 282,
+      "h": 30,
+      "tone": "purple",
+      "fill": "soft",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "lsp",
+     "label": {
+      "x": 170,
+      "y": 180,
+      "text": "",
+      "size": 12,
+      "tone": "purple",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "res",
+     "label": {
+      "x": 20,
+      "y": 210,
+      "text": "",
+      "size": 12,
+      "tone": "accent",
+      "weight": 600,
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "plain decode",
+     "ms": 1200,
+     "caption": "Plain decoding: one pass over the weights, one token, one step.",
+     "set": {
+      "p0": {
+       "opacity": 1
+      },
+      "p1": {
+       "opacity": 1
+      },
+      "p2": {
+       "opacity": 1
+      },
+      "p3": {
+       "opacity": 1
+      },
+      "p4": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "draft and verify",
+     "ms": 900,
+     "caption": "Speculative step: draft k tokens, then score them all in one pass of the target.",
+     "set": {
+      "sp": {
+       "opacity": 1
+      },
+      "lsp": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "same clock",
+     "ms": 800,
+     "caption": "In the time of one verify step, plain decoding writes as many tokens as the step costs in decode steps.",
+     "set": {
+      "hl": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the ratio",
+     "ms": 600,
+     "caption": "Speed-up = tokens per step / cost per step. On this CPU the two are about equal at k = 4, and drafting more makes it worse.",
+     "set": {
+      "res": {
+       "opacity": 1
+      }
+     }
+    }
+   ],
+   "variants": {
+    "setting=GPU (illustrative)": {
+     "set": {
+      "sp": {
+       "w": 102.00000000000001
+      },
+      "hl": {
+       "rect": [
+        170,
+        40,
+        102.00000000000001,
+        30
+       ]
+      },
+      "lsp": {
+       "text": "one step = 1.1 decode steps, commits 2.83 tokens"
+      },
+      "res": {
+       "text": "illustrative: if a verify pass cost 1.1 steps, 2.83 tokens would be 2.6×"
+      }
+     }
+    },
+    "setting=CPU, k = 4": {
+     "set": {
+      "sp": {
+       "w": 282.0
+      },
+      "hl": {
+       "rect": [
+        170,
+        40,
+        282.0,
+        30
+       ]
+      },
+      "lsp": {
+       "text": "one step = 2.9 decode steps, commits 2.83 tokens"
+      },
+      "res": {
+       "text": "measured: 2.83 tokens per step that costs 2.9 decode steps: 0.99×"
+      }
+     }
+    },
+    "setting=CPU, k = 8": {
+     "set": {
+      "sp": {
+       "w": 442.0
+      },
+      "hl": {
+       "rect": [
+        170,
+        40,
+        442.0,
+        30
+       ]
+      },
+      "lsp": {
+       "text": "one step = 4.5 decode steps, commits 3.93 tokens"
+      },
+      "res": {
+       "text": "measured: 3.93 tokens per step that costs 4.5 decode steps: 0.87×"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "n5-measured",
+   "kind": "scene",
+   "title": "Every drafter tried on this machine",
+   "caption": "Decode speed-up over plain decoding, interleaved A/Bs on the shared 4-core machine (STATUS P7-T04, decisions 004 and 007). EAGLE-3 at k = 8 shows the best of its range; the quick model's 1.04× is at temperature 0 (0.95× at the production temperature). DSpark is an upper bound from acceptance and verify cost, not a speed measurement.",
+   "view": [
+    760,
+    300
+   ],
+   "autoplay": true,
+   "hold": 1200,
+   "elements": [
+    {
+     "id": "b",
+     "bars": {
+      "x": 230,
+      "y": 16,
+      "w": 440,
+      "h": 240,
+      "orient": "h",
+      "values": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "EAGLE-3, quick, k=4",
+       "EAGLE-3, quick, k=8",
+       "EAGLE-3, thorough, k=4",
+       "EAGLE-3, thorough, k=8",
+       "Qwen3-0.6B drafter",
+       "n-gram, code repair",
+       "n-gram, JSON",
+       "DSpark block 7 (bound)"
+      ],
+      "max": 1.3,
+      "format": 2,
+      "tones": [
+       "blue",
+       "c7",
+       "c7",
+       "c7",
+       "c7",
+       "blue",
+       "c7",
+       "c7"
+      ],
+      "ref": {
+       "value": 1.0,
+       "label": "break-even",
+       "tone": "muted"
+      }
+     }
+    },
+    {
+     "id": "note",
+     "label": {
+      "x": 20,
+      "y": 282,
+      "text": "FR-081 asks for 1.2×: no drafter reached it here",
+      "size": 12,
+      "tone": "accent",
+      "weight": 600,
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "EAGLE-3",
+     "ms": 900,
+     "caption": "Feature-level draft heads for both models: about 50 % acceptance, and no gain.",
+     "set": {
+      "b": {
+       "values": [
+        1.04,
+        0.93,
+        0.99,
+        0.91,
+        0,
+        0,
+        0,
+        0
+       ]
+      }
+     }
+    },
+    {
+     "label": "a draft model, n-grams",
+     "ms": 900,
+     "caption": "A separate small drafter competes for the same cores; n-gram lookup helps only where the output copies the prompt.",
+     "set": {
+      "b": {
+       "values": [
+        1.04,
+        0.93,
+        0.99,
+        0.91,
+        0.89,
+        1.12,
+        0.84,
+        0
+       ]
+      }
+     }
+    },
+    {
+     "label": "DSpark",
+     "ms": 900,
+     "caption": "A block drafter for the thorough model: even before its own cost, the bound is 0.80× overall.",
+     "set": {
+      "b": {
+       "values": [
+        1.04,
+        0.93,
+        0.99,
+        0.91,
+        0.89,
+        1.12,
+        0.84,
+        0.8
+       ]
+      }
+     }
+    },
+    {
+     "label": "the rule",
+     "ms": 600,
+     "caption": "The adoption rule (FR-081) asks for 1.2×. The best result, n-gram lookup on code repair, reached 1.12×.",
+     "set": {
+      "note": {
+       "opacity": 1
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "takeaways": [
+  "A speculative step commits 1 + k·a tokens on average and costs c(k) decode steps; the speed-up is their ratio.",
+  "On a GPU verification is nearly free; on four AVX2 cores verifying 8 positions cost 3.82 decode steps.",
+  "Every drafter measured here, EAGLE-3, a 0.6B draft model, n-grams and DSpark, stayed under the 1.2× adoption rule.",
+  "On a CPU a drafter costs its bytes: the 1.7B quick model would cost 0.44 of a thorough step per drafted token.",
+  "Lossless is a measured property: one of three DSpark outputs differed from plain decoding."
+ ],
+ "exercises": [
+  {
+   "q": "EAGLE-3 on the thorough model with $k = 4$ had an acceptance of 0.46 per drafted token and a measured speed-up of 0.99×. What did one draft-and-verify step cost, in ordinary decode steps?",
+   "answer": {
+    "num": 2.869,
+    "tol": 0.02
+   },
+   "unit": "steps",
+   "hint": "Tokens per step = 1 + k·a; cost = tokens per step / speed-up.",
+   "solution": "$1 + 4 \\times 0.46 = 2.84$ tokens per step; $2.84 / 0.99 = 2.87$ decode steps. (The assessment, with acceptance rounded to 2.83 tokens, gives 2.9.)"
+  },
+  {
+   "q": "DSpark verifies a block of 7 drafts plus the anchor in one step that costs 3.82 decode steps (ignore the drafter's own cost). How many accepted tokens per block does the 1.2× adoption rule require?",
+   "answer": {
+    "num": 3.584,
+    "tol": 0.02
+   },
+   "unit": "tokens",
+   "hint": "Solve (1 + accepted)/3.82 = 1.2.",
+   "solution": "$1.2 \\times 3.82 - 1 = 3.58$ accepted tokens per block. The drafter delivered 3.2 on maths, 2.1 on code and 1.4 on factual prompts."
+  },
+  {
+   "q": "Use the quick model as the drafter for the thorough one. A drafted token costs $1094/2503$ of a thorough decode step, $k = 3$, and verifying 4 positions costs 1.82 steps. How many of the 3 drafts must be accepted per step, on average, just to break even?",
+   "answer": {
+    "num": 2.131,
+    "tol": 0.02
+   },
+   "unit": "tokens",
+   "hint": "Cost per step = 3 × 0.437 + 1.82; break-even when 1 + accepted equals it.",
+   "solution": "Cost $= 3 \\times 0.437 + 1.82 = 3.13$ steps, so $1 + \\text{accepted} = 3.13$ and accepted $= 2.13$ of 3: an acceptance of 71 % merely to break even, against the 50 % EAGLE-3 reached."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does verifying several drafted tokens cost more on this CPU than on a GPU?",
+   "options": [
+    {
+     "label": "The four cores are close to their arithmetic limit once a pass scores several positions, so the cost grows with the positions",
+     "right": true,
+     "why": "At a batch of one decode waits on memory, but each extra row multiplies the arithmetic; decision 004 measured 3.82 decode steps for 8 positions."
+    },
+    {
+     "label": "The CPU has to load the weights once per drafted token",
+     "why": "The point of verification is that one pass scores all positions with one read of the weights; the extra cost is arithmetic, not reads."
+    },
+    {
+     "label": "Speculative decoding needs a second copy of the target model",
+     "why": "The target is loaded once; only the drafter adds memory (1.07 GB for DSpark's)."
+    }
+   ]
+  },
+  {
+   "q": "DSpark's acceptance on the thorough model was 45 % on maths but 20 % on factual prompts. Which change could make it pay here, according to decision 004?",
+   "options": [
+    {
+     "label": "A drafter trained for the Thinking-2507 checkpoint, accepting about 4 tokens per block of 7 on maths",
+     "right": true,
+     "why": "That is the first re-open condition; with a verify step of 3.82, 1.2× needs about 3.6 accepted per block."
+    },
+    {
+     "label": "A longer block of 14 drafts",
+     "why": "Verify cost rises steeply with positions on this CPU; a longer block makes the denominator worse faster than acceptance can grow."
+    },
+    {
+     "label": "Running the drafter on the quick model's server",
+     "why": "The drafter's cost is its compute on the same four cores wherever it runs."
+    }
+   ]
+  },
+  {
+   "q": "In the DSpark probe, greedy outputs matched plain decoding on 2 of 3 prompts. What follows?",
+   "options": [
+    {
+     "label": "The setup is not shown to be lossless, so no speed-up from it can be claimed until the difference is explained",
+     "right": true,
+     "why": "Speculative decoding's promise is identical output; a mismatch must be explained before any speed is reported."
+    },
+    {
+     "label": "Nothing: two of three is good agreement",
+     "why": "Lossless means identical, not similar; one difference is a defect to find."
+    },
+    {
+     "label": "Greedy decoding is not deterministic, so mismatches are expected",
+     "why": "Greedy decoding of the same model on the same prompt is meant to be reproducible; that is what makes the comparison a test."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Fast Inference from Transformers via Speculative Decoding",
+   "who": "Leviathan, Kalman and Matias",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2211.17192",
+   "why": "The method, the expected-tokens analysis and the exact sampling rule."
+  },
+  {
+   "title": "EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty",
+   "who": "Li et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2401.15077",
+   "why": "Drafting from the target's own features: the family of the EAGLE-3 heads measured here."
+  },
+  {
+   "title": "Decision 004: DSpark speculative decoding for System 2: skip",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/decisions/004-dspark-skip.md`: the verify-cost curve, acceptance by domain and the re-open conditions."
+  },
+  {
+   "title": "DeepInfer assessment",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/research/deepinfer_assessment.md`: the EAGLE-3 step costs and the break-even table for block drafting."
+  }
+ ],
+ "source": {
+  "from": "nafs-aql",
+  "grounding": [
+   "docs/decisions/004-dspark-skip.md",
+   "docs/decisions/007-parallel-inference.md",
+   "docs/decisions/002-nfr007-single-session-profile.md",
+   "docs/decisions/011-engine-switching-costs.md",
+   "docs/decisions/013-smiley-core-littlebit.md",
+   "docs/research/deepinfer_assessment.md",
+   "docs/roadmap/STATUS.md",
+   "docs/research/smiley_engine_perf.md",
+   "docs/features_and_results.md",
+   "docs/release/RELEASE-CANDIDATE.md"
+  ]
+ }
+}

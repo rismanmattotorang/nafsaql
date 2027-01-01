@@ -57,6 +57,29 @@ fn reply_for(body: &Value) -> (String, String) {
             ("t".into(), "VAGUE reply".into())
         };
     }
+    // FR-090: a Lean task: the first attempt is a proof Lean rejects; once Lean's error is in the prompt, a real one.
+    if all.contains("Prove the theorem below in Lean 4") && model == "system2" {
+        let proof = if last.contains("Fix at least one error") {
+            "```lean\ntheorem add_comm' (a b : Nat) : a + b = b + a :=\nby omega\n```"
+        } else {
+            "```lean\ntheorem add_comm' (a b : Nat) : a + b = b + a :=\nby rfl\n```"
+        };
+        return ("t".into(), proof.into());
+    }
+    // Phase 14: the cascade's second step, on System 2, repairs the best System 1 candidate (x + x) with a patch.
+    if all.contains("CASCADETASK") && model == "system2" {
+        return ("t".into(), "*** Begin Patch\n*** Update File: solution.py\n@@ def sq(x):\n-    return x + x\n+    return x * x\n*** End Patch".into());
+    }
+    // Phase 16: the code agent's first file does not compile (an unexpected indent); once the refusal is in the
+    // transcript it writes a correct one.
+    if all.contains("LINTTASK") {
+        let code = if msgs.len() <= 2 {
+            "def sq(x):\n    return x * x\n      y = 1\n"
+        } else {
+            "def sq(x):\n    return x * x\n"
+        };
+        return ("t".into(), format!("```python\n{code}```"));
+    }
     // FR-093: the code agent first runs the file, then patches it once it has seen the output.
     if all.contains("AGENTTASK") {
         return if msgs.len() <= 2 {
@@ -157,6 +180,113 @@ async fn completion(State(m): State<Mock>, Json(body): Json<Value>) -> impl Into
 
 async fn chat(State(m): State<Mock>, Json(body): Json<Value>) -> impl IntoResponse {
     m.calls.lock().unwrap().push(body.clone());
+    // FR-094: a task whose System 2 candidates differ by seed: seed 3 is a correct, fast answer; the others are wrong and
+    // slow, so a concurrent round finishes with the fast one and the slow ones are still running when it passes.
+    if body["model"] == "system2" && body["messages"].to_string().contains("PARTASK") {
+        let code_of = |good: bool| {
+            let code = if good {
+                "def sq(x):\n    return x * x"
+            } else {
+                "def sq(x):\n    return 0"
+            };
+            format!("```python\n{code}\n```")
+        };
+        let chunk = |idx: usize, content: Option<String>, finish: Option<&str>| {
+            let delta = content
+                .map(|c| json!({"content": c}))
+                .unwrap_or_else(|| json!({}));
+            format!(
+                "data: {}\n\n",
+                json!({"choices":[{"index": idx, "delta": delta, "finish_reason": finish}]})
+            )
+        };
+        let n = body["n"].as_u64().unwrap_or(1) as usize;
+        let mut sse = String::new();
+        if n > 1 {
+            // One request, n choices (FR-094): choice 2 is correct and fast, the others wrong and slow, so the fast one
+            // ends first and the request is still running when its verdict is in.
+            tokio::time::sleep(std::time::Duration::from_millis(60)).await;
+            let mut first = String::new();
+            if n > 2 {
+                first.push_str(&chunk(2, Some(code_of(true)), None));
+                first.push_str(&chunk(2, None, Some("stop")));
+            }
+            let st = futures::stream::unfold(0usize, move |step| {
+                let first = first.clone();
+                let others: Vec<String> = (0..n)
+                    .filter(|i| n <= 2 || *i != 2)
+                    .map(|i| chunk(i, Some(code_of(false)), None) + &chunk(i, None, Some("stop")))
+                    .collect();
+                async move {
+                    match step {
+                        0 => Some((
+                            Ok::<_, std::convert::Infallible>(axum::body::Bytes::from(first)),
+                            1,
+                        )),
+                        1 => {
+                            tokio::time::sleep(std::time::Duration::from_millis(840)).await;
+                            Some((Ok(axum::body::Bytes::from(others.concat())), 2))
+                        }
+                        2 => Some((
+                            Ok(axum::body::Bytes::from(format!(
+                                "data: {}\n\ndata: [DONE]\n\n",
+                                json!({"choices":[],"usage":{"prompt_tokens":20,"completion_tokens":8}})
+                            ))),
+                            3,
+                        )),
+                        _ => None,
+                    }
+                }
+            });
+            return (
+                [(header::CONTENT_TYPE, "text/event-stream")],
+                axum::body::Body::from_stream(st),
+            )
+                .into_response();
+        }
+        let seed = body["seed"].as_u64().unwrap_or(0);
+        let good = seed % 4 == 3;
+        tokio::time::sleep(std::time::Duration::from_millis(if good {
+            60
+        } else {
+            900
+        }))
+        .await;
+        sse.push_str(&chunk(0, Some(code_of(good)), None));
+        sse.push_str(&format!("data: {}\n\ndata: [DONE]\n\n", json!({"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":20,"completion_tokens":8}})));
+        return ([(header::CONTENT_TYPE, "text/event-stream")], sse).into_response();
+    }
+    // FR-096: System 1 on a task whose draft is wrong; of the n rescue choices, choice 1 is right (RESCUEOK) or none is (RESCUENO).
+    if body["model"] == "system1"
+        && body["messages"].to_string().contains("RESCUE")
+        && body["stream"].as_bool().unwrap_or(false)
+    {
+        let ok = body["messages"].to_string().contains("RESCUEOK");
+        let n = body["n"].as_u64().unwrap_or(1) as usize;
+        let code_of = |good: bool| {
+            let code = if good {
+                "def sq(x):\n    return x * x"
+            } else {
+                "def sq(x):\n    return 0"
+            };
+            format!("```python\n{code}\n```")
+        };
+        let mut sse = String::new();
+        for i in 0..n {
+            let good = ok && n > 1 && i == 1;
+            sse.push_str(&format!("data: {}\n\n", json!({"choices":[{"index": i, "delta": {"content": code_of(good)}, "finish_reason": null,
+                "logprobs": {"content":[{"token":"x","logprob":-0.01}]}}]})));
+            sse.push_str(&format!(
+                "data: {}\n\n",
+                json!({"choices":[{"index": i, "delta": {}, "finish_reason": "stop"}]})
+            ));
+        }
+        sse.push_str(&format!(
+            "data: {}\n\ndata: [DONE]\n\n",
+            json!({"choices":[],"usage":{"prompt_tokens":20,"completion_tokens":8}})
+        ));
+        return ([(header::CONTENT_TYPE, "text/event-stream")], sse).into_response();
+    }
     let (reasoning, content) = reply_for(&body);
     if body["messages"].to_string().contains("very slow")
         && body["stream"].as_bool().unwrap_or(false)
@@ -180,6 +310,60 @@ async fn chat(State(m): State<Mock>, Json(body): Json<Value>) -> impl IntoRespon
             axum::body::Body::from_stream(st),
         )
             .into_response();
+    }
+    // Phase 14: the cascade's first step on System 1, n candidates in one request. CASCADETASK: candidate 2 is
+    // right, the others wrong; CASCADEFAIL: none is right, candidate 1 passes one of the two tests (x + x).
+    if body["stream"].as_bool().unwrap_or(false)
+        && body["n"].as_u64().unwrap_or(1) > 1
+        && body["messages"].to_string().contains("CASCADETASK")
+    {
+        let n = body["n"].as_u64().unwrap() as usize;
+        let fail = body["messages"].to_string().contains("CASCADEFAIL");
+        let mut sse = String::new();
+        for i in 0..n {
+            let code = if i == 2 && !fail {
+                "def sq(x):\n    return x * x\n"
+            } else if i == 1 {
+                "def sq(x):\n    return x + x\n"
+            } else {
+                "def sq(x):\n    return 0\n"
+            };
+            sse.push_str(&format!("data: {}\n\n", json!({"choices":[{"index":i,"delta":{"content": format!("```python\n{code}```")},"finish_reason":null}]})));
+            sse.push_str(&format!(
+                "data: {}\n\n",
+                json!({"choices":[{"index":i,"delta":{},"finish_reason":"stop"}]})
+            ));
+        }
+        sse.push_str(&format!(
+            "data: {}\n\ndata: [DONE]\n\n",
+            json!({"choices":[],"usage":{"prompt_tokens":20,"completion_tokens":8}})
+        ));
+        return ([(header::CONTENT_TYPE, "text/event-stream")], sse).into_response();
+    }
+    if body["stream"].as_bool().unwrap_or(false) && body["n"].as_u64().unwrap_or(1) > 1 {
+        // n choices of the same scripted reply, each ending with its own finish reason.
+        let n = body["n"].as_u64().unwrap() as usize;
+        let mut sse = String::new();
+        for i in 0..n {
+            if !reasoning.is_empty() {
+                sse.push_str(&format!("data: {}\n\n", json!({"choices":[{"index":i,"delta":{"reasoning_content": reasoning},"finish_reason":null}]})));
+            }
+            for w in content.split_inclusive(' ') {
+                sse.push_str(&format!(
+                    "data: {}\n\n",
+                    json!({"choices":[{"index":i,"delta":{"content": w},"finish_reason":null}]})
+                ));
+            }
+            sse.push_str(&format!(
+                "data: {}\n\n",
+                json!({"choices":[{"index":i,"delta":{},"finish_reason":"stop"}]})
+            ));
+        }
+        sse.push_str(&format!(
+            "data: {}\n\ndata: [DONE]\n\n",
+            json!({"choices":[],"usage":{"prompt_tokens":20,"completion_tokens":8}})
+        ));
+        return ([(header::CONTENT_TYPE, "text/event-stream")], sse).into_response();
     }
     if body["stream"].as_bool().unwrap_or(false) {
         let mut sse = String::new();
@@ -245,6 +429,8 @@ async fn setup_with(
     cfg.storage.trace_path = dir.path("trace.jsonl");
     cfg.gate.calibration_file = dir.path("cal.json");
     cfg.gate.params_file = dir.path("params.json");
+    // Phase 38: the reasoning cache keeps its entries and queue in its own directory, never in the source tree.
+    cfg.arc.dir = dir.path("arc");
     // The adaptive reasoning exit (P7-T08) is exercised by its own test; the others use the standard path.
     cfg.deliberation.adaptive_exit.enabled = false;
     tweak(&mut cfg);
@@ -362,7 +548,9 @@ async fn abstains_within_lemma1_bound_when_nothing_verifies() {
     assert_eq!(r.trace_state, TraceState::X);
     assert!(r.uncertainty_notice.is_some() && !r.message.content.is_empty());
     let c = o.caps(Domain::Math);
-    assert!(r.usage.model_calls <= 1 + o.cfg.gate.k_samples as u32 + c.n * (c.r + 1));
+    // FR-096: the rescue samples drawn before the escalation are part of the bound.
+    let rescue = o.cfg.gate.rescue_samples as u32;
+    assert!(r.usage.model_calls <= 1 + o.cfg.gate.k_samples as u32 + rescue + c.n * (c.r + 1));
 }
 
 #[tokio::test]
@@ -608,10 +796,15 @@ async fn retrieval_reuses_verified_answers_as_delimited_data() {
         "provenance is reported on the reply"
     );
     let calls = mock.calls.lock().unwrap();
-    let sys = calls.last().unwrap()["messages"][0]["content"]
-        .as_str()
+    // The whole prompt: with the stable layout (Phase 30) the retrieved answers sit before the question, not in the
+    // system prompt.
+    let sys = calls.last().unwrap()["messages"]
+        .as_array()
         .unwrap()
-        .to_string();
+        .iter()
+        .filter_map(|m| m["content"].as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
     assert!(sys.contains("<retrieved>") && sys.contains("source: reply"));
     // Every opened block is closed exactly once: the planted closing tag was neutralised (SR-001).
     assert_eq!(
@@ -877,7 +1070,7 @@ async fn unverified_math_drafts_always_get_the_agreement_samples() {
     // Phase 8: a math question without a reference answer is not verifiable; its draft is confident in
     // token terms (the mock's log-probs are -0.01), so the uncertainty band would skip the samples. The
     // configured domain list draws them anyway, and the gate records k = 2.
-    let (o, _mock, _d) = setup(true).await;
+    let (o, _mock, _d) = setup_with(true, |c| c.gate.fuse_always_samples = false).await;
     let r = ChatRequest {
         messages: vec![Message {
             role: "user".into(),
@@ -1117,9 +1310,55 @@ async fn lean_tasks_need_a_configured_toolchain() {
     assert!(e.to_string().contains("Lean toolchain"), "{e}");
 }
 
+/// Phase 16: an edit that does not compile is refused by the sandboxed compile check before the verifier runs.
+#[tokio::test]
+async fn code_agent_refuses_an_edit_that_does_not_compile() {
+    let (o, _mock, _d) = setup_with(true, |c| c.harness.cascade = false).await;
+    let req = CodeAgentRequest {
+        task: "LINTTASK: make sq(x) return x squared.".into(),
+        files: [(
+            "solution.py".to_string(),
+            "def sq(x):\n    return x + x\n".to_string(),
+        )]
+        .into_iter()
+        .collect(),
+        verification: VerificationInputs {
+            tests: Some(vec!["assert sq(3) == 9".into(), "assert sq(2) == 4".into()]),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let r = o.run_code_agent(req.clone()).await.unwrap();
+    assert_eq!((r.status.as_str(), r.passed), ("verified", true), "{r:?}");
+    assert_eq!(r.steps[0].action, "rejected", "{r:?}");
+    assert!(
+        r.steps[0].observation.contains("IndentationError"),
+        "{}",
+        r.steps[0].observation
+    );
+    assert!(r.steps[0].observation.contains("<-- here"));
+    assert_eq!((r.lint_rejections, r.model_calls), (1, 2));
+    // The starting files and the good edit were judged; the refused edit cost no verifier run.
+    assert_eq!(r.verifier_calls, 2);
+    // Off, the same edit goes to the verifier and fails there.
+    let off = CodeAgentRequest {
+        lint: Some(false),
+        max_steps: Some(1),
+        ..req
+    };
+    let r = o.run_code_agent(off).await.unwrap();
+    assert_eq!(
+        (r.lint_rejections, r.steps[0].action.as_str()),
+        (0, "write"),
+        "{r:?}"
+    );
+    assert_eq!(r.steps[0].passed, Some(false));
+}
+
 #[tokio::test]
 async fn code_agent_runs_patches_and_stops_on_the_verifier() {
-    let (o, mock, _d) = setup(true).await;
+    // The plain loop: the Phase 14 cascade (on by default) is tested on its own below.
+    let (o, mock, _d) = setup_with(true, |c| c.harness.cascade = false).await;
     let req = CodeAgentRequest {
         task: "AGENTTASK: fix sq(x) so that it returns x squared.".into(),
         files: [(
@@ -1132,6 +1371,8 @@ async fn code_agent_runs_patches_and_stops_on_the_verifier() {
             tests: Some(vec!["assert sq(3) == 9".into(), "assert sq(2) == 4".into()]),
             ..Default::default()
         },
+        // The scripted model answers with patches; a short file is otherwise rewritten whole.
+        edit_format: Some("any".into()),
         ..Default::default()
     };
     let r = o.run_code_agent(req).await.unwrap();
@@ -1178,16 +1419,16 @@ async fn code_agent_runs_patches_and_stops_on_the_verifier() {
         "{}",
         grammars[0]
     );
-    // solution.py is short, so "auto" offers the whole file and a run, not a patch.
+    // This run asks for the "any" format, so a patch is offered beside the whole file and a run (the "auto"
+    // grammar for a short file, `whole | run`, is covered by the harness unit tests).
     assert!(
-        grammars[0].contains("action ::= whole | run\n"),
+        grammars[0].contains("action ::= patch | whole | run\n"),
         "{}",
         grammars[0]
     );
-    assert!(!grammars[0].contains("patch ::="));
     assert_eq!(
         (r.context.as_str(), r.constrained, r.edit_format.as_str()),
-        ("append", true, "auto")
+        ("append", true, "any")
     );
     // Under the grammar the server ends the action itself, so the stream is not cut and its timings arrive.
     let u = r.steps[1].usage.as_ref().unwrap();
@@ -1220,6 +1461,7 @@ async fn code_agent_runs_patches_and_stops_on_the_verifier() {
         context: Some("reset".into()),
         constrain: Some(false),
         stream_cut: Some(true),
+        edit_format: Some("any".into()),
         ..Default::default()
     };
     let r = o.run_code_agent(phase10).await.unwrap();
@@ -1262,4 +1504,765 @@ async fn code_agent_runs_patches_and_stops_on_the_verifier() {
         .await
         .unwrap_err()
         .contains("flat file name"));
+}
+
+/// Phase 14: the cascade. The first step goes to System 1 with four candidates in one request; the verifier judges
+/// each, and the run ends on the one that passes without a System 2 call.
+#[tokio::test]
+async fn code_agent_cascade_verifies_on_a_system1_candidate_without_system2() {
+    let (o, mock, _d) = setup_with(true, |c| c.harness.cascade = true).await;
+    let req = CodeAgentRequest {
+        task: "CASCADETASK: fix sq(x) so that it returns x squared.".into(),
+        files: [(
+            "solution.py".to_string(),
+            "def sq(x):\n    return x - 1\n".to_string(),
+        )]
+        .into_iter()
+        .collect(),
+        verification: VerificationInputs {
+            tests: Some(vec!["assert sq(3) == 9".into(), "assert sq(2) == 4".into()]),
+            ..Default::default()
+        },
+        ..Default::default()
+    };
+    let r = o.run_code_agent(req).await.unwrap();
+    assert_eq!(
+        (r.status.as_str(), r.passed, r.cascade, r.cascade_samples),
+        ("verified", true, true, 4),
+        "{r:?}"
+    );
+    assert_eq!(r.model_calls, 1, "one n-choice request on System 1");
+    let s0 = &r.steps[0];
+    assert_eq!(
+        (s0.model.as_str(), s0.samples, s0.action.as_str(), s0.passed),
+        ("system1", 4, "write", Some(true))
+    );
+    assert!(
+        s0.observation.contains(
+            "4 candidates in one request, 1 passed the hidden tests; this is candidate 3"
+        ),
+        "{}",
+        s0.observation
+    );
+    assert!(r.files["solution.py"].contains("return x * x"));
+    let calls = mock.calls.lock().unwrap().clone();
+    let agent: Vec<&Value> = calls
+        .iter()
+        .filter(|b| b["messages"].to_string().contains("CASCADETASK"))
+        .collect();
+    assert_eq!(agent.len(), 1);
+    assert_eq!(
+        (agent[0]["model"].as_str(), agent[0]["n"].as_u64()),
+        (Some("system1"), Some(4))
+    );
+    assert!(
+        agent[0]["grammar"]
+            .as_str()
+            .unwrap()
+            .starts_with("root ::= notes action\n"),
+        "System 1 plans in notes, not a think span"
+    );
+    assert_eq!(
+        r.verifier_calls,
+        1 + 3,
+        "the start, then each candidate up to the one that passed (the fourth is not judged)"
+    );
+}
+
+/// When no System 1 candidate passes, System 2 continues from the best-scoring one (x + x passes one of two tests).
+#[tokio::test]
+async fn code_agent_cascade_continues_on_system2_from_the_best_candidate() {
+    let (o, mock, _d) = setup_with(true, |c| c.harness.cascade = true).await;
+    let req = CodeAgentRequest {
+        task: "CASCADETASK CASCADEFAIL: fix sq(x) so that it returns x squared.".into(),
+        files: [(
+            "solution.py".to_string(),
+            "def sq(x):\n    return x - 1\n".to_string(),
+        )]
+        .into_iter()
+        .collect(),
+        verification: VerificationInputs {
+            tests: Some(vec!["assert sq(3) == 9".into(), "assert sq(2) == 4".into()]),
+            ..Default::default()
+        },
+        cascade_samples: Some(3),
+        edit_format: Some("any".into()),
+        ..Default::default()
+    };
+    let r = o.run_code_agent(req).await.unwrap();
+    assert_eq!(
+        (r.status.as_str(), r.model_calls, r.cascade_samples),
+        ("verified", 2, 3),
+        "{r:?}"
+    );
+    let (s0, s1) = (&r.steps[0], &r.steps[1]);
+    assert_eq!(
+        (s0.model.as_str(), s0.samples, s0.passed),
+        ("system1", 3, Some(false))
+    );
+    assert!(
+        s0.observation.contains(
+            "3 candidates in one request, 0 passed the hidden tests; this is candidate 2"
+        ),
+        "{}",
+        s0.observation
+    );
+    assert!(
+        s0.score.unwrap() > 0.1 && s0.score.unwrap() < 1.0,
+        "the best candidate carries partial credit: {:?}",
+        s0.score
+    );
+    assert_eq!(
+        (s1.model.as_str(), s1.samples, s1.action.as_str(), s1.passed),
+        ("system2", 1, "patch", Some(true))
+    );
+    let calls = mock.calls.lock().unwrap().clone();
+    let models: Vec<&str> = calls
+        .iter()
+        .filter(|b| b["messages"].to_string().contains("CASCADETASK"))
+        .map(|b| b["model"].as_str().unwrap())
+        .collect();
+    assert_eq!(models, ["system1", "system2"]);
+    // A run asked for on System 1 itself gets no cascade.
+    let r = o
+        .run_code_agent(CodeAgentRequest {
+            task: "AGENTTASK: fix sq(x) so that it returns x squared.".into(),
+            files: [(
+                "solution.py".to_string(),
+                "def sq(x):\n    return x + x\n".to_string(),
+            )]
+            .into_iter()
+            .collect(),
+            verification: VerificationInputs {
+                tests: Some(vec!["assert sq(3) == 9".into()]),
+                ..Default::default()
+            },
+            model: Some("system1".into()),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    assert!(!r.cascade && r.steps.iter().all(|s| s.samples == 1));
+}
+/// FR-090 end to end with the real Lean binary and a scripted model: the System 1 draft fails Lean, System 2's
+/// first proof fails with a Lean error, the error is in the next prompt, and the second proof is verified.
+/// Runs only when `NAFS_LEAN` names a `lean` executable (CI has none).
+#[tokio::test]
+async fn lean_task_is_repaired_from_lean_feedback_with_the_real_binary() {
+    let Ok(exe) = std::env::var("NAFS_LEAN") else {
+        eprintln!("NAFS_LEAN not set; skipping");
+        return;
+    };
+    let (o, mock, _d) = setup_with(true, |c| c.verifiers.lean = exe.clone()).await;
+    let q = ChatRequest {
+        messages: vec![Message {
+            role: "user".into(),
+            content: "Prove that addition commutes.".into(),
+        }],
+        verification: Some(VerificationInputs {
+            lean: Some(LeanTask {
+                statement: "theorem add_comm' (a b : Nat) : a + b = b + a :=\nsorry\n".into(),
+                theorem: None,
+            }),
+            ..Default::default()
+        }),
+        ephemeral: Some(true),
+        ..Default::default()
+    };
+    let r = o.handle(q, Emitter(None)).await.unwrap();
+    assert_eq!(
+        r.assurance,
+        Assurance::Verified,
+        "{:?} {:?}",
+        r.uncertainty_notice,
+        r.verifier
+    );
+    assert_eq!(r.domain, Domain::Math, "a Lean task gets the maths caps");
+    assert_eq!(
+        r.verifier.as_ref().map(|v| v.verifier.as_str()),
+        Some("lean_proof")
+    );
+    assert!(r.message.content.contains("by omega"));
+    assert_eq!(r.rounds.len(), 2, "one rejected proof, one accepted");
+    let s2 = s2_messages(&mock);
+    assert_eq!(s2.len(), 2);
+    let repair = s2[1].last().unwrap()["content"].as_str().unwrap();
+    assert!(
+        repair.contains("Probe.lean:") && repair.contains("<verifier_evidence>"),
+        "{repair}"
+    );
+    // The first prompt carries the toolchain note and the statement.
+    let first = s2[0]
+        .iter()
+        .map(|m| m["content"].as_str().unwrap_or(""))
+        .collect::<String>();
+    assert!(first.contains("Mathlib is NOT available") && first.contains("theorem add_comm'"));
+}
+
+fn s2_calls(mock: &Mock) -> usize {
+    mock.calls
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|b| b["model"] == "system2")
+        .count()
+}
+
+/// The `n` of each System 2 request, in arrival order (1 for a plain request).
+fn s2_ns(mock: &Mock) -> Vec<u64> {
+    mock.calls
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|b| b["model"] == "system2")
+        .map(|b| b["n"].as_u64().unwrap_or(1))
+        .collect()
+}
+
+fn par_cfg(c: &mut Config, slots: usize) {
+    c.backends.get_mut("llama").unwrap().system2.max_in_flight = slots;
+}
+
+/// FR-094: four candidates run at once, the first to pass wins, and the slow ones are cancelled instead of awaited.
+#[tokio::test]
+async fn concurrent_candidates_finish_with_the_first_verified_and_cancel_the_rest() {
+    let (o, mock, _d) = setup_with(true, |c| par_cfg(c, 4)).await;
+    let mut q = code_req("PARTASK");
+    q.force_mode = Some(ReasoningMode::Slow);
+    q.parallel = Some(4);
+    q.repair_rounds = Some(0);
+    q.hedge_after_failure = Some(false);
+    let t = std::time::Instant::now();
+    let r = o.handle(q, Emitter(None)).await.unwrap();
+    let took = t.elapsed();
+    assert_eq!(
+        r.assurance,
+        Assurance::Verified,
+        "{:?}",
+        r.uncertainty_notice
+    );
+    assert!(r.message.content.contains("x * x"));
+    assert_eq!(
+        s2_ns(&mock),
+        vec![4],
+        "one request with four choices: the prompt is prefilled once"
+    );
+    assert_eq!(
+        r.usage.model_calls, 1,
+        "only the finished candidate is counted; the others were cancelled"
+    );
+    assert!(
+        took < std::time::Duration::from_millis(850),
+        "the 900 ms candidates were not awaited: {took:?}"
+    );
+    assert_eq!(r.rounds.len(), 1);
+}
+
+/// The same task one candidate at a time needs three serial attempts (seed 3 is the third), each slow.
+#[tokio::test]
+async fn the_sequential_loop_needs_the_serial_attempts_that_the_concurrent_round_skips() {
+    let (o, mock, _d) = setup_with(true, |c| par_cfg(c, 4)).await;
+    let mut q = code_req("PARTASK");
+    q.force_mode = Some(ReasoningMode::Slow);
+    q.parallel = Some(1);
+    let t = std::time::Instant::now();
+    let r = o.handle(q, Emitter(None)).await.unwrap();
+    assert_eq!(r.assurance, Assurance::Verified);
+    assert_eq!(s2_calls(&mock), 3);
+    assert!(
+        t.elapsed() > std::time::Duration::from_millis(1800),
+        "two 900 ms failures come first"
+    );
+}
+
+/// Width follows the free slots, never more than the server can run at once.
+#[tokio::test]
+async fn width_is_capped_by_the_system2_slots() {
+    let (o, mock, _d) = setup_with(true, |c| par_cfg(c, 2)).await;
+    let mut q = code_req("PARTASK");
+    q.force_mode = Some(ReasoningMode::Slow);
+    q.parallel = Some(4);
+    q.repair_rounds = Some(0);
+    q.hedge_after_failure = Some(false);
+    let r = o.handle(q, Emitter(None)).await.unwrap();
+    assert_eq!(s2_ns(&mock), vec![2], "two slots, two choices (both wrong)");
+    // Both choices finished (neither passed): the first carries the round's time, the second is listed as overlapping.
+    let names: Vec<&str> = r.usage.stages.iter().map(|s| s.stage.as_str()).collect();
+    assert_eq!(
+        names.iter().filter(|n| **n == "deliberate").count(),
+        1,
+        "{names:?}"
+    );
+    assert_eq!(
+        names.iter().filter(|n| **n == "deliberate_overlap").count(),
+        1,
+        "{names:?}"
+    );
+    assert_eq!(r.assurance, Assurance::Abstained);
+    let mut bad = code_req("PARTASK");
+    bad.parallel = Some(9);
+    assert!(
+        o.handle(bad, Emitter(None)).await.is_err(),
+        "parallel is 1..=8"
+    );
+    let mut bad = code_req("PARTASK");
+    bad.repair_rounds = Some(9);
+    assert!(
+        o.handle(bad, Emitter(None)).await.is_err(),
+        "repair_rounds is 0..=8"
+    );
+}
+
+/// The width policy widens on a hard prior (code: 0.35) and stays at 1 when the request or the configuration says so.
+#[tokio::test]
+async fn the_width_policy_widens_on_hard_domains_when_enabled() {
+    let (o, mock, _d) = setup_with(true, |c| {
+        par_cfg(c, 4);
+        c.deliberation.parallel.enabled = true;
+        // The shipped table is the deep one (nothing widens at p = 0.35); this test is about the short-context table.
+        c.deliberation.parallel.cost_factors = vec![1.0, 1.5, 1.95, 1.83];
+    })
+    .await;
+    let mut q = code_req("PARTASK");
+    q.force_mode = Some(ReasoningMode::Slow);
+    q.repair_rounds = Some(0);
+    q.hedge_after_failure = Some(false);
+    let r = o.handle(q, Emitter(None)).await.unwrap();
+    assert_eq!(r.assurance, Assurance::Verified);
+    assert_eq!(
+        s2_ns(&mock),
+        vec![4],
+        "p = 0.35 on code: four choices at once"
+    );
+
+    // Disabled in configuration (the default): the sequential loop.
+    let (o, mock, _d) = setup_with(true, |c| par_cfg(c, 4)).await;
+    let mut q = code_req("PARTASK");
+    q.force_mode = Some(ReasoningMode::Slow);
+    q.repair_rounds = Some(0);
+    q.hedge_after_failure = Some(false);
+    let r = o.handle(q, Emitter(None)).await.unwrap();
+    assert_eq!(s2_calls(&mock), 1);
+    assert_eq!(r.assurance, Assurance::Abstained);
+}
+
+/// A round of siblings attaches every candidate to the same parent; the next round repairs the best of them.
+#[tokio::test]
+async fn siblings_share_a_parent_and_the_next_round_repairs_the_best() {
+    let (o, _mock, _d) = setup_with(true, |c| par_cfg(c, 4)).await;
+    let mut q = code_req("CODETASK");
+    q.force_mode = Some(ReasoningMode::Slow);
+    q.parallel = Some(2);
+    q.repair_rounds = Some(1);
+    q.hedge_after_failure = Some(false);
+    let r = o.handle(q, Emitter(None)).await.unwrap();
+    let notes: Vec<String> = r
+        .usage
+        .stages
+        .iter()
+        .filter_map(|s| s.note.clone())
+        .filter(|n| n.starts_with("candidate"))
+        .collect();
+    assert!(notes.len() >= 3, "{notes:?}");
+    assert!(
+        notes[0].contains("fresh from the task") && notes[1].contains("fresh from the task"),
+        "{notes:?}"
+    );
+    assert!(notes[2].contains("repairs candidate"), "{notes:?}");
+}
+
+/// The default schedule: the first attempt alone, and the width only after it fails. A task whose first attempt passes
+/// pays nothing for the width (the cost that hedging from the start showed on easy items, benchmarks/parallel_ab.json).
+#[tokio::test]
+async fn the_first_attempt_runs_alone_and_the_width_follows_a_failure() {
+    // Seed 1 (the solo first attempt) is wrong; the round of four after it has seeds 2..=5, and seed 3 is right.
+    let (o, mock, _d) = setup_with(true, |c| par_cfg(c, 4)).await;
+    let mut q = code_req("PARTASK");
+    q.force_mode = Some(ReasoningMode::Slow);
+    q.parallel = Some(4);
+    q.repair_rounds = Some(1);
+    let t = std::time::Instant::now();
+    let r = o.handle(q, Emitter(None)).await.unwrap();
+    assert_eq!(
+        r.assurance,
+        Assurance::Verified,
+        "{:?}",
+        r.uncertainty_notice
+    );
+    assert_eq!(
+        s2_ns(&mock),
+        vec![1, 4],
+        "one solo attempt, then one request with four choices"
+    );
+    assert_eq!(
+        r.usage.model_calls, 2,
+        "the solo attempt and the first of the four to finish"
+    );
+    let took = t.elapsed();
+    assert!(
+        took >= std::time::Duration::from_millis(900)
+            && took < std::time::Duration::from_millis(1700),
+        "{took:?}"
+    );
+
+    // A first attempt that passes ends the run with no extra candidates: seed 3 as the solo attempt is not reachable
+    // through the API, so use the plain math task, which the first System 2 attempt answers correctly after the evidence.
+    let (o, mock, _d) = setup_with(true, |c| par_cfg(c, 4)).await;
+    let mut q = req("5");
+    q.force_mode = Some(ReasoningMode::Slow);
+    q.parallel = Some(4);
+    let r = o.handle(q, Emitter(None)).await.unwrap();
+    assert_eq!(r.assurance, Assurance::Verified);
+    assert!(
+        s2_calls(&mock) >= 2,
+        "attempt 1 is wrong (3); the repairs started before the first one passed run alongside it"
+    );
+}
+
+/// FR-095: the same samples drawn together with the draft share its batch. They are listed as overlapping stages, not
+/// counted after it, and the gate still records k = 2.
+#[tokio::test]
+async fn fused_samples_share_the_drafts_batch() {
+    let (o, _mock, _d) = setup_with(true, |c| c.gate.fuse_always_samples = true).await;
+    let q = || ChatRequest {
+        messages: vec![Message {
+            role: "user".into(),
+            content: "How many minutes from 3:40 pm to 6:05 pm?".into(),
+        }],
+        ephemeral: Some(true),
+        ..Default::default()
+    };
+    let r = o.handle(q(), Emitter(None)).await.unwrap();
+    assert_eq!(r.decision.features.k, 2);
+    assert_eq!(r.decision.features.agreement, Some(1.0));
+    assert!(
+        !r.usage.stages.iter().any(|s| s.stage == "sample_after"),
+        "{:?}",
+        r.usage.stages
+    );
+    assert_eq!(
+        r.usage
+            .stages
+            .iter()
+            .filter(|s| s.stage == "sample")
+            .count(),
+        2
+    );
+    assert_eq!(r.usage.model_calls, 3);
+    // The request can switch it off for one call (the A/B arm).
+    let mut sequential = q();
+    sequential.fuse_samples = Some(false);
+    let r = o.handle(sequential, Emitter(None)).await.unwrap();
+    assert!(r.usage.stages.iter().any(|s| s.stage == "sample_after"));
+}
+
+fn rescue_req(marker: &str) -> ChatRequest {
+    let mut q = code_req(marker);
+    q.messages[0].content = format!("{marker}: write sq(x) returning x squared.");
+    q
+}
+
+fn s1_ns(mock: &Mock) -> Vec<u64> {
+    mock.calls
+        .lock()
+        .unwrap()
+        .iter()
+        .filter(|b| b["model"] == "system1")
+        .map(|b| b["n"].as_u64().unwrap_or(1))
+        .collect()
+}
+
+/// FR-096: a failed draft gets k System 1 samples at once; one passes, so System 2 is never used.
+#[tokio::test]
+async fn a_failed_draft_is_rescued_by_a_concurrent_system1_sample() {
+    let (o, mock, _d) = setup_with(true, |c| c.gate.rescue_samples = 3).await;
+    let r = o
+        .handle(rescue_req("RESCUEOK"), Emitter(None))
+        .await
+        .unwrap();
+    assert_eq!(
+        r.assurance,
+        Assurance::Verified,
+        "{:?}",
+        r.uncertainty_notice
+    );
+    assert_eq!(
+        r.reasoning_mode,
+        ReasoningMode::Fast,
+        "answered on the fast path"
+    );
+    assert_eq!(r.states, vec![TraceState::A, TraceState::T]);
+    assert!(r.message.content.contains("x * x"));
+    assert_eq!(
+        s1_ns(&mock),
+        vec![1, 3],
+        "the draft, then one request with three choices"
+    );
+    assert_eq!(s2_calls(&mock), 0, "the escalation was avoided");
+    let st = r
+        .usage
+        .stages
+        .iter()
+        .find(|s| s.stage == "rescue")
+        .expect("a rescue stage");
+    assert!(st.note.as_deref().unwrap().contains("one passed"), "{st:?}");
+    assert!(r.usage.model_calls >= 2 && r.usage.verifier_calls >= 2);
+}
+
+/// Off by default, switchable per request, and never needed when the draft already passes.
+#[tokio::test]
+async fn rescue_is_on_by_default_and_off_per_request() {
+    // On by default (rescue_samples = 4): the failed draft is rescued and System 2 is never used.
+    let (o, mock, _d) = setup_with(true, |_| {}).await;
+    let r = o
+        .handle(rescue_req("RESCUEOK"), Emitter(None))
+        .await
+        .unwrap();
+    assert_eq!(r.assurance, Assurance::Verified);
+    assert_eq!(
+        s1_ns(&mock),
+        vec![1, 4],
+        "the draft, then one request with four choices"
+    );
+    assert_eq!(s2_calls(&mock), 0);
+    // `rescue: 0` on a request, or 0 in configuration, escalates at once.
+    let (o, mock, _d) = setup_with(true, |_| {}).await;
+    let mut q = rescue_req("RESCUEOK");
+    q.rescue = Some(0);
+    o.handle(q, Emitter(None)).await.unwrap();
+    assert!(
+        s1_ns(&mock).iter().all(|n| *n == 1),
+        "no rescue: {:?}",
+        s1_ns(&mock)
+    );
+    assert!(s2_calls(&mock) > 0, "the failed draft escalates");
+    let (o, mock, _d) = setup_with(true, |c| c.gate.rescue_samples = 0).await;
+    o.handle(rescue_req("RESCUEOK"), Emitter(None))
+        .await
+        .unwrap();
+    assert!(s1_ns(&mock).iter().all(|n| *n == 1) && s2_calls(&mock) > 0);
+    let mut bad = rescue_req("RESCUEOK");
+    bad.rescue = Some(5);
+    assert!(
+        o.handle(bad, Emitter(None)).await.is_err(),
+        "rescue is 0..=4"
+    );
+}
+
+/// When no sample passes, the task escalates exactly as it did before.
+#[tokio::test]
+async fn a_rescue_that_finds_nothing_escalates_as_before() {
+    let (o, mock, _d) = setup_with(true, |c| c.gate.rescue_samples = 3).await;
+    let r = o
+        .handle(rescue_req("RESCUENO"), Emitter(None))
+        .await
+        .unwrap();
+    assert_eq!(s1_ns(&mock), vec![1, 3]);
+    assert!(s2_calls(&mock) > 0, "nothing passed, so System 2 ran");
+    let st = r
+        .usage
+        .stages
+        .iter()
+        .find(|s| s.stage == "rescue")
+        .expect("a rescue stage");
+    assert!(
+        st.note.as_deref().unwrap().contains("none passed"),
+        "{st:?}"
+    );
+}
+
+// ------------------------------------------------------------------------------------------- Phase 40: personal harness
+
+/// The system text the quick model was given in its last call.
+fn last_system1_prompt(mock: &Mock) -> String {
+    let calls = mock.calls.lock().unwrap();
+    calls
+        .iter()
+        .rev()
+        .find(|b| b["model"] == "system1")
+        .map(|b| b["messages"].to_string())
+        .unwrap_or_default()
+}
+
+fn personal(conv: uuid::Uuid, q: &str) -> ChatRequest {
+    ChatRequest {
+        conversation_id: Some(conv),
+        messages: vec![Message {
+            role: "user".into(),
+            content: q.into(),
+        }],
+        domain_hint: Some(Domain::Open),
+        force_mode: Some(ReasoningMode::Fast),
+        stable_prefix: Some(true),
+        shadow: Some("off".into()),
+        ..Default::default()
+    }
+}
+
+fn seed_history(o: &Orchestrator) {
+    let now = now_utc();
+    for (days, q, a) in [
+        (
+            60,
+            "I'm vegetarian, can you suggest a quick dinner recipe?",
+            "Try a chickpea curry with rice.",
+        ),
+        (
+            50,
+            "I love coffee in the morning.",
+            "A good way to start the day.",
+        ),
+        (40, "I'm allergic to peanuts.", "I will keep that in mind."),
+        (30, "My dog is called Bima.", "A fine name for a dog."),
+        (
+            25,
+            "How do I reverse a list in Python?",
+            "Use reversed() or slicing.",
+        ),
+        (
+            20,
+            "Which planet has the most moons?",
+            "Saturn has the most moons.",
+        ),
+        (
+            10,
+            "I've stopped drinking coffee.",
+            "Understood, no more coffee.",
+        ),
+        (
+            8,
+            "Explain what a mutex does in my program.",
+            "It lets one thread at a time in.",
+        ),
+    ] {
+        o.store
+            .remember_turn(uuid::Uuid::new_v4(), q, a, now - time::Duration::days(days))
+            .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn without_a_program_the_memory_works_as_before_and_with_one_the_program_decides() {
+    // No idle worker runs in a test: the build below is called by hand.
+    let (o, mock, _d) = setup_with(true, |c| c.recall.vectors = false).await;
+    seed_history(&o);
+    let conv = o.store.ensure_conversation(None, "t", None).unwrap();
+    // No program yet: the shared gate is closed for a request without "I" or "my", so nothing is read.
+    let q = "Any ideas for dinner tonight?";
+    let r = o.handle(personal(conv, q), Emitter(None)).await.unwrap();
+    assert!(!last_system1_prompt(&mock).contains("vegetarian"));
+    assert!(!r.sources.iter().any(|s| s.get("persona").is_some()));
+
+    // Built by rule from the eight remembered turns.
+    assert!(o.persona_due());
+    let b = o.persona_build_rules().unwrap();
+    // The eight seeded turns and the turn just answered.
+    assert!(b.stored && b.personal && b.items == 9, "{b:?}");
+    assert!(!o.persona_due());
+    let r = o.handle(personal(conv, q), Emitter(None)).await.unwrap();
+    let prompt = last_system1_prompt(&mock);
+    assert!(prompt.contains("vegetarian"), "{prompt}");
+    assert!(prompt.contains("<guidance>"), "{prompt}");
+    let row = r.sources.iter().find_map(|s| s.get("persona")).unwrap();
+    assert_eq!(row["history"], true);
+    assert_eq!(row["rule"], "asks for a suggestion");
+    // The frozen generator routes on asking for a suggestion, not on the topic (topic routing was not adopted on
+    // TRAIN): the same wish without a word of asking reads nothing.
+    let r = o
+        .handle(
+            personal(conv, "What would be a nice dinner tonight?"),
+            Emitter(None),
+        )
+        .await
+        .unwrap();
+    let row = r.sources.iter().find_map(|s| s.get("persona")).unwrap();
+    assert_eq!(
+        (row["history"].as_bool(), row["rule"].as_str()),
+        (Some(false), Some("neutral"))
+    );
+
+    // A plain task with "my" in it: the shared gate would read the memory; the program withholds it.
+    let r = o
+        .handle(
+            personal(conv, "Explain how my CPU cache works"),
+            Emitter(None),
+        )
+        .await
+        .unwrap();
+    let row = r.sources.iter().find_map(|s| s.get("persona")).unwrap();
+    assert_eq!(row["history"], false);
+    assert_eq!(row["chars"], 0);
+    assert!(!last_system1_prompt(&mock).contains("<recalled>"));
+
+    // A private request and a room never use it.
+    let mut private = personal(conv, q);
+    private.ephemeral = Some(true);
+    let r = o.handle(private, Emitter(None)).await.unwrap();
+    assert!(!r.sources.iter().any(|s| s.get("persona").is_some()));
+
+    // Forgetting a remembered item drops the program; the next request uses the shared workflow again.
+    let any = o.store.list_episodes(1, 0).unwrap();
+    o.store
+        .forget_episode(any[0]["id"].as_str().unwrap().parse().unwrap())
+        .unwrap();
+    assert!(o.store.persona_get().unwrap().is_none());
+    let r = o.handle(personal(conv, q), Emitter(None)).await.unwrap();
+    assert!(!r.sources.iter().any(|s| s.get("persona").is_some()));
+}
+
+#[tokio::test]
+async fn with_the_harness_off_a_stored_program_is_not_used() {
+    let (o, mock, _d) = setup_with(true, |c| {
+        c.recall.vectors = false;
+        c.persona.enabled = false;
+    })
+    .await;
+    seed_history(&o);
+    // Stored by hand (the builder is off with the feature).
+    let h = o.store.persona_history(now_utc()).unwrap();
+    let d = nafs_persona::digest(&h);
+    o.store
+        .persona_put(&nafs_memory::persona::StoredPersona {
+            program: nafs_persona::construct::rules(
+                &d,
+                &o.persona_generator,
+                &nafs_persona::Limits::default(),
+            ),
+            built_at: "2026-11-29T00:00:00Z".into(),
+            items: h.len(),
+            constructor: "rules".into(),
+            generator: o.persona_generator.hash(),
+            report: json!({}),
+        })
+        .unwrap();
+    assert!(!o.persona_due());
+    let conv = o.store.ensure_conversation(None, "t", None).unwrap();
+    let r = o
+        .handle(
+            personal(conv, "What would be a nice dinner tonight?"),
+            Emitter(None),
+        )
+        .await
+        .unwrap();
+    assert!(!r.sources.iter().any(|s| s.get("persona").is_some()));
+    assert!(!last_system1_prompt(&mock).contains("<guidance>"));
+}
+
+#[tokio::test]
+async fn a_model_build_is_stored_only_after_the_host_check() {
+    let (o, _mock, _d) = setup_with(true, |c| {
+        c.recall.vectors = false;
+        c.persona.repairs = 1;
+    })
+    .await;
+    seed_history(&o);
+    // The mock's System 2 answers with prose: no program in it, so both rounds are refused and nothing is stored.
+    let b = o.persona_build_model(true).await.unwrap();
+    assert!(!b.stored && b.rounds == 2, "{b:?}");
+    assert!(
+        b.reasons[0].contains("no JSON object") || b.reasons[0].contains("not valid"),
+        "{:?}",
+        b.reasons
+    );
+    assert!(o.store.persona_get().unwrap().is_none());
 }

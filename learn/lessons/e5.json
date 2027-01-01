@@ -1,0 +1,221 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "e5",
+ "track": "e",
+ "title": "Serving several people at once",
+ "mins": 6,
+ "blurb": "Why a second user is nearly free, and what Nafs-Aql's engine does about it.",
+ "keywords": [
+  "batching",
+  "continuous",
+  "batching",
+  "paged",
+  "attention",
+  "prefix",
+  "sharing",
+  "throughput"
+ ],
+ "terms": [],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS336",
+   "lec": "L10 Inference"
+  }
+ ],
+ "goals": [
+  "Compute batched decode throughput when weights are shared and each user's cache is not.",
+  "Explain continuous batching and paged, prefix-shared caches.",
+  "Quantify the memory saved by sharing a common prompt prefix."
+ ],
+ "body": [
+  {
+   "md": "Decoding reads every weight for every token. If two people are waiting, reading the weights twice is pure waste — the same bytes, used once each. Batch the two positions into one pass and the weights are read once for both."
+  },
+  {
+   "anim": "e5-serve"
+  },
+  {
+   "md": "This is why throughput and latency pull apart in serving. One user alone gets the machine's full attention and a certain tokens-per-second. Eight users together each get somewhat less than that — and the *total* is several times higher, because the expensive part was shared."
+  },
+  {
+   "h": "The two refinements that matter"
+  },
+  {
+   "md": "**Continuous batching**: conversations do not arrive or finish together, so a fixed batch wastes slots. A scheduler that adds and removes sequences between steps keeps the batch full."
+  },
+  {
+   "md": "**Paged, shared cache**: a long system prompt shared by every conversation does not need a copy per conversation. Store the cache in fixed-size blocks and let sequences point at the same blocks for their common prefix — the prompt is processed once and stored once."
+  },
+  {
+   "callout": "note",
+   "md": "Smiley Core, the engine Nafs-Aql runs, implements both: rows of different users share one read of the weights, and a prefix store shared by all slots serves the next user who begins the same way. On a four-core desktop it gives 14.2 / 20.2 / 24.9 tokens per second in total at 1 / 2 / 4 users, so two users cost 1.42× one user's time rather than 2×, and every user's text is identical to what they would have been told alone (decision 012)."
+  }
+ ],
+ "anims": [
+  {
+   "id": "e5-serve",
+   "kind": "frames",
+   "title": "Eight people, one pass over the weights",
+   "caption": "Decoding one token means reading every weight out of memory. Reading them once for eight conversations instead of eight times is the whole of batched serving — and sharing the cache of a common prefix means the prompt is only processed once. *The timeline is drawn to stated per-token costs; measured figures for Nafs-Aql's engine are in the text.*",
+   "size": [
+    720,
+    240
+   ],
+   "mode": "time",
+   "loop": true,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "0.6 s",
+     "src": "e5-serve/0.webp"
+    },
+    {
+     "label": "2.8 s",
+     "src": "e5-serve/1.webp"
+    },
+    {
+     "label": "5.0 s",
+     "src": "e5-serve/2.webp"
+    },
+    {
+     "label": "7.2 s",
+     "src": "e5-serve/3.webp"
+    },
+    {
+     "label": "9.4 s",
+     "src": "e5-serve/4.webp"
+    }
+   ],
+   "variants": {
+    "default": "on",
+    "label": "one batched pass",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "0.6 s",
+        "src": "e5-serve/v1-0.webp"
+       },
+       {
+        "label": "2.8 s",
+        "src": "e5-serve/v1-1.webp"
+       },
+       {
+        "label": "5.0 s",
+        "src": "e5-serve/v1-2.webp"
+       },
+       {
+        "label": "7.2 s",
+        "src": "e5-serve/v1-3.webp"
+       },
+       {
+        "label": "9.4 s",
+        "src": "e5-serve/v1-4.webp"
+       }
+      ],
+      "key": "batch=off",
+      "label": "off"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Batching shares the weight reads, the dominant cost of decode, across users.",
+  "Per-user speed falls a little; total throughput rises several times.",
+  "Continuous batching adds and removes sequences between steps so the batch stays full.",
+  "A paged cache lets sequences point at the same blocks for a shared prefix: computed once, stored once."
+ ],
+ "exercises": [
+  {
+   "q": "Decode is memory-bound at 40 GB/s. The weights are 2.5 GB; each user's cache read per step is 0.3 GB. With 8 users batched, each step reads the weights once and every cache once. What is the total throughput in tokens per second? (One user alone gets 40/2.8 ≈ 14.3.)",
+   "answer": {
+    "num": 65.31,
+    "tol": 0.02
+   },
+   "unit": "tokens/s",
+   "hint": "Bytes per step = 2.5 + 8 × 0.3; steps per second = 40 / that; 8 tokens per step.",
+   "solution": "Bytes per step $= 2.5 + 2.4 = 4.9$ GB. Steps per second $= 40/4.9 = 8.16$. Total $= 8 \\times 8.16 \\approx 65.3$ tokens/s — 4.6× one user, while each user's own rate drops from 14.3 to 8.2."
+  },
+  {
+   "q": "Eight conversations share a 2,000-token system prompt on Qwen3-4B (147,456 bytes of cache per token, from lesson E2). How many GB (10⁹ bytes) does storing the prefix once, instead of eight times, save?",
+   "answer": {
+    "num": 2.064,
+    "tol": 0.01
+   },
+   "unit": "GB",
+   "hint": "Seven copies are saved.",
+   "solution": "$7 \\times 2000 \\times 147{,}456 = 2.06\\times10^9$ bytes, about 2.06 GB — and seven prefills of 2,000 tokens skipped."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Eight users are served together rather than one at a time. What happens to each user's tokens per second, and to the total?",
+   "options": [
+    {
+     "label": "Each user's rate falls somewhat; the total rises several times over",
+     "right": true,
+     "why": "The weight reads are shared, so the dominant cost is paid once instead of eight times. Latency per user degrades gracefully while throughput multiplies — which is the trade every serving system is tuned around."
+    },
+    {
+     "label": "Both rise",
+     "why": "A single user alone has the machine to themselves; they cannot go faster by sharing it."
+    },
+    {
+     "label": "Both fall",
+     "why": "Then batching would be pointless. The total is precisely what it improves."
+    }
+   ]
+  },
+  {
+   "q": "Why does static batching waste capacity that continuous batching recovers?",
+   "options": [
+    {
+     "label": "Sequences finish at different times, and a static batch keeps finished slots idle until the longest one ends",
+     "right": true,
+     "why": "Continuous (iteration-level) batching refills a slot as soon as its sequence ends, so the shared weight read always serves a full batch."
+    },
+    {
+     "label": "Static batches cannot share the weight reads",
+     "why": "They do share them; the loss is in slots that hold nothing."
+    },
+    {
+     "label": "Static batching recomputes the KV cache each step",
+     "why": "Both keep a cache; the difference is in scheduling."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Orca: A Distributed Serving System for Transformer-Based Generative Models",
+   "who": "Yu et al.",
+   "year": 2022,
+   "url": "https://www.usenix.org/conference/osdi22/presentation/yu",
+   "why": "Iteration-level scheduling — what is now called continuous batching."
+  },
+  {
+   "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+   "who": "Kwon et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2309.06180",
+   "why": "vLLM's paged cache and prefix sharing."
+  },
+  {
+   "title": "SGLang: Efficient Execution of Structured Language Model Programs",
+   "who": "Zheng et al.",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2312.07104",
+   "why": "RadixAttention: reusing cached prefixes automatically across requests."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons3.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}

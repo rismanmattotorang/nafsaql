@@ -1,0 +1,258 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "d5",
+ "track": "d",
+ "title": "Alignment I: reward models and PPO",
+ "mins": 9,
+ "blurb": "Teaching a model what people prefer, when nobody can write down what that is.",
+ "keywords": [
+  "rlhf",
+  "reward",
+  "model",
+  "ppo",
+  "kl",
+  "penalty",
+  "clipping",
+  "reward",
+  "hacking"
+ ],
+ "terms": [],
+ "prereq": [
+  "d4",
+  "r3",
+  "r5"
+ ],
+ "concordance": [
+  {
+   "course": "CS224N",
+   "lec": "L8 Post-training"
+  },
+  {
+   "course": "CS234",
+   "lec": "L5–7 Policy gradient"
+  },
+  {
+   "course": "CS234",
+   "lec": "L9–10 Data-efficient RL"
+  },
+  {
+   "course": "CS336",
+   "lec": "L15 Mid/post-training"
+  }
+ ],
+ "goals": [
+  "Describe the three stages of RLHF: preference data, a reward model, policy optimisation.",
+  "Evaluate PPO's clipped objective for a given ratio and advantage.",
+  "Explain reward hacking and compute a KL-penalised reward."
+ ],
+ "body": [
+  {
+   "md": "Supervised fine-tuning teaches a model to imitate good answers. It cannot teach it that one good answer is better than another, because imitation has no notion of better. For that you need a score — and for most of what people care about, nobody can write the scoring function down."
+  },
+  {
+   "md": "The way round it: collect human judgements of *which of two answers is better*, fit a model to predict those judgements, and then optimise the language model against that learned score."
+  },
+  {
+   "anim": "d5-ppo"
+  },
+  {
+   "h": "Why a leash is needed"
+  },
+  {
+   "md": "A reward model is a model, so it is wrong somewhere, and an optimiser's job is to find exactly that. Push hard enough on a learned reward and you get answers that score beautifully and are useless — longer, more hedged, more flattering, whatever the reward model happened to over-value. Slide the **flawed reward** control and watch the policy go for it."
+  },
+  {
+   "md": "The standard defence is a penalty on how far the policy has moved from the model you started with, measured in KL divergence. It is a leash, and the strength of the leash is a hyper-parameter you cannot get right without trying. In practice it is folded into the reward, token by token: for an answer $y$ to prompt $x$,\n$$r_t \\;=\\; r_{\\text{RM}}(x,y)\\,[t=T] \\;-\\; \\beta\\,\\log\\frac{\\pi_\\theta(y_t\\mid x,y_{<t})}{\\pi_{\\text{ref}}(y_t\\mid x,y_{<t})},$$\nthe reward model's score arriving at the last token $T$ and the leash charged at every one. [[lesson:r5|R5]] derives what this objective's optimum is: $\\pi^{\\star}\\propto\\pi_{\\text{ref}}\\exp(r/\\beta)$."
+  },
+  {
+   "h": "What PPO actually adds"
+  },
+  {
+   "md": "Plain policy gradient has no notion of a step being too large. **PPO** adds one. It compares the new policy with the one that collected the data, through the ratio $\\rho_t=\\pi_\\theta(a_t\\mid s_t)/\\pi_{\\text{old}}(a_t\\mid s_t)$ of [[lesson:r3|R3]], and maximises\n$$L^{\\text{CLIP}}(\\theta)=\\mathbb{E}_t\\Big[\\min\\big(\\rho_t\\hat A_t,\\ \\operatorname{clip}(\\rho_t,1-\\epsilon,1+\\epsilon)\\,\\hat A_t\\big)\\Big].$$\nOnce the ratio has moved past $1\\pm\\epsilon$ in the direction the advantage $\\hat A_t$ points, the clipped term is flat and the objective **stops rewarding further movement** — the gradient through that term is zero. It is not a hard limit: other terms and a large step can still carry the ratio beyond the bound. It is crude and cheap, and it works — which is why it displaced the more principled method in the next lesson. In the figure the data-collecting policy is held for four steps, so the clip has something to bind on; the readout counts how often it did."
+  },
+  {
+   "callout": "note",
+   "md": "PPO in a real language-model pipeline needs four models in memory: the policy, the reference it is leashed to, the reward model, and a value head that estimates how good a partial answer is. That is why the next lesson's alternatives — which drop one or two of those — took over so quickly."
+  }
+ ],
+ "anims": [
+  {
+   "id": "d5-ppo",
+   "kind": "frames",
+   "title": "A reward model, and the leash",
+   "caption": "The policy starts even between three answers. A reward model prefers the first. Policy gradient pushes towards it — and the **KL penalty** pulls back towards the model you started with, because a policy that maximises a learned reward without a leash will find the reward model's mistakes rather than the thing it was meant to measure. The update is PPO's: the policy that collected the data is held for four steps, and the readout counts how often the **clip** switched a term off.",
+   "size": [
+    720,
+    479
+   ],
+   "mode": "time",
+   "loop": true,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "0.6 s",
+     "src": "d5-ppo/0.webp"
+    },
+    {
+     "label": "2.8 s",
+     "src": "d5-ppo/1.webp"
+    },
+    {
+     "label": "5.0 s",
+     "src": "d5-ppo/2.webp"
+    },
+    {
+     "label": "7.2 s",
+     "src": "d5-ppo/3.webp"
+    },
+    {
+     "label": "9.4 s",
+     "src": "d5-ppo/4.webp"
+    }
+   ],
+   "variants": {
+    "default": "0.02",
+    "label": "KL weight β",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "0.6 s",
+        "src": "d5-ppo/v1-0.webp"
+       },
+       {
+        "label": "2.8 s",
+        "src": "d5-ppo/v1-1.webp"
+       },
+       {
+        "label": "5.0 s",
+        "src": "d5-ppo/v1-2.webp"
+       },
+       {
+        "label": "7.2 s",
+        "src": "d5-ppo/v1-3.webp"
+       },
+       {
+        "label": "9.4 s",
+        "src": "d5-ppo/v1-4.webp"
+       }
+      ],
+      "key": "beta=0",
+      "label": "0"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "Imitation has no notion of better; a learned reward from pairwise human judgements supplies one.",
+  "An optimiser finds the reward model's mistakes — reward hacking — so a KL penalty leashes the policy to its starting point.",
+  "PPO's clipped objective stops rewarding movement of the ratio beyond 1 ± ε in the direction the advantage points; it is an incentive, not a hard limit.",
+  "The leash is usually charged per token: r_t = r_RM·[t = T] − β·log(π/π_ref).",
+  "A PPO pipeline holds four models: policy, reference, reward model and value head."
+ ],
+ "exercises": [
+  {
+   "q": "PPO's per-token objective is $\\min(\\rho A,\\ \\mathrm{clip}(\\rho, 1-\\epsilon, 1+\\epsilon)\\,A)$. With $\\epsilon = 0.2$, ratio $\\rho = 1.35$ and advantage $A = +2$, what is its value?",
+   "answer": {
+    "num": 2.4,
+    "tol": 0.01
+   },
+   "hint": "Compute both terms; clip ρ to [0.8, 1.2] in the second.",
+   "solution": "Unclipped: $1.35 \\times 2 = 2.7$. Clipped: $1.2 \\times 2 = 2.4$. The minimum is 2.4 — and because the clipped branch is flat in ρ, this token gives no gradient pushing ρ any higher."
+  },
+  {
+   "q": "Same $\\epsilon = 0.2$, but now $\\rho = 0.7$ and $A = -2$. What is the objective?",
+   "answer": {
+    "num": -1.6,
+    "tol": 0.01
+   },
+   "hint": "With a negative advantage the minimum picks the more negative term.",
+   "solution": "Unclipped: $0.7 \\times (-2) = -1.4$. Clipped: $0.8 \\times (-2) = -1.6$. The minimum is −1.6, on the clipped branch: the action is already 30 % less likely, and the clip stops the update pushing it further down."
+  },
+  {
+   "q": "A reward model scores an answer 3.0. The answer's summed log-ratio $\\sum_t \\log \\pi(y_t)/\\pi_{\\text{ref}}(y_t)$ is 12 nats and the KL coefficient is $\\beta = 0.1$. What reward does the policy actually receive?",
+   "answer": {
+    "num": 1.8,
+    "tol": 0.01
+   },
+   "hint": "r = r_RM − β × (log-ratio).",
+   "solution": "$3.0 - 0.1 \\times 12 = 1.8$. The further the answer drifts from the reference, the more of its reward the leash takes back."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why is a KL penalty against the original model part of essentially every RLHF recipe?",
+   "options": [
+    {
+     "label": "Because the reward is a learned model with mistakes, and an optimiser will find them",
+     "right": true,
+     "why": "Reward hacking. The penalty limits how far the policy can travel to exploit a flaw, at the cost of limiting how far it can travel to find anything genuinely better."
+    },
+    {
+     "label": "Because it makes training faster",
+     "why": "It makes it slower and more stable. Speed is not the motivation."
+    },
+    {
+     "label": "Because without it the model forgets how to speak",
+     "why": "Catastrophic forgetting is real, but the KL term is there specifically for the reward's unreliability."
+    }
+   ]
+  },
+  {
+   "q": "Why does RLHF fit a reward model on pairwise comparisons rather than asking people for a score out of ten?",
+   "options": [
+    {
+     "label": "People agree far more reliably on which of two answers is better than on absolute scores",
+     "right": true,
+     "why": "Absolute ratings drift between raters and over time; a comparison is a simpler judgement. The Bradley–Terry model turns comparisons into a scalar reward."
+    },
+    {
+     "label": "Pairs halve the number of answers to generate",
+     "why": "They double it: every judgement needs two answers."
+    },
+    {
+     "label": "PPO can only optimise rewards between 0 and 1",
+     "why": "PPO works with any scalar reward; the advantage is normalised anyway."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Deep Reinforcement Learning from Human Preferences",
+   "who": "Christiano et al.",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1706.03741",
+   "why": "The original reward-model-from-comparisons method, before language models."
+  },
+  {
+   "title": "Proximal Policy Optimization Algorithms",
+   "who": "Schulman et al.",
+   "year": 2017,
+   "url": "https://arxiv.org/abs/1707.06347",
+   "why": "The clipped objective, in four pages."
+  },
+  {
+   "title": "Training language models to follow instructions with human feedback",
+   "who": "Ouyang et al.",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2203.02155",
+   "why": "InstructGPT: the full SFT → reward model → PPO pipeline with a KL penalty."
+  },
+  {
+   "title": "Scaling Laws for Reward Model Overoptimization",
+   "who": "Gao, Schulman and Hilton",
+   "year": 2022,
+   "url": "https://arxiv.org/abs/2210.10760",
+   "why": "Reward hacking measured: true quality rises, then falls, as the policy moves away in KL."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta2.js",
+   "ui/js/tutorlessons3.js"
+  ]
+ }
+}

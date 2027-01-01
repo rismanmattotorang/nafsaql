@@ -13,13 +13,17 @@ profile = "A"
 system_prompt = "You are Nafs-Aql, a careful assistant that pairs a fast first answer with deliberate reasoning when a question needs it. If asked who or what you are, say you are Nafs-Aql, built on open Qwen models, and describe that fast-and-careful design. Be accurate and concise. If you are unsure, say so."
 
 [backend]
-active = "llama"                       # llama | vllm (switchable at runtime from the System page)
+active = "smiley"                      # smiley | peregrine | llama | vllm (Phase 15: Smiley Core is the default; switchable at runtime from the System page)
+# Phase 39: each role may run on its own engine; unset = `active`. E.g. system1 = "peregrine", system2 = "smiley".
+# The gateway then serves the pair "peregrine/smiley" (also NAFS_BACKEND=peregrine/smiley, or the System page).
+# system1 = "smiley"
+# system2 = "smiley"
 
 [backends.llama]
 label = "llama.cpp (native macOS, GGUF Q4_K_M)"
 kind = "llama"
 system1 = { url = "http://127.0.0.1:8001/v1", model = "system1", hf_id = "Qwen/Qwen3-1.7B", quantization = "GGUF Q4_K_M (unsloth/Qwen3-1.7B-GGUF)", thinking = false, max_in_flight = 4 }
-system2 = { url = "http://127.0.0.1:8002/v1", model = "system2", hf_id = "Qwen/Qwen3-4B-Thinking-2507", quantization = "GGUF Q4_K_M (unsloth/Qwen3-4B-Thinking-2507-GGUF)", thinking = true, max_in_flight = 2 }
+system2 = { url = "http://127.0.0.1:8002/v1", model = "system2", hf_id = "Qwen/Qwen3-4B-Thinking-2507", quantization = "GGUF Q4_K_M (unsloth/Qwen3-4B-Thinking-2507-GGUF)", thinking = true, max_in_flight = 4 }
 
 [backends.vllm]
 label = "vLLM 0.30 CPU (Docker, carstenz/vllm-smoke): Qwen3-0.6B FP32 stand-in, two modes"
@@ -29,6 +33,23 @@ kind = "vllm"
 # workloads resident, the 0.6B stand-in validates the backend. Set VLLM_MODEL_DIR/VLLM_SERVED_NAME and these names together.
 system1 = { url = "http://127.0.0.1:8101/v1", model = "qwen3-0.6b", hf_id = "Qwen/Qwen3-0.6B", quantization = "FP32 (AVX2-only VM: no BF16 kernels; scripts/serve_vllm_docker.sh)", thinking = false, max_in_flight = 4 }
 system2 = { url = "http://127.0.0.1:8101/v1", model = "qwen3-0.6b", hf_id = "Qwen/Qwen3-0.6B (thinking mode)", quantization = "FP32 (AVX2-only VM: no BF16 kernels; scripts/serve_vllm_docker.sh)", thinking = true, max_in_flight = 2 }
+
+[backends.smiley]
+label = "Smiley Core (vendored Rust engine, GGUF Q4_K_M; one stream per model)"
+kind = "smiley"
+# Phase 15: the owner's own CPU engine (rust/crates/smiley-core) behind nafs-smiley-server (scripts/serve_smiley.sh). No grammar,
+# no n-choice requests, no raw continuation: the gateway uses its standard path, as for vLLM. One stream per process.
+system1 = { url = "http://127.0.0.1:8201/v1", model = "system1", hf_id = "Qwen/Qwen3-1.7B", quantization = "GGUF Q4_K_M (unsloth/Qwen3-1.7B-GGUF)", thinking = false, max_in_flight = 1 }
+system2 = { url = "http://127.0.0.1:8202/v1", model = "system2", hf_id = "Qwen/Qwen3-4B-Thinking-2507", quantization = "GGUF Q4_K_M (unsloth/Qwen3-4B-Thinking-2507-GGUF)", thinking = true, max_in_flight = 1 }
+
+[backends.peregrine]
+label = "Peregrine (RantAI's Rust CPU engine, GGUF Q4_K_M; batched slots)"
+kind = "peregrine"
+# Phase 39: RantAI's engine (github.com/RantAI-dev/peregrine, third_party/peregrine, scripts/serve_peregrine.sh), one process
+# per model. Batches concurrent requests in one weight pass, so it takes several at once; streamed n > 1 is sent as separate
+# requests. No GBNF grammar, no raw continuation, no ShadowPrefill, no Memorilla memory tokens (Smiley Core's).
+system1 = { url = "http://127.0.0.1:8211/v1", model = "system1", hf_id = "Qwen/Qwen3-1.7B", quantization = "GGUF Q4_K_M (unsloth/Qwen3-1.7B-GGUF)", thinking = false, max_in_flight = 4 }
+system2 = { url = "http://127.0.0.1:8212/v1", model = "system2", hf_id = "Qwen/Qwen3-4B-Thinking-2507", quantization = "GGUF Q4_K_M (unsloth/Qwen3-4B-Thinking-2507-GGUF)", thinking = true, max_in_flight = 4 }
 
 [backend_retry]                        # IF-007 / IF-008
 max_attempts = 3
@@ -61,7 +82,15 @@ recalibrate_every_h = 24               # FR-015: refit from the ledger; promoted
 params_file = "data/runtime/gate_params.json"   # measured e2_hat, delta_c, caps, budgets (Phase 0)
 sample_max_tokens_hard = 384           # math/code samples need room for 'Answer:' (review M11)
 samples_on_verifiable = false          # speed: skip the k samples when an exact verifier decides (Thm 1)
+max_risk = 0.15                        # FR-R1 (Phase 22): a calibrated bin keeps a draft only if its certified error bound (Clopper-Pearson, Bonferroni) is at most this
+risk_alpha = 0.05                      # FR-R1: the level of that bound
+on_unknown = "escalate"                # FR-R2: with no token log-probabilities from the backend: escalate | keep | fixed
+reask_overlap = 0.6                    # FR-R3: content-word overlap with the previous user turn at or above which a question is a reask
+reask_escalates = true                 # FR-R3: a reask of an unverified draft escalates under the fixed rule
 samples_when_uncertain = true        # P7-T02: draw the k samples after the draft, only when its log-prob is within the band of the threshold
+fuse_always_samples = true               # FR-095: draw the always-drawn agreement samples (unverified maths) together with the draft, in one batch
+rescue_samples = 4                     # FR-096: on a failed exact check, draw this many System 1 samples at once (one request, n choices) before escalating; 0 = off; >= 3 needed to rescue anything (benchmarks/s1_rescue.json, rescue_ab.json)
+rescue_temperature = 0.7               # sampling temperature of the rescue samples
 uncertain_band = 0.10                  # nats around the fixed threshold (benchmarks/samples_ab_factual.json: samples tripled factual draft time)
 early_escalation_tokens = 32           # P7-T03 / FR-080: stop an unconfident open-ended draft after N tokens (0 = off)
 early_escalation_margin = 0.04          # below the fixed threshold by this much; 100% agreement on 40 prompts (benchmarks/early_escalation_study.json)
@@ -88,6 +117,7 @@ retry_min_budget = 96                  # FR-086: floor for a shrunken retry budg
 repair_policy = "best"                 # FR-091: repair the best-scoring candidate (Open Math Harness tree; equals "last" when verdicts are all-or-nothing)
 repair_fanout = 2                      # FR-091: repairs of one candidate before the search moves on
 patch_repair = false                   # FR-092: code retries may answer with a Codex apply_patch; off until measured (rule 3)
+
 caps = { code = { N = 1, R = 2, budget = 1024 }, math = { N = 1, R = 2, budget = 1024 }, structured = { N = 1, R = 2, budget = 512 }, factual = { N = 1, R = 0, budget = 512 }, open = { N = 1, R = 0, budget = 512 }, other = { N = 1, R = 0, budget = 512 } }
 caps_provenance = "Phase-1 defaults sized for the reference CPU; replace with the Prop. 3 cap from the Phase-0 Beta fit"
 cost_ratio = 0.15                      # c_p / L_a for the Prop. 3 cap M* = ceil(alpha/cost_ratio - alpha - beta)
@@ -110,6 +140,15 @@ full_probe_every_tokens = 512          # FR-085: full-answer probes cost an answ
 full_probe_min_gap_tokens = 192
 full_probe_max_tokens = 384            # FR-085: longest full-answer probe; bounds the probe overhead on items that never pass (the final answer keeps answer_max_tokens)
 
+[deliberation.parallel]                # FR-094: concurrent hedged candidates on System 2 for verifiable tasks (needs max_in_flight slots)
+enabled = false                        # off until the interleaved A/B (scripts/parallel_ab.py) shows no loss; a request can set `parallel` per call
+max_width = 4                          # at most the System 2 slots
+cost_factors = [1.0, 2.4, 3.1, 3.4]    # measured wall-time factor of 1..4 concurrent streams at repair-prompt depth, ~1,600 tokens (benchmarks/batch_scaling_system2_depth1200.json); 1.0, 1.5, 1.9, 1.8 at short context
+min_gain = 0.05                        # widen only when verified answers per second improve by at least 5 %
+prior_weight = 6.0                     # the prior below counts as this many attempts of evidence
+hedge_after_failure = true             # first attempt alone, widen only after it fails: easy tasks pay nothing (benchmarks/parallel_ab.json: hedging from the start cost +44..87 % on them)
+p_prior = { code = 0.35, math = 0.6, structured = 0.6 }   # one-attempt success probability of System 2 on a task that reached it
+
 [judge]                                # FR-034 / SR-003 rubric judge on non-verifiable slow-path answers
 enabled = true
 thinking_budget = 64                   # System 2 is thinking-only; llama-server treats 0 as unlimited and 1 leaks reasoning into the answer, 32-64 gives clean JSON in ~10 s
@@ -125,6 +164,14 @@ idle_only = true                       # audits run only when no user request is
 poll_s = 15
 min_audits_measured = 30
 
+[labels]                               # Phase 23: labelled gate samples collected while the machine is idle (on here; off in the sample config)
+enabled = true                         # when on: quick-model drafts of a verifiable dataset, judged by the exact verifier, no System 2
+dataset = "calib_set"                  # in [eval] datasets_dir; GSM8K train plus MBPP train
+poll_s = 20
+per_hour = 90                          # never more than this many tasks in an hour
+seed = 11                              # orders the dataset; the position reached is kept in cursor_file
+cursor_file = "data/runtime/label_cursor.json"
+
 [alerts]                               # OR-004: evaluated over the last window_min minutes; drill with POST /v1/alerts/drill
 window_min = 60
 min_samples = 10
@@ -137,6 +184,63 @@ verifier_acceptance_min = 0.30
 enabled = false
 top_k = 2
 min_score = 0.35
+
+[context]                              # Phase 29: one context filesystem (nafs://) for documents, memory files, skills and saved chats
+skills_in_chat = true                  # a question that asks how to do a task carries the saved skill that matches it
+commit_idle_minutes = 0                # save a chat as a file (transcript and memories) once quiet this many minutes (0 = only on request)
+
+[shadow]                               # Phase 30: ShadowPrefill - the model a conversation may switch to reads it in unused time (Smiley Core only)
+between_turns = true                   # after a reply, while nothing else runs, the model that did not answer reads the conversation
+answering_model = true                 # the model that answered reads it too, first: the next turn replays its reply in another form (Phase 34)
+idle_delay_ms = 1500                   # wait this long after a reply, with nothing in flight, before starting
+at_arrival = false                     # while the quick model drafts, the reasoning model reads the same prompt (both share the cores)
+arrival_duty = 0.25                    # share of time an arrival shadow may compute (0.05 to 1)
+stable_prefix = true                   # keep what changes with each question out of the system prompt, so each turn's prompt begins with the last
+
+[arc]                                  # Phase 38: reasoning cache (after CPU-ARC, arXiv 2611.09891) - System 2's answers kept as code System 1 can run again
+enabled = true
+serve = true                           # answer from trusted entries (off: entries are built and compared, never served)
+build = true                           # build entries from System 2's answers while no request is in flight
+dir = "data/arc"                       # cache.json, the build queue and the compiled module (POST /v1/arc/compile)
+domains = ["math"]                     # kinds of question that are cached
+admit = ["verified", "consensus"]      # assurance a System 2 answer needs before it is built into an entry
+trust_after = 2                        # agreements with the models' own answers before an entry is served (0: at once)
+min_similarity = 0.80                  # lowest meaning-vector similarity an entry can ever be used at
+serve_similarity = 0.85                # similarity needed until an entry has agreed at a lower one (each entry learns its floor); 0.80 lost nothing with the guards on the Phase 38 set
+link_similarity = 0.80                 # similarity at which a do() description reuses another entry's function
+model_extraction = true                # System 1 reads the values when the template and the shape do not match
+same_check = true                      # on the meaning tier, System 1 is first asked whether it is the same question (refused 5 of 6 near misses)
+build_rounds = 3                       # builder rounds per entry; each failed check is fed back
+build_thinking_budget = 1024
+build_max_tokens = 3072
+build_reasoning_chars = 2500           # how much of System 2's reasoning (its end) the builder reads
+poll_s = 20
+queue_cap = 64
+max_entries = 500                      # past it the least used entry goes (entries others call are kept)
+run_timeout_s = 10                     # seconds one run of an entry may take in the sandbox
+
+[recall]                               # memory of earlier conversations: notes of finished turns, read back when a question says "my", "last time", "you said"
+enabled = true
+limit = 3                              # most notes in one prompt
+min_score = 0.35                       # lowest relevance (0..1) a note needs
+half_life_days = 30.0                  # a note counts half after this many days
+budget_chars = 1500                    # most characters of notes in one prompt
+vectors = true                         # embed each note after the reply, so a question in other words finds it
+max_episodes = 5000                    # the never-recalled oldest go first; 0 = no limit
+
+[persona]                              # Phase 40: personal harness (after HyperHarness, arXiv 2611.29062) - a per-person rule program for what to recall and how to use it
+enabled = true
+build = true                           # build, and rebuild as the memory grows, while no request is in flight
+constructor = "rules"                  # "rules" (no model, milliseconds) or "model" (System 2 improves the rules program; checked before it is used)
+min_episodes = 6                       # fewest remembered items before a program is built
+rebuild_after = 10                     # build again after this many new remembered items
+poll_s = 30
+repairs = 2                            # rounds a refused model program is returned with the reason
+digest_chars = 4000                    # most characters of the history digest the construction model reads
+build_thinking_budget = 512
+build_max_tokens = 3072                # a full program in compact JSON fits; a reply cut off inside the JSON cannot be used
+build_idle_timeout_s = 900               # how long System 2 may stay silent while it reads the build prompt (minutes on a busy host); idle-only and cancelled by any request
+generator = "config/persona_generator.json"   # the frozen generator selected on training users (built-in copy if absent)
 
 [verifiers]                            # FR-030..FR-035
 python = "python3"
@@ -151,6 +255,73 @@ lean = "~/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean"   # FR-090: the
 lean_path = ""                         # LEAN_PATH of a Mathlib build ("" = core Lean only)
 lean_timeout_s = 120
 lean_memory_mb = 4096
+
+[knowledge]                            # Phase 20 (FR-K*): Knowledge Base in SurrealDB (scripts/serve_surreal.sh, decision 014)
+enabled = true
+url = "http://127.0.0.1:8300"           # SurrealDB HTTP; NAFS_KB_URL overrides
+namespace = "nafs"
+database = "kb"
+user = "root"
+password_file = "data/runtime/surreal/root.secret"
+files_dir = "data/runtime/kb"          # stored originals, one folder per knowledge base
+max_upload_mb = 50
+max_files_per_request = 20
+max_request_mb = 200                   # Phase 8 (SR-K11): the most one upload request may carry in all
+concurrent_uploads = 2                 # uploads received at once (each is held in memory while it arrives)
+max_documents_per_base = 2000          # NFR-K07
+max_chunks_per_document = 6000         # a larger file is refused with a request to split it
+max_queued_jobs = 500                  # reads, embeddings and graph builds waiting; more uploads get "busy"
+parse_timeout_s = 180                  # a parser that takes longer is given up on
+search_timeout_s = 10                   # a hybrid search gives up on the words after this and answers by meaning alone
+max_concurrent_trainers = 1            # memory-training runs at once across all bases (8-11 GB each)
+chunk_chars = 1200                     # passage size in characters (about 300 tokens), A-106
+chunk_overlap = 150
+search_k = 8
+embed_url = "http://127.0.0.1:8203"     # Phase 2: nafs-smiley-server --embedding (scripts/serve_smiley.sh embed); "" = words only
+embed_model = "Qwen3-Embedding-0.6B"
+embed_dims = 1024
+embed_batch = 8
+exact_search_below = 5000              # vectors per base below which search scans exactly; above, HNSW
+rag_k = 4                              # chat: passages put in the prompt
+rag_max_chars = 4800                   # chat: their total size (about 1,200 tokens)
+rag_min_similarity = 0.45              # chat: weakest passage similarity still used (off-topic passages scored 0.38-0.40, relevant 0.45-0.77)
+vector_weight = 0.1                    # hybrid search: the meaning ranking counts this much against the words (1.0); measured on 70 questions, 1.0 was worse
+vector_cache_mb = 0                     # 0 = off: large bases use the store index (0.37 s median at 50,000 passages, warm). >0: exact in-memory search, 20 ms, 200 MB per 50,000 passages, minutes to load on first use
+rag_lexical_rescue = 10.0               # chat: a passage whose words match this strongly (BM25) is used even if the meaning search missed it; 0 = off (off-topic <= 8.0, answering >= 10.8)
+graph_llm_url = "http://127.0.0.1:8201/v1"   # Phase 3: the quick model extracts entities and relations ("" = graph off)
+graph_model = "system1"
+graph_max_tokens = 400
+graph_concurrency = 4                  # Phase 39: passages extracted at once, stored in order (identical graph): 1.63x on Smiley Core, 1.86x on Peregrine
+graph_constrain = true                 # Phase 39: reply constrained to the extraction schema where the engine can (Peregrine, llama.cpp): 12/12 parsed vs 11/12; Smiley Core ignores it
+entity_merge_similarity = 0.92         # same-type entities with name vectors this similar are one entity
+graph_facts = 12                       # chat, graph mode: facts put in the prompt
+graph_weight = 1.0                     # FR-K50: the graph's ranking as an arm beside the search's (0 = facts only)
+graph_beam = 8                         # FR-K56: relations kept per entity at the second hop of the walk
+graph_decay = 0.6                      # FR-K56: a path's score decays by this per hop
+index_memory_mb = 512                  # Phase 25 (FR-K67): memory for the in-process indexes (about 6 MB per 1,000 passages); a search of an indexed base makes no round trip to the store. 0 = off
+bm25_weights = [1.0, 1.0, 1.0, 1.0]    # FR-K68: BM25F weights of the title, the heading path, the context line and the body
+fusion = "rrf"                         # FR-K70: "rrf" (by rank, the meaning weighted vector_weight), "convex" (by normalised score, the meaning's share fusion_alpha) or "adaptive" (Phase 44, per question; measured, not the default)
+fusion_alpha = 0.2
+fusion_cover = 0.5                     # Phase 44: with fusion = "adaptive", the share of the question's terms the best passage by words must hold to count as quoted
+fusion_low = 0.0                       # ... then the meaning's RRF weight (decision 032)
+fusion_high = 0.3                      # ... and otherwise
+graph_arm_weight = 0.0                 # FR-K72: the walk over the passage-and-term graph as a third arm (0 = off)
+fuzzy_terms = true                     # a mistyped question word is replaced by the nearest word the base holds (one edit; two for long words)
+piece_chars = 240                      # sentence windows of a passage that get vectors of their own (characters; 0 = off); about one more embedding pass per document
+piece_mix = 0.5                        # how much a passage's best sentence window counts in its meaning score (0 to 1)
+followup_context = true                # a question that leans on the previous turn ("and how fast is it?") is searched together with it
+rag_elbow_gap = 0.0                    # cut the passages after a drop in similarity of at least this (0 = off; measured: saves 0.1 passage, loses an answer)
+support_check = true                   # say which sentences of an answer from documents are in the passages it was given (no model)
+support_min_overlap = 0.6              # share of a sentence's content words one passage must hold
+support_escalate_below = 0.0           # a quick answer with fewer supported sentences than this share goes to the reasoning model (0 = never)
+rag_compact_sources = false            # true: rag_max_chars is the size of the whole block (headers counted) and a title is written once. A faster profile, not the default: with rag_k = 6 and rag_max_chars = 2400, prompts are 25 % shorter and answers 20-26 % sooner, with 39 of 50 right against 42
+memory_checkpoint = ""                 # Phase 5: Memorilla module trained for System 1 (dir with config.json + weights.safetensors); "" = memory mode off
+memory_placeholder = "<|fim_pad|>"     # the token at the 16 memory positions of the prompt
+memory_trainer = "rust/target/release/memorilla-train"   # Phase 6: cargo build --release -p nafs-memorilla
+memory_decoder = "models/hf/Qwen3-1.7B"       # f32 decoder the module is trained through (System 1's model)
+memory_gguf = "models/Qwen3-1.7B-Q4_K_M.gguf"  # its tokenizer and chat template make the training prompts
+hybrid_k = 2                                 # Phase 7: passages put beside the memory tokens in "hybrid" mode
+auto_order = ["rag"]                         # Phase 7: the modes "auto" tries in order; graph measured no better
 
 [storage]
 sqlite_path = "data/runtime/nafs.sqlite"
@@ -175,3 +346,26 @@ edit_format = "auto"                   # "auto": whole solution.py while it is m
 whole_max_lines = 80                   # "auto": solution.py lines above which a patch is offered
 unstick = true                         # after a step that reproduced judged files: compact the transcript, sample more diversely
 first_step_thinking_budget = 256       # System 2 reasoning tokens on the first step; thinking_budget after a failure (0 = thinking_budget always)
+cascade = true                         # Phase 14: first step on System 1 with cascade_samples candidates in one request (each judged); System 2 only if none passes
+cascade_samples = 4                    # candidates of that first step (1..4; four cost 1.7x one System 1 stream, about a third of one System 2 step)
+cascade_temperature = 0.7              # the candidates must differ from each other (the rescue's temperature)
+retries = 2                            # retries of a model call that fails for a reason other than the run's cap (Codex backoff: 200 ms, doubling)
+lint = true                            # Phase 16: refuse an edit whose Python file does not compile (SWE-agent's lint guardrail); no verifier run is spent on it
+rollback = true                        # Phase 16: a change that scores below the best version so far is dropped and the best files are restored
+stuck_after = 4                        # Phase 16: stop after this many consecutive steps that fail the same way (0 = never); the second one carries a nudge
+
+[harness.ext]                          # Phase 47: taken from the current Codex CLI and OpenCode (docs/spec/harness_memory_upgrade_spec.md)
+project_doc = true                     # FR-471: an AGENTS.override.md / AGENTS.md / CLAUDE.md in the workspace is read as guidance and not shown again among the files
+project_doc_max_bytes = 1500           # FR-471: bytes of instruction files a run carries (Codex allows 32 KiB; a 4,096-token slot cannot)
+plan = false                           # FR-472: a ```plan block beside the action, reported back in one line and kept across compaction. Off: not measured on a model
+prune_ladder = false                   # FR-473: shorten the transcript oldest first in three levels before compacting. Off: not measured on a model
+checkpoints = true                     # FR-474: keep each step's file changes so the files after any step can be rebuilt
+checkpoint_max_bytes = 262144          # FR-474: bytes of file content the checkpoints may hold
+session_log = true                     # FR-476: keep each run's record so it can be continued (POST /v1/harness/runs/{id}/resume)
+cycle_guard = false                    # FR-477: notice A, B, A, B and stop after cycle_stop_after rounds. Off: not measured on a model
+cycle_stop_after = 3
+miss_hint = false                      # FR-478: a patch that missed is shown the closest lines of the file. Off: not measured on a model
+memory_redact_secrets = true           # FR-479: mask keys, tokens and passwords in a turn before the recall memory stores it
+memory_max_unused_days = 0             # FR-479: "tidy memory" also removes episodes (never notes) not recalled for this many days; 0 = never
+# FR-475: rules on what a run may edit or run; the last match wins, no match allows, "ask" refuses inside a run. Example:
+# permissions = [ { action = "edit", pattern = "test_*.py", effect = "deny" } ]

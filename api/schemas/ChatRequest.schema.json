@@ -154,6 +154,96 @@
     "patch_repair": {
       "type": "boolean",
       "description": "FR-092: a code retry may answer with a Codex apply_patch to the candidate"
+    },
+    "parallel": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8,
+      "description": "FR-094: concurrent System 2 candidates per round (first verified wins)"
+    },
+    "repair_rounds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8,
+      "description": "FR-094: repair rounds after the first (0 = fresh candidates only)"
+    },
+    "fuse_samples": {
+      "type": "boolean",
+      "description": "FR-095: draw agreement samples together with the draft"
+    },
+    "arc": {
+      "type": "boolean",
+      "description": "Phase 38: try the reasoning cache before the models (false turns it off for this request)"
+    },
+    "hedge_after_failure": {
+      "type": "boolean",
+      "description": "FR-094: first attempt alone, widen only after it fails"
+    },
+    "rescue": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4,
+      "description": "FR-096: System 1 samples verified before a failed draft is escalated"
+    },
+    "knowledge": {
+      "type": "object",
+      "description": "FR-K20 (Phase 20): answer from a knowledge base; its best passages go into the prompt as numbered sources",
+      "required": [
+        "kb"
+      ],
+      "properties": {
+        "kb": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "rag",
+            "graph",
+            "memory",
+            "hybrid",
+            "off"
+          ],
+          "default": "rag",
+          "description": "auto: the best mode this knowledge base can serve; rag: passages; graph: passages plus relations around the question's entities; memory: Memorilla's 16 memory tokens read from the whole knowledge base (quick model only); hybrid: those tokens and the top passages"
+        },
+        "k": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        }
+      }
+    },
+    "shadow": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "off",
+        "between",
+        "other",
+        "arrival",
+        "both",
+        null
+      ],
+      "description": "ShadowPrefill for this request; unset uses the service setting."
+    },
+    "stable_prefix": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "Keep the beginning of the prompt the same from turn to turn; unset uses the service setting."
+    },
+    "rewind_to": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "With a conversation_id, answer from the conversation as it was after its first rewind_to stored messages and replace what followed with this turn. The stored conversation changes only when the answer exists."
     }
   }
 }

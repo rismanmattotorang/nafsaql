@@ -1,0 +1,605 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "n1",
+ "track": "n",
+ "title": "Two systems: fast and deliberate",
+ "mins": 8,
+ "blurb": "A small model that answers at once and a larger one that thinks first. What each costs on four CPU cores, what each buys, and why the thorough one is not the default.",
+ "keywords": [
+  "System 1",
+  "System 2",
+  "dual process",
+  "quick model",
+  "thorough model",
+  "latency",
+  "tokens per second",
+  "cascade",
+  "Qwen3-1.7B",
+  "Qwen3-4B-Thinking"
+ ],
+ "terms": [
+  "dual_process",
+  "quick_model",
+  "thorough_model",
+  "escalation"
+ ],
+ "prereq": [
+  "b3",
+  "e6"
+ ],
+ "goals": [
+  "Name the quick and thorough models and explain why their speeds differ by about the ratio of their sizes.",
+  "Read the accuracy and time of quick-only, thorough-only and the Duo on the same items.",
+  "Compute what always using the thorough model would cost, from the measured mix of a real run."
+ ],
+ "body": [
+  {
+   "md": "In *Thinking, Fast and Slow* Daniel Kahneman describes two modes of thought. [[dual_process|System 1]] is fast, automatic and usually right about familiar things. System 2 is slow and effortful, and it is called in when System 1 is unsure or wrong. The description is psychology. Nafs-Aql turns it into an engineering decision: two language models on the same four CPU cores, a cheap one that always answers first and an expensive one that is called in only when the first answer cannot be trusted."
+  },
+  {
+   "md": "In the product the two are the [[quick_model|quick model]] and the [[thorough_model|thorough model]]. The quick model is Qwen3-1.7B with thinking switched off. The thorough model is Qwen3-4B-Thinking-2507, which always writes its reasoning before it answers. Both are 4-bit (Q4_K_M) files read by a CPU engine. Every question goes to the quick model; a gate reads its draft and decides whether to keep it or to [[escalation|escalate]]. This lesson is about what the two models cost and what each buys. The next three lessons are about the gate."
+  },
+  {
+   "anim": "n1-lanes"
+  },
+  {
+   "h": "What a token costs"
+  },
+  {
+   "md": "A model writes one token per pass, and each pass reads every weight once. On a CPU that read is the bottleneck, so speed follows size. The quick model reads 1,094 MB per token and the thorough model 2,503 MB, a ratio of 2.29 (`docs/research/smiley_engine_perf.md`, decision 011). The measured speeds follow it: 22.9 against 10.3 tokens per second on an idle machine (a ratio of 2.22, decision 002), and 14.3 against 7.4 on Smiley Core with the owner's other work running (decision 009)."
+  },
+  {
+   "md": "Tokens per second is the smaller half of the gap. The thorough model also writes *more* tokens, because it reasons first. Even after the adaptive exit halved it, a maths answer carried 348 reasoning tokens on average (from 723). On the 100-prompt run the quick answers took a median of 10.1 s and the thorough ones 277 s."
+  },
+  {
+   "h": "What the thorough model buys"
+  },
+  {
+   "md": "On the items of run 553a4eff the quick model alone was right 73 % of the time at 11 s an item, and the thorough model alone 100 % at 104 s. The Duo in Auto mode was also right on every item it scored, at 35 s, because it sent only 22 % of them to the thorough model. These are 9 to 11 items per policy, so read them as a direction rather than a result; on the 500-item regression set the quick model alone scores 69.4 %."
+  },
+  {
+   "anim": "n1-tradeoff"
+  },
+  {
+   "md": "Accuracy does not decide alone. Qwen3.5-2B as the quick model scored 17 points more than Qwen3-1.7B on 30 mixed items (95 % CI +7 to +30) and was rejected anyway: it was 3.7 times slower, and the adoption rule allows 1.3. A quick model that is not quick defeats the design. The story has a coda. On 120 maths items from the regression set it was 3.3 points *worse* (interval −13.3 to +5.8, decision 001), so the 17 points were partly the luck of 30 items."
+  },
+  {
+   "h": "Why not always think?"
+  },
+  {
+   "md": "On the 100-prompt run (`docs/research/perf_100.md`), 79 of the 98 answered prompts ended with the quick model, at a median of 10.1 s, and every one of the 56 that could be checked passed its check. The 19 thorough answers averaged 383 s. The mean over all 98 was 86 s; had every prompt taken the thorough path it would have been about 383 s, 4.5 times longer, for the same checked answers on most of them. Thinking was 77.6 % of all model time. A few hard prompts are where the compute goes, so the question is not which model is better but *which questions need the better one*."
+  },
+  {
+   "callout": "note",
+   "md": "The interface says *quick* and *thorough*. System 1 and System 2 are the names of the idea; the lessons use them when they explain it and the product's words when they describe Nafs-Aql."
+  },
+  {
+   "callout": "warn",
+   "md": "Every number here comes from one Intel i3-8100 (4 cores, AVX2, no GPU) that was shared with other work, with tens of items per comparison. They show direction, not release-grade statistics; idle speeds are 1.5 to 3 times the shared ones."
+  }
+ ],
+ "anims": [
+  {
+   "id": "n1-lanes",
+   "kind": "scene",
+   "title": "The same question, two clocks",
+   "caption": "One question answered by each model alone, on the same four cores (medians of the 100-prompt run, `docs/research/perf_100.md`). The timeline is to scale: 380 units are 277 s, so the quick answer is a sliver.",
+   "view": [
+    760,
+    260
+   ],
+   "loop": false,
+   "autoplay": true,
+   "hold": 1100,
+   "elements": [
+    {
+     "id": "q",
+     "token": {
+      "x": 12,
+      "y": 111,
+      "text": "question"
+     }
+    },
+    {
+     "id": "s1",
+     "box": {
+      "x": 110,
+      "y": 26,
+      "w": 230,
+      "h": 50,
+      "text": "quick: Qwen3-1.7B",
+      "sub": "answers at once · 14.3 tok/s",
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "s2",
+     "box": {
+      "x": 110,
+      "y": 166,
+      "w": 230,
+      "h": 50,
+      "text": "thorough: Qwen3-4B-Thinking",
+      "sub": "thinks first · 7.4 tok/s",
+      "tone": "purple"
+     }
+    },
+    {
+     "id": "a1",
+     "arrow": {
+      "from": "q",
+      "to": "s1",
+      "progress": 0,
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "a2",
+     "arrow": {
+      "from": "q",
+      "to": "s2",
+      "progress": 0,
+      "tone": "purple"
+     }
+    },
+    {
+     "id": "t1",
+     "box": {
+      "x": 360,
+      "y": 35,
+      "w": 0,
+      "h": 32,
+      "tone": "blue",
+      "fill": "solid",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "l1",
+     "label": {
+      "x": 384,
+      "y": 51,
+      "text": "answer after 10.1 s (median)",
+      "tone": "blue",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "lq",
+     "label": {
+      "x": 360,
+      "y": 96,
+      "text": "79 of 98 answers ended here",
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "ls",
+     "label": {
+      "x": 360,
+      "y": 146,
+      "text": "19 of 98 went on to think",
+      "tone": "muted",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "t2",
+     "box": {
+      "x": 360,
+      "y": 175,
+      "w": 0,
+      "h": 32,
+      "tone": "purple",
+      "fill": "soft",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "t2a",
+     "box": {
+      "x": 694,
+      "y": 175,
+      "w": 36,
+      "h": 32,
+      "tone": "green",
+      "fill": "solid",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "l2",
+     "label": {
+      "x": 360,
+      "y": 232,
+      "text": "answer after 277 s (median)",
+      "tone": "purple",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "sc",
+     "label": {
+      "x": 740,
+      "y": 232,
+      "text": "to scale: 380 units = 277 s",
+      "size": 11,
+      "tone": "muted",
+      "align": "right"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "one question",
+     "ms": 800,
+     "caption": "The same question goes to each model on its own (the policies `fast_only` and `slow_only`).",
+     "set": {
+      "a1": {
+       "progress": 1
+      },
+      "a2": {
+       "progress": 1
+      },
+      "q": {
+       "tone": "accent"
+      }
+     }
+    },
+    {
+     "label": "the quick answer",
+     "ms": 700,
+     "caption": "The quick model writes its answer straight away: a median of 10.1 s, first words after 0.89 s.",
+     "set": {
+      "t1": {
+       "w": 13.9,
+       "opacity": 1
+      },
+      "l1": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the thorough model thinks",
+     "ms": 2200,
+     "caption": "The thorough model first writes reasoning. On the run, thinking was 77.6 % of all model time.",
+     "set": {
+      "t2": {
+       "w": 330,
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "the thorough answer",
+     "ms": 700,
+     "caption": "Its answer comes at a median of 277 s: 27 times later than the quick one.",
+     "set": {
+      "t2a": {
+       "opacity": 1
+      },
+      "l2": {
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "who needed it",
+     "ms": 700,
+     "caption": "In Auto mode the gate sent only 19 of the 98 answered prompts on to the thorough model.",
+     "set": {
+      "lq": {
+       "opacity": 1
+      },
+      "ls": {
+       "opacity": 1
+      }
+     }
+    }
+   ]
+  },
+  {
+   "id": "n1-tradeoff",
+   "kind": "scene",
+   "title": "Three ways to use two models",
+   "caption": "The same items through the quick model alone, the Duo in Auto mode, and the thorough model alone (`docs/release/RELEASE-CANDIDATE.md`, run 553a4eff, shared machine). Switch between accuracy and time.",
+   "view": [
+    760,
+    250
+   ],
+   "autoplay": true,
+   "hold": 1200,
+   "controls": [
+    {
+     "key": "measure",
+     "type": "seg",
+     "label": "show",
+     "options": [
+      "accuracy",
+      "seconds"
+     ],
+     "value": "accuracy"
+    }
+   ],
+   "elements": [
+    {
+     "id": "b",
+     "bars": {
+      "x": 90,
+      "y": 24,
+      "w": 600,
+      "h": 160,
+      "values": [
+       0,
+       0,
+       0
+      ],
+      "labels": [
+       "quick only",
+       "Duo, Auto mode",
+       "thorough only"
+      ],
+      "max": 110,
+      "format": 0,
+      "tone": "blue"
+     }
+    },
+    {
+     "id": "hl",
+     "highlight": {
+      "rect": [
+       296,
+       16,
+       188,
+       196
+      ],
+      "tone": "accent",
+      "opacity": 0
+     }
+    },
+    {
+     "id": "note",
+     "label": {
+      "x": 90,
+      "y": 232,
+      "text": "",
+      "tone": "muted",
+      "opacity": 0
+     }
+    }
+   ],
+   "steps": [
+    {
+     "label": "quick only",
+     "ms": 700,
+     "caption": "The quick model alone: 73 % right at a mean of 11 s an item.",
+     "set": {
+      "hl": {
+       "rect": [
+        96,
+        16,
+        188,
+        196
+       ],
+       "opacity": 1
+      }
+     }
+    },
+    {
+     "label": "thorough only",
+     "ms": 800,
+     "caption": "The thorough model alone: every scored item right, at a mean of 104 s.",
+     "set": {
+      "hl": {
+       "rect": [
+        496,
+        16,
+        188,
+        196
+       ]
+      }
+     }
+    },
+    {
+     "label": "the Duo",
+     "ms": 800,
+     "caption": "The Duo in Auto mode: every scored item right at 35 s, because 78 % of items never reached the thorough model.",
+     "set": {
+      "hl": {
+       "rect": [
+        296,
+        16,
+        188,
+        196
+       ]
+      }
+     }
+    },
+    {
+     "label": "how sure",
+     "ms": 600,
+     "caption": "Nine to eleven items per policy: a direction, not a result. On 500 items the quick model alone scores 69.4 %.",
+     "set": {
+      "note": {
+       "opacity": 1
+      }
+     }
+    }
+   ],
+   "variants": {
+    "measure=accuracy": {
+     "set": {
+      "b": {
+       "values": [
+        73,
+        100,
+        100
+       ],
+       "tone": "blue"
+      },
+      "note": {
+       "text": "accuracy in %, run 553a4eff: 9 to 11 items each, so indicative only"
+      }
+     }
+    },
+    "measure=seconds": {
+     "set": {
+      "b": {
+       "values": [
+        11,
+        35,
+        104
+       ],
+       "tone": "c7"
+      },
+      "note": {
+       "text": "mean seconds per item; the Duo sent 22 % of items to the thorough model"
+      }
+     }
+    }
+   }
+  }
+ ],
+ "takeaways": [
+  "Nafs-Aql pairs a quick model (Qwen3-1.7B, no thinking) with a thorough one (Qwen3-4B-Thinking-2507); every question goes to the quick model first.",
+  "Decode on a CPU reads every weight per token, so speed follows bytes per token: 2.29 times the bytes, about half the speed.",
+  "The thorough model is slower twice over: fewer tokens per second, and hundreds of reasoning tokens before the answer.",
+  "Most questions do not need it: 79 of 98 prompts ended with the quick model, and always thinking would have cost about 4.5 times the mean time."
+ ],
+ "exercises": [
+  {
+   "q": "Decode reads every weight once per token. The quick model reads 1,094 MB per token and the thorough model 2,503 MB. If speed were set by bytes alone, how many times faster would the quick model decode?",
+   "answer": {
+    "num": 2.288,
+    "tol": 0.01
+   },
+   "unit": "×",
+   "hint": "Divide the bytes, not the parameter counts.",
+   "solution": "$2503 / 1094 = 2.29\\times$. The idle measurement was $22.9 / 10.3 = 2.22\\times$, close to the bytes ratio: decode is a memory read."
+  },
+  {
+   "q": "A 300-token answer from the quick model at 14.3 tokens/s, against the thorough model writing 348 reasoning tokens and the same 300-token answer at 7.4 tokens/s. How many times longer does the thorough answer take (decode only)?",
+   "answer": {
+    "num": 4.174,
+    "tol": 0.02
+   },
+   "unit": "×",
+   "hint": "Quick: 300/14.3 s. Thorough: (348 + 300)/7.4 s.",
+   "solution": "Quick $300/14.3 = 21.0$ s; thorough $648/7.4 = 87.6$ s; ratio $4.17\\times$. Half of it is speed, the rest is the reasoning tokens."
+  },
+  {
+   "q": "On the 100-prompt run, 79 answers took the quick path (mean 14.7 s) and 19 the thorough path (mean 383 s). What was the mean time per answer?",
+   "answer": {
+    "num": 86.1,
+    "tol": 0.01
+   },
+   "unit": "s",
+   "hint": "A weighted mean over 98 answers.",
+   "solution": "$(79 \\times 14.7 + 19 \\times 383)/98 = (1161.3 + 7277)/98 = 86.1$ s. Always thinking would be about 383 s: $383/86.1 = 4.4\\times$ longer."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "Why does the thorough model decode at about half the quick model's tokens per second on this CPU?",
+   "options": [
+    {
+     "label": "Each token reads all the weights, and it has about 2.3 times as many bytes of weights",
+     "right": true,
+     "why": "Decode is bound by memory reads: 2,503 MB against 1,094 MB per token, and the measured speeds (22.9 and 10.3 tokens/s) follow that ratio."
+    },
+    {
+     "label": "Because it writes its reasoning first",
+     "why": "Reasoning adds tokens, which adds time, but it does not change how fast each token is written."
+    },
+    {
+     "label": "Because the thinking model uses a different tokenizer",
+     "why": "Both are Qwen3 models with the same vocabulary of 151,936 tokens."
+    },
+    {
+     "label": "Because the gate slows it down",
+     "why": "The gate runs once, after the draft, in about 0.08 s; it does not touch the thorough model's decode."
+    }
+   ]
+  },
+  {
+   "q": "Qwen3.5-2B as the quick model was 17 points more accurate than Qwen3-1.7B. Why was it not adopted?",
+   "options": [
+    {
+     "label": "It was 3.7 times slower, and the adoption rule allows at most 1.3",
+     "right": true,
+     "why": "The quick model's job is to answer most questions fast; a more accurate but much slower one removes the reason for having two."
+    },
+    {
+     "label": "The 17 points were not significant",
+     "why": "On those 30 items the interval was +7 to +30, so speed decided. A later run on 120 items did find no gain (−3.3 points, decision 001), but that came after the decision."
+    },
+    {
+     "label": "It cannot run on a CPU",
+     "why": "It ran on the same machine; that is how it was measured."
+    }
+   ]
+  },
+  {
+   "q": "On the 100-prompt run, where did most of the model time go?",
+   "options": [
+    {
+     "label": "To the thorough model's thinking: 77.6 % of model time, for 19 of 98 answers",
+     "right": true,
+     "why": "A few hard prompts consume most of the compute, which is why sending only the questions that need it pays."
+    },
+    {
+     "label": "To the quick drafts, because there were 98 of them",
+     "why": "Quick drafts were 17.9 % of model time: many, but each one short."
+    },
+    {
+     "label": "To the exact checks",
+     "why": "97 checks took 24 s in all; they are effectively free."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Thinking, Fast and Slow",
+   "who": "Daniel Kahneman",
+   "year": 2011,
+   "why": "The two systems as psychology: what the metaphor means, and where it came from."
+  },
+  {
+   "title": "FrugalGPT: How to Use Large Language Models While Reducing Cost and Improving Performance",
+   "who": "Chen, Zaharia and Zou",
+   "year": 2023,
+   "url": "https://arxiv.org/abs/2305.05176",
+   "why": "An LLM cascade: try cheap models first and stop when a scorer accepts the answer."
+  },
+  {
+   "title": "RouteLLM: Learning to Route LLMs with Preference Data",
+   "who": "Ong et al.",
+   "year": 2024,
+   "url": "https://arxiv.org/abs/2406.18665",
+   "why": "Routing before the answer, from the question alone; Nafs-Aql decides after the draft instead."
+  },
+  {
+   "title": "Performance run: 100 prompts through the live service",
+   "who": "Nafs-Aql",
+   "year": 2026,
+   "why": "`docs/research/perf_100.md`: every timing in the last section, prompt by prompt."
+  }
+ ],
+ "source": {
+  "from": "nafs-aql",
+  "grounding": [
+   "docs/decisions/001-registry-drill-and-tr007.md",
+   "docs/decisions/002-nfr007-single-session-profile.md",
+   "docs/decisions/009-smiley-backend.md",
+   "docs/decisions/011-engine-switching-costs.md",
+   "docs/research/smiley_engine_perf.md",
+   "docs/research/perf_100.md",
+   "docs/release/RELEASE-CANDIDATE.md",
+   "docs/status/gap-analysis.md",
+   "config/nafs-aql.sample.toml"
+  ]
+ }
+}

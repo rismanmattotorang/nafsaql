@@ -51,8 +51,13 @@ def a4():
     return ok, f"assurance={r['assurance']} state={r['trace_state']} notice={'yes' if r.get('uncertainty_notice') else 'no'} answer_nonempty={bool(r['message']['content'])}"
 def a5():
     r = post("/v1/chat", {"messages": [{"role": "user", "content": "Return the number 5."}], "verification": {"reference_answer": "-123456"}, "thinking_budget": 64, "ephemeral": True})
-    c = caps["math"]; bound = 1 + k + c["N"] * (c["R"] + 1)
-    return r["usage"]["model_calls"] <= bound, f"model_calls={r['usage']['model_calls']} <= 1 + k + N(R+1) = {bound} (k={k}, N={c['N']}, R={c['R']})"
+    c = caps["math"]
+    # FR-094: a concurrent round runs up to max_width candidates, so the width is part of N in the bound.
+    par = get("/v1/harness").get("parallel", {})
+    n_eff = max(c["N"], min(par.get("max_width", 1), par.get("system2_slots", 1)) if par.get("enabled") else 1)
+    rescue = get("/v1/harness").get("rescue", {}).get("samples", 0)   # FR-096: samples drawn before escalating a failed draft
+    bound = 1 + k + rescue + n_eff * (c["R"] + 1)
+    return r["usage"]["model_calls"] <= bound, f"model_calls={r['usage']['model_calls']} <= 1 + k + N(R+1) = {bound} (k={k}, rescue={rescue}, N={n_eff}, R={c['R']})"
 def a6():
     evs = stream({"messages": [{"role": "user", "content": "Name a colour."}], "force_mode": "fast", "ephemeral": True, "max_tokens": 16})
     names = [e for e, _ in evs]; ok = names[0] == "start" and "decision" in names and "token" in names and names[-1] == "done" and names.index("token") < names.index("done")
@@ -82,7 +87,10 @@ def a8():
     ok = d["decision_id"] == r["decision_id"] and len(conv["messages"]) >= 2 and rc.returncode == 0
     return ok, f"decision retrievable={d['decision_id'] == r['decision_id']}, conversation messages={len(conv['messages'])}, schemas: {rc.stdout.strip().splitlines()[-1]}"
 def a9():
-    subprocess.run([f"{ROOT}/scripts/serve_llama.sh", "stop-one", "system2"], capture_output=True)
+    # The engine in use: Smiley Core (default, Phase 15) or llama.cpp; System 2 is stopped and must come back.
+    smiley = get("/healthz").get("backend") == "smiley"
+    script, port = (f"{ROOT}/scripts/serve_smiley.sh", 8202) if smiley else (f"{ROOT}/scripts/serve_llama.sh", 8002)
+    subprocess.run([script, "stop-one", "system2"], capture_output=True)
     time.sleep(1)
     try:
         evs = stream({"messages": [{"role": "user", "content": "What is 2 + 2?"}], "verification": {"reference_answer": "5"}, "ephemeral": True})
@@ -90,11 +98,11 @@ def a9():
         ok = "degraded" in names and done and done[0]["degraded"] and done[0]["reasoning_mode"] == "fast"
         detail = f"events={' '.join(dict.fromkeys(names))}; reply degraded={done[0]['degraded'] if done else None}"
     finally:
-        subprocess.run([f"{ROOT}/scripts/serve_llama.sh", "start"], capture_output=True)
+        subprocess.run([script, "start"], capture_output=True)
     # Recovery is part of the test: System 2 must be healthy again (NFR-010).
     back = False
     for _ in range(120):
-        try: urllib.request.urlopen("http://127.0.0.1:8002/health", timeout=2); back = True; break
+        try: urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2); back = True; break
         except Exception: time.sleep(1)
     return ok and back, detail + f"; System 2 back after restart={back}"
 

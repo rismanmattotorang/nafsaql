@@ -1,0 +1,288 @@
+{
+ "schema": "nafs-learn/1",
+ "id": "a1",
+ "track": "a",
+ "title": "Numbers in, numbers out",
+ "mins": 7,
+ "blurb": "Before anything else: a model is a very large number of multiplications and additions, arranged in a particular order. This is that order's smallest piece.",
+ "keywords": [
+  "vector",
+  "matrix",
+  "dot",
+  "product",
+  "linear",
+  "algebra"
+ ],
+ "terms": [
+  "tensor",
+  "parameter"
+ ],
+ "prereq": [],
+ "concordance": [
+  {
+   "course": "CS231n",
+   "lec": "L2 Image classification with linear classifiers"
+  },
+  {
+   "course": "CS224N",
+   "lec": "L3 Backpropagation and neural network basics"
+  }
+ ],
+ "goals": [
+  "Compute a dot product by hand and say what its sign means about two lists of numbers.",
+  "Compute a matrix–vector product as one dot product per row, and predict the output's length from the matrix's shape.",
+  "Explain why two linear layers with nothing between them are equivalent to one."
+ ],
+ "body": [
+  {
+   "md": "A language model, at the bottom, does nothing you have not met. It multiplies lists of numbers by tables of numbers and adds the results up. It does this a few hundred billion times per answer, which is why it needs a processor, and in an order that was learned rather than designed, which is why it is interesting — but the operation itself is the one in this first figure."
+  },
+  {
+   "anim": "a1-dot"
+  },
+  {
+   "md": "That number — the sum of the products — is called the **dot product**, and it has a meaning worth holding onto: it is large and positive when the two lists point the same way, near zero when they are unrelated, and negative when they point in opposite directions. Every time this course says a model \"looks for\" something, what is happening underneath is a dot product between what it is holding and what it is looking for."
+  },
+  {
+   "h": "One row at a time"
+  },
+  {
+   "md": "A [[tensor|matrix]] is a stack of those weight lists, one per row. Multiplying a matrix by a vector runs the same dot product once per row, and collects the answers into a new vector. The input had six numbers; the output has four. The matrix is what decided that, and what decided *which* four."
+  },
+  {
+   "anim": "a1-matmul"
+  },
+  {
+   "callout": "aside",
+   "md": "**Where the size comes from.** A 4-billion-parameter model is a few hundred of these matrices. One of them, in Qwen3-4B, is 2,560 columns by 2,560 rows: six and a half million numbers, for one of three matrices, in one of thirty-six layers. A model file's tensor list names all of them, with their sizes; [[lesson:f1|lesson F1]] opens one."
+  },
+  {
+   "h": "What this can and cannot do"
+  },
+  {
+   "md": "Matrices are powerful and limited in a very specific way: they are *linear*. Stretch, rotate, shear, flatten — yes. Bend — no. And multiplying two matrices together gives you another matrix, which means a stack of them, by itself, is no more expressive than one."
+  },
+  {
+   "anim": "a1-space"
+  },
+  {
+   "md": "That limitation is the reason the next lesson exists. Something has to introduce a bend, and in a neural network exactly one thing does."
+  }
+ ],
+ "anims": [
+  {
+   "id": "a1-dot",
+   "kind": "frames",
+   "title": "A dot product, one term at a time",
+   "caption": "Two lists of the same length become **one number**: multiply them position by position and add up what you get. Every other operation in this course is built from this one.",
+   "size": [
+    720,
+    188
+   ],
+   "mode": "time",
+   "loop": true,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "0.3 s",
+     "src": "a1-dot/0.webp"
+    },
+    {
+     "label": "1.4 s",
+     "src": "a1-dot/1.webp"
+    },
+    {
+     "label": "2.5 s",
+     "src": "a1-dot/2.webp"
+    },
+    {
+     "label": "3.6 s",
+     "src": "a1-dot/3.webp"
+    },
+    {
+     "label": "4.7 s",
+     "src": "a1-dot/4.webp"
+    }
+   ]
+  },
+  {
+   "id": "a1-matmul",
+   "kind": "frames",
+   "title": "A matrix is a stack of dot products",
+   "caption": "A matrix times a vector is just *one dot product per row*. Four rows in, four numbers out — and those four numbers are what the next layer sees. In a real model the matrix is 2,560 rows of 2,560 numbers, and this is still all it does.",
+   "size": [
+    720,
+    270
+   ],
+   "mode": "time",
+   "loop": true,
+   "ms": 1400,
+   "frames": [
+    {
+     "label": "0.4 s",
+     "src": "a1-matmul/0.webp"
+    },
+    {
+     "label": "2.0 s",
+     "src": "a1-matmul/1.webp"
+    },
+    {
+     "label": "3.5 s",
+     "src": "a1-matmul/2.webp"
+    },
+    {
+     "label": "5.0 s",
+     "src": "a1-matmul/3.webp"
+    },
+    {
+     "label": "6.6 s",
+     "src": "a1-matmul/4.webp"
+    }
+   ]
+  },
+  {
+   "id": "a1-space",
+   "kind": "frames",
+   "title": "What a matrix does to space",
+   "caption": "Move the four numbers and watch the grid. A matrix stretches, rotates, shears and flattens — it never bends a straight line. That is exactly why a stack of matrices alone can never draw a curved boundary, and why the next lesson is about the thing that does.",
+   "size": [
+    720,
+    350
+   ],
+   "mode": "still",
+   "loop": false,
+   "ms": 1600,
+   "frames": [
+    {
+     "label": "as shown",
+     "src": "a1-space/0.webp"
+    }
+   ],
+   "variants": {
+    "default": "as first shown",
+    "label": "preset",
+    "options": [
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a1-space/v1-0.webp"
+       }
+      ],
+      "key": "preset=a rotation",
+      "label": "a rotation"
+     },
+     {
+      "frames": [
+       {
+        "label": "as shown",
+        "src": "a1-space/v2-0.webp"
+       }
+      ],
+      "key": "preset=a flattening",
+      "label": "a flattening"
+     }
+    ]
+   }
+  }
+ ],
+ "takeaways": [
+  "A dot product multiplies two lists pairwise and adds: large and positive when they point alike, near zero when unrelated, negative when opposed.",
+  "A matrix times a vector is one dot product per row; the matrix's row count is the output's length.",
+  "A model is mostly matrices: one 2,560 × 2,560 matrix in Qwen3-4B is 6.55 million numbers.",
+  "Linear maps compose into a linear map, so depth without a non-linearity between layers buys nothing."
+ ],
+ "exercises": [
+  {
+   "q": "A weight row is $w = (0.4, -0.2, 0.7, 0.1)$ and the input is $x = (1.5, 2, -1, 3)$. What is $w \\cdot x$?",
+   "answer": {
+    "num": -0.2,
+    "tol": 0.02,
+    "abs": 0.005
+   },
+   "hint": "Multiply position by position, then add the four products.",
+   "solution": "$0.4·1.5 = 0.6$, $-0.2·2 = -0.4$, $0.7·(-1) = -0.7$, $0.1·3 = 0.3$. Sum: $0.6 - 0.4 - 0.7 + 0.3 = -0.2$. Slightly negative: the two lists point a little apart."
+  },
+  {
+   "q": "Multiplying a vector by one 2,560 × 2,560 matrix of Qwen3-4B is 2,560 dot products of length 2,560. How many multiplications is that?",
+   "answer": {
+    "num": 6553600,
+    "tol": 0.001
+   },
+   "unit": "multiplications",
+   "hint": "One multiplication per entry of the matrix.",
+   "solution": "Each of the 2,560 rows needs 2,560 multiplications: $2560 × 2560 = 6{,}553{,}600$. That is also the matrix's parameter count — every weight is used exactly once per input vector."
+  },
+  {
+   "q": "Apply $A = \\begin{pmatrix}1 & 2\\\\ 0 & 1\\end{pmatrix}$ and then $B = \\begin{pmatrix}2 & 0\\\\ 1 & 1\\end{pmatrix}$. The pair is a single matrix $M = BA$. What is $M$'s bottom-right entry?",
+   "answer": {
+    "num": 3,
+    "tol": 0.001
+   },
+   "hint": "Entry $(2,2)$ of $BA$ is row 2 of $B$ dotted with column 2 of $A$.",
+   "solution": "Row 2 of $B$ is $(1, 1)$; column 2 of $A$ is $(2, 1)$. $1·2 + 1·1 = 3$. The whole product is $M = \\begin{pmatrix}2 & 4\\\\ 1 & 3\\end{pmatrix}$: one matrix does what the pair did, which is the lesson's point about stacking linear layers."
+  }
+ ],
+ "quiz": [
+  {
+   "q": "A model stacks two matrices back to back with nothing in between. What can the pair do that one matrix cannot?",
+   "options": [
+    {
+     "label": "Nothing: the pair is equivalent to a single matrix",
+     "right": true,
+     "why": "Matrix times matrix is a matrix. Depth with no activation between the layers buys no expressiveness at all; that is precisely why activations exist."
+    },
+    {
+     "label": "Draw a curved decision boundary",
+     "why": "A composition of linear maps is linear, and a linear map's zero set is a flat plane. The curve has to come from somewhere else — the activation."
+    },
+    {
+     "label": "Handle inputs of different lengths, one matrix per length",
+     "why": "The shapes have to line up either way. Composition changes nothing about that."
+    }
+   ]
+  },
+  {
+   "q": "A 4 × 6 matrix multiplies a vector of six numbers. How many dot products are computed?",
+   "options": [
+    {
+     "label": "4 — one per row of the matrix",
+     "right": true,
+     "why": "Each row is dotted with the six-number input once, and each result is one entry of the four-number output."
+    },
+    {
+     "label": "6 — one per input number",
+     "why": "The input's length is the length of each dot product, not how many there are."
+    },
+    {
+     "label": "24 — one per entry of the matrix",
+     "why": "There are 24 multiplications, but they are grouped into 4 sums. A dot product is the whole sum, not one product."
+    }
+   ]
+  }
+ ],
+ "readings": [
+  {
+   "title": "Deep Learning, chapter 2: Linear Algebra",
+   "who": "Goodfellow, Bengio, Courville",
+   "year": 2016,
+   "url": "https://www.deeplearningbook.org/contents/linear_algebra.html",
+   "why": "The vectors, matrices and products this lesson uses, stated carefully and with the notation the rest of the field uses."
+  },
+  {
+   "title": "Linear Algebra and Learning from Data",
+   "who": "Strang",
+   "year": 2019,
+   "url": "https://math.mit.edu/~gs/learningfromdata/",
+   "why": "Matrix multiplication seen column by column and row by row — the two views a reader of model code needs."
+  }
+ ],
+ "source": {
+  "from": "smiley@60cb890e35b3776c3b10eec2473d64d473e208a8",
+  "files": [
+   "ui/js/tutorlessons-meta1.js",
+   "ui/js/tutorlessons.js"
+  ],
+  "edited": "the \"What this unlocks\" link to a Smiley view is dropped; Smiley-product references rewritten for Nafs-Aql (tools/learn/rewrites.json)"
+ }
+}
