@@ -1,0 +1,569 @@
+{
+ "lexical": {
+  "questions": 36,
+  "at_1": 21,
+  "at_4": 30,
+  "at_8": 32,
+  "median_ms": 0,
+  "rows": [
+   {
+    "q": "Who formally described the western barn owl, and in which year?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What do western barn owls mostly eat?",
+    "first": 3,
+    "fallback": null
+   },
+   {
+    "q": "What is the wingspan of a western barn owl?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "About how many eggs does a western barn owl lay on average?",
+    "first": 3,
+    "fallback": null
+   },
+   {
+    "q": "In which year was the western barn owl reintroduced to Montjuïc hill in Barcelona?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which naturalist introduced the genus Tyto in 1828?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Up to what elevation does the western barn owl live?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Where is the barn owl subspecies detorta found?",
+    "first": 5,
+    "fallback": null
+   },
+   {
+    "q": "Into which two families are owls divided?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which barn owl species lived in Cuba and is extinct?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "On what date was Alan Turing born?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Who supervised Alan Turing's PhD at Princeton?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "In which hut did Turing lead work on German naval cryptanalysis?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "Which machine did Turing design at Bletchley Park to find Enigma settings?",
+    "first": 3,
+    "fallback": null
+   },
+   {
+    "q": "In which year was Alan Turing elected a Fellow of the Royal Society?",
+    "first": 7,
+    "fallback": null
+   },
+   {
+    "q": "Who wrote the biography Alan Turing: The Enigma?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "When did the Alan Turing law receive Royal Assent?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "In which English county or city area is Bletchley Park?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "Who were the codebreakers' wartime machines Colossus designed by?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "In which journal was Turing's proof on computable numbers published?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "What are the three rules of ownership in Rust about the number of owners at a time?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What happens to a value in Rust when its owner goes out of scope?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "How many mutable references to a value can exist at the same time in Rust?",
+    "first": 3,
+    "fallback": null
+   },
+   {
+    "q": "What does Rust call the action of creating a reference?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What is the default integer type in Rust?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What is the default floating-point type in Rust?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "How many bytes does Rust's char type take?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which method appends a string slice to a String in Rust?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "What is the first parameter of a method in Rust?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which keyword begins an absolute path to code in the current crate?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "How many parallel attention heads does the Transformer use?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What is the model dimension d_model of the base Transformer?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "What BLEU score did the Transformer reach on WMT 2014 English-to-German?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which optimizer was used to train the Transformer?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "How many identical layers does the Transformer encoder have?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "What dropout rate did the base Transformer use?",
+    "first": 2,
+    "fallback": null
+   }
+  ]
+ },
+ "vector": {
+  "questions": 36,
+  "at_1": 20,
+  "at_4": 29,
+  "at_8": 31,
+  "median_ms": 228,
+  "rows": [
+   {
+    "q": "Who formally described the western barn owl, and in which year?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "What do western barn owls mostly eat?",
+    "first": 3,
+    "fallback": null
+   },
+   {
+    "q": "What is the wingspan of a western barn owl?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "About how many eggs does a western barn owl lay on average?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "In which year was the western barn owl reintroduced to Montjuïc hill in Barcelona?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which naturalist introduced the genus Tyto in 1828?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Up to what elevation does the western barn owl live?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "Where is the barn owl subspecies detorta found?",
+    "first": 5,
+    "fallback": null
+   },
+   {
+    "q": "Into which two families are owls divided?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which barn owl species lived in Cuba and is extinct?",
+    "first": 4,
+    "fallback": null
+   },
+   {
+    "q": "On what date was Alan Turing born?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Who supervised Alan Turing's PhD at Princeton?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "In which hut did Turing lead work on German naval cryptanalysis?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which machine did Turing design at Bletchley Park to find Enigma settings?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "In which year was Alan Turing elected a Fellow of the Royal Society?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "Who wrote the biography Alan Turing: The Enigma?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "When did the Alan Turing law receive Royal Assent?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "In which English county or city area is Bletchley Park?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Who were the codebreakers' wartime machines Colossus designed by?",
+    "first": 3,
+    "fallback": null
+   },
+   {
+    "q": "In which journal was Turing's proof on computable numbers published?",
+    "first": 3,
+    "fallback": null
+   },
+   {
+    "q": "What are the three rules of ownership in Rust about the number of owners at a time?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What happens to a value in Rust when its owner goes out of scope?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "How many mutable references to a value can exist at the same time in Rust?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What does Rust call the action of creating a reference?",
+    "first": 5,
+    "fallback": null
+   },
+   {
+    "q": "What is the default integer type in Rust?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What is the default floating-point type in Rust?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "How many bytes does Rust's char type take?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which method appends a string slice to a String in Rust?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "What is the first parameter of a method in Rust?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which keyword begins an absolute path to code in the current crate?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "How many parallel attention heads does the Transformer use?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What is the model dimension d_model of the base Transformer?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "What BLEU score did the Transformer reach on WMT 2014 English-to-German?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which optimizer was used to train the Transformer?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "How many identical layers does the Transformer encoder have?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What dropout rate did the base Transformer use?",
+    "first": 2,
+    "fallback": null
+   }
+  ]
+ },
+ "hybrid": {
+  "questions": 36,
+  "at_1": 21,
+  "at_4": 30,
+  "at_8": 31,
+  "median_ms": 0,
+  "rows": [
+   {
+    "q": "Who formally described the western barn owl, and in which year?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What do western barn owls mostly eat?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "What is the wingspan of a western barn owl?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "About how many eggs does a western barn owl lay on average?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "In which year was the western barn owl reintroduced to Montjuïc hill in Barcelona?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which naturalist introduced the genus Tyto in 1828?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Up to what elevation does the western barn owl live?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Where is the barn owl subspecies detorta found?",
+    "first": 5,
+    "fallback": null
+   },
+   {
+    "q": "Into which two families are owls divided?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which barn owl species lived in Cuba and is extinct?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "On what date was Alan Turing born?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Who supervised Alan Turing's PhD at Princeton?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "In which hut did Turing lead work on German naval cryptanalysis?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "Which machine did Turing design at Bletchley Park to find Enigma settings?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "In which year was Alan Turing elected a Fellow of the Royal Society?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "Who wrote the biography Alan Turing: The Enigma?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "When did the Alan Turing law receive Royal Assent?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "In which English county or city area is Bletchley Park?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Who were the codebreakers' wartime machines Colossus designed by?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "In which journal was Turing's proof on computable numbers published?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "What are the three rules of ownership in Rust about the number of owners at a time?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What happens to a value in Rust when its owner goes out of scope?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "How many mutable references to a value can exist at the same time in Rust?",
+    "first": 4,
+    "fallback": null
+   },
+   {
+    "q": "What does Rust call the action of creating a reference?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What is the default integer type in Rust?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What is the default floating-point type in Rust?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "How many bytes does Rust's char type take?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which method appends a string slice to a String in Rust?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "What is the first parameter of a method in Rust?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which keyword begins an absolute path to code in the current crate?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "How many parallel attention heads does the Transformer use?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "What is the model dimension d_model of the base Transformer?",
+    "first": null,
+    "fallback": null
+   },
+   {
+    "q": "What BLEU score did the Transformer reach on WMT 2014 English-to-German?",
+    "first": 1,
+    "fallback": null
+   },
+   {
+    "q": "Which optimizer was used to train the Transformer?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "How many identical layers does the Transformer encoder have?",
+    "first": 2,
+    "fallback": null
+   },
+   {
+    "q": "What dropout rate did the base Transformer use?",
+    "first": 2,
+    "fallback": null
+   }
+  ]
+ }
+}

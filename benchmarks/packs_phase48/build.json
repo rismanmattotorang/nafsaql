@@ -1,0 +1,100 @@
+{
+ "seconds_waited": 4390,
+ "units": [
+  {
+   "title": "Attention Is All You Need",
+   "url": "https://arxiv.org/pdf/1706.03762",
+   "status": "ready",
+   "pages": 1,
+   "passages": 73,
+   "chars": 41259,
+   "outcome": {
+    "changed": 0,
+    "error": null,
+    "fetched": 1,
+    "gone": 0,
+    "new": 1,
+    "skipped": [],
+    "skipped_total": 0,
+    "stopped": false,
+    "unchanged": 0
+   }
+  },
+  {
+   "title": "Data Types",
+   "url": "https://doc.rust-lang.org/book/ch03-02-data-types.html",
+   "status": "ready",
+   "pages": 1,
+   "passages": 28,
+   "chars": 16632,
+   "outcome": {
+    "changed": 0,
+    "error": null,
+    "fetched": 1,
+    "gone": 0,
+    "new": 1,
+    "skipped": [],
+    "skipped_total": 0,
+    "stopped": false,
+    "unchanged": 0
+   }
+  },
+  {
+   "title": "Understanding Ownership",
+   "url": "https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html",
+   "status": "ready",
+   "pages": 8,
+   "passages": 173,
+   "chars": 96453,
+   "outcome": {
+    "changed": 0,
+    "error": null,
+    "fetched": 8,
+    "gone": 0,
+    "new": 8,
+    "skipped": [],
+    "skipped_total": 0,
+    "stopped": false,
+    "unchanged": 0
+   }
+  },
+  {
+   "title": "Alan Turing",
+   "url": "https://en.wikipedia.org/wiki/Alan_Turing",
+   "status": "ready",
+   "pages": 6,
+   "passages": 259,
+   "chars": 155221,
+   "outcome": {
+    "changed": 0,
+    "error": null,
+    "fetched": 6,
+    "gone": 0,
+    "new": 6,
+    "skipped": [],
+    "skipped_total": 0,
+    "stopped": false,
+    "unchanged": 0
+   }
+  },
+  {
+   "title": "Barn owl",
+   "url": "https://en.wikipedia.org/wiki/Barn_owl",
+   "status": "ready",
+   "pages": 6,
+   "passages": 114,
+   "chars": 69580,
+   "outcome": {
+    "changed": 0,
+    "error": null,
+    "fetched": 6,
+    "gone": 0,
+    "new": 6,
+    "skipped": [],
+    "skipped_total": 0,
+    "stopped": false,
+    "unchanged": 0
+   }
+  }
+ ]
+}
