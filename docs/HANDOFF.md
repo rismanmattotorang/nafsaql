@@ -1,6 +1,6 @@
 # Handoff: where development stands and how to continue
 
-For a session, or a person, that has only this repository. Snapshot of 1 January 2027, 15:05 UTC. Pull requests move faster
+For a session, or a person, that has only this repository. Snapshot of 1 January 2027, 15:17 UTC. Pull requests move faster
 than this file: **read their current state on GitHub first, and where the two differ, GitHub wins.**
 
 ## The goal
@@ -15,6 +15,12 @@ These still need the owner's explicit yes:
 - accepting decision 034
 - recording a scholar's decision
 - deleting branches or data, or cleaning up the owner's local folder
+
+## Paused on 1 January 2027
+
+The owner paused development at 15:16 UTC. Nothing is scheduled to merge. To resume, start with the checks that were still
+running at the pause, then follow the merge order. PR 24 comes first: it has `main` up to PR 23 merged in and was waiting
+only for its Mac build.
 
 ## Where to work
 
@@ -37,17 +43,18 @@ One at a time. After each merge, bring the next branch up to date with `main` an
 | # | Pull request | Branch | State | Left before merging |
 |---|---|---|---|---|
 | 1 | [23](https://github.com/rismanmattotorang/nafsaql/pull/23) release 0.4.0 | `claude/project-thread-369d30` | **merged**, commit `01f5096` | nothing; the release is not published |
-| 2 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written, no conflicts | merge `main` in (it has the fix for `supply-chain`), then its checks |
-| 3 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, checks pass, unfinished | the list below |
-| 4 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written, checks pass | measurements on real models |
+| 2 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written, has PR 23 merged in; `supply-chain` passes | its Mac build, which was running at the pause |
+| 3 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, has PR 23 merged in, unfinished | the list below; Mac and Windows checks were running at the pause |
+| 4 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written, has PR 23 merged in | measurements on real models; Mac checks were running at the pause |
 | 5 | [22](https://github.com/rismanmattotorang/nafsaql/pull/22) CPU engine | `claude/project-thread-gqtbyc` | checks pass; waits for 24, 25 and 26 | catching up with `main` |
 | done | [8](https://github.com/rismanmattotorang/nafsaql/pull/8) Rooms test | `fix/rooms-join-count-deterministic` (branch kept) | **merged**, commit `30b3d65` | nothing |
+| any time | no pull request yet: promoted models take effect | `claude/project-thread-vzeddo` | work in progress, pushed | see "Work that no pull request covers" |
+| with this file | [28](https://github.com/rismanmattotorang/nafsaql/pull/28) this handoff; contains all of PR 27 | `claude/project-thread-0skgol` | documents only | its checks |
 | not merged | [3](https://github.com/rismanmattotorang/nafsaql/pull/3) live latency cost | `claude/live-delta-c` | conflicts with `main` | stays open until it is tested; see below |
 
 **Commit `01f5096`, the merge of PR 23, is the one to tag as 0.4.0**, so that the release has none of the later work.
 
-Trial merges on 1 January: PR 24 and PR 8 merge cleanly with PR 23. PR 25 conflicts with PR 23 in 6 files:
-`desktop.yml`, `package_desktop_macos.sh`, two `Cargo.toml` and the lock files. PR 26 conflicts with PR 25 in 10 files, among them the API description, `desktop/src/app.rs`, `desktop/src/local.rs`,
+PR 23 is merged into the branches of 24, 25 and 26. In trial merges on 1 January, before that, PR 26 conflicts with PR 25 in 10 files, among them the API description, `desktop/src/app.rs`, `desktop/src/local.rs`,
 `orchestrator.rs` and the lock files. Keep both sides' features, and regenerate lock files and generated documents
 instead of editing them by hand.
 
@@ -132,7 +139,7 @@ The full reasons are in the comment on the pull request.
 | Item | Where it is described | Needs |
 |---|---|---|
 | Gate runs G1, G2 and G0, in that order | [closing_the_gates.md](release/closing_the_gates.md) | the reference machine: one short run, about 113 h, about 134 h |
-| G3: the default engine, Smiley Core, does not read `config/models.registry.json`, so a promotion or rollback does not change the model it serves | same file, "Risks" | code only; in progress since 1 January, "Make promoted models take effect" |
+| G3: the default engine, Smiley Core, does not read `config/models.registry.json`, so a promotion or rollback does not change the model it serves | same file, "Risks" | code only; started on `claude/project-thread-vzeddo`, unfinished |
 | G3: pilot data, training, promotion and rollback | same file | decision 034, the reference machine, a paid GPU |
 | G6: the scholar's decision | `docs/release/scholar_review_packet.md` | a person |
 | Budget curve P0-T05 and the rest of P7-T06 | `docs/roadmap/STATUS.md` | the reference machine |
