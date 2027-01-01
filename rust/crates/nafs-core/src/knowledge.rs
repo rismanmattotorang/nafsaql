@@ -66,6 +66,55 @@ pub struct Fact {
     pub via: String,
 }
 
+/// FR-E61: how likely each passage answers `question`, by a yes/no decision of `model`, in the order given, until
+/// `budget` is spent. Shorter than `passages` when the time ran out or the engine failed.
+pub async fn judge_passages(
+    model: &crate::backend::Backend,
+    question: &str,
+    passages: &[Passage],
+    budget: std::time::Duration,
+) -> Vec<f64> {
+    let end = tokio::time::Instant::now() + budget;
+    let asked = format!(
+        "Does the text answer this question, or hold the fact it asks for? {}",
+        question.chars().take(2000).collect::<String>()
+    );
+    let mut out = Vec::with_capacity(passages.len());
+    for p in passages {
+        let body = serde_json::json!({
+            "input": format!("{}\n{}\n{}", p.doc_title, p.heading, p.text),
+            "questions": [{"question": asked, "type": "yes_no"}],
+        });
+        let yes = match tokio::time::timeout_at(end, model.decide(body)).await {
+            Ok(Ok(v)) => v["results"][0]["options"][0]["probability"].as_f64(),
+            Ok(Err(e)) => {
+                tracing::debug!(error = %e, "a passage could not be judged");
+                None
+            }
+            Err(_) => None,
+        };
+        match yes {
+            Some(y) => out.push(y),
+            None => break,
+        }
+    }
+    out
+}
+
+/// The judged passages first, the likeliest ahead and ties as they were; then those nothing was said about; at most `k`.
+pub fn reorder(passages: Vec<Passage>, yes: &[f64], k: usize) -> Vec<Passage> {
+    let mut at: Vec<usize> = (0..passages.len()).collect();
+    at.sort_by(|&a, &b| match (yes.get(a), yes.get(b)) {
+        (Some(x), Some(y)) => y.total_cmp(x),
+        _ => a.cmp(&b),
+    });
+    let mut all: Vec<Option<Passage>> = passages.into_iter().map(Some).collect();
+    at.into_iter()
+        .take(k)
+        .filter_map(|i| all[i].take())
+        .collect()
+}
+
 pub trait Knowledge: Send + Sync {
     /// The passages of knowledge base `kb` that best answer `query`, at most `k`, already filtered for relevance; in
     /// `graph` mode also the facts around the question's entities.
@@ -575,6 +624,18 @@ fn facts_block(r: &Retrieved) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn judged_passages_come_first_and_the_others_keep_their_place() {
+        let names = |v: Vec<Passage>| v.into_iter().map(|p| p.doc_title).collect::<Vec<_>>();
+        let all = || ["a", "b", "c", "d"].map(|t| passage(t, "", "x")).to_vec();
+        assert_eq!(names(reorder(all(), &[0.2, 0.9, 0.2], 3)), ["b", "a", "c"]);
+        assert_eq!(names(reorder(all(), &[], 2)), ["a", "b"]);
+        assert_eq!(
+            names(reorder(all(), &[0.1, 0.1, 0.1, 0.8], 9)),
+            ["d", "a", "b", "c"]
+        );
+    }
 
     #[test]
     fn the_placeholder_is_taken_out_of_untrusted_text() {

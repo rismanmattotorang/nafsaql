@@ -991,6 +991,13 @@
         "rag_elbow_gap": {
           "type": "number"
         },
+        "rerank_n": {
+          "type": "integer"
+        },
+        "rerank_budget_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
         "support_check": {
           "type": "boolean"
         },

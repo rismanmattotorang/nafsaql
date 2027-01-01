@@ -44,8 +44,8 @@ system2 = { url = "http://127.0.0.1:8101/v1", model = "qwen3-0.6b", hf_id = "Qwe
 [backends.smiley]
 label = "Smiley Core (vendored Rust engine, GGUF Q4_K_M; one stream per model)"
 kind = "smiley"
-# Phase 15: the owner's own CPU engine (rust/crates/smiley-core) behind nafs-smiley-server (scripts/serve_smiley.sh). No grammar,
-# no n-choice requests, no raw continuation: the gateway uses its standard path, as for vLLM. One stream per process.
+# Phase 15: the owner's own CPU engine (rust/crates/smiley-core) behind nafs-smiley-server (scripts/serve_smiley.sh). JSON Schema,
+# choices and patterns are enforced (Phase 49); no GBNF grammar, no n-choice requests, no raw continuation: the gateway uses its standard path, as for vLLM. One stream per process.
 system1 = { url = "http://127.0.0.1:8201/v1", model = "system1", hf_id = "Qwen/Qwen3-1.7B", quantization = "GGUF Q4_K_M (unsloth/Qwen3-1.7B-GGUF)", thinking = false, max_in_flight = 1 }
 system2 = { url = "http://127.0.0.1:8202/v1", model = "system2", hf_id = "Qwen/Qwen3-4B-Thinking-2507", quantization = "GGUF Q4_K_M (unsloth/Qwen3-4B-Thinking-2507-GGUF)", thinking = true, max_in_flight = 1 }
 
@@ -299,7 +299,7 @@ graph_llm_url = "http://127.0.0.1:8201/v1"   # Phase 3: the quick model extracts
 graph_model = "system1"
 graph_max_tokens = 400
 graph_concurrency = 4                  # Phase 39: passages extracted at once, stored in order (identical graph): 1.63x on Smiley Core, 1.86x on Peregrine
-graph_constrain = true                 # Phase 39: reply constrained to the extraction schema where the engine can (Peregrine, llama.cpp): 12/12 parsed vs 11/12; Smiley Core ignores it
+graph_constrain = true                 # Phase 39: reply constrained to the extraction schema where the engine can (Smiley Core since Phase 49, Peregrine, llama.cpp): 12/12 parsed vs 11/12
 entity_merge_similarity = 0.92         # same-type entities with name vectors this similar are one entity
 graph_facts = 12                       # chat, graph mode: facts put in the prompt
 graph_weight = 1.0                     # FR-K50: the graph's ranking as an arm beside the search's (0 = facts only)
@@ -318,6 +318,8 @@ piece_chars = 240                      # sentence windows of a passage that get 
 piece_mix = 0.5                        # how much a passage's best sentence window counts in its meaning score (0 to 1)
 followup_context = true                # a question that leans on the previous turn ("and how fast is it?") is searched together with it
 rag_elbow_gap = 0.0                    # cut the passages after a drop in similarity of at least this (0 = off; measured: saves 0.1 passage, loses an answer)
+rerank_n = 0                          # Phase 49: put the first n (8 to 16) passages in the order of a yes/no decision by the quick model; 0 = off
+rerank_budget_ms = 3000                # the longest that may take; passages it does not reach keep their place
 support_check = true                   # say which sentences of an answer from documents are in the passages it was given (no model)
 support_min_overlap = 0.6              # share of a sentence's content words one passage must hold
 support_escalate_below = 0.0           # a quick answer with fewer supported sentences than this share goes to the reasoning model (0 = never)

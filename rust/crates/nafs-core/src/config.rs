@@ -170,6 +170,11 @@ pub struct KnowledgeCfg {
     /// Phase 26, chat: among the passages that pass the relevance filter, those after the largest drop in meaning
     /// similarity are left out when that drop is at least this large (0 = keep all `rag_k`).
     pub rag_elbow_gap: f64,
+    /// Phase 49 (FR-E61), chat: the first `rerank_n` passages (8 to 16; 0 = off) are put in the order of a yes/no
+    /// decision, "does this passage answer the question?", before the best `rag_k` are kept. Each costs the quick model a
+    /// reading of the passage, so what `rerank_budget_ms` does not cover keeps its place. Smiley Core only.
+    pub rerank_n: usize,
+    pub rerank_budget_ms: u64,
     /// Phase 26, chat: a question that leans on the previous turn ("and how fast is it?") is searched together with
     /// that turn.
     pub followup_context: bool,
@@ -260,6 +265,8 @@ impl Default for KnowledgeCfg {
             piece_chars: 240,
             piece_mix: 0.5,
             rag_elbow_gap: 0.0,
+            rerank_n: 0,
+            rerank_budget_ms: 3000,
             followup_context: true,
             support_check: true,
             support_min_overlap: 0.6,

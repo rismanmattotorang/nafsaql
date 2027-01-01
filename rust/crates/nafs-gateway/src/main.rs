@@ -14,6 +14,7 @@ mod models;
 mod persona;
 mod rooms;
 mod security;
+mod speed;
 use clap::Parser;
 use std::sync::Arc;
 

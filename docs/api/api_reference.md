@@ -181,6 +181,14 @@ Request body: `title`, `training_opt_out`, `pinned` (* = required).
 
 Responses: `204`, `404`, `403`.
 
+### `POST /v1/decide`
+
+Questions about one text, answered with the probability of each option; nothing is generated or kept (FR-E30)
+
+Request body: `DecideRequest` (* = required).
+
+Responses: `200`, `400`, `403`.
+
 ### `GET /v1/decisions/{decision_id}`
 
 Fetch the controller decision record for a reply
@@ -1131,6 +1139,12 @@ Readiness (200 when a model backend answers and the gateway is not shutting down
 
 Responses: `200`, `503`.
 
+### `DELETE /v1/cache/disk`
+
+Delete the conversation caches the engines keep on disk (FR-E42); the chats themselves stay
+
+Responses: `200`, `403`.
+
 ### `GET /v1/self-model`
 
 Per-domain capability table with the audit-weighted estimator (FR-041, Prop. 5); unmeasured below 30 audits
@@ -1156,6 +1170,38 @@ Switch the active backend set at runtime (smiley | peregrine | llama | vllm), fo
 Request body: `name`, `system1`, `system2`, `force` (* = required).
 
 Responses: `200`, `400`, `403`, `503`.
+
+### `GET /v1/system/speed`
+
+What the models run on here (FR-E70): processor, kernels, threads, guessing ahead, saved conversations and the last calibration, per model
+
+Responses: `200`, `403`.
+
+### `POST /v1/system/speed`
+
+Turn guessing ahead (speculation) on or off; the answers are the same either way (FR-E22)
+
+Request body: `speculate`*, `role` (* = required).
+
+Responses: `200`, `400`, `403`.
+
+### `GET /v1/system/speed/calibrate`
+
+How far a calibration is, and what the last one found; the same report as GET /v1/system/speed
+
+Responses: `200`, `403`.
+
+### `POST /v1/system/speed/calibrate`
+
+Time the installed models with other settings, one model after the other (FR-E50); a setting is kept only when it is more than 3 % faster
+
+Responses: `200`, `400`, `403`, `409`.
+
+### `POST /v1/system/speed/calibrate/stop`
+
+Stop a running calibration and put the settings back as they were
+
+Responses: `200`, `403`.
 
 ### `POST /v1/verify`
 
@@ -1239,6 +1285,9 @@ Responses: `202`, `404`, `403`.
 
 ## Schemas
 
+- `SpeedReport`: What the engines report about this computer (Phase 49)
+- `DecideRequest`
+- `Decision`
 - `KbSummary`
 - `OntoType`
 - `OntoRelation`

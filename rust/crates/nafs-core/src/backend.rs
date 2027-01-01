@@ -52,6 +52,9 @@ pub struct GenRequest {
     /// The token that marks those positions (`[knowledge] memory_placeholder`). The server defaults to
     /// `<|fim_pad|>`, so it must be told whenever the gateway was configured with another one.
     pub memory_placeholder: Option<String>,
+    /// Phase 49: the chat this turn belongs to, when its cache may be kept on disk (Smiley Core only). `None` for a
+    /// private request, the Lab and a room: what they leave behind is never written.
+    pub conversation: Option<String>,
     /// How long the stream may stay silent before the request fails, in place of `[backend_retry]
     /// stream_idle_timeout_ms` (Phase 40: an idle-time build may read a long prompt on a busy host).
     pub idle_timeout_ms: Option<u64>,
@@ -343,6 +346,9 @@ impl Backend {
             b["response_format"] = rf.clone();
         } else if let Some(g) = req.grammar.as_ref().filter(|_| self.supports_grammar()) {
             b["grammar"] = json!(g);
+        }
+        if let Some(c) = req.conversation.as_ref().filter(|_| self.kind == "smiley") {
+            b["conversation"] = json!(c);
         }
         if let Some(m) = &req.memory_embeds {
             b["memory_embeds"] = json!({"vectors": m.as_ref()});
@@ -888,15 +894,19 @@ impl Backend {
         messages: &[Message],
         thinking: bool,
         duty: f32,
+        conversation: Option<&str>,
     ) -> Result<(u64, u64)> {
         if !self.supports_shadow() {
             return Ok((0, 0));
         }
-        let body = json!({
+        let mut body = json!({
             "model": self.cfg.model, "messages": messages, "max_tokens": 1, "temperature": 0.0,
             "chat_template_kwargs": {"enable_thinking": thinking},
             "shadow": {"duty": duty.clamp(0.05, 1.0)},
         });
+        if let Some(c) = conversation {
+            body["conversation"] = json!(c);
+        }
         let url = format!("{}/chat/completions", self.cfg.url.trim_end_matches('/'));
         let resp = self
             .client
@@ -1036,6 +1046,69 @@ impl Backend {
         }
         out.wall_ms = t0.elapsed().as_millis() as u64;
         Ok(out)
+    }
+
+    /// Phase 49: one of the engine's own routes, beside the OpenAI ones (`/v1/speed`, `/v1/cache/disk`), as JSON.
+    pub async fn engine(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        body: Option<Value>,
+    ) -> Result<Value> {
+        self.ask_engine(method, path, body, Duration::from_secs(35))
+            .await
+    }
+
+    async fn ask_engine(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        body: Option<Value>,
+        limit: Duration,
+    ) -> Result<Value> {
+        let base = self.cfg.url.trim_end_matches('/').trim_end_matches("/v1");
+        let mut r = self
+            .client
+            .request(method, format!("{base}{path}"))
+            .timeout(limit);
+        if let Some(b) = &body {
+            r = r.json(b);
+        }
+        let down = |e: reqwest::Error| {
+            NafsError::BackendUnavailable(if e.is_connect() {
+                format!("{} is not reachable", self.role)
+            } else {
+                e.without_url().to_string()
+            })
+        };
+        let r = r.send().await.map_err(down)?;
+        let status = r.status().as_u16();
+        let v: Value = r.json().await.unwrap_or(Value::Null);
+        let why = || {
+            v["error"]["message"]
+                .as_str()
+                .map_or_else(|| format!("HTTP {status}"), str::to_string)
+        };
+        match status {
+            200..=299 => Ok(v),
+            400 => Err(NafsError::BadRequest(why())),
+            409 => Err(NafsError::Conflict(why())),
+            503 => Err(NafsError::QueueTimeout(self.role.clone())),
+            _ => Err(NafsError::BackendUnavailable(why())),
+        }
+    }
+
+    /// Phase 49: `POST /v1/decide` on the engine, in turn with the chat requests. A long text takes as long to read as a
+    /// long prompt, so it may take as long as a silent stream.
+    pub async fn decide(&self, body: Value) -> Result<Value> {
+        let _permit = self.acquire().await?;
+        self.ask_engine(
+            reqwest::Method::POST,
+            "/v1/decide",
+            Some(body),
+            Duration::from_millis(self.retry.stream_idle_timeout_ms).max(Duration::from_secs(120)),
+        )
+        .await
     }
 
     pub async fn health(&self) -> BackendHealth {

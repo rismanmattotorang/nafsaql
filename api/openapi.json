@@ -3976,6 +3976,226 @@
         }
       }
     },
+    "/v1/system/speed": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "operationId": "getSpeed",
+        "summary": "What the models run on here (FR-E70): processor, kernels, threads, guessing ahead, saved conversations and the last calibration, per model",
+        "responses": {
+          "200": {
+            "description": "The report, as GET /v1/system/speed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "operationId": "setSpeed",
+        "summary": "Turn guessing ahead (speculation) on or off; the answers are the same either way (FR-E22)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "speculate"
+                ],
+                "properties": {
+                  "speculate": {
+                    "type": "boolean"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "system1",
+                      "system2"
+                    ],
+                    "description": "Only this model; both when absent"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The report, as GET /v1/system/speed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/v1/system/speed/calibrate": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "operationId": "getCalibration",
+        "summary": "How far a calibration is, and what the last one found; the same report as GET /v1/system/speed",
+        "responses": {
+          "200": {
+            "description": "The report, as GET /v1/system/speed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "operationId": "startCalibration",
+        "summary": "Time the installed models with other settings, one model after the other (FR-E50); a setting is kept only when it is more than 3 % faster",
+        "responses": {
+          "200": {
+            "description": "The report, as GET /v1/system/speed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Answers are being written, or a calibration is already running"
+          }
+        }
+      }
+    },
+    "/v1/system/speed/calibrate/stop": {
+      "post": {
+        "tags": [
+          "system"
+        ],
+        "operationId": "stopCalibration",
+        "summary": "Stop a running calibration and put the settings back as they were",
+        "responses": {
+          "200": {
+            "description": "The report, as GET /v1/system/speed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/v1/cache/disk": {
+      "delete": {
+        "tags": [
+          "system"
+        ],
+        "operationId": "clearSavedConversations",
+        "summary": "Delete the conversation caches the engines keep on disk (FR-E42); the chats themselves stay",
+        "responses": {
+          "200": {
+            "description": "How many files were deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "deleted"
+                  ],
+                  "properties": {
+                    "deleted": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/v1/decide": {
+      "post": {
+        "tags": [
+          "chat"
+        ],
+        "operationId": "decide",
+        "summary": "Questions about one text, answered with the probability of each option; nothing is generated or kept (FR-E30)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "One result for each question, in order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Decision"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
     "/v1/system/activity": {
       "get": {
         "tags": [
@@ -7120,6 +7340,232 @@
       }
     },
     "schemas": {
+      "SpeedReport": {
+        "type": "object",
+        "description": "What the engines report about this computer (Phase 49)",
+        "required": [
+          "models",
+          "calibration"
+        ],
+        "properties": {
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "role",
+                "engine",
+                "supported"
+              ],
+              "properties": {
+                "role": {
+                  "type": "string"
+                },
+                "engine": {
+                  "type": "string"
+                },
+                "supported": {
+                  "type": "boolean",
+                  "description": "False for an engine that has no such report"
+                },
+                "ok": {
+                  "type": "boolean"
+                },
+                "error": {
+                  "type": "string"
+                },
+                "cpu": {
+                  "type": "string"
+                },
+                "cores": {
+                  "type": "integer"
+                },
+                "kernels": {
+                  "type": "string",
+                  "description": "The instruction set the kernels run with, after the self-check"
+                },
+                "kernels_note": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "threads": {
+                  "type": "integer"
+                },
+                "prefill_threads": {
+                  "type": "integer"
+                },
+                "calibrated": {
+                  "type": "boolean"
+                },
+                "speculation": {
+                  "type": "object"
+                },
+                "saved": {
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
+                "calibration": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "calibration": {
+            "type": "object",
+            "properties": {
+              "running": {
+                "type": "boolean"
+              },
+              "role": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "error": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "DecideRequest": {
+        "type": "object",
+        "required": [
+          "input",
+          "questions"
+        ],
+        "properties": {
+          "input": {
+            "type": "string",
+            "description": "The text. It is delimited as data, which lowers the risk of injected instructions and does not remove it"
+          },
+          "model": {
+            "type": "string",
+            "enum": [
+              "system1",
+              "system2"
+            ],
+            "default": "system1"
+          },
+          "questions": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 64,
+            "items": {
+              "type": "object",
+              "required": [
+                "question",
+                "type"
+              ],
+              "properties": {
+                "id": {
+                  "description": "Returned with the result; the question's position when absent"
+                },
+                "question": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "yes_no",
+                    "choice",
+                    "score"
+                  ]
+                },
+                "options": {
+                  "type": "array",
+                  "description": "For a choice",
+                  "minItems": 2,
+                  "maxItems": 26,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "levels": {
+                  "description": "For a score: how many levels (2 to 26), or their names"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Decision": {
+        "type": "object",
+        "required": [
+          "results",
+          "temperature",
+          "calibrated"
+        ],
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "temperature": {
+            "type": "number"
+          },
+          "calibrated": {
+            "type": "boolean",
+            "description": "Whether the temperature was fitted for this model"
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "answer",
+                "probability",
+                "options"
+              ],
+              "properties": {
+                "id": {},
+                "type": {
+                  "type": "string"
+                },
+                "answer": {
+                  "type": "string"
+                },
+                "probability": {
+                  "type": "number"
+                },
+                "score": {
+                  "type": "number",
+                  "description": "For a score: the mean level, counted from 1"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "option",
+                      "probability"
+                    ],
+                    "properties": {
+                      "option": {
+                        "type": "string"
+                      },
+                      "probability": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "usage": {
+            "type": "object"
+          }
+        }
+      },
       "KbSummary": {
         "type": "object",
         "required": [
