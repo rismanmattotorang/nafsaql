@@ -16,6 +16,20 @@ These still need the owner's explicit yes:
 - recording a scholar's decision
 - deleting branches or data, or cleaning up the owner's local folder
 
+## Where to work
+
+**In a cloud session first**, as the owner asked on 1 January 2027: development, builds, tests and work with real models.
+Use the reference machine only for what cannot be done in the cloud:
+
+- work that reads or adds to its evaluation store, label ledger or calibration, which exist only there: the gate runs
+- timings that must be comparable with the recorded ones (NFR-E01 to E03)
+- anything that needs a real Mac or Windows screen and is not covered by the CI runners
+
+A figure measured in the cloud names the machine it came from and is never mixed with the reference machine's.
+
+Real models in the cloud need the four download hosts under "What a new environment needs". On 1 January at 15:10 UTC the
+session that checked had none of them allowed, so that work waits for the owner to allow them.
+
 ## Merge order
 
 One at a time. After each merge, bring the next branch up to date with `main` and wait for its checks.
@@ -176,7 +190,7 @@ Snapshots of work that had existed only on the owner's computer. Do not merge or
 ## What a new environment needs
 
 - Write access to this repository for the session.
-- For real models in a cloud session, network access to `huggingface.co`, `cas-bridge.xethub.hf.co`, `us.aws.cdn.hf.co` and
+- For real models in a cloud session (the default, see "Where to work"), network access to `huggingface.co`, `cas-bridge.xethub.hf.co`, `us.aws.cdn.hf.co` and
   `datasets-server.huggingface.co`.
 - The checkout on the reference machine, only for work marked as needing it.
 - Only one session on each branch. Stop sessions from the earlier account first.
@@ -195,6 +209,6 @@ GitHub is the source of truth where the file is out of date.
 Finish all specifications and the roadmap, and land everything on main in this order: PR 23, PR 24, PR 25, then PR 26 into
 PR 22, and PR 22. PR 23 is already merged. PR 8 and the handoff can go in at any time. Use one thread for each pull request, continue on its existing
 branch, push often, and merge it when its work is complete and its checks pass. Ask me before publishing a release or
-pushing a version tag, merging or closing PR 3, spending money, or deleting anything, and bring me the decisions the file lists as mine. Tell me when a step needs my iMac. Don't put personal details or secrets in the repository; it
+pushing a version tag, merging or closing PR 3, spending money, or deleting anything, and bring me the decisions the file lists as mine. Work in the cloud first, and tell me when a step can only be done on my iMac. Don't put personal details or secrets in the repository; it
 is public. Update docs/HANDOFF.md whenever a pull request lands or its remaining work changes.
 ```
