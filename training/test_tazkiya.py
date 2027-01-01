@@ -59,5 +59,55 @@ class Registry(unittest.TestCase):
         self.assertEqual(json.load(open(T.REGISTRY))["active"]["system1"]["gguf"], first)
         self.assertEqual(T.rollback(A()), 1, "a second rollback has nothing to undo")
 
+class Pilot(unittest.TestCase):
+    """Decision 033 (proposed): the default rules are unchanged; --pilot waives three of them and says so."""
+    def build(self, pilot, n=1100):
+        import contextlib, io, json, sqlite3, tempfile
+        d = tempfile.mkdtemp(); db = os.path.join(d, "l.sqlite"); c = sqlite3.connect(db)
+        c.executescript("CREATE TABLE replies(id,domain,assurance,mode,json,ephemeral);CREATE TABLE messages(id,conversation_id,role,content,reply_id);"
+                        "CREATE TABLE conversations(id,training_opt_out);CREATE TABLE reviews(reply_id,decision);"
+                        "INSERT INTO conversations VALUES('c',0);INSERT INTO messages VALUES(1,'c','user','two plus two',NULL);"
+                        "INSERT INTO messages VALUES(2,'c','assistant','4','r');")
+        c.execute("INSERT INTO replies VALUES('r','math','verified','slow',?,0)", (json.dumps({"message": {"content": "4"}}),)); c.commit(); c.close()
+        syn, rep = os.path.join(d, "s.jsonl"), os.path.join(d, "r.jsonl")
+        with open(syn, "w") as f:
+            for i in range(n):
+                f.write(json.dumps({"id": f"s{i}", "domain": "math" if i % 4 else "code", "prompt": [{"role": "user", "content": f"task {i}"}],
+                                    "answer": "x", "assurance": "verified", "synthetic": True}) + "\n")
+        with open(rep, "w") as f:
+            for i in range(400):
+                f.write(json.dumps({"instruction": f"do {i}", "output": "ok"}) + "\n")
+        argv = ["build", "--db", db, "--out", os.path.join(d, "o"), "--synthetic", syn, "--replay", rep] + (["--pilot"] if pilot else [])
+        with contextlib.redirect_stdout(io.StringIO()):
+            T.main(argv)
+        return json.load(open(os.path.join(d, "o", "manifest.json")))
+    def test_default_rules_still_discard_synthetic_sets(self):
+        m = self.build(False)
+        self.assertFalse(m["ready"]); self.assertFalse(m["pilot"]); self.assertEqual(m["waived"], [])
+        self.assertLessEqual(m["counts"]["verified_or_reviewed"], 2)
+    def test_pilot_keeps_them_and_lists_every_waiver(self):
+        m = self.build(True)
+        self.assertTrue(m["ready"], m["problems"]); self.assertEqual(m["counts"]["verified_or_reviewed"], 1101)
+        text = " ".join(m["waived"])
+        for rule in ("FR-070", "50%", "5,000", "abstention"):
+            self.assertIn(rule, text)
+    def test_pilot_still_needs_enough_examples(self):
+        self.assertFalse(self.build(True, n=500)["ready"])
+    def test_pilot_prompts_avoid_every_other_set(self):
+        import json, re
+        ids = [json.loads(l)["id"] for l in open(os.path.join(T.BENCH, "mbpp_plus.jsonl"))]
+        taken = next(int(re.search(r"(\d+)$", i).group(1)) for i in ids)
+        calls, real = [], T.hf_rows
+        def fake(ds, config, split, n, offset=0):
+            calls.append((ds, offset))
+            if "gsm8k" in ds: return [{"question": "q", "answer": "a #### 1,000"}]
+            return [{"task_id": t, "text": "t", "test_list": ["assert f(1) == 1"]} for t in (taken, 999999)]
+        T.hf_rows = fake
+        try: tasks = T.pilot_tasks()
+        finally: T.hf_rows = real
+        self.assertEqual([t[0] for t in tasks], ["math", "code"])
+        self.assertEqual(calls[0][1], T.PILOT_GSM8K_START)
+        self.assertEqual(tasks[0][2]["reference_answer"], "1000")
+
 if __name__ == "__main__":
     unittest.main()
