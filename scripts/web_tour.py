@@ -322,6 +322,34 @@ def run(tab):
         if r.get("name") == "Web tour room":
             api("DELETE", f"/v1/rooms/{r['room_id']}")
 
+    # ---- Speed and Decide (Phase 49) ----
+    def insight(route):
+        tab.go(route)
+        time.sleep(0.8)
+        if tab.js("!!document.querySelector('#stubAdv')"):  # the Insights pages ask for Advanced mode first
+            tab.js("document.querySelector('#stubAdv').click()")
+    insight("#/bench")
+    ok = tab.until("document.querySelectorAll('#spCard dl').length > 0 && !document.querySelector('#spCard .card-b.empty')", 20)
+    speed = api("GET", "/v1/system/speed")["models"]
+    check(tab, "speed-this-computer", ok and all(m.get("ok") for m in speed), f"{speed[0].get('cpu')}: {speed[0].get('kernels')}")
+    tab.js("document.querySelector('#spCal').click()")
+    time.sleep(0.5)
+    tab.js("[...document.querySelectorAll('dialog[open] button')].find(b => b.textContent === 'Calibrate').click()")
+    started = tab.until("!!document.querySelector('#spStop')", 20)
+    ended = tab.until("!!document.querySelector('#spCal')", 1800)
+    done = all(m.get("calibrated") for m in api("GET", "/v1/system/speed")["models"])
+    check(tab, "speed-calibrated", started and ended and done, "both models were timed, and the page shows before and after")
+    tab.go("#/decide")
+    tab.until("!!document.querySelector('#dcText')", 10)
+    tab.js("document.querySelector('#dcAdd').click()")
+    tab.js("""(() => { const q = [...document.querySelectorAll('.dcq')]; const set = (r, k, v) => { r.querySelector(`[data-k=${k}]`).value = v; };
+      document.querySelector('#dcText').value = 'The parcel came two weeks late and nobody answered my emails. I want my money back.';
+      set(q[0], 'question', 'Is the writer unhappy?'); set(q[1], 'question', 'What is it about?'); set(q[1], 'type', 'choice');
+      q[1].querySelector('[data-k=type]').onchange(); set(q[1], 'options', 'a late parcel, a recipe, praise'); document.querySelector('#dcGo').click(); })()""")
+    done = tab.until("document.querySelectorAll('#dcOut section').length === 2", 120)
+    a = tab.js("[...document.querySelectorAll('#dcOut section p b')].map(x => x.textContent)") or ["", ""]
+    check(tab, "decide", done and a == ["Yes", "a late parcel"], f"unhappy: {a[0]}; about: {a[-1]}")
+
     # ---- Status, Settings ----
     tab.go("#/system")
     time.sleep(2.5)

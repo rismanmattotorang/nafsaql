@@ -1,7 +1,8 @@
 # Nafs-Aql CPU engine: technical specification and roadmap
 
 Phase 49, the release after 0.5.0. To be added to `SPECS.md` beside the knowledge-pack specification. Research:
-[assessment of Strata and LiteRT-LM](../research/strata_litert_lm_assessment.md). Every requirement below is open.
+[assessment of Strata and LiteRT-LM](../research/strata_litert_lm_assessment.md). Where each requirement stands:
+[section 7](#7-status).
 
 ## 1. Requirements
 
@@ -36,7 +37,9 @@ Phase 49, the release after 0.5.0. To be added to `SPECS.md` beside the knowledg
 
 - **FR-E30** `POST /v1/decide` on the engine and the gateway: one input, 1 to 64 questions, each yes/no, choice (2 to 26) or
   score (2 to 26 levels). The reply has a probability for each option.
-- **FR-E31** The input is read once. The questions' endings are read as rows of shared steps.
+- **FR-E31** The input is read once. Each question's ending is read after it on the same cache, which is then cut back to
+  the input. (Planned as rows of shared steps; that needs a copy of the cache for each question, which for a long input is
+  more memory to write than the endings are work to read.)
 - **FR-E32** No text is generated. Each label must be one token of the model's vocabulary, checked at load.
 - **FR-E33** The input is delimited as data. This lowers the risk of injected instructions and does not remove it.
 - **FR-E34** One temperature per model is fitted on held-out questions; the calibration error before and after is reported.
@@ -44,12 +47,13 @@ Phase 49, the release after 0.5.0. To be added to `SPECS.md` beside the knowledg
 
 **Conversations on disk**
 
-- **FR-E40** A cache pushed out of memory, and every cache at a clean stop, is written to `data/runtime/kv/` up to a limit
+- **FR-E40** A named conversation's cache that memory has no room for, and every one at a clean stop, is written to `data/runtime/kv/` up to a limit
   (default 2 GB, oldest removed first). A prompt that continues one reads it back.
 - **FR-E41** A file has a version, the model's identity (size, header hash, sampled tensor hash), cache precision, the
   tokens, and a checksum for each layer. Anything that does not match is ignored and deleted, never used.
 - **FR-E42** Written to a temporary name and renamed. Mode 0600. Deleting a chat, or "clear saved conversations", removes
-  its files. Private rooms and requests marked `store: false` are never written.
+  its files. Rooms, private chats, the Lab, requests marked `store: false` and requests that name no conversation are never
+  written: nobody could find them to delete them.
 - **FR-E43** Reading back must be faster than reading the prompt again; below 256 tokens nothing is written.
 
 **Calibration**
@@ -102,7 +106,7 @@ Decision:
 ```
 shared = chat prompt up to the end of the input;  read once, kept in the prefix store
 for each question: ending = question + labelled options + "reply with one letter" + assistant opening (no reasoning)
-read the endings as rows; take the logits after each;  p = softmax(logit[labels] / T)
+    read the ending; take the logits after it; cut the cache back to shared;  p = softmax(logit[labels] / T)
 ```
 
 ## 4. API additions
@@ -111,6 +115,7 @@ read the endings as rows; take the logits after each;  p = softmax(logit[labels]
 |---|---|
 | `POST /v1/decide` | decisions (engine and gateway) |
 | `GET /v1/system/speed` | CPU, tier, self-check, threads, speculation gate, saved conversations |
+| `POST /v1/system/speed` | guessing ahead on or off |
 | `POST /v1/system/speed/calibrate`, `/stop`; `GET` the same path | run, stop, and read a calibration |
 | `DELETE /v1/cache/disk` | clear saved conversations |
 | `POST /v1/chat/completions` on the engine | `response_format`, `guided_choice`, `guided_regex` |
@@ -141,3 +146,29 @@ read the endings as rows; take the logits after each;  p = softmax(logit[labels]
 | E9 | Web and Desktop | tour passes on both |
 | E10 | Merge 0.5.0, sweep, review, refactor, scale test | all suites pass |
 | E11 | Paper, README, site, installers, release | CI green; installers installed and opened |
+
+## 7. Status
+
+Built, with tests that run without a downloaded model (a small random one, `smiley-core/src/tiny.rs`):
+`smiley-core/tests/phase49.rs` for the engine, the server's unit tests, and `scripts/engine_live_check.py` for the two
+engines and the gateway as real processes.
+
+| Requirement | State |
+|---|---|
+| FR-E01 to E05 kernels | built |
+| FR-E10 to E14 replies held to a form | built: `nafs-smiley-server/src/constrain.rs`. Spaces between values are fixed, so a reply cannot pad |
+| FR-E20 to E22 gate | built: `smiley-core/src/gate.rs`, `serve.rs` |
+| FR-E23 default of speculation | off until the interleaved comparison is stored; "Calibrate" turns it on where it pays |
+| FR-E30 to E33 decisions | built: `nafs-smiley-server/src/decide.rs`, gateway route, both apps |
+| FR-E34 fitted temperature | tool and question set built (`scripts/decide_calibrate.py`, `benchmarks/decide/`); needs a run on each model |
+| FR-E35 routing, reranking, support | reranking is built and off (`[knowledge] rerank_n`); all three need their studies on real models |
+| FR-E40 to E42 conversations on disk | built: `smiley-core/src/store.rs`, `prefix.rs`; a chat's deletion is retried for a day if the engine is down |
+| FR-E43 faster than reading again | the 256-token floor is built; the time needs a run on real models |
+| FR-E50 to E53 calibration | built: `calibrate.rs`, `nafs-gateway/src/speed.rs` |
+| FR-E60 graph extraction | the schema is enforced on the default engine; graph F1 needs a run on real models |
+| FR-E61 optional reranking | built, off by default |
+| FR-E70, E71 Speed and Decide | built in Web and Desktop; both tours have the steps |
+| NFR-E01 to E03 | need runs on the reference machine |
+
+On Windows an engine is ended rather than asked to stop when the desktop app quits, so its conversations are saved only
+when memory has no room for them.

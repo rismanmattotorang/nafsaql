@@ -31,6 +31,9 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --release --locked -- -D warnings
       - run: cargo test --workspace --release --locked
+      # The engine's features through real processes, on a tiny random model: nothing is downloaded.
+      - run: cargo build --release --locked -p nafs-gateway -p nafs-smiley-server -p smiley-core --bins --example tiny_write
+      - run: python3 ../scripts/engine_live_check.py
   # Supply chain (rust/deny.toml): RustSec advisories, permissive licenses only, crates.io as the only source.
   supply-chain:
     runs-on: ubuntu-24.04

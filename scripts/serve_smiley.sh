@@ -8,6 +8,9 @@
 # THREADS, PREFILL_THREADS, S1_MODEL, S2_MODEL, KV (f16|i8),
 # DSPARK (a drafter directory for System 2, greedy requests only) override the defaults. LITTLEBIT=1 runs the
 # projections a <model>.gguf.slb sidecar covers from it (experimental: post-training sidecars are not accurate).
+# Phase 49: SPECULATE=1 guesses ahead on text that repeats (the answers are the same; see the Speed page). Conversations are
+# kept on disk for the next start in KV_DIR (data/runtime/kv; empty = off), at most KV_DISK_MB (2048) for each model, and
+# what "Calibrate" on the Speed page found is read back at the next start.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BIN=${SMILEY_BIN:-rust/target/release/nafs-smiley-server}
@@ -18,13 +21,17 @@ THREADS=${THREADS:-3}
 # reads a prompt 23 % faster than with 3 (7 of 8 interleaved pairs, benchmarks/engine_phase27/prefill_threads.json) while
 # tokens are still written by THREADS. Default: every core. The embedding server only reads, so it uses this width too.
 PREFILL_THREADS=${PREFILL_THREADS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
+KV_DIR=${KV_DIR-data/runtime/kv}
 RUN=run; mkdir -p "$RUN" logs
 start_one() { # name port model ctx extra...
   local name=$1 port=$2 model=$3 ctx=$4; shift 4
   if [ -f "$RUN/smiley-$name.pid" ] && kill -0 "$(cat "$RUN/smiley-$name.pid")" 2>/dev/null; then echo "smiley $name already running (pid $(cat $RUN/smiley-$name.pid))"; return; fi
   [ -x "$BIN" ] || (cd rust && cargo build --release -p nafs-smiley-server)
   [ -f "$model" ] || { echo "missing $model: run scripts/fetch_models.sh"; exit 1; }
-  nohup "$BIN" -m "$model" --alias "$name" -t "$THREADS" --prefill-threads "$PREFILL_THREADS" -c "$ctx" --port "$port" --kv "${KV:-f16}" --slots "${SLOTS:-4}" ${LITTLEBIT:+--littlebit} "$@" > "logs/smiley-$name.log" 2>&1 &
+  local kept=(--calibration "data/runtime/calibration-$name.json")
+  if [ -n "$KV_DIR" ]; then kept+=(--kv-dir "$KV_DIR/$name" --kv-disk-mb "${KV_DISK_MB:-2048}"); fi
+  if [ -f config/decide_calibration.json ]; then kept+=(--decide-calibration config/decide_calibration.json); fi
+  nohup "$BIN" -m "$model" --alias "$name" -t "$THREADS" --prefill-threads "$PREFILL_THREADS" -c "$ctx" --port "$port" --kv "${KV:-f16}" --slots "${SLOTS:-4}" ${LITTLEBIT:+--littlebit} ${SPECULATE:+--speculate} "${kept[@]}" "$@" > "logs/smiley-$name.log" 2>&1 &
   echo $! > "$RUN/smiley-$name.pid"; echo "started smiley $name on :$port (pid $!)"
 }
 # Phase 46: the file Settings chose for a role (models/selection.json, written by the gateway), else the default.
