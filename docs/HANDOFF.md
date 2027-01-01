@@ -1,6 +1,6 @@
 # Handoff: where development stands and how to continue
 
-For a session, or a person, that has only this repository. Snapshot of 1 January 2027, 11:25 UTC. Pull requests move faster
+For a session, or a person, that has only this repository. Snapshot of 1 January 2027, 15:05 UTC. Pull requests move faster
 than this file: **read their current state on GitHub first, and where the two differ, GitHub wins.**
 
 ## The goal
@@ -22,19 +22,18 @@ One at a time. After each merge, bring the next branch up to date with `main` an
 
 | # | Pull request | Branch | State | Left before merging |
 |---|---|---|---|---|
-| 1 | [23](https://github.com/rismanmattotorang/nafsaql/pull/23) release 0.4.0 | `claude/project-thread-369d30` | written | the Mac jobs, which were waiting for a runner |
-| 2 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written | `supply-chain` fails until PR 23's advisory fix is on `main` |
-| 3 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, unfinished | the list below |
-| 4 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written | its checks, and measurements on real models |
-| 5 | [22](https://github.com/rismanmattotorang/nafsaql/pull/22) CPU engine | `claude/project-thread-gqtbyc` | waits for 26 and for 23, 24, 25 | catching up with `main` |
-| any time after 23 | [8](https://github.com/rismanmattotorang/nafsaql/pull/8) Rooms test | `fix/rooms-join-count-deterministic` | conflicts resolved | its checks; the security check needs PR 23 |
+| 1 | [23](https://github.com/rismanmattotorang/nafsaql/pull/23) release 0.4.0 | `claude/project-thread-369d30` | **merged**, commit `01f5096` | nothing; the release is not published |
+| 2 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written, no conflicts | merge `main` in (it has the fix for `supply-chain`), then its checks |
+| 3 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, checks pass, unfinished | the list below |
+| 4 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written, checks pass | measurements on real models |
+| 5 | [22](https://github.com/rismanmattotorang/nafsaql/pull/22) CPU engine | `claude/project-thread-gqtbyc` | checks pass; waits for 24, 25 and 26 | catching up with `main` |
+| any time | [8](https://github.com/rismanmattotorang/nafsaql/pull/8) Rooms test | `fix/rooms-join-count-deterministic` | conflicts resolved | merge `main` in, then its checks |
 | not merged | [3](https://github.com/rismanmattotorang/nafsaql/pull/3) live latency cost | `claude/live-delta-c` | conflicts with `main` | stays open until it is tested; see below |
 
-The order keeps 0.4.0 free of later work: **the merge commit of PR 23 is the one to tag as 0.4.0.** Nothing else merges
-before it, this file included.
+**Commit `01f5096`, the merge of PR 23, is the one to tag as 0.4.0**, so that the release has none of the later work.
 
-Trial merges on 1 January: PR 24 and PR 8 merge cleanly with PR 23. PR 25 conflicts with PR 23 in packaging, versions and
-lock files. PR 26 conflicts with PR 25 in the API description, `desktop/src/app.rs`, `desktop/src/local.rs`,
+Trial merges on 1 January: PR 24 and PR 8 merge cleanly with PR 23. PR 25 conflicts with PR 23 in 6 files:
+`desktop.yml`, `package_desktop_macos.sh`, two `Cargo.toml` and the lock files. PR 26 conflicts with PR 25 in 10 files, among them the API description, `desktop/src/app.rs`, `desktop/src/local.rs`,
 `orchestrator.rs` and the lock files. Keep both sides' features, and regenerate lock files and generated documents
 instead of editing them by hand.
 
@@ -47,11 +46,11 @@ all recorded figures were measured.
 
 - **Done:** Intel and Apple silicon Mac installers, Windows fixes, CI that installs and starts each installer, release
   notes, and the fix for RUSTSEC-2026-0733.
-- **Left:** Mac checks, then merge. Then ask the owner about the release. A pushed `v0.4.0` tag builds the installers into
+- **Left:** the `ci` and `desktop` runs on `main`, queued when this was written. Then ask the owner about the release. A pushed `v0.4.0` tag builds the installers into
   a **draft** release, and a person publishes it.
 - **Test:** the `desktop` workflow.
-- **Needs a real computer:** the first-start warnings, and a real model answering through an installed app. Neither
-  blocks the merge.
+- **Not tested, needs a real computer:** the first-start warnings, Windows 10 and 11, older macOS versions, and a real
+  model answering through an installed app.
 
 ### PR 24: release gates
 
@@ -64,7 +63,8 @@ all recorded figures were measured.
 ### PR 25: knowledge packs (0.5.0)
 
 - **Specification:** `SPECS.md` on its branch. Its section 13 is the roadmap; R1 to R6 are written.
-- **Left:** a run through every screen of both apps; accuracy on real pages; the full sweep and code review; screenshots,
+- **Left:** the Web tour's four failed steps (`knowledge`, `packs-look`, `packs-rules`, `packs-ask`; 41 of 45 passed, cause
+  not found), then the desktop tour; accuracy on real pages; the full sweep and code review; screenshots,
   README, website, user guide and paper; Mac and Linux installers; catching up with PR 23 and PR 24.
 - **Test without models:** `make test`. The store's integration tests need SurrealDB (`scripts/serve_surreal.sh`).
 - **Test with real models, stack running (`make up`):** `scripts/packs_eval.py build`, then `retrieval`, `answers` and
@@ -80,10 +80,11 @@ all recorded figures were measured.
 - **Test without models:** `make test`, `cargo build --release -p nafs-gateway -p nafs-smiley-server` and
   `cargo build --release -p smiley-core --example tiny_write` in `rust/`, then
   `python3 scripts/engine_live_check.py` (26 checks).
-- **Needs real models, on any machine:** the fitted decision temperature (`scripts/decide_calibrate.py`), whether guessing
+- **Needs real models, on any machine:** the fitted decision temperature for the careful model (`scripts/decide_calibrate.py`;
+  Qwen3-1.7B is done: 4.69, calibration error 0.084 to 0.044, in `benchmarks/decide/qwen3_1p7b.json`), whether guessing
   ahead is on by default (FR-E23), the routing, reranking and support studies (FR-E35), graph F1 with the format enforced
-  (FR-E60), and saved conversations against reading again (FR-E43). These were under way when this was written; look in
-  `benchmarks/decide/` and the pull request for stored results before repeating one.
+  (FR-E60), and saved conversations against reading again (FR-E43). Look in `benchmarks/` and the pull
+  request for stored results before repeating one.
 - **Needs the reference machine:** NFR-E01 to E03 (no workload over 2 % slower, the cost of a constraint, retrieval at
   scale).
 - **Last steps:** merge 26 into 22, bring 22 up to date after PR 25, join its specification with `SPECS.md`, then do steps
@@ -112,6 +113,23 @@ turning its switch on would change which questions go to System 2. Its only repl
 
 The full reasons are in the comment on the pull request.
 
+## Work that no pull request covers
+
+| Item | Where it is described | Needs |
+|---|---|---|
+| Gate runs G1, G2 and G0, in that order | [closing_the_gates.md](release/closing_the_gates.md) | the reference machine: one short run, about 113 h, about 134 h |
+| G3: the default engine, Smiley Core, does not read `config/models.registry.json`, so a promotion or rollback does not change the model it serves | same file, "Risks" | code only |
+| G3: pilot data, training, promotion and rollback | same file | decision 034, the reference machine, a paid GPU |
+| G6: the scholar's decision | `docs/release/scholar_review_packet.md` | a person |
+| Budget curve P0-T05 and the rest of P7-T06 | `docs/roadmap/STATUS.md` | the reference machine |
+| SQLite calls off the async threads (R-1), request header time limit (R-3), fair scheduling (R-8), paged lists (R-10) | [nonfunctional_spec.md](spec/nonfunctional_spec.md), section 6 | code; R-8 also a quiet machine |
+| Exact replay of agent runs (FR-H6), difficulty prior (FR-R5), spilled observations (FR-H5) | [headtohead_spec.md](spec/headtohead_spec.md), section 3 | code, then measurements |
+| Agent harness features of 0.4.0 that are off by default, never measured on a model | [RELEASE-0.4.0.md](release/RELEASE-0.4.0.md) | real models |
+| Equivalent-mutant filter for code checks (A-030) | `docs/roadmap/STATUS.md`, "Known issues" | code |
+| Memorilla pre-training and GPU scale-out (P5-T03) | [machine_bound_plan.md](roadmap/machine_bound_plan.md) | a paid GPU; deferred by the owner |
+
+Each specification also lists ideas it rejects or defers with a reason. Those are not open work unless the owner reopens them.
+
 ## Decisions waiting for the owner
 
 1. **G6, accuracy:** release on G2's 3-point result with the limitation documented? Recommended. That result does not
@@ -121,7 +139,8 @@ The full reasons are in the comment on the pull request.
 3. **G6, the name:** who reviews the text about the name? The packet is `docs/release/scholar_review_packet.md` in PR 24.
    Also decide whether the longer analogy in the slides, the specification and the lab results is trimmed or reviewed too.
 4. **PR 3:** merge or close it, once the test above is done. Nothing to decide before that.
-5. **Releases:** publish 0.4.0 once PR 23 is merged, and later 0.5.0?
+5. **Releases:** publish 0.4.0, now that PR 23 is merged, and later 0.5.0?
+6. **iMac time:** when may the reference machine stay quiet for the long gate runs?
 
 Evidence, commands and machine time for every gate: [closing_the_gates.md](release/closing_the_gates.md).
 
@@ -159,11 +178,11 @@ Paste this into a new project that has this repository:
 
 ```text
 Continue development of https://github.com/rismanmattotorang/nafsaql. Read docs/HANDOFF.md first (if it is not on main,
-it is on the branch claude/project-thread-p4v0bl), then the current state of the open pull requests and their checks.
+it is on the branch claude/project-thread-0skgol), then the current state of the open pull requests and their checks.
 GitHub is the source of truth where the file is out of date.
 
 Finish all specifications and the roadmap, and land everything on main in this order: PR 23, PR 24, PR 25, then PR 26 into
-PR 22, and PR 22. PR 8 and the handoff go in after PR 23. Use one thread for each pull request, continue on its existing
+PR 22, and PR 22. PR 23 is already merged. PR 8 and the handoff can go in at any time. Use one thread for each pull request, continue on its existing
 branch, push often, and merge it when its work is complete and its checks pass. Ask me before publishing a release or
 pushing a version tag, merging or closing PR 3, spending money, or deleting anything, and bring me the decisions the file lists as mine. Tell me when a step needs my iMac. Don't put personal details or secrets in the repository; it
 is public. Update docs/HANDOFF.md whenever a pull request lands or its remaining work changes.
