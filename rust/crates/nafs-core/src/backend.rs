@@ -1,6 +1,5 @@
 //! OpenAI-compatible backend client used for both llama-server and vLLM (IF-006..IF-008).
 use crate::config::{EndpointCfg, RetryCfg};
-use eventsource_stream::Eventsource;
 use futures::StreamExt;
 use nafs_types::{Message, NafsError, Result};
 use serde::Serialize;
@@ -481,7 +480,7 @@ impl Backend {
         let mut body = self.body(req, true);
         body["n"] = json!(n);
         let resp = cancellable(req, self.post(&body)).await?;
-        let mut events = resp.bytes_stream().eventsource();
+        let mut events = nafs_sse::events(resp.bytes_stream());
         let idle = Duration::from_millis(
             req.idle_timeout_ms
                 .unwrap_or(self.retry.stream_idle_timeout_ms),
@@ -656,7 +655,7 @@ impl Backend {
         t0: Instant,
     ) -> Result<GenOutput> {
         let resp = cancellable(req, self.post(&self.body(req, true))).await?;
-        let mut events = resp.bytes_stream().eventsource();
+        let mut events = nafs_sse::events(resp.bytes_stream());
         let mut out = GenOutput::default();
         let idle = Duration::from_millis(
             req.idle_timeout_ms
@@ -980,7 +979,7 @@ impl Backend {
             Ok(r)
         })
         .await?;
-        let mut events = resp.bytes_stream().eventsource();
+        let mut events = nafs_sse::events(resp.bytes_stream());
         let mut out = RawOutput {
             queue_ms,
             ..Default::default()

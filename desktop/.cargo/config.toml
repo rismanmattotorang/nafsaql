@@ -1,0 +1,4 @@
+# The C runtime inside Nafs-Aql.exe: without it the app needs VCRUNTIME140.dll, which a fresh Windows does not have and
+# the installer does not bring.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
