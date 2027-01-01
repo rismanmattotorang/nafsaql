@@ -68,7 +68,8 @@ impl std::fmt::Display for FetchError {
 }
 
 pub trait Fetch: Send + Sync {
-    /// Status 304 comes back as an `Ok` with an empty body. `scope` is asked about every redirect target.
+    /// Status 304 comes back as an `Ok` with an empty body. Every redirect target's address is checked here; whether the
+    /// page it leads to is wanted and allowed by robots.txt is for the caller, which finds it in `Fetched::url`.
     fn get<'a>(
         &'a self,
         url: &'a Url,

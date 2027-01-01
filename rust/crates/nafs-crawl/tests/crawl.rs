@@ -13,6 +13,8 @@ use url::Url;
 struct Site {
     pages: HashMap<String, (String, String)>,
     robots: Option<Result<String, FetchError>>,
+    /// Path asked for, path the server redirects to.
+    moved: HashMap<String, String>,
     asked: Mutex<Vec<String>>,
 }
 
@@ -32,6 +34,8 @@ impl Fetch for Site {
         _: usize,
     ) -> BoxFuture<'a, Result<Fetched, FetchError>> {
         Box::pin(async move {
+            let moved = self.moved.get(url.path()).map(|p| url.join(p).unwrap());
+            let url = moved.as_ref().unwrap_or(url);
             let ok = |t: &str, b: &str, tag: Option<String>| Fetched {
                 url: url.clone(),
                 status: 200,
@@ -410,6 +414,35 @@ async fn a_second_crawl_checks_what_is_known_then_looks_for_more() {
         .unwrap()
         .iter()
         .any(|p| p == "/a" || p == "/b"));
+}
+
+#[tokio::test]
+async fn a_preview_that_is_redirected_obeys_robots_there_too() {
+    let text = "<p>Owls hunt at night and sleep through most of the day in a hollow tree.</p>";
+    let site = Site {
+        robots: Some(Ok("User-agent: *\nDisallow: /closed".into())),
+        moved: HashMap::from([
+            ("/short".into(), "/closed/page".into()),
+            ("/old".into(), "/open".into()),
+        ]),
+        ..Default::default()
+    }
+    .page("/closed/page", text)
+    .page("/open", text);
+    let read = |path: &str| {
+        let u = Url::parse("https://site.example")
+            .unwrap()
+            .join(path)
+            .unwrap();
+        let site = &site;
+        async move { read_one(site, &u, "Reader", &Limits::default()).await }
+    };
+    let why = read("/short")
+        .await
+        .err()
+        .expect("a closed page is not previewed");
+    assert!(why.contains("robots.txt"), "{why}");
+    assert_eq!(read("/old").await.ok().unwrap().url.path(), "/open");
 }
 
 #[tokio::test]

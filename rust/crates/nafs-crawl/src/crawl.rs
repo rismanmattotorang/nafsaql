@@ -429,6 +429,19 @@ pub async fn read_one(
         .get(start, &Validators::default(), limits.max_file_bytes)
         .await
         .map_err(|e| sentence(&e.to_string()))?;
+    // A redirect may lead to a page, or a host, with rules of its own.
+    if urls::key(&got.url) != urls::key(start) {
+        let robots = hosts
+            .robots(f, &got.url, agent, 0)
+            .await
+            .map_err(|e| sentence(&e.to_string()))?;
+        if !robots.allowed(&got.url) {
+            return Err(
+                "The address leads to a page that the site's robots.txt asks programs not to read."
+                    .into(),
+            );
+        }
+    }
     let content = read_body(&got.content_type, &got.url, got.body, limits)
         .map_err(|(_, why)| sentence(&why))?;
     Ok(Item {
