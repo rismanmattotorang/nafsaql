@@ -27,8 +27,8 @@ Use the reference machine only for what cannot be done in the cloud:
 
 A figure measured in the cloud names the machine it came from and is never mixed with the reference machine's.
 
-Real models in the cloud need the four download hosts under "What a new environment needs". On 1 January at 15:10 UTC the
-session that checked had none of them allowed, so that work waits for the owner to allow them.
+Real models in the cloud need the four download hosts under "What a new environment needs". The owner allowed them in the
+current environment on 1 January 2027; a new account has to allow them again.
 
 ## Merge order
 
