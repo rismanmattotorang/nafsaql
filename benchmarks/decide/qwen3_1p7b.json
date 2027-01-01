@@ -1,0 +1,113 @@
+{
+ "model": "Qwen3-1.7B",
+ "set": "benchmarks/decide/questions.json",
+ "questions": 128,
+ "texts": 32,
+ "seconds": 62.6,
+ "tokens_read": 7716,
+ "temperature": 4.6897,
+ "held_out": {
+  "folds": 5,
+  "temperatures": [
+   4.757,
+   4.461,
+   5.063,
+   4.912,
+   4.179
+  ],
+  "before": {
+   "n": 128,
+   "accuracy": 0.9141,
+   "log_loss": 0.8971,
+   "calibration_error": 0.0835
+  },
+  "after": {
+   "n": 128,
+   "accuracy": 0.9141,
+   "log_loss": 0.2934,
+   "calibration_error": 0.0435
+  }
+ },
+ "by_type_before": {
+  "choice": {
+   "n": 58,
+   "accuracy": 0.9138,
+   "log_loss": 0.7804,
+   "calibration_error": 0.0858
+  },
+  "yes_no": {
+   "n": 70,
+   "accuracy": 0.9143,
+   "log_loss": 0.9938,
+   "calibration_error": 0.0816
+  }
+ },
+ "wrong": [
+  {
+   "text": 1,
+   "question": "What is the text about?",
+   "right": "sport",
+   "said": "travel"
+  },
+  {
+   "text": 3,
+   "question": "Can books due on Friday be returned later?",
+   "right": "Yes",
+   "said": "No"
+  },
+  {
+   "text": 10,
+   "question": "Did the flight leave?",
+   "right": "No",
+   "said": "Yes"
+  },
+  {
+   "text": 14,
+   "question": "Was the writer charged once?",
+   "right": "No",
+   "said": "Yes"
+  },
+  {
+   "text": 16,
+   "question": "What is the text about?",
+   "right": "cooking",
+   "said": "money"
+  },
+  {
+   "text": 19,
+   "question": "Is the guitar mentioned?",
+   "right": "Yes",
+   "said": "No"
+  },
+  {
+   "text": 23,
+   "question": "Will the customer leave?",
+   "right": "No",
+   "said": "Yes"
+  },
+  {
+   "text": 24,
+   "question": "Is the concert cancelled?",
+   "right": "No",
+   "said": "Yes"
+  },
+  {
+   "text": 27,
+   "question": "What is the text about?",
+   "right": "sport",
+   "said": "health"
+  },
+  {
+   "text": 27,
+   "question": "What kind of message is it?",
+   "right": "complaint",
+   "said": "announcement"
+  },
+  {
+   "text": 30,
+   "question": "What is the text about?",
+   "right": "money",
+   "said": "travel"
+  }
+ ]
+}

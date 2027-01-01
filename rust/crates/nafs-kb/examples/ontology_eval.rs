@@ -172,6 +172,8 @@ async fn record(args: &[String]) {
     let only = arg(args, "--only");
     // Call the model for every passage, as Phase 40 did (the table reader is then applied when scoring).
     let all = args.iter().any(|a| a == "--all-passages");
+    // Hold each reply to the extraction's JSON Schema, as the gateway does (FR-E60).
+    let held = args.iter().any(|a| a == "--constrain");
     let schemas = schemas(&domains);
     let http = reqwest::Client::new();
     // Resume: replies already recorded are kept.
@@ -198,13 +200,17 @@ async fn record(args: &[String]) {
                 continue;
             }
             let t = Instant::now();
-            let body = json!({
+            let mut body = json!({
                 "model": "system1",
                 "messages": [{"role": "system", "content": prompt},
                              {"role": "user", "content": format!("Passage:\n{}", graph::extraction_input(p))}],
                 "temperature": 0, "max_tokens": max_tokens,
                 "chat_template_kwargs": {"enable_thinking": false},
             });
+            if held {
+                body["response_format"] = json!({"type": "json_schema", "json_schema":
+                    {"name": "extraction", "schema": o.constrained_schema()}});
+            }
             let v: Value = http
                 .post(format!("{}/chat/completions", url.trim_end_matches('/')))
                 .json(&body)
