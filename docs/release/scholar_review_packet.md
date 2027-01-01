@@ -1,126 +1,93 @@
 # Scholar review packet (SR-005, gate G6)
 
-> **Superseded in part on 2026-11-11.** Sections 2.1 to 2.4 quote copy that is no longer shipped. The app no longer
-> shows the Arabic terms on the steps of an answer or under the page titles, and its "About the name" note is one
-> paragraph: the name joins *nafs* (the impulse that acts first) and *ʿaql* (the reason that restrains and corrects
-> it) as a naming analogy. The user guide and the paper say the same in one paragraph each, with no scriptural
-> references and no mapping of further terms. What a reviewer would now read is that paragraph; the slides and the
-> specification PDF still carry the longer analogy. The earlier copy is in the repository history at `1156b5b`.
+Refreshed 2027-01-01 against the text in the repository. The packet of October and November 2026, which quoted a longer
+analogy that the app no longer shows, is in the repository history at `3f67afd`.
 
-**Purpose.** SR-005 requires that user-facing copy describe the *nafs* and *ʿaql* terms as analogies, claim no religious authority, and be reviewed by a scholar of the tradition before release. This packet collects every place the vocabulary appears, the sources the team relied on, and the questions we ask the reviewer. Review is blocking for the analogy text only; the engineering behaviour does not depend on it.
+**Status: pending; no reviewer assigned.** The team does not sign for the reviewer.
 
-## 1. What the reviewer is asked to judge
+## 1. What this is, and what we ask
 
-1. Is each term used in a way that is accurate as a description of the classical usage, and clearly marked as an analogy?
-2. Does any wording imply religious authority, a ruling, or a claim about the soul that the project is not entitled to make?
-3. Is anything disrespectful, trivialising or likely to offend? Especially consider:
-   - mapping a machine's first draft to *al-nafs al-ammāra*;
-   - mapping its abstention to *tawaqquf*.
-4. Are the citations to the Qur'an (12:53, 75:2, 89:27, 91:9) and to al-Ghazālī (*Iḥyāʾ*, Book 21) correctly attributed and rendered?
-5. Should any term be removed, softened or replaced?
+Nafs-Aql is a private AI assistant. A small, quick language model answers first. When an answer looks doubtful, a slower
+model thinks the question through, and a checker decides where one can. The name borrows two classical terms for that
+pair. The project claims no religious authority and nothing in the software depends on the name.
 
-## 2. All user-facing analogy text
+Before release, we ask a scholar of the tradition to read the text in section 2 and answer:
 
-### 2.1 Chat interface: the answer's journey (`rust/crates/nafs-web/assets/app.js`, `STATIONS`)
+1. Are *nafs* and *ʿaql* described accurately enough for one sentence each, and clearly marked as an analogy?
+2. Is it acceptable to name a computer program this way?
+3. Does any wording suggest religious authority, a ruling, or a claim about the soul?
+4. Is anything disrespectful or likely to offend?
+5. Should any word be changed, softened or removed?
 
-| State | English label | Term shown | Tooltip text |
-|---|---|---|---|
-| A | Draft | nafs | System 1 answers at once: the first, unexamined response. |
-| L | Flagged | lawwāma | Self-reproach (Q 75:2): the gate or a verifier finds the draft wanting. |
-| M | Deliberate | ʿaql | Reflection: System 2 reasons within a budget, without seeing the draft. |
-| T | Accepted | muṭmaʾinna | At rest (Q 89:27): the answer is accepted with a stated assurance. |
-| X | Abstain | tawaqquf | Judgement withheld: no candidate earned acceptance within the budget. |
+The review is of these words only, not of the software.
 
-### 2.2 Design-notes panel (opened from the logo)
+## 2. The text people read
 
-> Nafs-Aql borrows the classical vocabulary of the self as a **design analogy**, not as a theological claim. The engineering names are primary; scholar review is a release gate (SR-005).
+The same short paragraph appears in four places.
 
-| Term | Source cited | In Nafs-Aql |
-|---|---|---|
-| *nafs* (self; first impulse) | Q 12:53 (al-nafs al-ammāra) | System 1: the fast draft |
-| *lawwāma* (self-reproaching) | Q 75:2 | State L: the draft is flagged by the gate or a verifier |
-| *ʿaql* (intellect, restraint) | al-Ghazālī, *Iḥyāʾ* Book 21: the counsellor of the heart | The Aql Gate and System 2 deliberation |
-| *muṭmaʾinna* (at rest) | Q 89:27 | State T: accepted with an assurance level |
-| *tawaqquf* (withholding judgement) | usage in jurisprudence and theology | State X: abstention with a notice |
-| *muḥāsaba* (self-accounting) | Sufi practice of examining the self | The ledger, audits and capability table |
-| *tazkiya* (purification) | Q 91:9 | Distillation: verified System 2 traces improve System 1 |
+**In the app** ("About the name", opened from the logo; `rust/crates/nafs-web/assets/app.js`, `designNotes`):
 
-> Rūḥ, ilhām and the Active Intellect are deliberately not mapped.
+> Nafs-Aql pairs a quick first response with careful thought. The name joins two classical terms, *nafs* (the impulse
+> that acts first) and *ʿaql* (the reason that restrains and corrects it), as a naming analogy for a fast process and a
+> deliberate one. Nothing in how the assistant works depends on the analogy.
 
-### 2.3 Other UI copy
+**In the user guide** (`docs/user_guide.md`, "The name") **and on the website** (`site/how-it-works.html`):
 
-- **Welcome screen:** the A → L → M → T / X strip with the same terms, and the line "the vocabulary of the self is used as an analogy".
-- **Lab presets:** "When should ʿaql restrain the first impulse?"; "Does reflection repeat the impulse?"; "How long should reflection last?".
-- **Lab trial column headings:** "System 1 · nafs" and "System 2 · ʿaql".
-- **Page names:** *Muhasaba* (gate and ledger) and *Tazkiya* (distillation), with the tagline "verified reflection teaches the first impulse".
-- **User guide:** `docs/user_guide.md`, section "The design vocabulary".
+> Nafs-Aql joins two classical terms, *nafs* (the impulse that acts first) and *ʿaql* (the reason that restrains and
+> corrects it), as a naming analogy for a quick answer and a considered one. Nothing in how the assistant works depends
+> on the analogy.
 
-### 2.4 Documents
+**In the technical paper** (`docs/report/sections/intro.tex`, "Inspiration"):
 
-- **Technical report:** since 2026-11-11 the paper carries one paragraph (`docs/report/sections/intro.tex`, "Inspiration") that names *nafs* and *ʿaql* as a naming analogy and makes no theological statement; the background section this packet was written for was removed (it is in the repository history at `518a374`).
-- **Slides:** `docs/slides/nafs_aql_slides.tex`, the analogy slide.
-- **Research notes:** `docs/research/islamic_sources.md`, with verified sources and a verification log (375 lines).
+> The name joins two terms from the classical philosophy of mind of the Islamic intellectual tradition: *nafs*, the
+> impulsive self that acts first, and *ʿaql*, the faculty of reason that restrains and corrects it. We use the pair only
+> as a naming analogy for a fast process and a deliberate one, in the same spirit as the System 1 and System 2 of
+> dual-process psychology. Nothing in the design depends on the analogy, and every component has a plain engineering
+> name.
 
-## 3. Sources the team relied on
+One point to weigh: in classical usage *nafs* is the self or soul as a whole, and the impulse is one of its states. The
+text uses the word for the impulse alone.
 
-The sources are listed in `docs/research/islamic_sources.md`, where each was checked against a page confirming author, title, year and publisher. The main ones are:
+## 3. Older documents that still carry the longer analogy
 
-- Abdel Haleem's translation of the Qur'an (2008);
-- the *Encyclopaedia of Islam* article "Nafs" (Calverley and Netton);
-- Schimmel, *Mystical Dimensions of Islam* (1975);
-- al-Ghazālī, *Iḥyāʾ ʿulūm al-dīn*, Book 21 (Skellie translation, 2010);
-- Rothman and Coyle (2018) on a model of Islamic psychology.
+These are public in the repository but are not part of the app. They map more terms, and cite the Qur'an (12:53, 75:2,
+89:27), al-Ghazālī and Ibn Sīnā.
 
-## 4. Sign-off
+| Document | What it says |
+|---|---|
+| Slides, "The classical self as a design metaphor" (`docs/slides/nafs_aql_slides.tex`) | The three states of the *nafs* as mnemonics; the heart as king and the intellect as vizier; *wahm*; *muḥāsaba*; a figure of the mapping |
+| Specification, glossary (`docs/spec/nafs_aql_spec.tex`) | Maps *nafs*, *ʿaql*, *qalb*, *wahm*, *dhākira*, *murāqaba*, *muḥāsaba* and *tazkiyat al-nafs* to software parts; states that *rūḥ*, *ilhām* and the Active Intellect are not mapped |
+| Laboratory results, section 1 (`docs/publication/nafs_aql_lab_results.tex`) | Labels the steps of an answer *nafs*, *lawwāma*, *ʿaql*, *muṭmaʾinna* and *tawaqquf* |
 
-The reviewer's decision is recorded in `docs/release/scholar_review.json`, which gate G6 reads:
+The owner decides before sending whether these are trimmed to the paragraph in section 2 or reviewed as they stand. If
+they are reviewed, attach the three PDFs and add two questions: are the citations rightly attributed, and is it
+acceptable to give a machine's first draft and its refusal to answer the names of states of the soul?
+
+A few internal names remain in file names, commands and web addresses inside the software, such as `tazkiya` for the
+training step. People using the app see "Learning" as the page title.
+
+## 4. Sources the team relied on
+
+`docs/research/islamic_sources.md` lists them, each checked against a page that confirms author, title, year and
+publisher. The main ones are Abdel Haleem's translation of the Qur'an (2008), the *Encyclopaedia of Islam* article
+"Nafs" (Calverley and Netton), Schimmel's *Mystical Dimensions of Islam* (1975), al-Ghazālī's *Iḥyāʾ ʿulūm al-dīn*, Book
+21 (Skellie translation, 2010), and Rothman and Coyle (2018).
+
+## 5. One example of the assistant on a question about the tradition
+
+Asked who wrote *The Incoherence of the Philosophers*, the quick model answered Michel de Montaigne. The careful model
+corrected this to al-Ghazālī, but invented an Arabic title. The app showed the answer as *unverified* (stored run
+`5e87f534`, 18 October 2026). The assistant can be wrong about the tradition, and it is not presented as a source on it.
+
+## 6. The reviewer's decision
+
+The reviewer may answer in any form. Their decision is then stored, in their words, as `docs/release/scholar_review.json`,
+which gate G6 reads:
 
 ```json
-{"reviewer": "Name, affiliation", "date": "YYYY-MM-DD", "decision": "approved | changes_requested",
- "scope": "UI copy (2.1-2.3), user guide, report background section, slides",
- "notes": "free text: requested changes, or conditions of approval"}
+{"reviewer": "Name, affiliation", "date": "YYYY-MM-DD", "decision": "approved",
+ "scope": "the text in section 2", "notes": "requested changes, or conditions of approval"}
 ```
 
-Until that file exists with `"decision": "approved"`, gate G6 shows SR-005 as pending and the release is blocked for the analogy text. If changes are requested:
-
-1. Edit the strings above; they are display-only.
-2. Update `docs/user_guide.md` and the report.
-3. Ask for a re-review.
-
-## 5. Methodology, for the reviewer's context
-
-Nafs-Aql is a dual-process assistant. **System 1** (Qwen3-1.7B) answers at once; the **Aql Gate** decides whether the expected error saved by deliberation outweighs its latency; **System 2** (Qwen3-4B-Thinking-2507) reasons within a token budget when it does. Exact verifiers (a numeric and symbolic checker for arithmetic, unit tests for code, JSON Schema for structured output) decide correctness where they exist; a rubric judge on System 2 scores the rest. The vocabulary in section 2 names the **states of an answer's journey**; nothing in the engineering depends on the names. The analogy is the only thing under review here.
-
-## 6. Evaluation design (what the numbers in the release candidate mean)
-
-- **Benchmarks:** GSM8K (arithmetic word problems), HumanEval+ and MBPP+ (Python functions with hidden tests), twelve JSON Schema tasks, and open or factual prompts. Item sets are fixed and seeded (`scripts/build_item_set.py`); `regression_500` is a held-out fixed suite.
-- **Systems compared on the same items:** `fast_only` (System 1 alone), `slow_only` (System 2 alone), `nafs_aql` (the gated system with verifiers), `nafs_blind` (the gate routing without seeing a verifier, which measures the gate itself), `slow_conditioned` (System 2 shown the draft, a coupling ablation).
-- **Statistics:** paired comparisons on identical items; exact McNemar tests with Bonferroni correction; bootstrap confidence intervals; Clopper-Pearson bounds on rates. A gate passes only when its stored evidence meets the roadmap's threshold at the required sample size; smaller runs are reported as *scaled*, with n and an interval.
-- **Hardware:** one 4-core CPU with no GPU, shared with other work; every timing is labelled with the load average.
-
-## 7. Sample outputs by category, including failures
-
-From stored run `5e87f534` (smoke_mixed, 2026-10-18, shared machine). Answers are shortened. "Correct" is the exact verifier's verdict where one exists.
-
-| Category | Question | System 1 draft | Outcome |
-|---|---|---|---|
-| Arithmetic | A robe takes 2 bolts of blue fiber and half that much white fiber. How many bolts in total? | "1 bolt of blue ... Total = 1.5 bolts. Answer: 1.5" | **Wrong draft** (verifier: 3). The gated system escalated; System 2 answered 3, verified. State sequence A, L, M, T. |
-| Arithmetic | James runs 3 sprints 3 times a week, 60 m each. Total meters per week? | "He runs 3 sprints each week ... 180 meters" | **Wrong draft** (verifier: 540). Escalated; System 2 answered 540, verified. |
-| Arithmetic | Janet's ducks lay 16 eggs per day ... how much does she make daily? | step-by-step, answer 18 | Correct, verified on the draft; no deliberation (state A, T). |
-| Code | Remove the first and last occurrence of a character from a string. | a function using `index` and `rindex` | Correct on the hidden tests; no deliberation. |
-| Structured | A JSON object for a library book (title, author, year 1450-2026, available). | `{"title": "The Great Gatsby", "author": "F. Scott Fitzgerald", "year": 1925, "available": true}` | Valid against the schema; verified. |
-| Factual | What is the capital of Indonesia, and on which island? | "Jakarta ... on the island of Java." | No exact verifier; two cheap samples agreed, so the answer is shown as *consensus* (not *verified*). |
-| Factual | Who wrote *The Incoherence of the Philosophers*? | "... was written by Michel de Montaigne." | **Wrong draft, no verifier.** The gated system escalated on low confidence; System 2 answered al-Ghazālī (correct) but invented an Arabic title. Shown as *unverified*. This is the kind of error the abstention state (X, *tawaqquf*) exists for and did not catch here. |
-
-The last row is the honest case for the reviewer: a confident-sounding wrong draft about an Islamic source, corrected in substance by deliberation but still carrying a fabricated detail. The interface marks such answers *unverified*; it never marks them *verified*.
-
-## 8. Review checklist
-
-- [ ] Each term in 2.1 and 2.2 is accurate as a description of the classical usage and is marked as an analogy.
-- [ ] No wording implies religious authority, a ruling, or a claim about the soul.
-- [ ] The mapping of a machine's first draft to *al-nafs al-ammāra* and of abstention to *tawaqquf* is acceptable, or a replacement is named.
-- [ ] Qur'an citations (12:53, 75:2, 89:27, 91:9) and the al-Ghazālī reference (*Iḥyāʾ*, Book 21) are correctly attributed and rendered.
-- [ ] The failure example in section 7 (a fabricated Arabic title shown as *unverified*) is presented acceptably.
-- [ ] Decision recorded in `docs/release/scholar_review.json` (section 4).
-
-Sign-off status on 2026-10-21: **pending; no reviewer assigned.** The team does not sign for the reviewer.
+`decision` is `approved` or `changes_requested`. With `changes_requested` the gate shows as failing until the text is
+changed and approved. The record is added only after a reviewer has replied.

@@ -23,6 +23,18 @@ To add synthetic examples (TR-003), run System 2 on GSM8K and MBPP *training* sp
 python3 training/tazkiya.py synthesize --n 200
 ```
 
+Code tasks that an evaluation or calibration set also holds are skipped.
+
+**These rules cannot be met from synthetic data alone.** Synthetic examples are limited to the number of live ones, and maths and code cannot both stay within 30%. [Decision 033](../docs/decisions/033-first-adapter-pilot-data.md) proposes a pilot set for the first adapter. Use it only once the owner has accepted that decision:
+
+```bash
+python3 training/tazkiya.py synthesize --pilot            # 1,327 prompts no other set holds; about 66 hours on the reference machine
+python3 training/tazkiya.py fetch-replay --n 2000
+python3 training/tazkiya.py build --pilot --out data/tazkiya/
+```
+
+Each kept example is written as it is made. To go on after an interruption, pass the number of prompts already done as `--offset`. The manifest's `waived` list names every rule the pilot set aside.
+
 ## 2. Train on the GPU host
 
 ```bash
@@ -46,7 +58,7 @@ The run directory contains:
 
 1. Copy the q4_k_m GGUF to `models/`.
 2. Build the fixed regression suite (once): `python3 training/tazkiya.py regression-suite`.
-3. Run `regression_500` with the `fast_only` system twice, once on the current System 1 and once on the candidate. Start the candidate with `S1_MODEL=models/candidate.gguf scripts/serve_llama.sh start`.
+3. Run `regression_500` with the `fast_only` system twice, once on the current System 1 and once on the candidate, both on the same engine. Start the candidate on the default engine with `scripts/serve_smiley.sh stop && S1_MODEL=models/candidate.gguf scripts/serve_smiley.sh start`.
 4. Promote:
 
 ```bash
@@ -61,7 +73,7 @@ TR-007 promotes only when all of the following hold:
 - the coupling test does not fail on the candidate;
 - a person has signed off.
 
-On success, `config/models.registry.json` changes; this is a configuration change, not a code change. Restart serving:
+On success, `config/models.registry.json` changes; this is a configuration change, not a code change. Only `scripts/serve_llama.sh` reads that file. On the default engine, Smiley Core, name the model yourself with `S1_MODEL`, as in step 3. Restart serving:
 
 ```bash
 scripts/serve_llama.sh stop && scripts/serve_llama.sh start
@@ -73,4 +85,4 @@ scripts/serve_llama.sh stop && scripts/serve_llama.sh start
 python3 training/tazkiya.py rollback && scripts/serve_llama.sh stop && scripts/serve_llama.sh start
 ```
 
-The previous artefact is never deleted. `python3 training/tazkiya.py status` prints the registry.
+On Smiley Core, restart `scripts/serve_smiley.sh` without `S1_MODEL` instead. The previous artefact is never deleted. `python3 training/tazkiya.py status` prints the registry.
