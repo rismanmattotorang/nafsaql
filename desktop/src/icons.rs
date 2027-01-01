@@ -65,6 +65,10 @@ pub static ICONS: &[(&str, &[u8])] = &[
         include_bytes!("../assets/icons/r_code.svg"),
     ),
     (
+        "icons/r_decide.svg",
+        include_bytes!("../assets/icons/r_decide.svg"),
+    ),
+    (
         "icons/r_eval.svg",
         include_bytes!("../assets/icons/r_eval.svg"),
     ),

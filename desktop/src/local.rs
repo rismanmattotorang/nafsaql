@@ -144,6 +144,16 @@ pub fn start_if_needed(base: &str, data: &Path) -> Vec<String> {
                     "--slots",
                     "4",
                 ]);
+                // Phase 49: conversations kept for the next start, and what "Calibrate" found on this computer.
+                let kept = data.join("data/runtime");
+                c.arg("--kv-dir")
+                    .arg(kept.join("kv").join(alias))
+                    .arg("--calibration")
+                    .arg(kept.join(format!("calibration-{alias}.json")));
+                let fitted = b.join("config/decide_calibration.json");
+                if fitted.is_file() {
+                    c.arg("--decide-calibration").arg(fitted);
+                }
             }
             if let Some(k) = spawn(&mut c, &logs.join(format!("smiley-{alias}.log"))) {
                 kids.push(k);
@@ -169,9 +179,25 @@ pub fn start_if_needed(base: &str, data: &Path) -> Vec<String> {
     said
 }
 
-/// Stop what this app started.
+/// How long the engines may take to save their conversations when the app quits.
+#[cfg(unix)]
+const SAVE_LIMIT: Duration = Duration::from_secs(12);
+
+/// Stop what this app started. Asked to stop first, so that the engines save the conversations they hold; what is
+/// still there after `SAVE_LIMIT` is ended. Windows has no such request for a process without a window.
 pub fn stop_all() {
     let mut kids = CHILDREN.lock().unwrap_or_else(|e| e.into_inner());
+    #[cfg(unix)]
+    if !kids.is_empty() {
+        let ids = kids.iter().map(|k| k.id().to_string());
+        let _ = Command::new("kill").arg("-TERM").args(ids).status();
+        let until = std::time::Instant::now() + SAVE_LIMIT;
+        while std::time::Instant::now() < until
+            && kids.iter_mut().any(|k| matches!(k.try_wait(), Ok(None)))
+        {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
     for k in kids.iter_mut() {
         let _ = k.kill();
         let _ = k.wait();
