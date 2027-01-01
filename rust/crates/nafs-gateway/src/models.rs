@@ -653,8 +653,11 @@ fn repo_info(repo: &str) -> Result<(String, f64, bool, String), String> {
     Ok((arch, params, gated, lic))
 }
 
+/// A model file in a repository: its name, size in bytes, and SHA-256 (empty when the site gives none).
+type RepoFile = (String, u64, String);
+
 /// The `.gguf` files at the top of a repository: (file, bytes, sha256).
-fn repo_ggufs(repo: &str) -> Result<Vec<(String, u64, String)>, String> {
+fn repo_ggufs(repo: &str) -> Result<Vec<RepoFile>, String> {
     let v = hf_json(&format!(
         "https://huggingface.co/api/models/{repo}/tree/main"
     ))?;
@@ -810,7 +813,7 @@ fn local_sha(
 /// FR-P60: whether Hugging Face now has another file under the name of each installed one.
 async fn updates() -> ApiResult<Json<Value>> {
     blocking(|| {
-        let mut repos: HashMap<String, Result<Vec<(String, u64, String)>, String>> = HashMap::new();
+        let mut repos: HashMap<String, Result<Vec<RepoFile>, String>> = HashMap::new();
         let mut out = vec![];
         let mut names: Vec<String> = std::fs::read_dir(models_dir())
             .into_iter()
