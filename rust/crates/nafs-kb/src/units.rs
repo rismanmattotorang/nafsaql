@@ -795,7 +795,6 @@ impl Kb {
             None
         };
         // A link is shown by what it leads to: "Western" in a sentence says less than "Western Palearctic".
-        let mut plan = plan;
         for l in &mut plan.picks {
             l.text = l.names();
         }

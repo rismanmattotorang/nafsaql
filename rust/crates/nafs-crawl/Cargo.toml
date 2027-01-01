@@ -15,7 +15,6 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }
 regex = { workspace = true }
-tracing = { workspace = true }
 sha2 = { workspace = true }
 # All five are already in the lock file (through reqwest, htmd and axum).
 url = "2.5.9"

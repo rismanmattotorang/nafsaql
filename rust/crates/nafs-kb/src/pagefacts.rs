@@ -165,6 +165,9 @@ fn from_links(
     out
 }
 
+/// What a page is about: the passage that says so, its name and type, and its properties.
+type Subject = (String, (String, String), BTreeMap<String, String>);
+
 impl Kb {
     async fn chunks_of(&self, kb: &str, doc: &str) -> Result<Vec<StoredChunk>, KbError> {
         let mut out = Vec::new();
@@ -260,7 +263,7 @@ impl Kb {
         &self,
         kb: &str,
         rels: &[Stated],
-        subject: Option<(String, (String, String), BTreeMap<String, String>)>,
+        subject: Option<Subject>,
         o: &Ontology,
     ) -> Result<(), KbError> {
         let mut ents: HashMap<String, Value> = HashMap::new();

@@ -68,18 +68,18 @@ impl<'a> Cfb<'a> {
         }
         for s in difat.into_iter().take(most) {
             let s = c.sector_at(s)?;
-            c.fat.extend(
-                s.chunks_exact(4)
-                    .map(|x| u32::from_le_bytes([x[0], x[1], x[2], x[3]])),
-            );
+            c.fat
+                .extend(s.as_chunks::<4>().0.iter().map(|x| u32::from_le_bytes(*x)));
         }
         let dir = c.chain(u32_at(b, 48)?, usize::MAX);
         let mut root = None;
-        for e in dir.chunks_exact(128) {
+        for e in dir.as_chunks::<128>().0 {
             let len = (u16_at(e, 64)? as usize).min(64);
             let units: Vec<u16> = e[..len.saturating_sub(2)]
-                .chunks_exact(2)
-                .map(|x| u16::from_le_bytes([x[0], x[1]]))
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|x| u16::from_le_bytes(*x))
                 .collect();
             let (start, size) = (u32_at(e, 116)?, u32_at(e, 120)? as usize);
             match e[66] {
@@ -96,8 +96,10 @@ impl<'a> Cfb<'a> {
         c.mini = c.chain(start, size);
         c.mini_fat = c
             .chain(u32_at(b, 60)?, usize::MAX)
-            .chunks_exact(4)
-            .map(|x| u32::from_le_bytes([x[0], x[1], x[2], x[3]]))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|x| u32::from_le_bytes(*x))
             .collect();
         Some(c)
     }
@@ -179,8 +181,10 @@ fn text_atom(r: &Rec) -> Option<String> {
         // Two bytes a character.
         0x0FA0 => String::from_utf16_lossy(
             &r.body
-                .chunks_exact(2)
-                .map(|x| u16::from_le_bytes([x[0], x[1]]))
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|x| u16::from_le_bytes(*x))
                 .collect::<Vec<_>>(),
         ),
         // One byte: the low half of U+0000..U+00FF, which for a few codes is Windows-1252 in practice.
