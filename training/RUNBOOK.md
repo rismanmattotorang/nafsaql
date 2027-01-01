@@ -73,16 +73,18 @@ TR-007 promotes only when all of the following hold:
 - the coupling test does not fail on the candidate;
 - a person has signed off.
 
-On success, `config/models.registry.json` changes; this is a configuration change, not a code change. Only `scripts/serve_llama.sh` reads that file. On the default engine, Smiley Core, name the model yourself with `S1_MODEL`, as in step 3. Restart serving:
+On success, `config/models.registry.json` changes; this is a configuration change, not a code change. Restart the model to load it:
 
 ```bash
-scripts/serve_llama.sh stop && scripts/serve_llama.sh start
+scripts/serve_smiley.sh stop-one system1 && scripts/serve_smiley.sh start
 ```
+
+Every engine's start script reads the registry. For Smiley Core and Peregrine, `scripts/active_model.sh system1` prints the file the next start loads: `S1_MODEL` if it is set, else the file chosen in Settings, else the promoted one, else the default. A promotion sets an earlier choice in Settings aside, and a choice made later takes over again. The installed desktop app keeps its own models folder and does not read this registry: choose the file there in Settings.
 
 ## 4. Roll back in one command (OR-005)
 
 ```bash
-python3 training/tazkiya.py rollback && scripts/serve_llama.sh stop && scripts/serve_llama.sh start
+python3 training/tazkiya.py rollback && scripts/serve_smiley.sh stop-one system1 && scripts/serve_smiley.sh start
 ```
 
-On Smiley Core, restart `scripts/serve_smiley.sh` without `S1_MODEL` instead. The previous artefact is never deleted. `python3 training/tazkiya.py status` prints the registry.
+This also restores the choice in Settings that the promotion set aside. Do not set `S1_MODEL` when you restart: it comes before the registry. The previous artefact is never deleted, and the Models page refuses to remove a file the registry names. `python3 training/tazkiya.py status` prints the registry.
