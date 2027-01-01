@@ -115,7 +115,7 @@ verdict is final; agreement between samples is a hint, never proof.
 
 ## Quick start
 
-You need Rust 1.96+, Python 3.10+ and about 4 GB of disk.
+You need Rust 1.96+, Python 3.11+ and about 4 GB of disk.
 
 ```bash
 git clone https://github.com/rismanmattotorang/nafsaql.git && cd nafsaql
@@ -189,7 +189,7 @@ is claimed for any of them.
 
 ## Contributing
 
-Issues and pull requests are welcome. Run `make test`, keep `cargo fmt` and `cargo clippy -D warnings` clean, back a
+Start with [CONTRIBUTING.md](CONTRIBUTING.md): set-up, layout and checks. Issues and pull requests are welcome. Run `make test`, keep `cargo fmt` and `cargo clippy -D warnings` clean, back a
 performance claim with an interleaved comparison, and record a judgement call in `ASSUMPTIONS.md`.
 
 <details>
