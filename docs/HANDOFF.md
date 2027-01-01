@@ -10,7 +10,7 @@ The owner asked for every specification and the roadmap to be finished and for a
 These still need the owner's explicit yes:
 
 - publishing a release, or pushing a `v*` tag
-- closing PR 3
+- merging or closing PR 3
 - paying for a GPU
 - accepting decision 034
 - recording a scholar's decision
@@ -28,7 +28,7 @@ One at a time. After each merge, bring the next branch up to date with `main` an
 | 4 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written | its checks, and measurements on real models |
 | 5 | [22](https://github.com/rismanmattotorang/nafsaql/pull/22) CPU engine | `claude/project-thread-gqtbyc` | waits for 26 and for 23, 24, 25 | catching up with `main` |
 | any time after 23 | [8](https://github.com/rismanmattotorang/nafsaql/pull/8) Rooms test | `fix/rooms-join-count-deterministic` | conflicts resolved | its checks; the security check needs PR 23 |
-| not merged | [3](https://github.com/rismanmattotorang/nafsaql/pull/3) live latency cost | `claude/live-delta-c` | conflicts with `main` | the owner's decision; see below |
+| not merged | [3](https://github.com/rismanmattotorang/nafsaql/pull/3) live latency cost | `claude/live-delta-c` | conflicts with `main` | stays open until it is tested; see below |
 
 The order keeps 0.4.0 free of later work: **the merge commit of PR 23 is the one to tag as 0.4.0.** Nothing else merges
 before it, this file included.
@@ -99,10 +99,18 @@ all recorded figures were measured.
 
 ### PR 3: live latency cost
 
-**Recommendation: close it without merging and keep the branch.** Its reference speed was measured on the old engine, its
-own adoption rule is not met (23 items, 65 % right with it on and 70 % off), and it conflicts with `main`. The comment on
-the pull request also says that no calibration is in force. The gate review found one in force on the reference machine
-since 23 December, so check that point; the other reasons stand without it.
+**Recommendation: keep it open and unmerged until it has been tested on more questions.** A calibration is in force, so
+turning its switch on would change which questions go to System 2. Its only replay had 23 items (70 % right with it off,
+65 % on), too few to decide.
+
+- **Before the test, after PR 22:** resolve its conflicts with `main`, teach `scripts/live_delta_c_replay.py` the `max_risk` rule, and
+  measure the reference speed again on the new engine.
+- **Test:** replay the first 100 items of the G2 run, which include the three systems it needs. That costs no extra model
+  time. 100 items may still be too few, and the G2 run quiets the machine, while the switch matters mostly under load.
+- **Then:** the adoption rule is in `docs/status/PROGRESS.md` on its branch. If it does not show fewer needless escalations
+  without losing accuracy, recommend closing it.
+
+The full reasons are in the comment on the pull request.
 
 ## Decisions waiting for the owner
 
@@ -112,7 +120,7 @@ since 23 December, so check that point; the other reasons stand without it.
    a pilot on generated maths and code only? About 66 machine-hours, then a paid GPU run whose cost is not yet known.
 3. **G6, the name:** who reviews the text about the name? The packet is `docs/release/scholar_review_packet.md` in PR 24.
    Also decide whether the longer analogy in the slides, the specification and the lab results is trimmed or reviewed too.
-4. **PR 3:** close it?
+4. **PR 3:** merge or close it, once the test above is done. Nothing to decide before that.
 5. **Releases:** publish 0.4.0 once PR 23 is merged, and later 0.5.0?
 
 Evidence, commands and machine time for every gate: [closing_the_gates.md](release/closing_the_gates.md).
@@ -157,6 +165,6 @@ GitHub is the source of truth where the file is out of date.
 Finish all specifications and the roadmap, and land everything on main in this order: PR 23, PR 24, PR 25, then PR 26 into
 PR 22, and PR 22. PR 8 and the handoff go in after PR 23. Use one thread for each pull request, continue on its existing
 branch, push often, and merge it when its work is complete and its checks pass. Ask me before publishing a release or
-pushing a version tag, closing PR 3, spending money, or deleting anything, and bring me the decisions the file lists as mine. Tell me when a step needs my iMac. Don't put personal details or secrets in the repository; it
+pushing a version tag, merging or closing PR 3, spending money, or deleting anything, and bring me the decisions the file lists as mine. Tell me when a step needs my iMac. Don't put personal details or secrets in the repository; it
 is public. Update docs/HANDOFF.md whenever a pull request lands or its remaining work changes.
 ```
