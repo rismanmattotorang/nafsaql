@@ -1,0 +1,39 @@
+# Times a few evaluation items on a hosted runner, to plan the long gate runs. Not gate evidence.
+name: eval-probe
+on:
+  push:
+    branches: [claude/project-thread-di6ae6]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - run: cargo build --release --locked -p nafs-gateway -p nafs-smiley-server
+        working-directory: rust
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bins
+          path: |
+            rust/target/release/nafs-gateway
+            rust/target/release/nafs-smiley-server
+  probe:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { offset: [200, 400, 600, 800, 1000, 1200] }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { name: bins, path: rust/target/release }
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: |
+          chmod +x rust/target/release/nafs-*
+          cd models
+          curl -sSfLO https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf
+          curl -sSfLO https://huggingface.co/unsloth/Qwen3-4B-Thinking-2507-GGUF/resolve/main/Qwen3-4B-Thinking-2507-Q4_K_M.gguf
+      - run: scripts/eval_speed_probe.sh ${{ matrix.offset }} 5 1500 /tmp/probe.json
