@@ -49,7 +49,8 @@ def main():
         order = sorted(range(len(passages)), key=lambda i: -yes[i])
         rows.append({"set": x["set"], "question": x["question"], "passages": len(passages), "before": right.index(True) + 1,
                      "after": [right[i] for i in order].index(True) + 1, "yes": [round(v, 4) for v in yes], "seconds": round(time.time() - t0, 2)})
-    out = {"model": call(a.url + "/v1/speed").get("weights"), "skipped": skipped, "summary": {}, "rows": rows}
+    speed = call(a.url + "/v1/speed")
+    out = {"model": speed.get("weights"), "machine": {k: speed.get(k) for k in ("cpu", "cores", "kernels")}, "skipped": skipped, "summary": {}, "rows": rows}
     for s in sorted({r["set"] for r in rows}) + ["all"]:
         rs = [r for r in rows if s in (r["set"], "all")]
         m = {"questions": len(rs), "gained": sum(r["after"] < r["before"] for r in rs), "lost": sum(r["after"] > r["before"] for r in rs),

@@ -83,10 +83,11 @@ def main():
             if r["text"] % a.folds == f:
                 before.append((softmax(r["logits"], 1.0), r["gold"]))
                 after.append((softmax(r["logits"], t), r["gold"]))
-    name = call(a.url + "/v1/speed").get("weights")
+    speed = call(a.url + "/v1/speed")
+    name = speed.get("weights")
     t = round(fit(rows), 4)
     kinds = {k: summary([(softmax(r["logits"], 1.0), r["gold"]) for r in rows if r["type"] == k]) for k in sorted({r["type"] for r in rows})}
-    out = {"model": name, "set": os.path.relpath(a.set, ROOT), "questions": len(rows), "texts": len(items), "seconds": round(took, 1), "tokens_read": read,
+    out = {"model": name, "machine": {k: speed.get(k) for k in ("cpu", "cores", "kernels")}, "set": os.path.relpath(a.set, ROOT), "questions": len(rows), "texts": len(items), "seconds": round(took, 1), "tokens_read": read,
            "temperature": t, "held_out": {"folds": a.folds, "temperatures": used, "before": summary(before), "after": summary(after)}, "by_type_before": kinds,
            "wrong": [{"text": r["text"], "question": r["question"], "right": r["options"][r["gold"]], "said": r["options"][r["logits"].index(max(r["logits"]))]}
                      for r in rows if r["logits"].index(max(r["logits"])) != r["gold"]]}
