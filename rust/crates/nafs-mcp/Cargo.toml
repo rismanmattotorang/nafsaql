@@ -21,7 +21,8 @@ path = "src/main.rs"
 tokio = { workspace = true }
 axum = { workspace = true }
 reqwest = { workspace = true }
-nafs-sse = { path = "../nafs-sse" }
+# The version is for crates.io, which takes no dependency by path alone; it follows the workspace version.
+nafs-sse = { path = "../nafs-sse", version = "0.4.0" }
 serde = { workspace = true }
 serde_json = { workspace = true }
 jsonschema = { workspace = true }
