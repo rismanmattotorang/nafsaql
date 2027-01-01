@@ -346,7 +346,7 @@ impl Store {
         let c = self.db();
         let mut s = c
             .prepare(&format!(
-                "SELECT {DIFF_COLS} FROM mem_diff ORDER BY at DESC LIMIT ?1"
+                "SELECT {DIFF_COLS} FROM mem_diff ORDER BY rowid DESC LIMIT ?1"
             ))
             .map_err(st)?;
         let rows = s
@@ -377,10 +377,11 @@ impl Store {
         let uri =
             nafs_context::Uri::parse(&d.uri).map_err(|e| NafsError::Internal(e.to_string()))?;
         let (kind, key) = (uri.path[0].clone(), uri.path[1].clone());
+        // Row order is write order. Times can be equal, and ids are random.
         let later: i64 = c
             .query_row(
-                "SELECT COUNT(*) FROM mem_diff WHERE kind = ?1 AND key = ?2 AND op != 'skip' AND undone = 0 AND (at > ?3 OR (at = ?3 AND id > ?4))",
-                params![kind, key, d.at, d.id],
+                "SELECT COUNT(*) FROM mem_diff WHERE kind = ?1 AND key = ?2 AND op != 'skip' AND undone = 0 AND rowid > (SELECT rowid FROM mem_diff WHERE id = ?3)",
+                params![kind, key, d.id],
                 |r| r.get(0),
             )
             .map_err(st)?;
@@ -869,6 +870,42 @@ mod tests {
         );
         assert!(s.undo_memory_diff(&r2.diff[1].id).is_err());
         assert_eq!(s.memory_diff(10).unwrap().len(), 4);
+    }
+
+    /// Two changes can carry the same time (the macOS clock counts microseconds) and ids are random, so neither
+    /// says which change came last.
+    #[test]
+    fn undo_and_the_change_list_follow_write_order_when_times_are_equal() {
+        let (s, _d) = store();
+        for body in ["X", "Y", "Z"] {
+            s.write_memory_file(&MemoryFile {
+                kind: "notes".into(),
+                key: "wifi".into(),
+                title: body.into(),
+                body: body.into(),
+                updated: now_utc(),
+                sources: vec![],
+            })
+            .unwrap();
+        }
+        // The worst case: equal times, and ids that sort against the write order.
+        s.db()
+            .execute_batch(
+                "UPDATE mem_diff SET at = '2027-01-01T00:00:00Z', \
+                 id = CASE title WHEN 'X' THEN 'c' WHEN 'Y' THEN 'b' ELSE 'a' END",
+            )
+            .unwrap();
+        let ids: Vec<String> = s
+            .memory_diff(10)
+            .unwrap()
+            .into_iter()
+            .map(|d| d.id)
+            .collect();
+        assert_eq!(ids, ["a", "b", "c"]);
+        assert!(s.undo_memory_diff("b").is_err());
+        s.undo_memory_diff("a").unwrap();
+        s.undo_memory_diff("b").unwrap();
+        assert_eq!(s.memory_file("notes", "wifi").unwrap().unwrap().body, "X");
     }
 
     #[test]
