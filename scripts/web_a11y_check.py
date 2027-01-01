@@ -766,7 +766,7 @@ def main():
         base = BASE
     port = free_port()
     prof = tempfile.mkdtemp(prefix="nafs-a11y-")
-    chrome = subprocess.Popen([CHROME, "--headless=new", f"--remote-debugging-port={port}", f"--user-data-dir={prof}", "--no-first-run",
+    chrome = subprocess.Popen([CHROME, "--headless=new", *(["--no-sandbox"] if os.geteuid() == 0 else []), f"--remote-debugging-port={port}", f"--user-data-dir={prof}", "--no-first-run",
                                "--no-default-browser-check", "--window-size=1280,820", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     errors = []
     try:

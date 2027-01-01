@@ -254,6 +254,9 @@ fn current_slides(doc: &[u8], user: &[u8]) -> Option<Vec<Slide>> {
     let parts = recs(document.body);
     let lists: Vec<&Rec> = parts.iter().filter(|r| r.kind == 0x0FF0).collect();
     let mut slides: Vec<(u32, Slide)> = Vec::new();
+    // The slides of a real file do not overlap, so together they are no longer than the file. A made-up directory that
+    // names one large slide a million times is cut off here.
+    let mut left = doc.len();
     for r in recs(lists.iter().find(|r| r.instance == 0)?.body) {
         match r.kind {
             0x03F3 => {
@@ -267,7 +270,8 @@ fn current_slides(doc: &[u8], user: &[u8]) -> Option<Vec<Slide>> {
                     .and_then(|p| offsets.get(&p))
                     .and_then(|o| rec_at(doc, *o))
                 {
-                    if slide.kind == 0x03EE {
+                    if slide.kind == 0x03EE && slide.body.len() <= left {
+                        left -= slide.body.len();
                         texts_in(slide.body, &mut s.body, 0);
                     }
                 }
@@ -285,6 +289,7 @@ fn current_slides(doc: &[u8], user: &[u8]) -> Option<Vec<Slide>> {
         }
     }
     if let Some(notes) = lists.iter().find(|r| r.instance == 2) {
+        let mut left = doc.len();
         for r in recs(notes.body).iter().filter(|r| r.kind == 0x03F3) {
             let Some((n, _)) = u32_at(r.body, 0)
                 .and_then(|p| offsets.get(&p))
@@ -292,6 +297,10 @@ fn current_slides(doc: &[u8], user: &[u8]) -> Option<Vec<Slide>> {
             else {
                 continue;
             };
+            if n.body.len() > left {
+                break;
+            }
+            left -= n.body.len();
             let inner = recs(n.body);
             let of = find(&inner, 0x03F1).and_then(|a| u32_at(a.body, 0));
             if let Some((_, s)) = slides.iter_mut().find(|(id, _)| Some(*id) == of) {
@@ -327,10 +336,10 @@ pub fn parse(bytes: &[u8]) -> Result<Parsed, String> {
     let mut out = String::new();
     let mut title = None;
     for (i, s) in slides.iter().enumerate() {
-        let mut body: Vec<String> = Vec::new();
+        let (mut body, mut have): (Vec<String>, HashSet<String>) = Default::default();
         for t in s.body.iter().flat_map(|t| t.split('\n')) {
             let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
-            if !t.is_empty() && t != "*" && !body.contains(&t) {
+            if !t.is_empty() && t != "*" && have.insert(t.clone()) {
                 body.push(t);
             }
         }
@@ -483,6 +492,32 @@ mod tests {
         let p = parse(&deck()).unwrap();
         assert_eq!(p.title.as_deref(), Some("Owls at night"));
         assert_eq!(p.text, "# Slide 1: Owls at night\n\nA text box\nThey hunt voles\nÜber felder\n\nNotes: Say hello first.\n\n");
+    }
+
+    #[test]
+    fn a_directory_that_repeats_one_slide_does_not_multiply_it() {
+        let big = "x".repeat(20_000);
+        let mut doc = rec(15, 0, 0x03EE, &rec(0, 0, 0x0FA8, big.as_bytes()));
+        let document = doc.len() as u32;
+        let mut list = Vec::new();
+        for i in 0..1_000 {
+            list.extend(rec(0, 0, 0x03F3, &words(&[2, 0, 0, 256 + i, 0])));
+        }
+        doc.extend(rec(15, 0, 0x03E8, &rec(15, 0, 0x0FF0, &list)));
+        let dir = doc.len() as u32;
+        doc.extend(rec(0, 0, 0x1772, &words(&[1 | (2 << 20), document, 0])));
+        let edit = doc.len() as u32;
+        doc.extend(rec(0, 0, 0x0FF5, &words(&[256, 0, 0, dir, 1, 3, 0])));
+        let mut user = rec(0, 0, 0x0FF6, &words(&[20, 0xE391_C05F, edit, 0, 0]));
+        user.resize(600, 0);
+        let whole = doc.len();
+        let p = parse(&cfb(&[
+            ("PowerPoint Document", doc),
+            ("Current User", user),
+        ]))
+        .unwrap();
+        assert!(p.text.contains(&big));
+        assert!(p.text.len() < 2 * whole, "{} from {whole}", p.text.len());
     }
 
     #[test]

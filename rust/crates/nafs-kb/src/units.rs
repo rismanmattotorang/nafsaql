@@ -1229,7 +1229,10 @@ impl Kb {
         let Some(row) = self.store.unit_rows(kb, Some(id)).await?.into_iter().next() else {
             return Ok(());
         };
-        if row.status == "stopped" || Crawls::is_stopped(&self.crawls.stops, kb, id) {
+        // A crawl stopped while it waited and then asked for again is in the lane twice: the first run settles it.
+        if !matches!(row.status.as_str(), "queued" | "crawling")
+            || Crawls::is_stopped(&self.crawls.stops, kb, id)
+        {
             return Ok(());
         }
         let plan: UnitPlan = serde_json::from_str(&row.plan).unwrap_or_default();

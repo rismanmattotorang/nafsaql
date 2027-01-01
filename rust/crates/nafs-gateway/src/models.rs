@@ -847,6 +847,11 @@ async fn updates() -> ApiResult<Json<Value>> {
                             row["status"] = json!("newer");
                             row["bytes"] = json!(bytes);
                         }
+                        // Without a checksum there is nothing to compare, so nothing is claimed.
+                        Ok(_) if sha.len() != 64 => {
+                            row["status"] = json!("unknown");
+                            row["note"] = json!("Its repository gives no checksum to compare with.");
+                        }
                         Ok(_) => row["status"] = json!("current"),
                         Err(e) => {
                             row["status"] = json!("unreadable");

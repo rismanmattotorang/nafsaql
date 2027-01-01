@@ -19,7 +19,7 @@ import websocket
 args = sys.argv[1:]
 BASE = args[args.index("--base") + 1] if "--base" in args else "http://127.0.0.1:8080"
 OUT = args[args.index("--out") + 1] if "--out" in args else "web_tour"
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 PORT = 9341
 W, H = 1280, 820
 
@@ -423,7 +423,7 @@ def run(tab):
 def main():
     os.makedirs(OUT, exist_ok=True)
     prof = tempfile.mkdtemp(prefix="nafs-webtour-")
-    chrome = subprocess.Popen([CHROME, "--headless=new", f"--remote-debugging-port={PORT}", f"--user-data-dir={prof}",
+    chrome = subprocess.Popen([CHROME, "--headless=new", *(["--no-sandbox"] if os.geteuid() == 0 else []), f"--remote-debugging-port={PORT}", f"--user-data-dir={prof}",
                                "--no-first-run", "--no-default-browser-check", f"--window-size={W},{H}", "about:blank"],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
