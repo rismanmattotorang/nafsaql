@@ -4,7 +4,6 @@
 //! Streamable HTTP endpoint is checked there and never forwarded here (no token passthrough).
 
 use crate::protocol::pct;
-use eventsource_stream::Eventsource;
 use futures::StreamExt;
 use serde_json::Value;
 use std::time::Duration;
@@ -234,7 +233,7 @@ impl Gateway {
         if !resp.status().is_success() {
             return Err(self.api_error(resp).await);
         }
-        let mut events = resp.bytes_stream().eventsource();
+        let mut events = nafs_sse::events(resp.bytes_stream());
         while let Some(ev) = events.next().await {
             let ev = match ev {
                 Ok(ev) => ev,

@@ -2480,7 +2480,6 @@ name = "nafs-core"
 version = "0.4.0"
 dependencies = [
  "axum",
- "eventsource-stream",
  "fastrand",
  "futures",
  "metrics",
@@ -2488,6 +2487,7 @@ dependencies = [
  "nafs-harness",
  "nafs-memory",
  "nafs-persona",
+ "nafs-sse",
  "nafs-types",
  "nafs-verify",
  "regex",
@@ -2607,9 +2607,9 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "clap",
- "eventsource-stream",
  "futures",
  "jsonschema",
+ "nafs-sse",
  "reqwest",
  "serde",
  "serde_json",
@@ -2668,6 +2668,15 @@ dependencies = [
  "tokio-stream",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "nafs-sse"
+version = "0.4.0"
+dependencies = [
+ "eventsource-stream",
+ "futures",
+ "tokio",
 ]
 
 [[package]]
