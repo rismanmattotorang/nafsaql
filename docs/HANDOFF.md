@@ -118,15 +118,26 @@ The full reasons are in the comment on the pull request.
 | Item | Where it is described | Needs |
 |---|---|---|
 | Gate runs G1, G2 and G0, in that order | [closing_the_gates.md](release/closing_the_gates.md) | the reference machine: one short run, about 113 h, about 134 h |
-| G3: the default engine, Smiley Core, does not read `config/models.registry.json`, so a promotion or rollback does not change the model it serves | same file, "Risks" | code only |
+| G3: the default engine, Smiley Core, does not read `config/models.registry.json`, so a promotion or rollback does not change the model it serves | same file, "Risks" | code only; in progress since 1 January, "Make promoted models take effect" |
 | G3: pilot data, training, promotion and rollback | same file | decision 034, the reference machine, a paid GPU |
 | G6: the scholar's decision | `docs/release/scholar_review_packet.md` | a person |
 | Budget curve P0-T05 and the rest of P7-T06 | `docs/roadmap/STATUS.md` | the reference machine |
-| SQLite calls off the async threads (R-1), request header time limit (R-3), fair scheduling (R-8), paged lists (R-10) | [nonfunctional_spec.md](spec/nonfunctional_spec.md), section 6 | code; R-8 also a quiet machine |
-| Exact replay of agent runs (FR-H6), difficulty prior (FR-R5), spilled observations (FR-H5) | [headtohead_spec.md](spec/headtohead_spec.md), section 3 | code, then measurements |
 | Agent harness features of 0.4.0 that are off by default, never measured on a model | [RELEASE-0.4.0.md](release/RELEASE-0.4.0.md) | real models |
-| Equivalent-mutant filter for code checks (A-030) | `docs/roadmap/STATUS.md`, "Known issues" | code |
 | Memorilla pre-training and GPU scale-out (P5-T03) | [machine_bound_plan.md](roadmap/machine_bound_plan.md) | a paid GPU; deferred by the owner |
+
+Smaller deferred items, for after the open pull requests. "Conflicts" are the pull requests that change the same files,
+judged from the file lists on 1 January, not from a trial merge.
+
+| Item | Specified in | Main files | Conflicts |
+|---|---|---|---|
+| R-1: SQLite calls off the async threads | [nonfunctional_spec.md](spec/nonfunctional_spec.md), section 6 | `nafs-memory/src/lib.rs`, its callers in `api.rs` and `orchestrator.rs` | 3, 25 and 26 in `orchestrator.rs`; 25 and 26 lightly in `api.rs`; none in `nafs-memory` |
+| R-3: time limit on request headers | same | the gateway's accept loop, `rust/Cargo.toml` | 25 and 26, in the manifest and lock files |
+| R-8: fair scheduling between users | same | `smiley-core/src/serve.rs` | 26, heavily; also needs a quiet machine |
+| R-10: paged lists | same | `api.rs`, `kb.rs`, `fs.rs`, `nafs-memory`, `nafs-kb/src/store.rs`, the API description | 25, heavily; 26 in the API description |
+| FR-H6: exact replay of agent runs | [headtohead_spec.md](spec/headtohead_spec.md), section 3 | `nafs-harness/src/agent.rs`, `context.rs` | none found |
+| FR-H5: long observations kept in a file | [router_harness_upgrade_spec.md](spec/router_harness_upgrade_spec.md), section 3 | `nafs-harness/src/agent.rs` | none found; needs a measurement on a model |
+| FR-R5: difficulty prior for routing | same, section 2 | `orchestrator.rs`, `config.rs`, the gate | 3, 25 and 26; needs labelled examples, and voids the stored calibration |
+| A-030: equivalent-mutant filter | `docs/roadmap/STATUS.md`, "Known issues" | `nafs-verify/src/mutation.rs` | none found |
 
 Each specification also lists ideas it rejects or defers with a reason. Those are not open work unless the owner reopens them.
 
