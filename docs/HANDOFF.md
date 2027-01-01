@@ -1,6 +1,6 @@
 # Handoff: where development stands and how to continue
 
-For a session, or a person, that has only this repository. Snapshot of 1 January 2027, 15:17 UTC. Pull requests move faster
+For a session, or a person, that has only this repository. Snapshot of 1 January 2027, 15:22 UTC. Pull requests move faster
 than this file: **read their current state on GitHub first, and where the two differ, GitHub wins.**
 
 ## The goal
@@ -18,9 +18,17 @@ These still need the owner's explicit yes:
 
 ## Paused on 1 January 2027
 
-The owner paused development at 15:16 UTC. Nothing is scheduled to merge. To resume, start with the checks that were still
-running at the pause, then follow the merge order. PR 24 comes first: it has `main` up to PR 23 merged in and was waiting
-only for its Mac build.
+The owner paused development at 15:16 UTC. Every branch was reported as fully pushed, and nothing is scheduled to merge. To resume:
+
+1. **Fix the failing Mac test first.** PR 24's Mac check failed in
+   `files::tests::undo_restores_title_and_sources_and_refuses_when_a_later_change_stands` (`nafs-memory/src/files.rs`, line
+   890; [log](https://github.com/rismanmattotorang/nafsaql/actions/runs/53155808350/job/164605019173)). PR 24 changes no Rust code, so the cause is in `main`, and it
+   can fail any pull request by chance. `undo_memory_diff` finds later changes by comparing the stored time as text, then a
+   random id. Two changes written almost together can therefore sort in the wrong order. That reading of the code is not
+   yet proven by a repeated run. If it holds, it is a real defect, not only a test problem: an undo could be allowed that
+   should be refused. Order the changes by insertion, for example by `rowid`.
+2. Check the `ci` and `desktop` runs on `main`, which were queued.
+3. Follow the merge order, starting with PR 24.
 
 ## Where to work
 
@@ -43,12 +51,12 @@ One at a time. After each merge, bring the next branch up to date with `main` an
 | # | Pull request | Branch | State | Left before merging |
 |---|---|---|---|---|
 | 1 | [23](https://github.com/rismanmattotorang/nafsaql/pull/23) release 0.4.0 | `claude/project-thread-369d30` | **merged**, commit `01f5096` | nothing; the release is not published |
-| 2 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written, has PR 23 merged in; `supply-chain` passes | its Mac build, which was running at the pause |
-| 3 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, has PR 23 merged in, unfinished | the list below; Mac and Windows checks were running at the pause |
-| 4 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written, has PR 23 merged in | measurements on real models; Mac checks were running at the pause |
+| 2 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written, has PR 23 merged in | its Mac check **failed** on a test that it does not touch, see above; then merge `main` in |
+| 3 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, has PR 23 merged in, unfinished | the list below |
+| 4 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written, has PR 23 merged in | studies on real models, in the cloud |
 | 5 | [22](https://github.com/rismanmattotorang/nafsaql/pull/22) CPU engine | `claude/project-thread-gqtbyc` | checks pass; waits for 24, 25 and 26 | catching up with `main` |
 | done | [8](https://github.com/rismanmattotorang/nafsaql/pull/8) Rooms test | `fix/rooms-join-count-deterministic` (branch kept) | **merged**, commit `30b3d65` | nothing |
-| any time | no pull request yet: promoted models take effect | `claude/project-thread-vzeddo` | work in progress, pushed | see "Work that no pull request covers" |
+| after 24 | no pull request yet: promoted models take effect | `claude/project-thread-vzeddo`, built on PR 24 | written, not fully tested | full Rust tests and lint, desktop build, trial merges with 25, 26 and 22, then open the pull request |
 | with this file | [28](https://github.com/rismanmattotorang/nafsaql/pull/28) this handoff; contains all of PR 27 | `claude/project-thread-0skgol` | documents only | its checks |
 | not merged | [3](https://github.com/rismanmattotorang/nafsaql/pull/3) live latency cost | `claude/live-delta-c` | conflicts with `main` | stays open until it is tested; see below |
 
@@ -67,7 +75,8 @@ all recorded figures were measured.
 
 - **Done:** Intel and Apple silicon Mac installers, Windows fixes, CI that installs and starts each installer, release
   notes, and the fix for RUSTSEC-2026-0733.
-- **Left:** the `ci` and `desktop` runs on `main`, queued when this was written. Then ask the owner about the release. A pushed `v0.4.0` tag builds the installers into
+- **Left:** the `ci` and `desktop` runs on `main`. The ones for `01f5096` were cancelled when PR 8 merged, so
+  no run has passed on that exact commit; the runs for `30b3d65` were queued. Then ask the owner about the release. A pushed `v0.4.0` tag builds the installers into
   a **draft** release, and a person publishes it.
 - **Test:** the `desktop` workflow.
 - **Not tested, needs a real computer:** the first-start warnings, Windows 10 and 11, older macOS versions, and a real
@@ -84,9 +93,12 @@ all recorded figures were measured.
 ### PR 25: knowledge packs (0.5.0)
 
 - **Specification:** `SPECS.md` on its branch. Its section 13 is the roadmap; R1 to R6 are written.
-- **Left:** the Web tour's four failed steps (`knowledge`, `packs-look`, `packs-rules`, `packs-ask`; 41 of 45 passed, cause
-  not found), then the desktop tour; accuracy on real pages; the full sweep and code review; screenshots,
-  README, website, user guide and paper; Mac and Linux installers; catching up with PR 23 and PR 24.
+- **Done on 1 January:** the full Rust run passed in a cloud session, without the tests that need models. The Web
+  accessibility check passed 81 of 81. The code review is partly done, with three small fixes; one new test has not been run.
+- **Left:** the rest of the review; the Web tour (an earlier run passed 41 of 45 and failed `knowledge`, `packs-look`,
+  `packs-rules` and `packs-ask`, cause not found) and the desktop tour, neither run on the current code; accuracy on real
+  pages, which has no result yet; the full sweep; screenshots, README, website, user guide and paper; Mac and Linux
+  installers; merging `main` in after PR 24. The pull request's description has these steps and the cloud setup.
 - **Test without models:** `make test`. The store's integration tests need SurrealDB (`scripts/serve_surreal.sh`).
 - **Test with real models, stack running (`make up`):** `scripts/packs_eval.py build`, then `retrieval`, `answers` and
   `page-text`; results go to `benchmarks/packs_phase48/`. Then `scripts/live_sweep.sh`.
@@ -104,10 +116,11 @@ all recorded figures were measured.
 - **Needs real models, on any machine:** the fitted decision temperature for the careful model (`scripts/decide_calibrate.py`;
   Qwen3-1.7B is done: 4.69, calibration error 0.084 to 0.044, in `benchmarks/decide/qwen3_1p7b.json`), whether guessing
   ahead is on by default (FR-E23), the routing, reranking and support studies (FR-E35), graph F1 with the format enforced
-  (FR-E60), and saved conversations against reading again (FR-E43). Look in `benchmarks/` and the pull
-  request for stored results before repeating one.
-- **Needs the reference machine:** NFR-E01 to E03 (no workload over 2 % slower, the cost of a constraint, retrieval at
-  scale).
+  (FR-E60), and saved conversations against reading again (FR-E43). The tools for
+  these studies are written and have run on a tiny model only, so there are no real-model results yet except the temperature
+  above. After the studies, set the defaults, then resolve the conflicts once PR 25 is in.
+- **Needs the reference machine, and does not block the merge:** NFR-E01 to E03 (no workload over 2 % slower, the cost of a
+  constraint, retrieval at scale).
 - **Last steps:** merge 26 into 22, bring 22 up to date after PR 25, join its specification with `SPECS.md`, then do steps
   E10 and E11 of its roadmap.
 - **Watch for:** event streams must go through the `nafs-sse` crate, because `cargo-deny` refuses a direct
@@ -139,12 +152,25 @@ The full reasons are in the comment on the pull request.
 | Item | Where it is described | Needs |
 |---|---|---|
 | Gate runs G1, G2 and G0, in that order | [closing_the_gates.md](release/closing_the_gates.md) | the reference machine: one short run, about 113 h, about 134 h |
-| G3: the default engine, Smiley Core, does not read `config/models.registry.json`, so a promotion or rollback does not change the model it serves | same file, "Risks" | code only; started on `claude/project-thread-vzeddo`, unfinished |
+| G3: the default engine, Smiley Core, does not read `config/models.registry.json`, so a promotion or rollback does not change the model it serves | same file, "Risks" | code only; on `claude/project-thread-vzeddo`, see the merge order |
 | G3: pilot data, training, promotion and rollback | same file | decision 034, the reference machine, a paid GPU |
 | G6: the scholar's decision | `docs/release/scholar_review_packet.md` | a person |
 | Budget curve P0-T05 and the rest of P7-T06 | `docs/roadmap/STATUS.md` | the reference machine |
 | Agent harness features of 0.4.0 that are off by default, never measured on a model | [RELEASE-0.4.0.md](release/RELEASE-0.4.0.md) | real models |
 | Memorilla pre-training and GPU scale-out (P5-T03) | [machine_bound_plan.md](roadmap/machine_bound_plan.md) | a paid GPU; deferred by the owner |
+
+**G0 has a gap in its questions.** ER-001 asks for at least 4,600 tasks across at least five domains. The planned questions
+cover only maths and code, so the planned run cannot meet it, even though the dashboard does not check the domains.
+
+**Faster gate runs: an idea, not accepted by the owner.** Splitting G2 and G0 over about 12 GitHub-hosted machines might take
+roughly 21 hours instead of 247, if each is as fast as the reference machine. That is not confirmed: a timing run
+([53157435799](https://github.com/rismanmattotorang/nafsaql/actions/runs/53157435799), from `claude/project-thread-di6ae6`) was still going at the pause. Its items are
+for planning and are not gate evidence. It would need:
+
+- the same code, models and calibration on every machine, and different questions on each
+- the total number of questions fixed in advance
+- a tool, not written yet, to import the results into the evaluation store on the reference machine
+- the owner's yes, also because the calibration file could become public
 
 Smaller deferred items, for after the open pull requests. "Conflicts" are the pull requests that change the same files,
 judged from the file lists on 1 January, not from a trial merge.
@@ -172,7 +198,8 @@ Each specification also lists ideas it rejects or defers with a reason. Those ar
    Also decide whether the longer analogy in the slides, the specification and the lab results is trimmed or reviewed too.
 4. **PR 3:** merge or close it, once the test above is done. Nothing to decide before that.
 5. **Releases:** publish 0.4.0, now that PR 23 is merged, and later 0.5.0?
-6. **iMac time:** when may the reference machine stay quiet for the long gate runs?
+6. **iMac time:** when may the reference machine stay quiet for the gate runs?
+7. **Faster gate runs:** may G2 and G0 be split over GitHub-hosted machines, as described above? Decide after the timing run.
 
 Evidence, commands and machine time for every gate: [closing_the_gates.md](release/closing_the_gates.md).
 
@@ -190,6 +217,7 @@ Snapshots of work that had existed only on the owner's computer. Do not merge or
 - **On the reference machine only:** the evaluation store and label ledger (`data/runtime/nafs.sqlite`) and the calibration
   in force (`data/runtime/gate_calibration.json`). The gate runs add to these, so they must run there. Never delete or
   reset them.
+- **Build files:** the Rust build files there were being cleared on 1 January, so the first build will be a full one.
 - **Also there:** a checkout whose `main` holds uncommitted knowledge packs work, and worktrees under
   `.claude/worktrees/`. The uncommitted work was backed up on 1 January in the branches above. Work in a fresh worktree
   from the pull request's branch, and do not reset or clean that checkout.
