@@ -117,7 +117,7 @@ struct Doc {
 
 fn load(domains: &Path) -> Vec<Doc> {
     let mut out = Vec::new();
-    for d in DOMAINS {
+    for d in present(domains) {
         let gold: Value = serde_json::from_slice(
             &std::fs::read(domains.join(d).join("test/gold.json")).expect("gold.json"),
         )
@@ -146,8 +146,19 @@ fn load(domains: &Path) -> Vec<Doc> {
     out
 }
 
+/// The domains this checkout has: `.gitignore` keeps folders named `papers` out of the repository.
+fn present(domains: &Path) -> Vec<&'static str> {
+    let (have, missing): (Vec<_>, Vec<_>) = DOMAINS
+        .into_iter()
+        .partition(|d| domains.join(d).join("schema.json").is_file());
+    if !missing.is_empty() {
+        eprintln!("left out, not in this checkout: {}", missing.join(", "));
+    }
+    have
+}
+
 fn schemas(domains: &Path) -> HashMap<String, Value> {
-    DOMAINS
+    present(domains)
         .iter()
         .map(|d| {
             (
