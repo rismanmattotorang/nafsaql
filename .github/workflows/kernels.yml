@@ -1,0 +1,30 @@
+# The engine's vector kernels on the processors they are written for. The main CI covers one x86 and one ARM machine; this
+# one adds ARM Linux, prints which tier each machine had, and times every tier it has against the scalar code.
+name: kernels
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["rust/crates/smiley-core/**", ".github/workflows/kernels.yml"]
+  pull_request:
+    paths: ["rust/crates/smiley-core/**", ".github/workflows/kernels.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: kernels-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  kernels:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-24.04, ubuntu-24.04-arm, macos-15] }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { working-directory: rust } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with: { components: "clippy" }
+      - run: cargo clippy -p smiley-core --release --locked --tests --examples -- -D warnings
+      - run: cargo test -p smiley-core --release --locked --lib
+      - run: cargo test -p smiley-core --release --locked --test simd -- --nocapture
+      - name: Time each tier this machine has
+        run: for t in scalar avx2 avx512 neon neon-dotprod; do echo "NAFS_ISA=$t"; NAFS_ISA=$t cargo run -q --release --locked -p smiley-core --example kbench -- 2048 1024 7; done

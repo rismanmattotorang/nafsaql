@@ -61,6 +61,7 @@ fn main() {
     let k: usize = args.first().and_then(|s| s.parse().ok()).unwrap_or(2048);
     let rows: usize = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(2048);
     let reps: usize = args.get(2).and_then(|s| s.parse().ok()).unwrap_or(5);
+    println!("kernels: {}", smiley_core::simd_name());
     println!(
         "{:<6} {:>6} {:>12} {:>10} {:>12} {:>10} {:>12} {:>12}",
         "format", "acts", "ns/row", "GB/s", "ns/row×4", "GB/s×4", "ns/row×32", "ns/act×32"
@@ -107,6 +108,39 @@ fn main() {
             best32 / rows as f64 * 1e9,
             best32 / rows as f64 * 1e9 / 32.0
         );
+        // A prompt chunk of 64: one weight row at a time, and the packed form the engine uses.
+        if smiley_core::panel::applies(fmt, k, 64) {
+            use smiley_core::panel::{Panel, ACTS, ROWS};
+            let acts: Vec<QuantAct> = (0..64).map(|i| act(k, 11 + i as u64)).collect();
+            let (mut one, mut packed) = (f64::INFINITY, f64::INFINITY);
+            let (mut out, mut block) = (vec![0.0f32; 64], [0.0f32; ROWS * ACTS]);
+            let mut panel = Panel::default();
+            for _ in 0..reps {
+                let t = Instant::now();
+                for r in 0..rows {
+                    dot_batch(fmt, &w[r * rb..(r + 1) * rb], &acts, &mut out);
+                    sink += out[63];
+                }
+                one = one.min(t.elapsed().as_secs_f64());
+                let t = Instant::now();
+                panel.fill(&acts);
+                for chunk in w.chunks(ROWS * rb) {
+                    for g in 0..panel.groups() {
+                        panel.dot_rows(fmt, chunk, rb, g, &mut block);
+                        sink += block[0];
+                    }
+                }
+                packed = packed.min(t.elapsed().as_secs_f64());
+            }
+            let ns = |s: f64| s / rows as f64 * 1e9 / 64.0;
+            println!(
+                "{:<6} {:>6} {:>12.1} ns/act by row {:>8.1} ns/act packed",
+                "",
+                64,
+                ns(one),
+                ns(packed)
+            );
+        }
         if sink.is_nan() {
             println!("nan");
         }

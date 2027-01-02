@@ -76,9 +76,12 @@ unsafe fn encode_f16_avx(x: &[f32], out: &mut [u8]) {
 #[cfg(target_arch = "x86_64")]
 #[inline]
 fn vector_path() -> bool {
-    is_x86_feature_detected!("avx2")
-        && is_x86_feature_detected!("fma")
-        && is_x86_feature_detected!("f16c")
+    crate::simd::have_batched()
+}
+#[cfg(target_arch = "aarch64")]
+#[inline]
+fn vector_path() -> bool {
+    crate::isa::active() >= crate::isa::Tier::Neon
 }
 
 // nafs-aql: the first `len` positions of a cache, packed (no gaps between the per-head regions).
@@ -268,6 +271,57 @@ impl KvCache {
         true
     }
 
+    // nafs-aql (Phase 49): the cache's shape, and one layer at a time in and out as bytes (`store.rs`).
+    /// (layers, key-value heads, head width).
+    pub fn shape(&self) -> (usize, usize, usize) {
+        (self.n_layer, self.n_kv_head, self.head_dim)
+    }
+
+    /// Bytes one layer takes for `len` positions: keys, values and the int8 scales of both.
+    pub fn layer_bytes(&self, len: usize) -> usize {
+        self.bytes_per_position_per_layer() as usize * len
+    }
+
+    /// Append the first `len` positions of `layer`: each head's keys, then values, then the scales in that order.
+    pub fn export_layer(&self, layer: usize, len: usize, out: &mut Vec<u8>) {
+        assert!(len <= self.len && layer < self.n_layer);
+        let elem = self.head_dim * self.prec.elem();
+        for (codes, scales) in [(&self.k, &self.ks), (&self.v, &self.vs)] {
+            for h in 0..self.n_kv_head {
+                let at = (layer * self.n_kv_head + h) * self.max_ctx;
+                out.extend_from_slice(&codes[at * elem..(at + len) * elem]);
+                if self.prec == KvPrec::I8 {
+                    for s in &scales[at..at + len] {
+                        out.extend_from_slice(&s.to_le_bytes());
+                    }
+                }
+            }
+        }
+    }
+
+    /// The first `n` positions of a layer `export_layer` wrote for `len`. The caller advances the cache when every
+    /// layer is in.
+    pub fn import_layer(&mut self, layer: usize, data: &[u8], len: usize, n: usize) {
+        assert!(n <= len && n <= self.max_ctx && layer < self.n_layer);
+        assert_eq!(data.len(), self.layer_bytes(len));
+        let elem = self.head_dim * self.prec.elem();
+        let i8s = self.prec == KvPrec::I8;
+        let mut rest = data;
+        for (codes, scales) in [(&mut self.k, &mut self.ks), (&mut self.v, &mut self.vs)] {
+            for h in 0..self.n_kv_head {
+                let at = (layer * self.n_kv_head + h) * self.max_ctx;
+                codes[at * elem..(at + n) * elem].copy_from_slice(&rest[..n * elem]);
+                rest = &rest[len * elem..];
+                if i8s {
+                    for (s, b) in scales[at..at + n].iter_mut().zip(rest.chunks_exact(4)) {
+                        *s = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
+                    }
+                    rest = &rest[len * 4..];
+                }
+            }
+        }
+    }
+
     pub fn prec(&self) -> KvPrec {
         self.prec
     }
@@ -325,6 +379,17 @@ impl KvCache {
                         let buf = if is_k { &mut self.k } else { &mut self.v };
                         // SAFETY: features checked; `off + hd` elements fit (vec_index).
                         unsafe { encode_f16_avx(x, &mut buf[off * 2..(off + hd) * 2]) };
+                        return;
+                    }
+                }
+                #[cfg(target_arch = "aarch64")]
+                {
+                    if hd.is_multiple_of(8) && vector_path() {
+                        let buf = if is_k { &mut self.k } else { &mut self.v };
+                        let out = &mut buf[off * 2..(off + hd) * 2];
+                        assert_eq!(x.len(), hd);
+                        // SAFETY: features checked; both slices hold `hd` values.
+                        unsafe { crate::neon::encode_f16(x.as_ptr(), hd, out.as_mut_ptr()) };
                         return;
                     }
                 }
@@ -425,6 +490,30 @@ impl KvCache {
                 // SAFETY: features checked; `vec_index` and `p0 + n <= max_ctx` keep
                 // every read inside this head's run of positions.
                 unsafe { return self.decode_block_avx2(is_k, idx0, n, out) };
+            }
+        }
+        #[cfg(target_arch = "aarch64")]
+        {
+            if hd.is_multiple_of(8) && vector_path() {
+                let buf = if is_k { &self.k } else { &self.v };
+                let scales = if is_k { &self.ks } else { &self.vs };
+                let op = out.as_mut_ptr();
+                // SAFETY: as above.
+                unsafe {
+                    match self.prec {
+                        KvPrec::F16 => {
+                            crate::neon::decode_f16(buf.as_ptr().add(idx0 * hd * 2), n * hd, op)
+                        }
+                        KvPrec::I8 => {
+                            for p in 0..n {
+                                let src = buf.as_ptr().add((idx0 + p) * hd) as *const i8;
+                                let s = scales[idx0 + p];
+                                crate::neon::decode_i8(src, hd, s, op.add(p * hd));
+                            }
+                        }
+                    }
+                }
+                return;
             }
         }
         self.decode_block_scalar(is_k, idx0, n, out);

@@ -48,8 +48,8 @@ fn simd_and_scalar_agree_on_every_row_of_real_tensors() {
         eprintln!("\n  SKIPPED: A4 (SIMD ≡ scalar) needs the model at {path:?}\n");
         return;
     }
-    if !smiley_core::simd_name().starts_with("avx2") {
-        eprintln!("  SKIPPED: no AVX2 on this machine, both paths are the scalar one");
+    if smiley_core::simd_name() == "scalar" {
+        eprintln!("  SKIPPED: no vector tier on this machine, both paths are the scalar one");
         return;
     }
     let g = Gguf::open(&path).expect("open model");
@@ -264,4 +264,104 @@ fn batched_kernels_agree_on_rows_of_the_real_model() {
         }
     }
     eprintln!("batched ≡ scalar on {checked} (row, activation) pairs of real weights");
+}
+
+// nafs-aql: Phase 49. The tier is chosen once for a process, so each tier this CPU has is tested in a process of its own.
+
+/// Names `NAFS_ISA` accepts, and the tier each gives on a CPU that has all of them.
+const TIERS: [(&str, &str); 5] = [
+    ("scalar", "scalar"),
+    ("avx2", "avx2+fma"),
+    ("avx512", "avx512+vnni"),
+    ("neon", "neon"),
+    ("neon-dotprod", "neon+dotprod"),
+];
+
+#[test]
+fn every_tier_of_this_cpu_passes_the_kernel_tests() {
+    if std::env::var_os("NAFS_ISA").is_some() {
+        return; // a child of this test
+    }
+    let exe = std::env::current_exe().expect("test binary");
+    let mut ran = Vec::new();
+    for (name, label) in TIERS {
+        let out = std::process::Command::new(&exe)
+            .args([
+                "batched_kernels_match",
+                "the_tier_is",
+                "extreme",
+                "--nocapture",
+            ])
+            .env("NAFS_ISA", name)
+            .output()
+            .expect("run the tests again");
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert!(out.status.success(), "NAFS_ISA={name}:\n{text}");
+        if text.contains(&format!("tier in use: {label}\n")) {
+            ran.push(label);
+        }
+    }
+    eprintln!("tiers tested on this CPU: {ran:?}");
+    assert!(ran.contains(&"scalar"));
+    #[cfg(target_arch = "aarch64")]
+    assert!(ran.contains(&"neon"));
+}
+
+#[test]
+fn the_tier_is_reported_and_nothing_failed_its_check() {
+    println!("\ntier in use: {}", smiley_core::simd_name());
+    assert_eq!(smiley_core::isa::note(), None);
+}
+
+/// Every code and every activation at the ends of its range, in every sign pattern of a block: the sums are the largest
+/// the integer lanes can meet, and a saturating step would show.
+#[test]
+fn extreme_codes_and_activations_do_not_saturate() {
+    use smiley_core::quant::dot_batch;
+    let n = 512;
+    let act = |f: &dyn Fn(usize) -> f32| {
+        let mut a = QuantAct::with_capacity(n);
+        a.fill(&(0..n).map(f).collect::<Vec<f32>>());
+        a
+    };
+    let acts = [
+        act(&|_| 1.0),
+        act(&|_| -1.0),
+        act(&|i| if i % 2 == 0 { 1.0 } else { -1.0 }),
+        act(&|i| if i / 16 % 2 == 0 { 1.0 } else { -1.0 }),
+        act(&|i| if i < 256 { 1.0 } else { 0.0 }),
+        act(&|i| if i % 32 == 31 { 1.0 } else { 0.0 }),
+    ];
+    for fmt in [Format::Q8_0, Format::Q5_0, Format::Q4_K, Format::Q6_K] {
+        for byte in [0x00u8, 0xFF, 0x7F, 0x80, 0x0F, 0xF0, 0x55, 0xAA] {
+            let mut w = vec![byte; row_bytes(fmt, n)];
+            for blk in w.chunks_exact_mut(fmt.block_bytes()) {
+                let scales: &[usize] = match fmt {
+                    Format::Q4_K => &[0, 2],
+                    Format::Q6_K => &[208],
+                    _ => &[0],
+                };
+                for &at in scales {
+                    blk[at..at + 2].copy_from_slice(&0x3C00u16.to_le_bytes()); // 1.0
+                }
+            }
+            let mut out = vec![0.0f32; acts.len()];
+            dot_batch(fmt, &w, &acts, &mut out);
+            for (b, a) in acts.iter().enumerate() {
+                let want = dot_scalar(fmt, &w, a);
+                let one = dot(fmt, &w, a);
+                let tol = 2e-6 * want.abs() + 0.05;
+                assert!(
+                    (out[b] - want).abs() <= tol && (one - want).abs() <= tol,
+                    "{} byte {byte:#x} act {b}: {} and {one} against {want}",
+                    fmt.label(),
+                    out[b]
+                );
+            }
+        }
+    }
 }

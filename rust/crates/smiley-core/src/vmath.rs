@@ -22,7 +22,12 @@ use std::arch::x86_64::*;
 #[cfg(target_arch = "x86_64")]
 #[inline]
 fn vector_ok() -> bool {
-    is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma")
+    crate::simd::have_batched()
+}
+#[cfg(target_arch = "aarch64")]
+#[inline]
+fn vector_ok() -> bool {
+    crate::isa::active() >= crate::isa::Tier::Neon
 }
 
 /// Eight `exp`s at once — ggml's `ggml_v_expf`, transcribed.
@@ -106,6 +111,13 @@ pub fn exp_shift_sum(x: &mut [f32], shift: f32) -> f64 {
             return unsafe { exp_shift_sum_avx2(x, shift) };
         }
     }
+    #[cfg(target_arch = "aarch64")]
+    {
+        if vector_ok() {
+            // SAFETY: the tier has NEON.
+            return unsafe { crate::neon::exp_scaled_sum(x, shift, 1.0) };
+        }
+    }
     let mut sum = 0.0f64;
     for v in x.iter_mut() {
         *v = (*v - shift).exp();
@@ -142,6 +154,13 @@ pub fn exp_scaled_sum(x: &mut [f32], shift: f32, scale: f32) -> f64 {
         if vector_ok() {
             // SAFETY: features checked.
             return unsafe { exp_scaled_sum_avx2(x, shift, scale) };
+        }
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        if vector_ok() {
+            // SAFETY: the tier has NEON.
+            return unsafe { crate::neon::exp_scaled_sum(x, shift, scale) };
         }
     }
     let mut sum = 0.0f64;
@@ -185,6 +204,13 @@ pub fn max(x: &[f32]) -> f32 {
             return unsafe { max_avx2(x) };
         }
     }
+    #[cfg(target_arch = "aarch64")]
+    {
+        if vector_ok() && x.len() >= 16 {
+            // SAFETY: the tier has NEON.
+            return unsafe { crate::neon::max(x) };
+        }
+    }
     x.iter().copied().fold(f32::NEG_INFINITY, f32::max)
 }
 
@@ -216,6 +242,13 @@ pub fn swiglu(gate: &mut [f32], up: &[f32]) {
         if vector_ok() {
             // SAFETY: features checked; lengths equal.
             return unsafe { swiglu_avx2(gate, up) };
+        }
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        if vector_ok() {
+            // SAFETY: the tier has NEON.
+            return unsafe { crate::neon::swiglu(gate, up) };
         }
     }
     for (g, &u) in gate.iter_mut().zip(up) {
