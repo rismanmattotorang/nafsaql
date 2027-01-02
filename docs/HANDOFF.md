@@ -23,8 +23,9 @@ Order of work, each merged only when its checks pass:
 1. [PR 29](https://github.com/rismanmattotorang/nafsaql/pull/29), the memory undo fix. PR 24's Mac check failed on it. The bug is real and is in `main`, `01f5096`
    included: two changes to a memory written almost together could be put in the wrong order, and an undo allowed that
    should be refused.
-2. PR 24, then PR 25, then PR 26 into PR 22's branch, then PR 22.
-3. The model promotion fix, straight after PR 24: trial merges with PR 24, 25, 26 and 22 had no conflicts.
+2. [PR 30](https://github.com/rismanmattotorang/nafsaql/pull/30), the 0.4.0 release notes with that fix. **Its merge becomes the proposed 0.4.0 commit**, so everything
+   below waits for it, edits to this file included.
+3. PR 24, then the model promotion fix straight after it, then PR 25, then PR 26 into PR 22's branch, then PR 22.
 4. What no pull request covers, below.
 
 **A check that reads "cancelled" on 1 January did not fail.** GitHub had no Apple silicon Mac free for an hour, so the
@@ -53,6 +54,7 @@ One at a time. After each merge, bring the next branch up to date with `main` an
 |---|---|---|---|---|
 | 1 | [23](https://github.com/rismanmattotorang/nafsaql/pull/23) release 0.4.0 | `claude/project-thread-369d30` | **merged**, commit `01f5096` | nothing; the release is not published |
 | first | [29](https://github.com/rismanmattotorang/nafsaql/pull/29) memory undo fix | `claude/project-thread-xgsdsk` | written | its checks |
+| second | [30](https://github.com/rismanmattotorang/nafsaql/pull/30) release notes for 0.4.0 | `claude/project-thread-c3atuk` | written | PR 29, then its checks |
 | 2 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written, has `30b3d65` merged in | the undo fix on `main`, then its Mac check, which has not run on the current code |
 | 3 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, unfinished; all checks pass except one Mac installer job that never ran | the list below |
 | 4 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written; all checks pass except one Mac kernel job that never ran | studies on real models, in the cloud |
@@ -62,8 +64,8 @@ One at a time. After each merge, bring the next branch up to date with `main` an
 | done | [28](https://github.com/rismanmattotorang/nafsaql/pull/28) this handoff, with PR 27 | `claude/project-thread-0skgol` | **merged**, commit `64461a1` | later edits come from the same branch |
 | not merged | [3](https://github.com/rismanmattotorang/nafsaql/pull/3) live latency cost | `claude/live-delta-c` | conflicts with `main` | stays open until it is tested; see below |
 
-**Do not tag `01f5096` as 0.4.0**: it has the memory undo bug. The commit to tag is chosen once PR 29 is on `main`, and the
-owner is asked about publishing then. It should hold none of the later work.
+**The merge of PR 30 is the proposed commit to tag as 0.4.0**, with the owner's yes and after the checks pass on it. Do not tag
+`01f5096`: it has the memory undo bug.
 
 PR 23 is merged into the branches of 24, 25 and 26. In trial merges on 1 January, before that, PR 26 conflicts with PR 25 in 10 files, among them the API description, `desktop/src/app.rs`, `desktop/src/local.rs`,
 `orchestrator.rs` and the lock files. Keep both sides' features, and regenerate lock files and generated documents
@@ -80,7 +82,7 @@ all recorded figures were measured.
   notes, and the fix for RUSTSEC-2026-0733.
 - **Checked:** the files at `01f5096` are identical to the last commit of PR 23, on which every check passed, Mac and
   Windows installers included.
-- **Left:** PR 29, a new commit to tag with its checks passed, then the owner's yes to the release. A pushed `v0.4.0` tag builds the installers into
+- **Left:** PR 29 and PR 30, the checks on PR 30's merge, then the owner's yes to the release. A pushed `v0.4.0` tag builds the installers into
   a **draft** release, and a person publishes it.
 - **Test:** the `desktop` workflow.
 - **Not tested, needs a real computer:** the first-start warnings, Windows 10 and 11, older macOS versions, and a real
@@ -243,7 +245,7 @@ Each specification also lists ideas it rejects or defers with a reason. Those ar
 2. **G6, the name:** who reviews the text about the name? The packet is `docs/release/scholar_review_packet.md` in PR 24.
    Also decide whether the longer analogy in the slides, the specification and the lab results is trimmed or reviewed too.
 3. **PR 3:** merge or close it, once the test above is done. Nothing to decide before that.
-4. **Releases:** publish 0.4.0, once PR 29 is merged and the commit is chosen, and later 0.5.0?
+4. **Releases:** publish 0.4.0, once PR 30 is merged and its checks pass on `main`, and later 0.5.0?
 5. **iMac time:** when may the reference machine stay quiet for the gate runs?
 6. **Faster gate runs:** may G2 and G0 be split over GitHub-hosted machines? The plan is being finished.
 
@@ -287,7 +289,7 @@ Continue development of https://github.com/rismanmattotorang/nafsaql. Read docs/
 GitHub is the source of truth where the file is out of date.
 
 Finish all specifications and the roadmap, and land everything on main in this order: PR 23, PR 24, PR 25, then PR 26 into
-PR 22, and PR 22. PR 23, PR 8 and the handoff are already merged. The memory undo fix goes in before PR 24. Use one thread for each pull request, continue on its existing
+PR 22, and PR 22. PR 23, PR 8 and the handoff are already merged. PR 29 and then PR 30 go in before PR 24. Use one thread for each pull request, continue on its existing
 branch, push often, and merge it when its work is complete and its checks pass. Ask me before publishing a release or
 pushing a version tag, merging or closing PR 3, spending money, or deleting anything, and bring me the decisions the file lists as mine. Work in the cloud first, and tell me when a step can only be done on my iMac. Don't put personal details or secrets in the repository; it
 is public. Update docs/HANDOFF.md whenever a pull request lands or its remaining work changes.
