@@ -141,6 +141,7 @@ def before(a):
                 return 1000 * (time.time() - t0) / n
 
         work = {"read 400 words": lambda s, k: read(s, 400, k), "read 1600 words": lambda s, k: read(s, 1600, k), "write alone": write, "write four at once": four}
+        work = {n: f for n, f in work.items() if a.only in n}
         for rnd in range(a.rounds):
             for i, (name, f) in enumerate(work.items()):
                 got = {arm: f(arms[arm], rnd + 1) for arm in (("old", "new") if (rnd + i) % 2 == 0 else ("new", "old"))}
@@ -160,6 +161,7 @@ def main():
     p.add_argument("--model", required=True)
     p.add_argument("--bin", default=os.path.join(ROOT, "rust/target/release/nafs-smiley-server"))
     p.add_argument("--old")
+    p.add_argument("--only", default="", help="before: workloads whose name holds this text")
     p.add_argument("--rounds", type=int, default=5)
     p.add_argument("--threads", type=int, default=3)
     p.add_argument("--prefill", type=int, default=4)
