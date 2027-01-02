@@ -1,6 +1,6 @@
 # Handoff: where development stands and how to continue
 
-For a session, or a person, that has only this repository. Snapshot of 2 January 2027, 00:45 UTC. Pull requests move faster
+For a session, or a person, that has only this repository. Snapshot of 2 January 2027, 01:36 UTC. Pull requests move faster
 than this file: **read their current state on GitHub first, and where the two differ, GitHub wins.**
 
 ## The goal
@@ -16,21 +16,39 @@ These still need the owner's explicit yes:
 - recording a scholar's decision
 - deleting branches or data, or cleaning up the owner's local folder
 
-## Work restarted on 2 January 2027
+## Stopped on 2 January 2027, to continue in another account
 
-Order of work, each merged only when its checks pass:
+The owner stopped development at 01:34 UTC. Nothing is scheduled to merge. **Resume in this order**, one at a time, each only
+when its checks pass on its latest commit:
 
-1. [PR 29](https://github.com/rismanmattotorang/nafsaql/pull/29), the memory undo fix. PR 24's Mac check failed on it. The bug is real and is in `main`, `01f5096`
-   included: two changes to a memory written almost together could be put in the wrong order, and an undo allowed that
-   should be refused.
-2. [PR 30](https://github.com/rismanmattotorang/nafsaql/pull/30), the 0.4.0 release notes with that fix. **Its merge becomes the proposed 0.4.0 commit**, so everything
-   below waits for it, edits to this file included.
-3. PR 24, then the model promotion fix straight after it, then PR 25, then PR 26 into PR 22's branch, then PR 22.
-4. What no pull request covers, below.
+1. [PR 29](https://github.com/rismanmattotorang/nafsaql/pull/29), the memory undo fix. The bug is real and is in `main`. At the stop only its Mac check was left, still
+   waiting for a free machine.
+2. [PR 30](https://github.com/rismanmattotorang/nafsaql/pull/30), the 0.4.0 release notes with that fix. Same state. **Its merge is the proposed 0.4.0 commit**, so nothing
+   else merges before it, this file included.
+3. This file, from `claude/project-thread-0skgol`, which has no pull request now. The copy on `main` is out of date and names the
+   wrong commit to tag.
+4. [PR 24](https://github.com/rismanmattotorang/nafsaql/pull/24), release gates.
+5. The model promotion fix on `claude/project-thread-vzeddo` (`e5a790f`): open its pull request once PR 24 is on `main`.
+6. [PR 25](https://github.com/rismanmattotorang/nafsaql/pull/25), knowledge packs.
+7. [PR 26](https://github.com/rismanmattotorang/nafsaql/pull/26) into PR 22's branch, then [PR 22](https://github.com/rismanmattotorang/nafsaql/pull/22).
+8. [PR 31](https://github.com/rismanmattotorang/nafsaql/pull/31), the gate run tools, then the runs themselves. The owner approved the plan. No gate run has started.
+9. The paused work below, then the rest of "Work that no pull request covers".
 
-**A check that reads "cancelled" on 1 January did not fail.** GitHub had no Apple silicon Mac free for an hour, so the
-`macos-15` job never ran. This affected PR 24, PR 25, PR 26 and `main` at `30b3d65`. Those jobs have to run again; PR 24's
-last real result on the Mac is the failure above.
+The descriptions of PR 25, 26 and 31 hold their latest results and next steps, and are newer than this file.
+
+**A Mac check that reads "cancelled" did not fail.** GitHub sometimes has no Apple silicon Mac free for an hour and gives up. Run
+that job again.
+
+### Paused until PR 22 is in
+
+The owner chose this on 2 January, to keep effort on the merges. None has a pull request.
+
+| Work | Branch | State | Next |
+|---|---|---|---|
+| A-030: equivalent-mutant filter | `claude/project-thread-5wcrwp` | written and measured: false accepts fall from 10.9 % to 0.9 %, or about 1.2 % after a check by hand, so the 1 % target is **not** shown | documents, full tests, pull request |
+| Agent features that 0.4.0 left off | `claude/project-thread-xoydu4` | 6 of 40 tasks run; no recommendation yet | the other 34 tasks |
+| G3: first adapter, trained on a CPU | `claude/project-thread-un4iac` | trainer written; training estimated at about 2 hours; decision 035 drafted there | faster generation of answers, then the change to TR-005, TR-004 and the roadmap, **which the owner should see first** |
+| FR-H6 and FR-H5: exact replay, long observations in a file | `claude/project-thread-brfhbq` | work in progress; check the last commits | finish, full tests, pull request |
 
 ## Where to work
 
@@ -53,14 +71,15 @@ One at a time. After each merge, bring the next branch up to date with `main` an
 | # | Pull request | Branch | State | Left before merging |
 |---|---|---|---|---|
 | 1 | [23](https://github.com/rismanmattotorang/nafsaql/pull/23) release 0.4.0 | `claude/project-thread-369d30` | **merged**, commit `01f5096` | nothing; the release is not published |
-| first | [29](https://github.com/rismanmattotorang/nafsaql/pull/29) memory undo fix | `claude/project-thread-xgsdsk` | written | its checks |
-| second | [30](https://github.com/rismanmattotorang/nafsaql/pull/30) release notes for 0.4.0 | `claude/project-thread-c3atuk` | written | PR 29, then its checks |
-| 2 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written, has `30b3d65` merged in | the undo fix on `main`, then its Mac check, which has not run on the current code |
-| 3 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, unfinished; all checks pass except one Mac installer job that never ran | the list below |
-| 4 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written; all checks pass except one Mac kernel job that never ran | studies on real models, in the cloud |
-| 5 | [22](https://github.com/rismanmattotorang/nafsaql/pull/22) CPU engine | `claude/project-thread-gqtbyc` | checks pass; waits for 24, 25 and 26 | catching up with `main` |
+| 2 | [29](https://github.com/rismanmattotorang/nafsaql/pull/29) memory undo fix | `claude/project-thread-xgsdsk` | written | its Mac check |
+| 3 | [30](https://github.com/rismanmattotorang/nafsaql/pull/30) release notes for 0.4.0 | `claude/project-thread-c3atuk` | written | PR 29, then its checks |
+| 4 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written, has `30b3d65` merged in | the undo fix on `main`, then its Mac check, which has not run on the current code |
+| 6 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, unfinished; all checks pass except one Mac installer job that never ran | the list below |
+| 7 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written; all checks pass except one Mac kernel job that never ran | studies on real models, in the cloud |
+| 8 | [22](https://github.com/rismanmattotorang/nafsaql/pull/22) CPU engine | `claude/project-thread-gqtbyc` | checks pass; waits for 24, 25 and 26 | catching up with `main` |
+| 9 | [31](https://github.com/rismanmattotorang/nafsaql/pull/31) gate run tools | `claude/project-thread-di6ae6` | tools being built | PR 22 |
 | done | [8](https://github.com/rismanmattotorang/nafsaql/pull/8) Rooms test | `fix/rooms-join-count-deterministic` (branch kept) | **merged**, commit `30b3d65` | nothing |
-| straight after 24 | no pull request yet: promoted models take effect | `claude/project-thread-vzeddo` (`e5a790f`), built on PR 24 | written | open the pull request once PR 24 is on `main`, then its checks |
+| 5 | no pull request yet: promoted models take effect | `claude/project-thread-vzeddo` (`e5a790f`), built on PR 24 | written | open the pull request once PR 24 is on `main`, then its checks |
 | done | [28](https://github.com/rismanmattotorang/nafsaql/pull/28) this handoff, with PR 27 | `claude/project-thread-0skgol` | **merged**, commit `64461a1` | later edits come from the same branch |
 | not merged | [3](https://github.com/rismanmattotorang/nafsaql/pull/3) live latency cost | `claude/live-delta-c` | conflicts with `main` | stays open until it is tested; see below |
 
@@ -158,9 +177,8 @@ turning its switch on would change which questions go to System 2. Its only repl
 
 - **Before the test, after PR 22:** resolve its conflicts with `main`, teach `scripts/live_delta_c_replay.py` the `max_risk` rule, and
   measure the reference speed again on the new engine.
-- **Test:** replay 100 items answered by `fast_only`, `slow_only` and `nafs_blind`. The split G2 run has no `nafs_blind`, so this
-  needs the optional routing run on the reference machine. 100 items may still be too few, and the switch matters mostly under
-  load.
+- **Test:** replay G2's first 100 questions, which PR 31 prepares to run with the three systems it needs. Ask the owner first
+  about the calibration file. 100 items may still be too few, and the switch matters mostly under load.
 - **Then:** the adoption rule is in `docs/status/PROGRESS.md` on its branch. If it does not show fewer needless escalations
   without losing accuracy, recommend closing it.
 
@@ -173,7 +191,7 @@ The full reasons are in the comment on the pull request.
 | Gate run G1 | [closing_the_gates.md](release/closing_the_gates.md) | the reference machine, quiet, for one short run |
 | Gate runs G2 and G0 | the gate run plan, below | PR 22, then GitHub-hosted machines; the import needs the reference machine |
 | G3: the default engine, Smiley Core, does not read `config/models.registry.json`, so a promotion or rollback does not change the model it serves | same file, "Risks" | fixed on `claude/project-thread-vzeddo`, see "Promoted models" |
-| G3: pilot data, training, promotion and rollback | same file | started: training on a CPU, see "Decided by the owner" |
+| G3: pilot data, training, promotion and rollback | same file | paused: training on a CPU, see "Decided by the owner" |
 | G6: the scholar's decision | `docs/release/scholar_review_packet.md` | a person |
 | The rest of P7-T06, the efficiency frontier | `docs/roadmap/STATUS.md` | the reference machine |
 | Agent harness features of 0.4.0 that are off by default, never measured on a model | [RELEASE-0.4.0.md](release/RELEASE-0.4.0.md) | real models |
@@ -195,17 +213,17 @@ Three things to keep in mind:
 
 - The runners need NumPy, or correct code answers are marked wrong. Each run starts with a check on known answers.
 - The calibration file stays on the reference machine; the plan explains why G2 does not need it.
-- The plan leaves `nafs_blind` out of the split runs. PR 3's replay needs that system, so it depends on the plan's optional
-  100-question routing run on the reference machine.
+- G2's first 100 questions also answer PR 3's test, for about 2 more machine-hours. That step needs the calibration file as an
+  encrypted GitHub secret. **Ask the owner before doing that**; the rest of the plan keeps the file private.
 
 **Order for this work**, as of 2 January 2027:
 
 | When | Work |
 |---|---|
-| started | FR-H6 and FR-H5 together, because they change the same files |
-| started | A-030, the equivalent-mutant filter |
-| started | measuring the agent harness features that 0.4.0 left off, on real models in the cloud |
-| started | the tools for the split gate runs |
+| paused | FR-H6 and FR-H5 together, because they change the same files |
+| paused | A-030, the equivalent-mutant filter |
+| paused | measuring the agent harness features that 0.4.0 left off, on real models in the cloud |
+| PR 31 | the tools for the split gate runs |
 | after PR 22 | G2, then G0, then the budget curve P0-T05 |
 | after the memory undo fix | R-1, same crate |
 | after PR 24 | the G0 question set for five domains, same script; settle it before the G0 run |
@@ -213,8 +231,8 @@ Three things to keep in mind:
 | after PR 25 and 26 | R-3 |
 | after PR 26 | R-8 |
 | after PR 26 and the G2 run | FR-R5, because it voids the stored calibration |
-| after PR 22 and a 100-question run with `nafs_blind` on the reference machine | the replay test for PR 3 |
-| started | G3's first adapter, trained without a GPU |
+| after PR 22 and G2's first 100 questions | the replay test for PR 3 |
+| paused | G3's first adapter, trained without a GPU |
 | waiting for the owner | the scholar's review; whether Memorilla pre-training and GPU scale-out are dropped |
 
 Smaller deferred items, for after the open pull requests. "Conflicts" are the pull requests that change the same files,
@@ -287,19 +305,25 @@ Snapshots of work that had existed only on the owner's computer. Do not merge or
 - The checkout on the reference machine, only for work marked as needing it.
 - Only one session on each branch. Stop sessions from the earlier account first.
 
-Next free decision number: 035. 033 is reserved for knowledge packs and 034 is in PR 24.
+Next free decision number: 036. 033 is reserved for knowledge packs, 034 is in PR 24 and 035 is on `claude/project-thread-un4iac`.
 
 ## Prompt to resume
 
 Paste this into a new project that has this repository:
 
 ```text
-Continue development of https://github.com/rismanmattotorang/nafsaql. Read docs/HANDOFF.md first (newer edits may be on the branch claude/project-thread-0skgol), then the current state of the open pull requests and their checks.
-GitHub is the source of truth where the file is out of date.
+Continue development of https://github.com/rismanmattotorang/nafsaql. I moved here from another Claude account, so earlier chats are not available. Read
+docs/HANDOFF.md on the branch claude/project-thread-0skgol first, then the current state of the open pull requests and their
+checks. GitHub is the source of truth where the file is out of date.
 
-Finish all specifications and the roadmap, and land everything on main in this order: PR 23, PR 24, PR 25, then PR 26 into
-PR 22, and PR 22. PR 23, PR 8 and the handoff are already merged. PR 29 and then PR 30 go in before PR 24. Use one thread for each pull request, continue on its existing
-branch, push often, and merge it when its work is complete and its checks pass. Ask me before publishing a release or
-pushing a version tag, merging or closing PR 3, spending money, or deleting anything, and bring me the decisions the file lists as mine. Work in the cloud first, and tell me when a step can only be done on my iMac. Don't put personal details or secrets in the repository; it
-is public. Update docs/HANDOFF.md whenever a pull request lands or its remaining work changes.
+Goal: finish all specifications and the roadmap, and land everything on main. Follow the order in "Stopped on 2 January 2027",
+merging each only when its checks pass. Tell me in a few lines what is done, what is left and what you need from me, then keep
+working without waiting.
+
+Use one thread for each pull request, continue on its existing branch, and push often. Let one thread own docs/HANDOFF.md and
+keep it up to date. Work in the cloud first; the cloud needs the download hosts the file lists, so ask me to allow them once. Use my
+iMac only for what the cloud cannot do, in a separate worktree, and do not delete uncommitted files there. Ask me before
+publishing a release or pushing a version tag, merging or closing PR 3, putting the calibration file on GitHub, paying for
+anything, or deleting anything. Do not mark a release gate as passed without its real evidence. The repository is public: never
+commit secrets or personal details.
 ```
