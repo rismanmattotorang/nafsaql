@@ -16,6 +16,9 @@ class Slices(unittest.TestCase):
             with open(os.path.join(gs.ROOT, "config", "nafs-aql.toml")) as f:
                 gs.make_config(f.read(), m["config"])
 
+    def test_the_calibration_digest_ignores_spacing(self):
+        self.assertEqual(gs.json_sha256('{"b": 1, "a": [0.5]}\n'), gs.json_sha256('{"a":[0.5],"b":1}'))
+
     def test_config_changes_only_the_named_keys(self):
         text = "[a]\nenabled = true  # x\n[b]\nenabled = true\n"
         self.assertEqual(gs.make_config(text, {"b.enabled": False}), "[a]\nenabled = true  # x\n[b]\nenabled = false\n")
@@ -33,7 +36,7 @@ class Import(unittest.TestCase):
             f.writelines(json.dumps({"id": f"q{i}"}) + "\n" for i in range(10))
         self.m = {"name": "t", "purpose": "gate", "benchmark": "core_set", "dataset_sha256": gs.sha256(self.data),
                   "systems": ["fast_only", "slow_only"], "offset": 2, "count": 5, "slice_size": 3, "seed": 1, "models": {},
-                  "config": {}, "max_hours": 1}
+                  "config": {}, "calibration": None, "max_hours": 1}
         self.write_manifest()
         con = sqlite3.connect(self.store)
         con.execute("CREATE TABLE runs (id TEXT PRIMARY KEY, kind TEXT NOT NULL, created_at TEXT NOT NULL, status TEXT NOT NULL, json TEXT NOT NULL)")
@@ -119,6 +122,18 @@ class Import(unittest.TestCase):
         self.refused("ended in an error", lambda d: item(d)[0].update(error="x"))
         self.refused("exactly one answer", lambda d: item(d).pop())
         self.refused("are not number", rename)
+
+    def test_a_run_with_another_calibration_is_refused(self):
+        self.m["calibration"] = {"version": "fit-1", "json_sha256": "x"}
+        self.write_manifest()
+        docs = [self.slice(0), self.slice(1)]
+        for d in docs:
+            d["run"]["calibration_in_use"] = "fit-1"
+        self.assertEqual(self.go(docs=docs)[0], 0)
+        docs[1]["run"]["calibration_in_use"] = "fit-2"
+        code, out = self.go(docs=docs)
+        self.assertEqual(code, 1)
+        self.assertIn("used calibration fit-2", out)
 
     def test_a_rehearsal_is_never_imported(self):
         self.m["purpose"] = "rehearsal"

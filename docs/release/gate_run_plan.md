@@ -37,7 +37,7 @@ Runs 53157435799 and 53224834984, on the 0.4.0 engine; 44 questions in the secon
 ## How a run is split
 
 1. **Freeze** one commit, both model files (by SHA-256), the configuration and the question files. Every slice records them.
-2. **Slices** are fixed in advance by `offset` and `max_items`: 60 questions for G2 (about 3 h, 22 slices), 100 for G0. No
+2. **Slices** are fixed in advance by `offset` and `max_items`: 60 questions for G2 (about 3 h, 22 slices with the next section's two), 100 for G0. No
    question is in two slices. Jobs may last 6 h; a slice stops itself at 5 h and then counts as not finished.
 3. **12 at a time.** The free plan allows 20 jobs at once, so 8 stay free for pull requests.
 4. **All systems answer a question on the same machine, in the same run.** `gates.rs` pairs answers only inside a run, so
@@ -48,7 +48,7 @@ Runs 53157435799 and 53224834984, on the 0.4.0 engine; 44 questions in the secon
 6. Background labelling is off. The early exit for code stays off too: it is not needed for speed now, and switching it on
    would change the system under test.
 
-G2 uses `core_set` from offset 100. Its first 100 questions are already stored.
+G2 uses `core_set` from offset 100, and refitting of the calibration is off. Its first 100 questions are already stored.
 
 ## Getting the results into the evaluation store
 
@@ -72,16 +72,19 @@ section is the exception.
 
 For the record, the file holds fitted weights and counts, with no questions, answers or personal data.
 
-## An addition: 100 questions for PR 3 and routing accuracy
+## The first 100 questions also serve PR 3
 
-PR 3's replay needs the quick, careful and `nafs_blind` systems on the same 100 questions, in one run. The same run refreshes the
-routing accuracy in G2, which is already met but predates the calibrated rule. **It was not in the approved plan.**
+PR 3's replay needs the quick, careful and `nafs_blind` systems on the same questions. So G2 is run as two manifests: `g2_first`
+(questions 100 to 199, four systems) and `g2` (the other 1,173, three systems). No question is run twice, and the extra work is about
+2 machine-hours. It also refreshes the routing accuracy, which is met but predates the calibrated rule.
 
-- It needs the calibration, because `nafs_blind` decides with it. On GitHub that means an encrypted repository secret, or
-  publishing the file.
-- It takes about 5 machine-hours on GitHub, or about 9 h on the iMac; the earlier "2 h" counted only the third system.
-- PR 3 is about a machine under load. GitHub machines run at a steady speed, so the replay there tests whether the rule loses
-  accuracy, and says little about heavy load.
+- **Needs the owner's yes:** `nafs_blind` decides with the calibration, so `g2_first` needs the file in an encrypted repository
+  secret, `NAFS_GATE_CALIBRATION`. It is checked against the manifest and never printed or saved with the results. Without a yes,
+  `g2` covers all 1,273 questions and PR 3's run needs the iMac.
+- `g2_first` is two runs of 50 questions, so PR 3's replay script must read more than one run.
+- PR 3 is about a machine under load. GitHub machines run at a steady speed, so the replay tests whether the rule loses accuracy,
+  and says little about heavy load.
+- If the calibration is refitted before the run, the manifest's version and digest are updated first.
 
 ## G0: five subject areas
 

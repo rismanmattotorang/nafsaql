@@ -12,7 +12,7 @@ import hashlib, json, os, platform, re, subprocess, sys, time, tomllib, urllib.r
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 API = "http://127.0.0.1:8080"
 KEYS = {"name", "purpose", "benchmark", "dataset_sha256", "systems", "offset", "count", "slice_size", "seed", "models",
-        "config", "max_hours"}
+        "config", "calibration", "max_hours"}
 
 
 def sha256(path):
@@ -21,6 +21,11 @@ def sha256(path):
         while b := f.read(1 << 20):
             h.update(b)
     return h.hexdigest()
+
+
+def json_sha256(text):
+    """The digest of a JSON value, whatever its spacing: a pasted secret can gain or lose a line end."""
+    return hashlib.sha256(json.dumps(json.loads(text), sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
 def load(path):
@@ -106,12 +111,25 @@ def run(manifest, index, out):
         f.write(cfg)
     if os.path.exists(os.path.join(ROOT, "data", "runtime", "nafs.sqlite")):
         raise SystemExit("this checkout already has an evaluation store; run slices in a fresh checkout")
+    cal = m["calibration"]
+    if cal:
+        # Private to the reference machine: it arrives in an encrypted secret and is never printed or saved with the results.
+        text = os.environ.pop("NAFS_GATE_CALIBRATION", "")
+        if not text:
+            raise SystemExit("this manifest needs the gate calibration in NAFS_GATE_CALIBRATION")
+        if json_sha256(text) != cal["json_sha256"]:
+            raise SystemExit("the gate calibration is not the one the manifest names")
+        os.makedirs(os.path.join(ROOT, "data", "runtime"), exist_ok=True)
+        with open(os.path.join(ROOT, "data", "runtime", "gate_calibration.json"), "w") as f:
+            f.write(text)
     env = dict(os.environ, NAFS_CONFIG=cfg_path, THREADS=os.environ.get("THREADS", "4"))
     sh("scripts/serve_smiley.sh", "start", env=env)
     sh("scripts/gateway.sh", "start", env=env)
     try:
         # Every known-correct answer must pass before a model is scored: a machine without NumPy fails all code.
         sh(sys.executable, "scripts/eval_preflight.py", ROOT, "25")
+        if call("/v1/gate")["promoted"] != bool(cal):
+            raise SystemExit("the gate does not use the calibration the manifest asks for")
         start = time.time()
         rid = call("/v1/eval/runs", req)["run_id"]
         print("run", rid, json.dumps(req), flush=True)

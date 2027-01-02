@@ -11,6 +11,9 @@ on:
   # A change to the rehearsal manifest on a pull request's branch runs the rehearsal. It can never start a gate run.
   pull_request:
     paths: [benchmarks/gate_runs/rehearsal.json, scripts/gate_slices.py, scripts/eval_preflight.py, .github/workflows/gate-slices.yml]
+concurrency:
+  group: gate-slices-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 env:
@@ -53,6 +56,8 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           sudo apt-get update -qq && sudo apt-get install -y -qq python3-numpy python3-sympy
       - run: python3 scripts/gate_slices.py run "$MANIFEST" ${{ matrix.index }} slice-${{ matrix.index }}.json
+        env:   # only g2_first.json needs it; empty everywhere else
+          NAFS_GATE_CALIBRATION: ${{ github.event_name == 'workflow_dispatch' && inputs.manifest == 'g2_first.json' && secrets.NAFS_GATE_CALIBRATION || '' }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:

@@ -42,6 +42,8 @@ def check(manifest, manifest_sha, commit, files, allow_rehearsal=False):
         if not re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", r["run_id"]) or r["run_id"] in seen:
             say("bad or repeated run id")
         seen.add(r["run_id"])
+        if (cal := manifest["calibration"]) and r.get("calibration_in_use") != cal["version"]:
+            say(f"the gate used calibration {r.get('calibration_in_use')}")
         if n := sum(1 for x in r["items"] if x["error"]):
             say(f"{n} answers ended in an error")
         per = collections.Counter((x["task_id"], x["system"]) for x in r["items"])

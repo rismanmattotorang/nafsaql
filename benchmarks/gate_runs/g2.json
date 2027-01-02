@@ -22,11 +22,13 @@
  },
  "config": {
   "labels.enabled": false,
-  "verifiers.sympy_python": "python3"
+  "verifiers.sympy_python": "python3",
+  "gate.recalibrate_every_h": 0
  },
- "max_hours": 5,
  "purpose": "gate",
- "offset": 100,
- "count": 1273,
- "slice_size": 60
+ "offset": 200,
+ "count": 1173,
+ "slice_size": 60,
+ "calibration": null,
+ "max_hours": 5
 }
