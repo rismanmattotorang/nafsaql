@@ -48,13 +48,60 @@
   <div class="wrap">
     <span class="eyebrow">Use cases</span>
     <h1 id="page-title">Sixteen places where the work cannot leave the building.</h1>
-    <p class="lead">Each case names who it is for, why it has to be local, what in Nafs-Aql serves it, the evidence that the need is real, and the limit to know before you start.</p>
+    <p class="lead">Each case names who it is for, why it has to be local, what in Nafs-Aql serves it, the evidence that the need is real, and the limit to know before you start. First, two open-source projects that already build on it.</p>
     <ul class="toc" aria-label="Groups on this page">
+      <li><a href="#community">Built with Nafs-Aql</a></li>
       <li><a href="#regulated">Regulated professions</a></li>
       <li><a href="#public">Public sector, education and research</a></li>
       <li><a href="#industry">Industry and engineering</a></li>
       <li><a href="#constrained">Constrained environments</a></li>
     </ul>
+  </div>
+</section>
+
+<section class="section section-alt section-tight" id="community" aria-labelledby="community-title">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Built with Nafs-Aql</span>
+      <h2 id="community-title">Physics and mathematics you can move, ask and check.</h2>
+      <p>GrandPhysics and GrandMath are open-source tools for learning, teaching and research. Both took the local engine and the graph code of Nafs-Aql and built something of their own around them.</p>
+    </div>
+    <div class="grid g2">
+      <article class="card uc">
+        <div class="uc-head">
+          <span class="num">MVP released</span>
+          <h3>GrandPhysics</h3>
+          <p>Live physics simulations beside the theorems that explain them, in the browser or in a desktop editor.</p>
+        </div>
+        <dl>
+          <dt>What you do with it</dt><dd>Guess what an orbit or a pendulum will do, run it, and read which law held and by how much. There are 46 scenes, and a map of the physics library they cite, written in the proof language Lean.</dd>
+          <dt>What comes from Nafs-Aql</dt><dd>The engine that runs its assistant on your own processor, and the first version of the graph code behind the map. Its search rebuilds ideas from the Nafs-Aql knowledge base.</dd>
+          <dt>Measured by the project</dt><dd>Its default 2B model answered 31 of 35 physics questions with the project's tools and checks around it, and 23 alone. <cite>(<a href="https://github.com/rismanmattotorang/grandphysics/blob/main/docs/agents.md#measurements">GrandPhysics report</a>; the project wrote the questions)</cite></dd>
+          <dt>Limit</dt><dd class="limit">Version 0.1, an early release. No study with learners has been made.</dd>
+          <dt>Open it</dt><dd><a href="https://rismanmattotorang.github.io/grandphysics/">GrandPhysics website</a> · <a href="https://github.com/rismanmattotorang/grandphysics">GrandPhysics on GitHub</a></dd>
+        </dl>
+      </article>
+      <article class="card uc">
+        <div class="uc-head">
+          <span class="num">MVP released</span>
+          <h3>GrandMath</h3>
+          <p>An editor for relearning mathematics: a picture that moves, a number to change, then a statement a computer can check.</p>
+        </div>
+        <dl>
+          <dt>What you do with it</dt><dd>Follow a path from common divisors to reciprocity, animate a definition written in Lean, or see what a theorem rests on. A proof from the assistant counts only after Lean has accepted it.</dd>
+          <dt>What comes from Nafs-Aql</dt><dd>The engine for local models, and the code that groups, walks, draws and exports the graph of a library.</dd>
+          <dt>Measured by the project</dt><dd>The engine writes 13 tokens a second with a 4B model on four processor cores. <cite>(<a href="https://github.com/rismanmattotorang/grandmath/blob/main/SPECS.md">GrandMath specification</a>)</cite></dd>
+          <dt>Limit</dt><dd class="limit">The desktop packages are not signed yet. No study with learners has been made.</dd>
+          <dt>Open it</dt><dd><a href="https://rismanmattotorang.github.io/grandmath/">GrandMath website</a> · <a href="https://github.com/rismanmattotorang/grandmath">GrandMath on GitHub</a></dd>
+        </dl>
+      </article>
+    </div>
+    <p class="table-note">Two more projects, for chemistry<sup><a href="#note-chem" id="ref-chem" aria-label="Note 1, GrandChem">1</a></sup> and biology<sup><a href="#note-bio" id="ref-bio" aria-label="Note 2, GrandBio">2</a></sup>, are under development. They are also good examples of how people can use Nafs-Aql for scientific research, learning and development.</p>
+    <ol class="table-note" aria-label="Notes">
+      <li id="note-chem"><strong>GrandChem</strong>, not released yet: chemistry simulations beside the Lean theorems they draw. It uses the Nafs-Aql engine and graph code. <a href="https://rismanmattotorang.github.io/grandchem/">GrandChem website</a> · <a href="https://github.com/rismanmattotorang/grandchem">GrandChem on GitHub</a> <a href="#ref-chem" aria-label="Back to the text on GrandChem">↩</a></li>
+      <li id="note-bio"><strong>GrandBio</strong>, not released yet: the same approach for molecular biology and genomics, on the same engine and graph code. <a href="https://rismanmattotorang.github.io/grandbio/">GrandBio website</a> · <a href="https://github.com/rismanmattotorang/grandbio">GrandBio on GitHub</a> <a href="#ref-bio" aria-label="Back to the text on GrandBio">↩</a></li>
+    </ol>
+    <p class="table-note">All four are made by the Gaussian AI R&amp;D Team at <a href="https://gaussian.id">Gaussian.id</a>.</p>
   </div>
 </section>
 
@@ -64,7 +111,7 @@
       <div class="callout">
         <h2 id="read-title">How to read these</h2>
         <ul>
-          <li><strong>The evidence lines describe the need.</strong> They are not results of Nafs-Aql deployments, and no deployment is claimed.</li>
+          <li><strong>The evidence lines describe the need.</strong> For the sixteen cases, they are not results of Nafs-Aql deployments, and no deployment is claimed.</li>
           <li><strong>Sources are named by organisation and year.</strong> Some figures reached us through press summaries of the primary report and are worded "as reported". One is a vendor survey and is marked so. The <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/research/website_benchmark.md">research note</a> lists them.</li>
           <li><strong>Names of regulations are context for the need, not legal advice.</strong> Local processing helps with a duty of confidentiality. It is not, by itself, compliance with any regulation.</li>
           <li><strong>Rooms separate conversations, not access.</strong> There are no accounts: anyone who can reach the service can read any room. A room per client or matter organises the work; it does not restrict who can read it. Run the service with access keys when that matters.</li>
