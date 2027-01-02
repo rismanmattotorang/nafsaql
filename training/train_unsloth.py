@@ -7,8 +7,8 @@
 Configuration fixed by TR-004: LoRA rank 16, alpha 16, dropout 0, learning rate 2e-4, 1-3 epochs, effective
 batch 16, all attention and MLP projections; QLoRA (4-bit) for Qwen3 checkpoints, BF16 LoRA for Qwen3.5.
 Outputs (TR-006): the adapter with a SHA-256 content hash, merged GGUF in q4_k_m and q8_0, and a manifest that
-links the data snapshot, the configuration, library versions and every hash. The CPU reference machine must
-never train (TR-005): without a CUDA GPU this script stops before importing Unsloth.
+links the data snapshot, the configuration, library versions and every hash. Without a CUDA GPU this script stops
+before importing Unsloth; training/train_cpu.py trains on a CPU host (TR-005, decision 035).
 """
 import argparse, hashlib, json, os, platform, sys, time
 
@@ -69,7 +69,7 @@ def main():
         if not torch.cuda.is_available():
             raise ImportError
     except ImportError:
-        raise SystemExit("TR-005: no CUDA GPU found. Train on a GPU host (16 GB VRAM or more); see training/RUNBOOK.md.")
+        raise SystemExit("no CUDA GPU found. Use training/train_cpu.py on a CPU host (TR-005); see training/RUNBOOK.md.")
     from unsloth import FastLanguageModel  # noqa: E402  (imported only on a GPU host)
     from datasets import Dataset
     from trl import SFTConfig, SFTTrainer

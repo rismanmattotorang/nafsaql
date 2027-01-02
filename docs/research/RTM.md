@@ -69,8 +69,8 @@
 | TR-001 | SFT data schema | Prop distill | distillation | UT-072 | P3 |
 | TR-002 | Verified-only training data | Prop distill (i) | distillation | UT-073 | P3 |
 | TR-003 | Synthetic data | Prop distill (ii) | distillation | UT-074 | P3 |
-| TR-004 | Unsloth configuration | Unsloth docs | distillation | IT-094 | P3 |
-| TR-005 | GPU path | A-003 | distillation | IT-094 | P3 |
+| TR-004 | LoRA configuration | Unsloth docs, decision 035 | distillation | IT-094 | P3 |
+| TR-005 | Training host | A-003, decision 035 | distillation | IT-094 | P3 |
 | TR-006 | Checkpoints and export | NFR-012 | distillation | UT-075 | P3 |
 | TR-007 | Promotion gate | Prop distill (iii) | distillation, nafs-eval | ER-008 | P3 |
 | TR-008 | Replay and abstention | Prop distill (i) | distillation | UT-076 | P3 |

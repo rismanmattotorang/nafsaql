@@ -35,7 +35,7 @@ P2-T06 & E2.6 Gate G2 evaluation & Coupling test ($\ge$ 200 trials), calibration
 \toprule ID & Epic & Task & PW & Depends & MoSCoW\\\midrule
 P3-T01 & E3.1 Data pipeline & Dataset builder from verified traces; schema; dedupe; domain cap; abstain and replay mixing; privacy redaction & 1.5 & P2-T04 & Must\\
 P3-T02 & E3.2 Synthetic data & System 2 synthetic generation on benchmark-like prompts with held-out verifier & 1.0 & P3-T01 & Should\\
-P3-T03 & E3.3 Unsloth training & Unsloth LoRA scripts, GPU runbook (T4), checkpoint and adapter hashing, GGUF export & 1.5 & P3-T01 & Must\\
+P3-T03 & E3.3 LoRA training & LoRA training scripts for GPU and CPU hosts, runbook, checkpoint and adapter hashing, GGUF export & 1.5 & P3-T01 & Must\\
 P3-T04 & E3.4 Promotion & Promotion gate with confidence bounds, regression suite, human sign-off, one-command rollback & 1.5 & P3-T03 & Must\\
 \bottomrule\end{tabular}}
 \newcommand{\TasksPhaseE}{

@@ -1,6 +1,6 @@
 # Tazkiya runbook (Phase 3)
 
-Distillation turns verified System 2 answers into training data for System 1. Training needs a CUDA GPU with at least 16 GB of memory (TR-005), for example a Colab T4 or a rented L4. The CPU reference machine only builds data, evaluates and serves.
+Distillation turns verified System 2 answers into training data for System 1. Training runs on a GPU host or on a CPU host with BF16 instructions, never on a machine that is serving at that time (TR-005, [decision 035](../docs/decisions/035-training-without-a-gpu.md)). The first adapter is trained on a CPU.
 
 ## 1. Build the data on the CPU host
 
@@ -25,7 +25,7 @@ python3 training/tazkiya.py synthesize --n 200
 
 Code tasks that an evaluation or calibration set also holds are skipped.
 
-**These rules cannot be met from synthetic data alone.** Synthetic examples are limited to the number of live ones, and maths and code cannot both stay within 30%. [Decision 034](../docs/decisions/034-first-adapter-pilot-data.md) proposes a pilot set for the first adapter. Use it only once the owner has accepted that decision:
+**These rules cannot be met from synthetic data alone.** Synthetic examples are limited to the number of live ones, and maths and code cannot both stay within 30%. [Decision 034](../docs/decisions/034-first-adapter-pilot-data.md) is a pilot set for the first adapter only, accepted by the owner on 2 January 2027:
 
 ```bash
 python3 training/tazkiya.py synthesize --pilot            # 1,327 prompts no other set holds; about 66 hours on the reference machine
@@ -33,9 +33,25 @@ python3 training/tazkiya.py fetch-replay --n 2000
 python3 training/tazkiya.py build --pilot --out data/tazkiya/
 ```
 
-Each kept example is written as it is made. To go on after an interruption, pass the number of prompts already done as `--offset`. The manifest's `waived` list names every rule the pilot set aside.
+Each kept example is written as it is made, and the same command goes on after an interruption.
 
-## 2. Train on the GPU host
+On a processor with AMX or AVX512-BF16, `python3 training/synth_batch.py --pilot` writes the same answers in batches, which is faster. It needs the Hugging Face weights (`scripts/fetch_models.sh vllm`) and a running gateway for the verifier.
+
+ The manifest's `waived` list names every rule the pilot set aside.
+
+## 2. Train
+
+On a CPU host with AMX or AVX512-BF16 and 16 GB of memory:
+
+```bash
+pip install torch transformers safetensors
+python3 training/train_cpu.py --data data/tazkiya/train.jsonl --val data/tazkiya/val.jsonl --out runs/tazkiya-1 --bench   # estimate the time
+python3 training/train_cpu.py --data data/tazkiya/train.jsonl --val data/tazkiya/val.jsonl --out runs/tazkiya-1
+```
+
+It saves a checkpoint every 10 steps; the same command goes on from there.
+
+On a GPU host:
 
 ```bash
 pip install "unsloth==2026.10.*" "transformers>=5" trl datasets
@@ -46,7 +62,7 @@ The configuration is fixed by TR-004:
 
 - LoRA r 16, alpha 16, dropout 0, on all attention and MLP projections;
 - learning rate 2e-4 and effective batch 16;
-- QLoRA for Qwen3, BF16 LoRA for Qwen3.5.
+- on a GPU, QLoRA for Qwen3 and BF16 LoRA for Qwen3.5; on a CPU, BF16 LoRA for both.
 
 The run directory contains:
 
