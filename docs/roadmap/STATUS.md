@@ -107,14 +107,14 @@ All measurements after 14:00 are marked "shared machine" (ASSUMPTIONS A-027). Th
 |---|---|---|---|---|---|
 | Math (numeric + SymPy) | 2,000 | 1.000 | 2,800 | 0.000 | 0.0013 |
 | JSON Schema | 24 | 1.000 | 53 | 0.000 | 0.067 |
-| Code, EvalPlus tests (MBPP+, HumanEval+) | 364 | 0.995 | 754 | 0.109 | 0.133 |
-| Code, original tests (MBPP, HumanEval) | 210 | 1.000 | 540 | 0.107 | 0.137 |
+| Code, EvalPlus tests (MBPP+, HumanEval+) | 364 | 0.995 | 676 | 0.009 | 0.019 |
+| Code, original tests (MBPP, HumanEval) | 210 | 1.000 | 512 | 0.059 | 0.083 |
 | Judge (rubric, JSON-constrained) | 23 | 1.000 | 22 | 0.045 | 0.23 |
 
 Notes on the table:
 
 - **Math** meets the ER-003 target (φ upper bound ≤ 0.01).
-- **Code φ is an upper bound** inflated by equivalent mutants (A-030). The surviving mutants are boundary flips that also pass EvalPlus's far larger test sets.
+- **Code φ leaves out mutants that behave like the reference solution** (A-030; `benchmarks/verifier_rates_phase49/`, measured in a cloud container on 2 January 2027): 78 of 754 and 28 of 540. Two of the 78 are really wrong; counting them gives 0.012 (upper bound 0.023). Without the filter φ was 0.109 and 0.107. The ≤ 0.01 target is not shown to be met, because the upper bound is above it.
 - **Three verifier defects were found and fixed** by measuring on EvalPlus:
   - Python 3.10 rejected long lines with multi-byte text (tests are now compiled from bytes);
   - the sandbox memory limit was too low for some MBPP+ tests;
@@ -368,6 +368,6 @@ Flash attention, a q8_0 KV cache and 3 instead of 4 threads showed no consistent
 
 1. **Release-scale runs.** The 4,600-task baseline, G2 (700 pairs) and calibration (2,900 samples) need a faster host or nightly slices. Until then the fixed gate rule stays in force.
 2. **Phase-3 training** needs about 5,000 verified traces (or synthetic examples), operator-supplied replay data (A-031) and a GPU host.
-3. **Code φ** needs an equivalent-mutant filter before it can be compared with the ≤ 0.01 target (A-030).
+3. **Code φ** is 0.009 with the equivalent-mutant filter, with an upper bound of 0.019. Showing ≤ 0.01 needs more mutants or stronger tests (A-030).
 4. **Shared machine.** Re-run the tuning and speculative-decoding studies when the host is idle.
 5. **Judge cost** is 20–45 s per answer on this CPU (longer under load). No judge runs on the fast path (SR-003's lightweight check).

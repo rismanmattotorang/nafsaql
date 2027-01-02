@@ -17,9 +17,11 @@ mutant with changed code was read by hand. Two EvalPlus ones are really wrong, s
 - `mbpp_plus-129` `false_to_true`: accepts a square whose anti-diagonal alone is off
 - `mbpp_plus-123` `plus_to_minus`: misses an amicable number equal to the limit or one below it
 
-## Left to do
+## Result
 
-- state phi with those two counted as wrong, next to the filtered figure
-- update A-030 in `ASSUMPTIONS.md`, the verifier table and "Known issues" in `docs/roadmap/STATUS.md`, and the table in
-  `docs/features_and_results.md`; the 0.01 target is not shown to be met
-- run the whole Rust test suite and lint, open the pull request, and merge after PR 24 and PR 30
+| Tests | φ without the filter | φ with it | With the two counted as wrong |
+|---|---|---|---|
+| EvalPlus | 0.109 (82 of 754, ≤ 0.133) | 0.009 (6 of 676, ≤ 0.019) | 0.012 (8 of 678, ≤ 0.023) |
+| Original | 0.107 (58 of 540, ≤ 0.137) | 0.059 (30 of 512, ≤ 0.083) | |
+
+The bounds are Clopper-Pearson, 95 %, two-sided. The specification's target of 0.01 is not shown to be met, because the bound is above it.
