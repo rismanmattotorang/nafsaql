@@ -10,7 +10,7 @@ exact verifier, asked over POST /v1/verify, so a gateway must be running (it nee
 fresh attempts, without the feedback the gateway would give. Only verified answers are written. The same command goes on
 after an interruption (OUT.done lists the finished prompts). Needs torch and transformers, and about 14 GB of memory.
 """
-import argparse, json, os, random, sys, time, urllib.request, uuid
+import argparse, ctypes, json, os, random, sys, time, urllib.request, uuid
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tazkiya as T  # noqa: E402
@@ -23,7 +23,7 @@ def main(argv=None):
     ap.add_argument("--pilot", action="store_true", required=True)
     ap.add_argument("--model", default=os.path.join(T.ROOT, "models", "hf", "Qwen3-4B-Thinking-2507"))
     ap.add_argument("--out", default=os.path.join(T.ROOT, "data", "tazkiya", "synthetic.jsonl"))
-    ap.add_argument("--gateway", default="http://127.0.0.1:8080"); ap.add_argument("--slots", type=int, default=20)
+    ap.add_argument("--gateway", default="http://127.0.0.1:8080"); ap.add_argument("--slots", type=int, default=28)
     ap.add_argument("--budget", type=int, default=1024); ap.add_argument("--answer-max", type=int, default=768)
     ap.add_argument("--attempts", type=int, default=2); ap.add_argument("--max-minutes", type=float, default=0)
     ap.add_argument("--bench", type=float, default=0, help="seconds"); ap.add_argument("--seed", type=int, default=0)
@@ -71,7 +71,13 @@ def main(argv=None):
     emb = get("model.embed_tokens.weight"); fin = get("model.norm.weight").float()
     head = pack(emb if c["tie_word_embeddings"] else get("lm_head.weight"))
     print(f"model ready in {time.time() - t0:.0f} s, {S} slots", flush=True)
-    K = [torch.empty(S, KV, TM, D, dtype=torch.bfloat16) for _ in range(L)]; V = [torch.empty(S, KV, TM, D, dtype=torch.bfloat16) for _ in range(L)]
+    K, V = ([torch.empty(S, KV, TM, D, dtype=torch.bfloat16) for _ in range(L)] for _ in range(2))
+    libc = ctypes.CDLL(None)
+    def release(i):
+        """Gives a finished slot's memory back, so the cache costs what the answers in progress need and not the longest ones."""
+        for t in K + V:
+            a0 = t[i].data_ptr(); lo = (a0 + 4095) // 4096 * 4096; hi = (a0 + t[i].nbytes) // 4096 * 4096
+            libc.madvise(ctypes.c_void_p(lo), ctypes.c_size_t(hi - lo), 4)  # MADV_DONTNEED
     inv = 1.0 / (c["rope_theta"] ** (torch.arange(0, D, 2).float() / D))
     ang = torch.arange(TM).float()[:, None] * inv; COS, SIN = torch.cat([ang, ang], -1).cos(), torch.cat([ang, ang], -1).sin()
 
@@ -171,7 +177,7 @@ def main(argv=None):
                 if x == THINK_END and s["answer"] is None:
                     s["answer"] = len(s["out"])
                 if s["ended"] or (s["answer"] is not None and len(s["out"]) - s["answer"] >= a.answer_max):
-                    finish(s); slot[i] = None
+                    finish(s); slot[i] = None; release(i)
     print(f"finished: {kept} kept of {finished} -> {a.out}")
     return 0
 
