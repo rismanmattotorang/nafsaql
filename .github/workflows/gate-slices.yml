@@ -10,7 +10,7 @@ on:
         required: true
   # A change to the rehearsal manifest on a pull request's branch runs the rehearsal. It can never start a gate run.
   pull_request:
-    paths: [benchmarks/gate_runs/rehearsal.json, scripts/gate_slices.py, scripts/eval_preflight.py, .github/workflows/gate-slices.yml]
+    paths: [benchmarks/gate_runs/rehearsal.json, scripts/gate_slices.py, scripts/eval_preflight.py, scripts/import_eval_runs.py, .github/workflows/gate-slices.yml]
 concurrency:
   group: gate-slices-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
   cancel-in-progress: true
@@ -64,3 +64,17 @@ jobs:
           name: slice-${{ matrix.index }}-attempt-${{ github.run_attempt }}
           path: slice-${{ matrix.index }}.json
           retention-days: 90
+  # Checks the slices together, as an import would. A repeated slice counts with its last attempt.
+  check:
+    needs: slice
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { pattern: slice-*, path: slices }
+      - run: |
+          files=()
+          for i in $(ls slices | sed -E 's/^slice-([0-9]+)-attempt-[0-9]+$/\1/' | sort -nu); do
+            files+=("$(ls -d slices/slice-"$i"-attempt-* | sort -V | tail -1)/slice-$i.json")
+          done
+          python3 scripts/import_eval_runs.py --manifest "$MANIFEST" --commit "$(git rev-parse HEAD)" --check-only "${files[@]}"

@@ -141,6 +141,11 @@ class Import(unittest.TestCase):
         code, out = self.go("--apply", docs=[self.slice(0), self.slice(1)])
         self.assertEqual(code, 1)
         self.assertIn("never evidence", out)
+        docs = [self.slice(0), self.slice(1)]
+        code, out = self.go("--check-only", docs=docs)
+        self.assertEqual(code, 0, out)
+        self.assertIn("an import refuses them", out)
+        self.assertEqual(self.go("--check-only", docs=docs[:1])[0], 1)
 
 
 if __name__ == "__main__":

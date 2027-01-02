@@ -121,6 +121,7 @@ never `core_set`. It reuses G0's question builder and runs last.
 
 1. Now: the tools, `gate-slices.yml`, `scripts/gate_slices.py` and the import script, with their manifests in
    `benchmarks/gate_runs/`, and test them with a two-slice rehearsal that is not stored as evidence.
+   The workflow's last job checks all slices together, and that an import would refuse the rehearsal.
 2. After PR 24: the G0 questions and the harness change.
 3. After PR 22: freeze the commit, then G2, G0 and the curve. PR 22 replaces the engine, so results taken earlier would describe
    an engine that is no longer shipped.

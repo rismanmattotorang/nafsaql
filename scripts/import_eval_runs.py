@@ -5,6 +5,9 @@ It only ever adds runs: it never changes or deletes one. Without --apply it prin
 Stop the gateway first (scripts/gateway.sh stop).
 
   python3 scripts/import_eval_runs.py --manifest MANIFEST --commit SHA [--store data/runtime/nafs.sqlite] [--apply] SLICE.json ...
+
+--check-only needs no store: it reports whether the slices are complete and consistent, and for a rehearsal also that an
+import would refuse them. The gate-slices workflow runs it on GitHub after the slices.
 """
 import argparse, collections, datetime, json, os, re, sqlite3, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -92,12 +95,20 @@ def main(argv=None):
     a.add_argument("--store", default=os.path.join(gs.ROOT, "data", "runtime", "nafs.sqlite"))
     a.add_argument("--dataset", help="the question file (default: data/bench/<benchmark>.jsonl)")
     a.add_argument("--apply", action="store_true")
+    a.add_argument("--check-only", action="store_true")
     a.add_argument("files", nargs="+")
     a = a.parse_args(argv)
     m, files = gs.load(a.manifest), []
     for p in a.files:
         with open(p) as f:
             files.append((os.path.basename(p), json.load(f)))
+    if a.check_only:
+        bad = check(m, gs.sha256(a.manifest), a.commit, files, allow_rehearsal=True)
+        if m["purpose"] != "gate" and not check(m, gs.sha256(a.manifest), a.commit, files):
+            bad.append("an import would accept this rehearsal")
+        print("\n".join(["Problems:"] + bad) if bad else f"{len(files)} slices, complete and consistent"
+              + ("" if m["purpose"] == "gate" else "; an import refuses them, because this is a rehearsal"))
+        return 1 if bad else 0
     bad = check(m, gs.sha256(a.manifest), a.commit, files)
     bad = bad or dataset_problems(m, files, a.dataset or os.path.join(gs.ROOT, "data", "bench", m["benchmark"] + ".jsonl"))
     if not os.path.isfile(a.store):
