@@ -641,3 +641,109 @@ async fn failing_asserts_report_the_value_they_got() {
         assert!(ev.contains(want), "{want}\n{ev}");
     }
 }
+
+fn comparison_job(reference: &str, mutants: &[&str]) -> equivalence::Job {
+    equivalence::Job {
+        task: "t".into(),
+        entry: Some("f".into()),
+        reference: reference.into(),
+        tests: vec!["assert f([3, 1, 2], 2) is not None".into()],
+        mutants: mutants.iter().map(|m| m.to_string()).collect(),
+    }
+}
+
+/// A-030: a boundary flip that cannot matter is told from one that can, on inputs the test does not use.
+#[tokio::test]
+async fn equivalent_mutants_are_told_from_wrong_ones() {
+    use equivalence::Verdict::*;
+    let reference =
+        "def f(xs, k):\n    \"\"\"Largest item below k, or k. x < y\"\"\"\n    best = None\n    for x in xs:\n        if x < k and (best is None or x > best):\n            best = x\n    return k if best is None else best\n";
+    let got = hub()
+        .compare_mutants(&comparison_job(
+            reference,
+            &[
+                &reference.replace("x > best", "x >= best"),
+                &reference.replace("x < k", "x <= k"),
+                &reference.replace("x < y", "x <= y"),
+                &reference.replace(
+                    "best = None\n    for",
+                    "best = None\n    while xs and xs[0] == k: pass\n    for",
+                ),
+                "def f(xs, k:\n",
+            ],
+        ))
+        .await;
+    let verdicts: Vec<_> = got.iter().map(|c| c.verdict).collect();
+    assert_eq!(
+        verdicts,
+        [Same, Different, Identical, Different, Different],
+        "{got:?}"
+    );
+    assert!(got[0].inputs >= 50);
+    assert!(got[1].input.is_some() && got[1].expected != got[1].got);
+}
+
+/// A mutant that stops the run is undecided, and the mutants after it are still compared. With too few
+/// inputs to compare, or no reference to run, nothing is decided.
+#[tokio::test]
+async fn a_comparison_that_cannot_finish_decides_nothing() {
+    use equivalence::Verdict::*;
+    let reference = "def f(xs, k):\n    return k\n";
+    let crash = "import os\ndef f(xs, k):\n    os._exit(1)\n";
+    let wrong = "def f(xs, k):\n    return k + 1\n";
+    let verdicts = |got: Vec<equivalence::Comparison>| -> Vec<_> {
+        got.into_iter().map(|c| c.verdict).collect()
+    };
+    let h = hub();
+    let got = h
+        .compare_mutants(&comparison_job(reference, &[crash, wrong]))
+        .await;
+    assert_eq!(verdicts(got), [Undecided, Different]);
+    let picky = "def f(xs, k):\n    if (xs, k) != ([3, 1, 2], 2):\n        raise ValueError\n    return k\n";
+    let got = h.compare_mutants(&comparison_job(picky, &[wrong])).await;
+    assert_eq!(verdicts(got), [Undecided]);
+    // A reference that brings the run down leaves an unchanged mutant recognisable.
+    let noted = format!("{crash}    # note\n");
+    let got = h
+        .compare_mutants(&comparison_job(crash, &[wrong, &noted]))
+        .await;
+    assert_eq!(verdicts(got), [Undecided, Identical]);
+    let got = h
+        .compare_mutants(&comparison_job("def g(:\n", &[wrong]))
+        .await;
+    assert_eq!(verdicts(got), [Undecided]);
+}
+
+/// The rates leave out equivalent mutants, keep a proven false accept, and keep the figures with all mutants.
+#[tokio::test]
+async fn code_phi_leaves_out_equivalent_mutants() {
+    // `>` and `>=` pick the same larger number. The weak test also accepts `a - b`, which is wrong.
+    let item = |id: &str, name: &str, body: &str, test: &str| {
+        let v = VerificationInputs {
+            tests: Some(vec![test.into()]),
+            ..Default::default()
+        };
+        let code = format!("def {name}(a, b):\n    return {body}\n");
+        (id.to_string(), v, code)
+    };
+    let cases = mutation::code_cases(&[
+        item(
+            "larger",
+            "larger",
+            "a if a > b else b",
+            "assert larger(2, 5) == 5",
+        ),
+        item("total", "total", "a + b", "assert total(4, 0) == 4"),
+    ]);
+    let rep = mutation::run(&hub(), cases, 2, |_, _| {}).await;
+    let c = &rep["verifiers"]["code_tests"];
+    // gt_to_ge, plus_to_minus and one return_none for each task
+    assert_eq!(c["unfiltered"]["n_wrong"], 4, "{c}");
+    assert_eq!(c["unfiltered"]["accepted_wrong"], 2, "{c}");
+    assert_eq!(c["n_wrong"], 3, "{c}");
+    assert_eq!(c["accepted_wrong"], 1, "{c}");
+    assert_eq!(c["false_accepts"][0]["label"], "plus_to_minus");
+    assert_eq!(c["equivalent_filter"]["excluded"], 1);
+    assert_eq!(c["equivalent_filter"]["sensitivity"]["share"], 1.0);
+    assert_eq!(rep["rates"]["code_tests"]["n_mutants"], 3);
+}
