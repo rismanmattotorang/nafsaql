@@ -483,6 +483,35 @@ struct MatJob<'a> {
     out: OutPtr,
 }
 
+/// Rows `lo..hi` of one job against the packed activations. A function of its own, never inlined: inside `matmul_group`
+/// its buffer and code made the loop beside it, which writes tokens, slower (`benchmarks/engine_phase49`).
+///
+/// # Safety
+/// No other thread writes these rows of the job's output, and the output outlives the call.
+#[inline(never)]
+unsafe fn packed_rows(
+    panel: &panel::Panel,
+    j: &MatJob,
+    bytes: &[u8],
+    rb: usize,
+    lo: usize,
+    hi: usize,
+) {
+    let rows = j.w.dims[1] as usize;
+    let mut tmp = [0.0f32; panel::ROWS * panel::ACTS];
+    for r0 in (lo..hi).step_by(panel::ROWS) {
+        let r1 = (r0 + panel::ROWS).min(hi);
+        for g in 0..panel.groups() {
+            let (b0, width) = (g * panel::ACTS, panel.width(g));
+            panel.dot_rows(j.w.kind, &bytes[r0 * rb..r1 * rb], rb, g, &mut tmp);
+            for (i, &v) in tmp[..(r1 - r0) * width].iter().enumerate() {
+                let (r, b) = (r0 + i / width, b0 + i % width);
+                j.out.set(b * rows + r, v);
+            }
+        }
+    }
+}
+
 // nafs-aql: where each row of a batch writes and reads its attention cache.
 //
 // Both shapes run the same forward pass, because every matmul in it is the same work whatever a row belongs to:
@@ -1022,20 +1051,8 @@ impl Model {
                         let rb = row_bytes(j.w.kind, n);
                         let bytes = self.g.bytes(j.w);
                         if packed && panel::applies(j.w.kind, n, nb) {
-                            let mut tmp = [0.0f32; panel::ROWS * panel::ACTS];
-                            for r0 in ((a - off)..(z - off)).step_by(panel::ROWS) {
-                                let r1 = (r0 + panel::ROWS).min(z - off);
-                                for g in 0..panel.groups() {
-                                    let (b0, width) = (g * panel::ACTS, panel.width(g));
-                                    let w = &bytes[r0 * rb..r1 * rb];
-                                    panel.dot_rows(j.w.kind, w, rb, g, &mut tmp);
-                                    for (i, &v) in tmp[..(r1 - r0) * width].iter().enumerate() {
-                                        let (r, b) = (r0 + i / width, b0 + i % width);
-                                        // SAFETY: as below.
-                                        unsafe { j.out.set(b * rows + r, v) };
-                                    }
-                                }
-                            }
+                            // SAFETY: as below.
+                            unsafe { packed_rows(panel, j, bytes, rb, a - off, z - off) };
                             off += rows;
                             continue;
                         }
