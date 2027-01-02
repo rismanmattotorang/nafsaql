@@ -76,11 +76,14 @@ introduction film built from code (`tools/intro-video/`, `docs/research/website_
 
 ## Changes since 25 December
 
-One fix in the code, and packaging. The product checks below were not repeated for them; CI ran the full test suite.
+Two fixes in the code, and packaging. The product checks below were not repeated for them; CI ran the full test suite.
 
 - An event stream that starts with a byte order mark no longer crashes the task that reads it (RUSTSEC-2026-0733, in a
   parser the gateway, the MCP server and the desktop app use; no fixed release of it exists, so the mark is removed
   first, in `rust/crates/nafs-sse`).
+- Undoing a change to memory goes by the order the changes were written, not by their stored times. Before, when two
+  changes were stored with nearly the same time, or the clock was set back between them, undo could overwrite the later
+  change or refuse to undo the last one.
 - A disk image for Intel Macs. Only the Apple silicon one was built before, and it does not run on an Intel Mac.
 - The Windows app carries its C runtime, so it no longer needs the Visual C++ redistributable, and no longer opens a
   console window beside itself.
