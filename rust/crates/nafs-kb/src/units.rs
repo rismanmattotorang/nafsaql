@@ -879,8 +879,8 @@ impl Kb {
                         "plan": serde_json::to_string(&plan).unwrap_or_default(), "refresh": n.refresh }),
             )
             .await?;
-        let id = first_string(Some(r))
-            .ok_or_else(|| KbError::Store("create returned no id".into()))?;
+        let id =
+            first_string(Some(r)).ok_or_else(|| KbError::Store("create returned no id".into()))?;
         self.queue_crawl(kb, &id, false);
         self.get_unit(kb, &id).await
     }

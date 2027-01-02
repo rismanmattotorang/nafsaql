@@ -632,8 +632,8 @@ impl Store {
                 json!({ "name": name, "description": description.trim() }),
             )
             .await?;
-        let id = first_string(Some(r))
-            .ok_or_else(|| KbError::Store("create returned no id".into()))?;
+        let id =
+            first_string(Some(r)).ok_or_else(|| KbError::Store("create returned no id".into()))?;
         self.get_kb(&id).await
     }
 
@@ -785,8 +785,8 @@ impl Store {
                         "sha256": d.sha256, "path": d.path, "src": d.source }),
             )
             .await?;
-        let id = first_string(Some(r))
-            .ok_or_else(|| KbError::Store("create returned no id".into()))?;
+        let id =
+            first_string(Some(r)).ok_or_else(|| KbError::Store("create returned no id".into()))?;
         self.get_document(kb, &id).await
     }
 
