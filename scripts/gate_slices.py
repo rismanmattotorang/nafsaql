@@ -100,6 +100,8 @@ def run(manifest, index, out):
     fetch(m)
     sh = lambda *a, **k: subprocess.run(a, cwd=ROOT, check=True, **k)
     sh(sys.executable, "-I", "scripts/build_item_set.py", "--no-fetch")
+    if m["benchmark"] in ("g0_set", "curve_set"):
+        sh(sys.executable, "-I", "scripts/build_g0_sets.py")
     dataset = os.path.join(ROOT, "data", "bench", m["benchmark"] + ".jsonl")
     if sha256(dataset) != m["dataset_sha256"]:
         raise SystemExit(f"{m['benchmark']} is not the question file the manifest names")

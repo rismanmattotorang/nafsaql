@@ -101,28 +101,29 @@ checks the count but not the domains, so **it would show a pass that the require
 
 With G2's results this gives about 5,220 quick and 4,730 careful answers.
 
-Work needed, after PR 24 is in `main` because it edits the same script:
+Built: `scripts/build_g0_sets.py` makes `g0_set` (these 3,300 questions) and stops if a question is in another set. The
+manifest is `g0.json`. Structured, science and general questions are marked `hidden`: the product never sees their check, so
+each gets one attempt. The careful mode retries after a failed check, so it could otherwise find an option by elimination, and
+the message of a failed schema names the expected value. The judge is off in these runs for the same reason of one attempt.
+Answers are recorded under the question's own area. `g0_timing.json` is a 50-question timing test on the curve's questions and is
+never evidence; the slice sizes of `g0.json` and `curve.json` are estimates until it has run.
 
-- the question builder, with a check that no question is in another set;
-- a small harness change: today any question with a reference answer is recorded as maths;
-- **one attempt only for multiple choice.** The careful mode retries after a failed check, so it could otherwise find the
-  option by elimination and its accuracy would be inflated;
-- a 50-question timing test, since the two new areas have not been timed.
-
-"Domains" is read here as subject areas. That reading goes in a decision record.
+"Domains" is read here as subject areas ([decision 037](../decisions/037-g0-subject-areas.md)).
 
 ## P0-T05: the thinking-budget curve
 
 Accuracy at budgets of 128, 256, 512, 1,024 and 2,048 tokens, in each of the five areas (hypothesis H4). The specification sets no
 sample size; 150 questions an area is proposed. It chooses a setting, so it uses training questions or ones held out of G0,
-never `core_set`. It reuses G0's question builder and runs last.
+never `core_set`. `build_g0_sets.py` makes `curve_set`, the manifest is `curve.json`, and it runs last. Its code questions are
+from the unreviewed part of MBPP, each with a solution that passes its tests, because almost all of MBPP's training split is also
+in MBPP+.
 
 ## Order
 
 1. Now: the tools, `gate-slices.yml`, `scripts/gate_slices.py` and the import script, with their manifests in
    `benchmarks/gate_runs/`, and test them with a two-slice rehearsal that is not stored as evidence.
    The workflow's last job checks all slices together, and that an import would refuse the rehearsal.
-2. After PR 24: the G0 questions and the harness change.
+2. Built, and needs `gsm8k_train_baseline.jsonl` from PR 24: the G0 and curve questions and the harness change. Then the timing test.
 3. After PR 22: freeze the commit, then G2, G0 and the curve. PR 22 replaces the engine, so results taken earlier would describe
    an engine that is no longer shipped.
 4. Import on the iMac, read the gates, and commit the evidence. A gate that fails is reported as failed.
@@ -133,3 +134,6 @@ never `core_set`. It reuses G0's question builder and runs last.
   new ones alone.
 - These runs say nothing about speed on the reference machine. G1 and NFR-E01 to E03 still need the iMac.
 - Runner speeds vary, and GitHub can queue jobs, so the hours are estimates.
+- **The calibration set is not fully apart from `core_set`.** 103 of the 1,373 questions in `core_set` are MBPP+ versions of MBPP
+  training questions in `calib_set`. The main G2 run uses no fitted calibration, so it is not affected. The first 100 questions,
+  which also test PR 3, use it: results for PR 3 are to be given with and without the shared questions.
