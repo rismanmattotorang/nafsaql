@@ -2793,6 +2793,9 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
             }
         }
 
+        if source_texts.iter().any(|t| !t.is_empty()) {
+            final_text = crate::support::tidy_citations(&final_text);
+        }
         // Phase 26: which sentences of the answer the passages support. Reported, never used to change the text.
         if cfg.knowledge.support_check
             && source_texts.iter().any(|t| !t.is_empty())

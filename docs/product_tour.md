@@ -82,6 +82,13 @@ The gate escalates only when the error it expects to save is worth the waiting t
 
 Paste an address, see what the page is, choose how much of it to read, and ask. Every model runs on your computer.
 
+<table>
+<tr>
+<td width="50%"><img src="shared/screenshots/pack_preview.png" alt="A web page looked at before it is added: its summary, the choice of pages and the suggested links" width="100%"><br><sub><b>Look before you add.</b> What the page is, how much to take, and which links to read first.</sub></td>
+<td width="50%"><img src="shared/screenshots/pack_study.png" alt="Studying a source: key terms, outline, and questions with a quoted answer" width="100%"><br><sub><b>Study a source.</b> Every answer quotes the text word for word.</sub></td>
+</tr>
+</table>
+
 - **Look before you add.** The page is read by rules in about a second: what kind of page it is, its outline, the facts in its side table, and the further pages worth reading. The quick model can suggest which links to follow. Nothing is stored until you say so.
 - **Only what belongs.** Say what the pack is about, words a page must or must not have, its length and language. Every page left out is listed with the reason.
 - **Kept up to date.** By hand, daily, weekly or monthly. An unchanged passage keeps its index and its graph facts.
@@ -200,7 +207,7 @@ People whose documents cannot leave the building, and who need to know which ans
 
 <table>
 <tr>
-<td width="50%"><img src="shared/screenshots/knowledge.png" alt="The Knowledge page: documents, passages and search"><br><sub><b>Your library.</b> Searchable by its words seconds after upload, by meaning soon after.</sub></td>
+<td width="50%"><img src="shared/screenshots/knowledge.png" alt="A knowledge pack with its web sources, and search"><br><sub><b>Your packs.</b> Searchable by its words seconds after upload, by meaning soon after.</sub></td>
 <td width="50%"><img src="shared/screenshots/knowledge_chat.png" alt="A chat answer with numbered sources"><br><sub><b>Answers with sources.</b> Click a number to read the passage.</sub></td>
 </tr>
 <tr>

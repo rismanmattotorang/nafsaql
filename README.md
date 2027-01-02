@@ -79,6 +79,10 @@ verdict is final; agreement between samples is a hint, never proof.
 <td width="50%"><img src="docs/shared/screenshots/desktop_chat.png" alt="The desktop app showing a checked answer"><br><sub><b>Native desktop app.</b> The same features as the Web app, tested side by side.</sub></td>
 <td width="50%"><img src="docs/shared/screenshots/files_memory.png" alt="Memory files and their change log"><br><sub><b>Memory you can edit.</b> Every change has a reason and can be undone.</sub></td>
 </tr>
+<tr>
+<td width="50%"><img src="docs/shared/screenshots/pack_preview.png" alt="A web page looked at before it is added to a knowledge pack"><br><sub><b>Paste a web address.</b> See what the page is and choose how much of it to read.</sub></td>
+<td width="50%"><img src="docs/shared/screenshots/pack_study.png" alt="Key terms, an outline and questions written from a source"><br><sub><b>Study a source.</b> Every answer quotes the text word for word.</sub></td>
+</tr>
 </table>
 
 <details>
@@ -86,7 +90,7 @@ verdict is final; agreement between samples is a hint, never proof.
 <br>
 <table>
 <tr>
-<td width="33%"><img src="docs/shared/screenshots/knowledge.png" alt="The Knowledge page"><br><sub>Library</sub></td>
+<td width="33%"><img src="docs/shared/screenshots/knowledge.png" alt="The Knowledge page"><br><sub>Knowledge packs</sub></td>
 <td width="33%"><img src="docs/shared/screenshots/files.png" alt="A document overview on the Files page"><br><sub>Files</sub></td>
 <td width="33%"><img src="docs/shared/screenshots/files_search.png" alt="Search across documents, memory and skills"><br><sub>Search everything</sub></td>
 </tr>
