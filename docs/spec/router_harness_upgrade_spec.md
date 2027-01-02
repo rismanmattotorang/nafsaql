@@ -21,7 +21,7 @@ it costs today.
 | **H-2** | Compaction is one step: the transcript is replaced by a task message and a summary | `dsh` prunes long tool results first (8,192 → 4,096 head + 1,024 tail), summarises only if still over 0.8 × window, never splits a call from its result, rejects a summary that is not smaller | FR-H2 |
 | **H-3** | A reply cut at the token budget is parsed as if it were whole | `dsh` drops every tool call from a message that ended on `max-tokens` | FR-H3 |
 | **H-4** | The stall guard reacts to the same *failure*; nothing names the same *attempt* before it fails | `dsh`'s repeat-tool chain: thresholds 3 / 5 / 8, gentle then detailed, naming the call | FR-H4 |
-| **H-5** | An observation's middle is gone once truncated | `dsh` spills a long result to a file and shows a head-and-tail preview with the path | FR-H5 (specified) |
+| **H-5** | An observation's middle is gone once truncated | `dsh` spills a long result to a file and shows a head-and-tail preview with the path | FR-H5 (implemented, off) |
 | **K-1** | One ingestion queue: a 187-byte upload waited five minutes behind a 517-passage re-index, and the graph build behind both | Found by the live sweep of this phase | FR-K61 |
 
 ## 2. The specification — the gate
@@ -85,10 +85,11 @@ it costs today.
 - **FR-H4 — the repeat notice.** The same action text sent a third time draws a gentle notice, a fifth time a
   detailed one naming the action's first line; the notice is added after the stall guard has taken the step's
   signature, so it never hides an identical failure from it. Implemented: `repeat_notice`.
-- **FR-H5 — spill (specified).** An observation over `max_observation_bytes` is kept whole in the run's scratch
-  directory and the model sees a head, a tail and the path. Deferred: the action vocabulary has no *read*; the
-  model reads only by running Python, so a spilled file needs either a `read` action or a `run cat` convention,
-  and that is a prompt change to measure, not a mechanism.
+- **FR-H5 — spill (implemented, off: `[harness.ext] spill`).** An output too long to show is kept whole beside the run; the
+  model sees its head, its tail and its name, and may read lines of it with a `read` block or open it from its own Python. Measured on the quick model
+  only (11 tasks whose answer lies in the middle of a long output, with and without it, `benchmarks/spill_ab_system1.json`): it never
+  used `read`, neither side passed a task, and with it on the runs wrote 14 % more tokens. So it stays off.
+  It has not been measured on System 2.
 
 ## 4. The specification — ingestion
 
@@ -99,7 +100,7 @@ it costs today.
 ## 5. What Phase 22 implements, and what it defers
 
 Implemented: FR-R1, FR-R2, FR-R3, FR-R4, FR-H1 to FR-H4, FR-K61 (FR-H2 measured inert, see above), and in Phase 23 FR-R6. Specified and deferred, with the reason: FR-R5
-(a labelled example set and a calibration measurement first), FR-H5 (a read action first).
+(a labelled example set and a calibration measurement first). FR-H5 followed on 2 January 2027 and is off.
 
 ## 5a. What was measured on a live ledger (Phase 23)
 

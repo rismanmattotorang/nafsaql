@@ -365,6 +365,8 @@ session_log = true                     # FR-476: keep each run's record so it ca
 cycle_guard = false                    # FR-477: notice A, B, A, B and stop after cycle_stop_after rounds. Off: not measured on a model
 cycle_stop_after = 3
 miss_hint = false                      # FR-478: a patch that missed is shown the closest lines of the file. Off: not measured on a model
+spill = false                          # FR-H5: an output too long to show is saved whole; the model sees its ends and its name and may read lines of it with a ```read block. Off: the quick model never used it (benchmarks/spill_ab_system1.json)
+spill_max_bytes = 262144               # FR-H5: bytes of saved outputs one run may keep
 memory_redact_secrets = true           # FR-479: mask keys, tokens and passwords in a turn before the recall memory stores it
 memory_max_unused_days = 0             # FR-479: "tidy memory" also removes episodes (never notes) not recalled for this many days; 0 = never
 # FR-475: rules on what a run may edit or run; the last match wins, no match allows, "ask" refuses inside a run. Example:

@@ -40,6 +40,11 @@ pub struct ExtConfig {
     /// FR-478: when a patch's old lines are not found, show the closest lines of the file with their numbers,
     /// or say that the edit seems to be applied already.
     pub miss_hint: bool,
+    /// FR-H5: an output too long to show is kept whole beside the run; the model sees its head, its tail and its
+    /// name, and may read a range of its lines with a ```read block ([`crate::spill`]).
+    pub spill: bool,
+    /// FR-H5: bytes of such outputs one run may keep, and the most one of its own Python runs may print into one.
+    pub spill_max_bytes: usize,
     /// FR-479: mask keys, tokens and passwords in a turn before the recall memory stores it.
     pub memory_redact_secrets: bool,
     /// FR-479: remove recall episodes (never notes) not recalled for this many days when the memory is
@@ -61,6 +66,8 @@ impl Default for ExtConfig {
             cycle_guard: false,
             cycle_stop_after: 3,
             miss_hint: false,
+            spill: false,
+            spill_max_bytes: 256 * 1024,
             memory_redact_secrets: true,
             memory_max_unused_days: 0,
         }
@@ -74,7 +81,7 @@ mod tests {
     #[test]
     fn nothing_that_changes_an_ordinary_prompt_is_on_by_default() {
         let c = ExtConfig::default();
-        assert!(!c.plan && !c.prune_ladder && !c.cycle_guard && !c.miss_hint);
+        assert!(!c.plan && !c.prune_ladder && !c.cycle_guard && !c.miss_hint && !c.spill);
         assert!(c.permissions.is_empty() && c.memory_max_unused_days == 0);
         assert!(c.project_doc && c.checkpoints && c.session_log && c.memory_redact_secrets);
     }

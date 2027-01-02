@@ -44,13 +44,7 @@ impl Store {
 
     /// A run's record, in the order it was written. Empty for a run that has none.
     pub fn session_lines(&self, run_id: &str) -> Result<Vec<String>> {
-        let c = self.db();
-        let mut q = c
-            .prepare("SELECT line FROM agent_session WHERE run_id = ?1 ORDER BY seq")
-            .map_err(st)?;
-        let rows = q.query_map(params![run_id], |r| r.get(0)).map_err(st)?;
-        rows.collect::<std::result::Result<Vec<String>, _>>()
-            .map_err(st)
+        lines_of(&self.db(), run_id)
     }
 
     pub fn delete_session(&self, run_id: &str) -> Result<usize> {
@@ -72,6 +66,25 @@ impl Store {
             )
             .map_err(st)
     }
+}
+
+/// A run's record read from the database file without opening it for writing (FR-H6: `nafs-harness replay` while the
+/// service runs). Empty for a run that has none.
+pub fn session_lines_at(db: &std::path::Path, run_id: &str) -> Result<Vec<String>> {
+    let c = rusqlite::Connection::open_with_flags(db, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(st)?;
+    c.busy_timeout(std::time::Duration::from_secs(5))
+        .map_err(st)?;
+    lines_of(&c, run_id)
+}
+
+fn lines_of(c: &rusqlite::Connection, run_id: &str) -> Result<Vec<String>> {
+    let mut q = c
+        .prepare("SELECT line FROM agent_session WHERE run_id = ?1 ORDER BY seq")
+        .map_err(st)?;
+    let rows = q.query_map(params![run_id], |r| r.get(0)).map_err(st)?;
+    rows.collect::<std::result::Result<Vec<String>, _>>()
+        .map_err(st)
 }
 
 #[cfg(test)]
@@ -98,6 +111,10 @@ mod tests {
         assert_eq!(
             s.session_lines("a").unwrap(),
             ["{\"type\":\"meta\"}", "two lines"]
+        );
+        assert_eq!(
+            session_lines_at(&d.join("m.db"), "a").unwrap(),
+            s.session_lines("a").unwrap()
         );
         assert_eq!(s.session_lines("none").unwrap(), Vec::<String>::new());
         assert_eq!(s.delete_session("a").unwrap(), 2);

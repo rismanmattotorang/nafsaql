@@ -15,7 +15,8 @@ use axum::{
     http::StatusCode,
     Json,
 };
-use nafs_types::{CodeAgentRequest, CodeAgentStep, NafsError, Rfc3339Ext};
+use nafs_core::harness::RunEvent;
+use nafs_types::{CodeAgentRequest, NafsError, Rfc3339Ext};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -93,27 +94,37 @@ pub async fn start(
     save(&s, id, "running", &doc);
     // Phase 47 (FR-476): the run's record, written as it goes, so a run that is cut off can be continued.
     crate::harness_ext::record_start(&s, id, &req.task, &req.files, KEEP_RUNS as usize);
-    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<CodeAgentStep>();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<RunEvent>();
     let s2 = s.clone();
     tokio::spawn(async move {
         let going = Going(id);
         let run = s2.orch.run_code_agent_watched(req, Some(tx), Some(stop));
         tokio::pin!(run);
         // Steps are stored as they end; the run's own result closes the record.
+        let keep = |event: RunEvent, doc: &mut Value| match event {
+            RunEvent::Record(item) => crate::harness_ext::record_item(&s2, id, &item),
+            RunEvent::Step(step) => {
+                crate::harness_ext::record_step(&s2, id, &step);
+                if let Some(a) = doc["steps"].as_array_mut() {
+                    a.push(serde_json::to_value(&step).unwrap_or(Value::Null));
+                }
+                save(&s2, id, "running", doc);
+            }
+        };
         let result = loop {
             tokio::select! {
-                step = rx.recv() => {
-                    if let Some(step) = step {
-                        crate::harness_ext::record_step(&s2, id, &step);
-                        if let Some(a) = doc["steps"].as_array_mut() {
-                            a.push(serde_json::to_value(&step).unwrap_or(Value::Null));
-                        }
-                        save(&s2, id, "running", &doc);
+                event = rx.recv() => {
+                    if let Some(event) = event {
+                        keep(event, &mut doc);
                     }
                 }
                 r = &mut run => break r,
             }
         };
+        // The run can end before its last events were read: without them the record would lack its last lines.
+        while let Ok(event) = rx.try_recv() {
+            keep(event, &mut doc);
+        }
         drop(going);
         let status = match result {
             Ok(reply) => {
