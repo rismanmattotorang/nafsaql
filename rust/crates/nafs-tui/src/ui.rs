@@ -896,7 +896,7 @@ fn draw_knowledge(f: &mut Frame, body: Rect, app: &App) {
             title,
             rows,
             selected: h.selected,
-            empty: "Nothing in this knowledge base matches. Try other words.".into(),
+            empty: "Nothing in this knowledge pack matches. Try other words.".into(),
             error: h.error.clone(),
             loading: h.loading,
             preview,
@@ -905,7 +905,7 @@ fn draw_knowledge(f: &mut Frame, body: Rect, app: &App) {
         return draw_list(f, body, t, s);
     }
     let title = vec![
-        Span::styled(" Knowledge bases", t.heading),
+        Span::styled(" Knowledge packs", t.heading),
         Span::styled(format!("  {}", k.bases.len()), t.dim),
     ];
     let rows = k
@@ -943,7 +943,7 @@ fn draw_knowledge(f: &mut Frame, body: Rect, app: &App) {
         title,
         rows,
         selected: k.selected,
-        empty: "There are no knowledge bases yet. Add documents in the Web app (Knowledge page)."
+        empty: "There are no knowledge packs yet. Add documents in the Web app (Knowledge page)."
             .into(),
         error: k.error.clone(),
         loading: k.loading,
@@ -1214,7 +1214,7 @@ fn status_lines(app: &App, w: usize) -> Vec<Line<'static>> {
     row(
         "This chat",
         format!(
-            "mode {} · knowledge base: {}",
+            "mode {} · knowledge pack: {}",
             app.mode.as_str(),
             app.kb.as_ref().map(|k| k.1.as_str()).unwrap_or("none")
         ),
@@ -1431,7 +1431,7 @@ pub fn help_lines(theme: &Theme, w: usize) -> Vec<Line<'static>> {
         &[
             ("Ctrl-N", "New chat"),
             ("Ctrl-O  F2", "Chats: open, rename, pin, delete, search"),
-            ("F3", "Knowledge bases"),
+            ("F3", "Knowledge packs"),
             ("F4", "Files (nafs://)"),
             ("F5", "Status"),
             ("?  F1", "This help"),

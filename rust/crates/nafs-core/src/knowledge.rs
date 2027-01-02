@@ -12,7 +12,7 @@ use crate::orchestrator::delimit;
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// One passage handed to the model.
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, PartialEq)]
 pub struct Passage {
     pub chunk_id: String,
     pub doc_id: String,
@@ -24,6 +24,9 @@ pub struct Passage {
     pub score: f64,
     pub lexical_score: Option<f64>,
     pub vector_score: Option<f64>,
+    /// The web page the passage is from and when it was read; `None` for an uploaded file.
+    pub url: Option<String>,
+    pub fetched_at: Option<String>,
 }
 
 /// What a knowledge search returned for one question.
@@ -117,13 +120,15 @@ pub fn reorder(passages: Vec<Passage>, yes: &[f64], k: usize) -> Vec<Passage> {
 
 pub trait Knowledge: Send + Sync {
     /// The passages of knowledge base `kb` that best answer `query`, at most `k`, already filtered for relevance; in
-    /// `graph` mode also the facts around the question's entities.
+    /// `graph` mode also the facts around the question's entities. `units` limits the search to those units or
+    /// documents of the base; empty means all of it.
     fn retrieve<'a>(
         &'a self,
         kb: &'a str,
         query: &'a str,
         k: usize,
         mode: &'a str,
+        units: &'a [String],
     ) -> BoxFuture<'a, Result<Retrieved, String>>;
 
     /// FR-K24 (Phase 7): the mode `auto` becomes for this knowledge base, from what the base can serve (a trained
@@ -494,7 +499,7 @@ pub fn pack_units_opts(
 /// The system-prompt block for retrieved passages (FR-K21, FR-K25), packed to `max_chars` as whole sentences
 /// (FR-K52) chosen for `question`.
 pub fn prompt_block_for(r: &Retrieved, question: &str, max_chars: usize) -> String {
-    render_block(r, pack_units(r, question, max_chars), false)
+    render_block(r, pack_units(r, question, max_chars), false, question)
 }
 
 /// Phase 44: `prompt_block_for` with the repeat filter chosen (for measuring it against the default).
@@ -503,6 +508,7 @@ pub fn prompt_block_opts(r: &Retrieved, question: &str, max_chars: usize, dedup:
         r,
         pack_units_opts(r, question, max_chars, &[], dedup),
         false,
+        question,
     )
 }
 
@@ -522,7 +528,12 @@ fn source_cost(p: &Passage) -> usize {
 /// once. This is what chat uses: the budget is what the model reads.
 pub fn prompt_block_sized(r: &Retrieved, question: &str, max_chars: usize) -> String {
     let costs: Vec<usize> = r.passages.iter().map(source_cost).collect();
-    render_block(r, pack_units_sized(r, question, max_chars, &costs), true)
+    render_block(
+        r,
+        pack_units_sized(r, question, max_chars, &costs),
+        true,
+        question,
+    )
 }
 
 /// The units `prompt_block_sized` packs, for callers that need the text of each source as it reached the prompt.
@@ -536,7 +547,49 @@ pub fn prompt_block(r: &Retrieved, max_chars: usize) -> String {
     prompt_block_for(r, "", max_chars)
 }
 
-fn render_block(r: &Retrieved, packed: Vec<Packed>, compact: bool) -> String {
+/// Whether a message asks something, as far as its words show: "thanks!" with a pack chosen is not a question the pack
+/// fails to cover. Words of other languages are not listed, so a message of more than four words counts as asking.
+fn asks(message: &str) -> bool {
+    const WORDS: &[&str] = &[
+        "who",
+        "what",
+        "when",
+        "where",
+        "which",
+        "why",
+        "how",
+        "is",
+        "are",
+        "was",
+        "were",
+        "do",
+        "does",
+        "did",
+        "can",
+        "could",
+        "should",
+        "explain",
+        "describe",
+        "list",
+        "give",
+        "tell",
+        "compare",
+        "summarise",
+        "summarize",
+        "define",
+    ];
+    let m = message.trim().to_lowercase();
+    let first = m.split(|c: char| !c.is_alphanumeric()).next().unwrap_or("");
+    // "What is my cat called?" is about the person: the conversation or the memory answers it, not a pack.
+    if m.split(|c: char| !c.is_alphanumeric())
+        .any(|w| matches!(w, "my" | "mine" | "i"))
+    {
+        return false;
+    }
+    m.is_empty() || m.contains('?') || WORDS.contains(&first) || m.split_whitespace().count() > 4
+}
+
+fn render_block(r: &Retrieved, packed: Vec<Packed>, compact: bool, question: &str) -> String {
     let name = r.kb_name.replace(['"', '\n'], " ");
     let facts = facts_block(r);
     if r.passages.is_empty() && !facts.is_empty() {
@@ -545,10 +598,15 @@ fn render_block(r: &Retrieved, packed: Vec<Packed>, compact: bool) -> String {
              if they do not, say that the knowledge base does not cover it.\n{facts}"
         );
     }
+    if r.passages.is_empty() && !asks(question) {
+        return String::new();
+    }
     if r.passages.is_empty() {
         return format!(
-            "\n\nThe knowledge base \"{name}\" was searched and has no passage about this question. Say plainly that it \
-             does not cover the question; answer from general knowledge only if you are sure, and say that you did."
+            "\n\nThe knowledge base \"{name}\" was searched and has no passage about this question.\n- If the user told \
+             you the answer earlier in this conversation, or it is about the user or your last answer, answer from what \
+             was said.\n- Otherwise reply with exactly this and nothing else: \"{name} does not cover this question. Ask \
+             it without the pack for an answer from general knowledge.\""
         );
     }
     let mut out = format!(
@@ -661,6 +719,8 @@ mod tests {
             score: 0.03,
             lexical_score: None,
             vector_score: Some(0.6),
+            url: None,
+            fetched_at: None,
         }
     }
 
@@ -931,5 +991,8 @@ mod tests {
             1000,
         );
         assert!(b.contains("has no passage about this question"));
+        // Small talk with a pack chosen is answered as small talk.
+        assert!(!asks("Thanks, that helped!") && !asks("hello") && !asks("What is my cat called?"));
+        assert!(asks("Who won the cup") && asks("capital of Mongolia?") && asks(""));
     }
 }

@@ -124,6 +124,7 @@ async fn a_base_of_a_thousand_documents_stays_usable() {
                     bytes: 1000,
                     sha256: format!("{d:064x}"),
                     path: String::new(),
+                    source: None,
                 },
             )
             .await

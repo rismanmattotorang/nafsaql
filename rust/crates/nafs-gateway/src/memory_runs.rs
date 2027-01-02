@@ -1,4 +1,4 @@
-//! Memorilla training runs per knowledge base (Phase 6, FR-K42): build the dataset in the gateway, train in a separate
+//! Memorilla training runs per knowledge pack (Phase 6, FR-K42): build the dataset in the gateway, train in a separate
 //! `memorilla-train` process (a CPU job of hours that must not share the gateway's threads), follow its progress file,
 //! stop it, and make a run's best checkpoint the base's active module for chat's `memory` mode.
 //!
@@ -31,7 +31,7 @@ fn base_dir(s: &AppState, kb: &str) -> PathBuf {
         .join("memorilla")
 }
 
-/// The checkpoint a knowledge base answers `memory` questions with: its own active run, if one was activated.
+/// The checkpoint a knowledge pack answers `memory` questions with: its own active run, if one was activated.
 pub fn active_checkpoint(files_dir: &str, kb: &str) -> Option<PathBuf> {
     let safe: String = kb.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
     let p = std::fs::read_to_string(
@@ -197,7 +197,7 @@ fn describe(dir: &Path) -> Option<Value> {
     Some(run)
 }
 
-/// The knowledge base, or the error that says why it cannot be reached.
+/// The knowledge pack, or the error that says why it cannot be reached.
 async fn base(s: &AppState, kb: &str) -> R<()> {
     let k = s
         .kb
@@ -295,7 +295,7 @@ fn active_runs(files_dir: &str, only: Option<&str>) -> Vec<PathBuf> {
     out
 }
 
-/// SR-K12: stop every run of a knowledge base that is going to be deleted. The run is asked to stop and its trainer
+/// SR-K12: stop every run of a knowledge pack that is going to be deleted. The run is asked to stop and its trainer
 /// process, if it is one of ours (the command line is checked, since a pid can be reused), is ended. Returns how many
 /// runs were stopped.
 pub fn stop_trainers(files_dir: &str, kb: &str) -> usize {
@@ -383,7 +383,7 @@ pub async fn start(
                         Some("building" | "preparing" | "training")
                     ) {
                         return Err(KbError::Conflict(
-                            "a training run is already in progress for this knowledge base".into(),
+                            "a training run is already in progress for this knowledge pack".into(),
                         )
                         .into());
                     }
@@ -524,7 +524,7 @@ pub async fn stop(
     Ok(Json(describe(&dir).unwrap_or(Value::Null)))
 }
 
-/// Make a run's best checkpoint the knowledge base's module for `memory` mode. The checkpoint is **copied** out of
+/// Make a run's best checkpoint the knowledge pack's module for `memory` mode. The checkpoint is **copied** out of
 /// the run: a run that is still training rewrites `out/best/` at every improving epoch, and the serving gateway
 /// keys its loaded module on the path, so pointing at the live directory would both change the answers under the
 /// reader and have it read a file as it is written.

@@ -146,6 +146,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         graph_decay: 0.6,
         index: IndexConfig::default(),
         limits: Limits::default(),
+        crawl: None,
     });
     let t0 = Instant::now();
     let base: Arc<Base> = loop {

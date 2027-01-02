@@ -16,7 +16,7 @@ the graph read from them (right).}
 \subsection{Reading and storing}
 \label{sec:kb:ingest}
 Readers written in Rust handle PDF, Word, PowerPoint, Excel, CSV, \LaTeX, HTML,
-Markdown and plain text. A workbook becomes one section per sheet and its rows
+Markdown, e-books and plain text. A workbook becomes one section per sheet and its rows
 become Markdown tables in groups of 40 that repeat the header row, so a
 passage cut from the middle of a sheet still names its columns; a Word
 document keeps its lists and tables. A heading-aware chunker cuts passages of 1{,}200 characters
@@ -227,3 +227,46 @@ rank from 0.532 to 0.543 on the tuning base, not significantly, and was level on
 the second. All four stay off. Questions reworded away from the document remain
 the open problem. We ran no public benchmark, so we claim no ranking against
 GraphRAG, LightRAG or HippoRAG.
+
+\subsection{Knowledge packs from web addresses}
+\label{sec:kb:packs}
+From version 0.5.0 a person can also give a web address. The collection is then
+called a \emph{knowledge pack}, and each thing added to it, a crawled source or a
+file, a \emph{unit} that can be asked, studied, updated or deleted alone.
+
+\textbf{Reading.} The page is fetched and shown before anything is stored. Rules,
+not a model, decide its kind, take its main text and outline, keep the rows of
+its side table as facts with their links, and propose a scope: this page, the
+pages it links to, the pages under its address, or the site. System~1 is asked
+only for a one-sentence summary and for which of the numbered links to follow; a
+number that was not sent is dropped. Links are fetched best first, by the
+similarity of the name of the page they lead to, and how often the page
+mentions it, to the subject. Every page left out is listed with one reason from
+a closed set.
+
+\textbf{Safety.} An address is input an attacker may control. Loopback, private,
+link-local and reserved addresses are refused, the address that was checked is
+the one connected to, and every redirect is checked again. Bodies are capped
+while they arrive and after decompression; no script is run and no cookie kept.
+The crawler obeys robots.txt and waits between requests to a host.
+
+\textbf{Updating.} A changed page is split again and compared with its stored
+passages. A passage whose text is unchanged keeps its identity, its vector and
+its graph facts, so an edit costs only what was edited, and an old citation
+opens the same words.
+
+\textbf{Disagreement.} When two passages give different objects for a relation
+that can have only one, both are shown with their sentences; nothing decides
+between them.
+
+\textbf{Measured.} On a pack of 22 real pages (two groups of Wikipedia articles, nine
+pages of a web book and a paper; 647 passages) and 36 questions with known
+answers, a passage that states the answer is among the first four for 30
+questions and the first eight for 31. System~1 alone answers 31 of the 36 as
+judged by patterns written beforehand, at a median of 11\,s on a four-core cloud
+machine, and declines 4 of 4 questions the pack does not cover. Before two fixes
+made on this evidence it declined none of the four and answered two of them
+wrongly from its own memory. After a sentence is added to a page, 96.7\,\% of
+its passages are kept (mean over 13 pages, ten edits each); ending passages at
+every heading would keep 97.2\,\% at the price of 15\,\% more of them. The sample is
+small and the questions were written by us.

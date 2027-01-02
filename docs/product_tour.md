@@ -4,6 +4,7 @@ Everything behind the [front page](../README.md): what the product does, the mea
 added, and the full set of screens.
 
 **On this page:** [The product](#the-product) · [Proof](#proof) · [Routing](#the-routing-rule) ·
+[0.5.0](#new-in-050-knowledge-packs-from-web-addresses) ·
 [0.4.0](#new-in-040-a-terminal-client-an-mcp-server-and-a-harder-gateway) ·
 [0.3.0](#new-in-030-a-desktop-app-and-a-course) · [Ontology](#new-an-ontology-for-the-knowledge-graph) ·
 [Personal harness](#new-a-personal-harness-for-the-memory) ·
@@ -77,6 +78,29 @@ flowchart LR
 
 The gate escalates only when the error it expects to save is worth the waiting time. Where a checker exists its verdict is final; agreement between samples is a hint, never proof.
 
+## New in 0.5.0: knowledge packs from web addresses
+
+Paste an address, see what the page is, choose how much of it to read, and ask. Every model runs on your computer.
+
+<table>
+<tr>
+<td width="50%"><img src="shared/screenshots/pack_preview.png" alt="A web page looked at before it is added: its summary, the choice of pages and the suggested links" width="100%"><br><sub><b>Look before you add.</b> What the page is, how much to take, and which links to read first.</sub></td>
+<td width="50%"><img src="shared/screenshots/pack_study.png" alt="Studying a source: key terms, outline, and questions with a quoted answer" width="100%"><br><sub><b>Study a source.</b> Every answer quotes the text word for word.</sub></td>
+</tr>
+</table>
+
+- **Look before you add.** The page is read by rules in about a second: what kind of page it is, its outline, the facts in its side table, and the further pages worth reading. The quick model can suggest which links to follow. Nothing is stored until you say so.
+- **Only what belongs.** Say what the pack is about, words a page must or must not have, its length and language. Every page left out is listed with the reason.
+- **Kept up to date.** By hand, daily, weekly or monthly. An unchanged passage keeps its index and its graph facts.
+- **Ask one source, or a few.** Each cited passage shows its page and the date it was read.
+- **Study it.** Key terms, the outline, and questions whose answers must quote the passage word for word, or they are not shown.
+- **Where sources disagree.** Two values for something that can have only one are listed with both sentences.
+- **More ways in.** `.ppt` and `.epub` files, three more MCP tools, and Mac and Linux installers with the knowledge store inside.
+
+Measured on 22 real pages (Wikipedia, the Rust book, a paper): the right passage is among the first four results for 30 of 36 questions, the quick model answers 31 of the 36 correctly in about 11 s each on four cores, and the four questions the pack does not cover are declined. [Numbers and method](decisions/033-knowledge-packs-phase48.md)
+
+[Release notes](release/RELEASE-0.5.0.md) · [Specification](../SPECS.md) · [What was learned from Open Ontologies and Auto Ontology](research/open_ontologies_auto_ontology_assessment.md)
+
 ## New in 0.4.0: a terminal client, an MCP server, and a harder gateway
 
 ```
@@ -88,7 +112,7 @@ $ claude mcp add nafs-aql -- "$PWD/rust/target/release/nafs-mcp" --stdio
 Build both with `cargo build --release -p nafs-tui -p nafs-mcp` in `rust/`.
 
 - **A terminal client.** Streaming answers that show which system is writing, stop and ask again, a multi-line composer, Markdown, and slash commands. [Keys and commands](operations/tui.md) · [Every screen as text](shared/tui/INDEX.txt)
-- **An MCP server.** Claude, Codex, OpenCode and other MCP clients can ask the pair, search your documents, read the context files, check an answer or run the code agent: 23 tools over stdio or HTTP. Read-only unless you start it with `--allow-write`. [Set-up](operations/mcp.md) · [Specification](spec/mcp_server_spec.md)
+- **An MCP server.** Claude, Codex, OpenCode and other MCP clients can ask the pair, search your documents, read the context files, check an answer or run the code agent: 26 tools over stdio or HTTP. Read-only unless you start it with `--allow-write`. [Set-up](operations/mcp.md) · [Specification](spec/mcp_server_spec.md)
 - **The harness, after Codex CLI and OpenCode.** `AGENTS.md` as guidance, checkpoints and undo, allow/ask/deny rules, runs that can be continued, and pasted keys masked before a turn is remembered. What would change a prompt is built but off until it is measured. [What was taken and what was not](research/opencode_codex_assessment.md)
 - **A gateway that refuses, drains and reports.** A limit on requests in flight with `Retry-After`, a bounded shutdown, token-bucket rate limits, `/livez` and `/readyz`, and an engine that stops reading when the caller leaves. [Findings and fixes](spec/nonfunctional_spec.md)
 - **Retrieval.** Large vector sets are scanned on up to four threads with the same results as before (13.5 ms against 106 ms at 100,000 synthetic vectors, on a loaded machine; bases of today's size are unchanged). Themes of a base without a model, a check of the graph against its ontology, and exports that use SKOS, PROV-O and schema.org. Four new ranking steps were built and left off, because none held on questions it was not tuned on. [Numbers](spec/rag_sota_upgrade_spec.md) · [Assessment](research/rag_sota_assessment.md)
@@ -183,7 +207,7 @@ People whose documents cannot leave the building, and who need to know which ans
 
 <table>
 <tr>
-<td width="50%"><img src="shared/screenshots/knowledge.png" alt="The Knowledge page: documents, passages and search"><br><sub><b>Your library.</b> Searchable by its words seconds after upload, by meaning soon after.</sub></td>
+<td width="50%"><img src="shared/screenshots/knowledge.png" alt="A knowledge pack with its web sources, and search"><br><sub><b>Your packs.</b> Searchable by its words seconds after upload, by meaning soon after.</sub></td>
 <td width="50%"><img src="shared/screenshots/knowledge_chat.png" alt="A chat answer with numbered sources"><br><sub><b>Answers with sources.</b> Click a number to read the passage.</sub></td>
 </tr>
 <tr>
@@ -221,7 +245,7 @@ PDFs are read by their layout, not line by line: two-column papers come out in r
 
 ## Status
 
-A research preview, built in the open, running end to end on a CPU today. Current release: **0.4.0** ([notes](release/RELEASE-0.4.0.md)); before it, [0.3.0](release/RELEASE-0.3.0.md), [0.2.0](release/RELEASE-0.2.0.md) and [0.1.0](release/RELEASE-0.1.0.md).
+A research preview, built in the open, running end to end on a CPU today. Current version: **0.5.0** ([notes](release/RELEASE-0.5.0.md)); before it, [0.4.0](release/RELEASE-0.4.0.md), [0.3.0](release/RELEASE-0.3.0.md), [0.2.0](release/RELEASE-0.2.0.md) and [0.1.0](release/RELEASE-0.1.0.md).
 
 - **Open:** questions worded differently from the document are found in the first eight passages only a quarter of the time. A problem that is both reworded and re-numbered is recognised by the reasoning cache only 4 times in 12; the rest go to the models. The remedies need larger models than this release ships.
 - **Not done:** the release-scale evaluation, the first distillation cycle and the pre-training of the memory-token module need a faster machine. The learned gate waits for its ledger: 1,294 of the 2,900 checked answers it asks for.

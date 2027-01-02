@@ -10,8 +10,14 @@ use crate::chat::{ChatEvent, ChatPage, shortcut};
 use crate::input::{InputEvent, TextInput};
 use crate::learn::LearnPage;
 use crate::pages::{
-    code::CodePage, decide::DecidePage, files::FilesPage, knowledge::KnowledgePage,
-    rooms::RoomsPage, settings::SettingsPage, speed::SpeedPage, status::StatusPage,
+    code::CodePage,
+    decide::DecidePage,
+    files::FilesPage,
+    knowledge::{KnowledgeEvent, KnowledgePage},
+    rooms::RoomsPage,
+    settings::SettingsPage,
+    speed::SpeedPage,
+    status::StatusPage,
 };
 use crate::prefs::Prefs;
 use crate::theme::{Theme, ThemePref, alpha, theme};
@@ -336,7 +342,21 @@ impl Workspace {
                 self.rooms = Some(cx.new(|cx| RoomsPage::new(window, cx)))
             }
             Page::Knowledge if self.knowledge.is_none() => {
-                self.knowledge = Some(cx.new(|cx| KnowledgePage::new(window, cx)))
+                let page = cx.new(|cx| KnowledgePage::new(window, cx));
+                // "Ask" on the page: Chat opens with the pack and the chosen sources.
+                self._subs.push(cx.subscribe_in(
+                    &page,
+                    window,
+                    |this, _, e: &KnowledgeEvent, window, cx| {
+                        let KnowledgeEvent::Ask { kb, units, draft } = e;
+                        this.go(Page::Chat, window, cx);
+                        this.chat.update(cx, |c, cx| {
+                            c.ask_pack(kb.clone(), units.clone(), draft.clone(), cx);
+                            c.focus_composer(window, cx);
+                        });
+                    },
+                ));
+                self.knowledge = Some(page)
             }
             Page::Code if self.code.is_none() => {
                 self.code = Some(cx.new(|cx| CodePage::new(window, cx)))
@@ -588,7 +608,7 @@ impl Workspace {
         }
         self.shortcuts = false;
         let input = cx.new(|cx| {
-            TextInput::new(cx, "Type a command, a page, a chat or a knowledge base")
+            TextInput::new(cx, "Type a command, a page, a chat or a knowledge pack")
                 .single_line()
                 .list_nav()
         });
@@ -655,7 +675,8 @@ impl Workspace {
             .py(px(8.))
             .rounded(px(10.))
             .cursor_pointer()
-            .text_size(px(11.))
+            // Linux falls back to wider fonts, and "Knowledge" must stay on one line.
+            .text_size(px(if cfg!(target_os = "linux") { 10. } else { 11. }))
             .text_color(if active {
                 gpui::white().into()
             } else {
@@ -673,7 +694,7 @@ impl Workspace {
                     t.rail_text.into()
                 },
             ))
-            .child(p.title())
+            .child(div().whitespace_nowrap().child(p.title()))
         };
         let health = self.health;
         div()

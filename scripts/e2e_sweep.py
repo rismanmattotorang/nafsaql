@@ -151,9 +151,9 @@ if "--ui-only" not in args:
 # 3. UI pages
 if "--no-ui" not in args:
     import websocket
-    CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+    CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
     port, prof = 9341, tempfile.mkdtemp(prefix="nafs-e2e-")
-    chrome = subprocess.Popen([CHROME, "--headless=new", f"--remote-debugging-port={port}", f"--user-data-dir={prof}",
+    chrome = subprocess.Popen([CHROME, "--headless=new", *(["--no-sandbox"] if os.geteuid() == 0 else []), f"--remote-debugging-port={port}", f"--user-data-dir={prof}",
                                "--no-first-run", "--window-size=1440,900", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         # A loaded host can take more than ten seconds to bring Chrome's debugger up; give it 60 s and

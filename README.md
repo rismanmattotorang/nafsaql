@@ -8,7 +8,7 @@ A private AI assistant that runs on **four CPU cores**, answers from **your own 
 and **tells you when it is not sure**.
 
 [![CI](https://github.com/rismanmattotorang/nafsaql/actions/workflows/ci.yml/badge.svg)](https://github.com/rismanmattotorang/nafsaql/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-0.4.0-0f766e.svg)](docs/release/RELEASE-0.4.0.md)
+[![Version](https://img.shields.io/badge/version-0.5.0-0f766e.svg)](docs/release/RELEASE-0.5.0.md)
 [![Runs on CPU](https://img.shields.io/badge/runs%20on-CPU-teal.svg)](docs/features_and_results.md)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-b7410e.svg)](rust/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -58,7 +58,7 @@ verdict is final; agreement between samples is a hint, never proof.
 | Capability | What it does |
 |---|---|
 | **Chat that shows its work** | Quick, thorough or automatic. Tables, formulas, diagrams and charts drawn as you read; save in nine formats. |
-| **Your library** | PDF, Word, PowerPoint, Excel, CSV, LaTeX, web pages and notes, with a map of what they talk about. |
+| **Knowledge packs** | Paste a web address or drop files (PDF, Word, PowerPoint, Excel, CSV, LaTeX, e-books, notes). Pages are read on your computer, kept up to date, and mapped by what they talk about. |
 | **Memory you control** | Remembered across chats as files you can edit and undo, with a personal rule for when to use them. |
 | **Code that passed its tests** | Describe a Python function and its tests; it is written and run in a sandbox with no network. |
 | **Fast second time** | Both models read ahead while you read; a solved maths method is kept as code and reruns in 0.1 s. |
@@ -79,6 +79,10 @@ verdict is final; agreement between samples is a hint, never proof.
 <td width="50%"><img src="docs/shared/screenshots/desktop_chat.png" alt="The desktop app showing a checked answer"><br><sub><b>Native desktop app.</b> The same features as the Web app, tested side by side.</sub></td>
 <td width="50%"><img src="docs/shared/screenshots/files_memory.png" alt="Memory files and their change log"><br><sub><b>Memory you can edit.</b> Every change has a reason and can be undone.</sub></td>
 </tr>
+<tr>
+<td width="50%"><img src="docs/shared/screenshots/pack_preview.png" alt="A web page looked at before it is added to a knowledge pack"><br><sub><b>Paste a web address.</b> See what the page is and choose how much of it to read.</sub></td>
+<td width="50%"><img src="docs/shared/screenshots/pack_study.png" alt="Key terms, an outline and questions written from a source"><br><sub><b>Study a source.</b> Every answer quotes the text word for word.</sub></td>
+</tr>
 </table>
 
 <details>
@@ -86,7 +90,7 @@ verdict is final; agreement between samples is a hint, never proof.
 <br>
 <table>
 <tr>
-<td width="33%"><img src="docs/shared/screenshots/knowledge.png" alt="The Knowledge page"><br><sub>Library</sub></td>
+<td width="33%"><img src="docs/shared/screenshots/knowledge.png" alt="The Knowledge page"><br><sub>Knowledge packs</sub></td>
 <td width="33%"><img src="docs/shared/screenshots/files.png" alt="A document overview on the Files page"><br><sub>Files</sub></td>
 <td width="33%"><img src="docs/shared/screenshots/files_search.png" alt="Search across documents, memory and skills"><br><sub>Search everything</sub></td>
 </tr>
@@ -115,7 +119,7 @@ verdict is final; agreement between samples is a hint, never proof.
 
 ## Quick start
 
-You need Rust 1.96+, Python 3.10+ and about 4 GB of disk.
+You need Rust 1.96+, Python 3.11+ and about 4 GB of disk.
 
 ```bash
 git clone https://github.com/rismanmattotorang/nafsaql.git && cd nafsaql
@@ -127,7 +131,7 @@ Then open **http://127.0.0.1:8080**.
 
 | Also | How |
 |---|---|
-| Desktop app | `cd desktop && cargo run --release` (Rust 1.100), or an installer for macOS (Apple silicon or Intel) or Windows from [releases](https://github.com/rismanmattotorang/nafsaql/releases) ([first start](docs/release/RELEASE-0.4.0.md#install)) |
+| Desktop app | `cd desktop && cargo run --release` (Rust 1.100), or an installer for macOS (Apple silicon or Intel), Linux or Windows from [releases](https://github.com/rismanmattotorang/nafsaql/releases) ([first start](docs/release/RELEASE-0.4.0.md#install)) |
 | Terminal client | `cargo build --release -p nafs-tui` in `rust/`, then `nafs` or `nafs ask "What is 17 * 23?"` ([guide](docs/operations/tui.md)) |
 | MCP server | `cargo build --release -p nafs-mcp` in `rust/`, then, from there, `claude mcp add nafs-aql -- "$PWD/target/release/nafs-mcp" --stdio` ([guide](docs/operations/mcp.md)) |
 | Other ways to serve | [Serving and operations](docs/serving_and_operations.md) |
@@ -166,8 +170,8 @@ Measured on one shared 4-core Intel i3-8100; every figure comes from a stored ru
 
 ## Status
 
-A research preview, built in the open, running end to end on a CPU today. Release **0.4.0**
-([notes](docs/release/RELEASE-0.4.0.md)) · [status](docs/roadmap/STATUS.md)
+A research preview, built in the open, running end to end on a CPU today. Version **0.5.0**
+([notes](docs/release/RELEASE-0.5.0.md)) · [status](docs/roadmap/STATUS.md)
 
 - **Open:** a question worded differently from the document finds its passage in the first eight only a quarter of
   the time.
@@ -189,7 +193,7 @@ is claimed for any of them.
 
 ## Contributing
 
-Issues and pull requests are welcome. Run `make test`, keep `cargo fmt` and `cargo clippy -D warnings` clean, back a
+Start with [CONTRIBUTING.md](CONTRIBUTING.md): set-up, layout and checks. Issues and pull requests are welcome. Run `make test`, keep `cargo fmt` and `cargo clippy -D warnings` clean, back a
 performance claim with an interleaved comparison, and record a judgement call in `ASSUMPTIONS.md`.
 
 <details>

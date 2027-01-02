@@ -63,6 +63,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             ..IndexConfig::default()
         },
         limits: Limits::default(),
+        crawl: None,
     });
     kb.ready().await?;
     let base = kb

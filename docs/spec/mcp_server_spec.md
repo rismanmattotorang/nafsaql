@@ -139,6 +139,9 @@ and `annotations`. `openWorldHint` is `false` for all of them: nothing reaches b
 | `ask` | chat | `POST /v1/chat/stream` | no | no | no | no (yes for `save`, `conversation_id`) |
 | `kb_list` | knowledge | `GET /v1/kb` | yes | no | yes | no |
 | `kb_search` | knowledge | `POST /v1/kb/{kb}/search` | yes | no | yes | no |
+| `kb_units` | knowledge | `GET /v1/kb/{kb}/units` | yes | no | yes | no |
+| `kb_unit_add` | knowledge | `POST /v1/kb/{kb}/units` | no | no | no | yes |
+| `kb_unit_refresh` | knowledge | `POST /v1/kb/{kb}/units/{unit}/refresh` | no | no | yes | yes |
 | `fs_ls` | files | `GET /v1/fs/ls` | yes | no | yes | no |
 | `fs_tree` | files | `GET /v1/fs/tree` | yes | no | yes | no |
 | `fs_read` | files | `GET /v1/fs/read` | yes | no | yes | no |
@@ -160,7 +163,7 @@ and `annotations`. `openWorldHint` is `false` for all of them: nothing reaches b
 | `system_status` | system | `GET /healthz`, `GET /v1/system` | yes | no | yes | no |
 | `models_list` | system | `GET /v1/models/installed` | yes | no | yes | no |
 
-18 tools are offered by default and 23 with `--allow-write`. `--toolsets a,b` narrows the list to the named
+19 tools are offered by default and 26 with `--allow-write`. `--toolsets a,b` narrows the list to the named
 toolsets.
 
 Notes on single tools:
@@ -330,7 +333,7 @@ says to log to stderr.
 |---|---|---|
 | `github/github-mcp-server` | Toolsets chosen at start (`--toolsets`), a read-only switch that removes write tools from the list (`--read-only`) | Adopted: `--toolsets`, and read-only is the default rather than a switch |
 | same | Annotations and a title on every tool; narrow tools with explicit pagination parameters | Adopted (`limit`/`offset`, `k`, `max_chars`/`offset`) |
-| same | Dynamic tool discovery (tools that enable toolsets at run time) | Rejected: needs `listChanged`, and 23 tools fit a context window |
+| same | Dynamic tool discovery (tools that enable toolsets at run time) | Rejected: needs `listChanged`, and 26 tools fit a context window |
 | same | Remote server with OAuth | Rejected for now (see above) |
 | `modelcontextprotocol/servers` filesystem | Paths confined to allowed roots; text errors the model can act on; `structuredContent` with the same text | Adopted in spirit: only `nafs://` URIs are accepted and the gateway resolves them; errors and results follow the same shape |
 | same | `read_text_file` with `head`/`tail` | Adopted as `offset`/`max_chars` |

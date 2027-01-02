@@ -1037,6 +1037,39 @@
       },
       "additionalProperties": false
     },
+    "crawl": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "user_agent": {
+          "type": "string"
+        },
+        "delay_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_pages": {
+          "type": "integer"
+        },
+        "max_page_mb": {
+          "type": "integer"
+        },
+        "max_file_mb": {
+          "type": "integer"
+        },
+        "timeout_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "allow_private_hosts": {
+          "type": "array",
+          "items": {}
+        }
+      },
+      "additionalProperties": false
+    },
     "storage": {
       "type": "object",
       "properties": {

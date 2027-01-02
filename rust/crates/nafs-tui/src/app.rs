@@ -1132,7 +1132,7 @@ impl App {
         };
         if matches!(arg.to_ascii_lowercase().as_str(), "off" | "none" | "clear") {
             self.kb = None;
-            return self.say("Answering without a knowledge base.", NoticeKind::Good);
+            return self.say("Answering without a knowledge pack.", NoticeKind::Good);
         }
         match self
             .resolve_kb(&arg)
@@ -1159,13 +1159,13 @@ impl App {
             None if !self.knowledge.loaded => {
                 out.push(Command::FetchKnowledgeBases);
                 self.say(
-                    "The list of knowledge bases is not loaded yet. Try again in a moment.",
+                    "The list of knowledge packs is not loaded yet. Try again in a moment.",
                     NoticeKind::Info,
                 );
             }
             None => self.say(
                 format!(
-                    "There is no knowledge base named “{}”. /kb lists them.",
+                    "There is no knowledge pack named “{}”. /kb lists them.",
                     crate::text::truncate(&arg, 30)
                 ),
                 NoticeKind::Bad,
@@ -1423,12 +1423,12 @@ impl App {
             (KeyCode::Char('r'), _) => self.open_view(View::Knowledge, out),
             (KeyCode::Char('o'), _) => {
                 self.kb = None;
-                self.say("Answering without a knowledge base.", NoticeKind::Good);
+                self.say("Answering without a knowledge pack.", NoticeKind::Good);
             }
             (KeyCode::Enter, Some(k)) => {
                 if self.kb.as_ref().is_some_and(|c| c.0 == k.id) {
                     self.kb = None;
-                    self.say("Answering without a knowledge base.", NoticeKind::Good);
+                    self.say("Answering without a knowledge pack.", NoticeKind::Good);
                 } else {
                     self.say(
                         format!("Answers in this chat now use “{}”.", k.name),

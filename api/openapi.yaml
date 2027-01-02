@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Nafs-Aql Gateway API
-  version: 1.12.0
+  version: 1.13.0
   summary: Dual-process (System 1 / System 2) chat gateway with verifier-gated deliberation
   description: 'External API of the Nafs-Aql Rust gateway (crate `nafs-gateway`). Every reply exposes the
 
@@ -1399,6 +1399,21 @@ paths:
       responses:
         '200':
           description: Files and selection
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /v1/models/updates:
+    get:
+      tags:
+      - models
+      operationId: getModelUpdates
+      summary: Whether Hugging Face has a newer file for each installed model
+      responses:
+        '200':
+          description: One row per file with its status (newer, current, gone, unknown, unreachable or unreadable)
           content:
             application/json:
               schema:
@@ -4559,6 +4574,611 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/criteria:
+    get:
+      tags:
+      - knowledge
+      operationId: getPackCriteria
+      summary: What belongs in this pack (FR-P03)
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The rules
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackCriteria'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge is off, or its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      tags:
+      - knowledge
+      operationId: putPackCriteria
+      summary: Set what belongs in this pack; it applies to pages read from now on
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PackCriteria'
+      responses:
+        '200':
+          description: The rules as stored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackCriteria'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge is off, or its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/units:
+    get:
+      tags:
+      - knowledge
+      operationId: listUnits
+      summary: 'The sources of a pack: web addresses that were read, and uploaded files'
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Units, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - units
+                properties:
+                  units:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PackUnit'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge is off, or its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - knowledge
+      operationId: addUnit
+      summary: Read a web address into the pack (in the background)
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPackUnit'
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackUnit'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The address is already in this pack, or the unit is being read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Knowledge is off, or its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/units/preview:
+    post:
+      tags:
+      - knowledge
+      operationId: previewUnit
+      summary: What a web address is and what is worth taking, before anything is stored
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - url
+              properties:
+                url:
+                  type: string
+                  maxLength: 2000
+                ai:
+                  type: boolean
+                  default: true
+                  description: let the quick model improve the plan; false answers from rules alone
+      responses:
+        '200':
+          description: The page and a plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitPreview'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge is off, or its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/units/{unit}:
+    get:
+      tags:
+      - knowledge
+      operationId: getUnit
+      summary: One source and its pages
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: unit
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The unit
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/PackUnit'
+                - type: object
+                  properties:
+                    documents:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/KbDocument'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge is off, or its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    patch:
+      tags:
+      - knowledge
+      operationId: updateUnit
+      summary: Rename a source, or change its schedule and its limit
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: unit
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                summary:
+                  type: string
+                refresh:
+                  type: string
+                  enum:
+                  - manual
+                  - daily
+                  - weekly
+                  - monthly
+                max_pages:
+                  type: integer
+                  minimum: 1
+                  maximum: 500
+                graph:
+                  type: boolean
+      responses:
+        '200':
+          description: The unit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackUnit'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge is off, or its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - knowledge
+      operationId: deleteUnit
+      summary: Delete a source with its pages, passages and the facts only they state
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: unit
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: What was deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  deleted:
+                    type: boolean
+                  documents:
+                    type: integer
+                  chunks:
+                    type: integer
+                  replies_scrubbed:
+                    type: integer
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge is off, or its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/units/{unit}/refresh:
+    post:
+      tags:
+      - knowledge
+      operationId: refreshUnit
+      summary: Check a source for changes and take them (in the background)
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: unit
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackUnit'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The address is already in this pack, or the unit is being read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Knowledge is off, or its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/units/{unit}/stop:
+    post:
+      tags:
+      - knowledge
+      operationId: stopUnit
+      summary: Stop reading a source; the pages read so far are kept
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: unit
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The unit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackUnit'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge is off, or its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/units/{unit}/study:
+    get:
+      tags:
+      - knowledge
+      operationId: studyUnit
+      summary: Outline and key terms of a source (no model)
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: unit
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Outline and terms
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  title:
+                    type: string
+                  terms:
+                    type: array
+                    items:
+                      type: string
+                  pages:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        doc_id:
+                          type: string
+                        title:
+                          type: string
+                        url:
+                          type: string
+                        lead:
+                          type: string
+                        passages:
+                          type: integer
+                        sections:
+                          type: array
+                          description: '[heading, number of its first passage]'
+                          items:
+                            type: array
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge is off, or its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/units/{unit}/questions:
+    post:
+      tags:
+      - knowledge
+      operationId: unitQuestions
+      summary: Questions about a source, each with an answer quoted from it word for word
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: unit
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                n:
+                  type: integer
+                  minimum: 1
+                  maximum: 10
+                start:
+                  type: integer
+                  minimum: 0
+                  default: 0
+      responses:
+        '200':
+          description: Questions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  questions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        question:
+                          type: string
+                        answer:
+                          type: string
+                        quote:
+                          type: string
+                        chunk_id:
+                          type: string
+                        doc_id:
+                          type: string
+                        doc_title:
+                          type: string
+                        heading:
+                          type: string
+                        url:
+                          type: string
+                  next:
+                    type:
+                    - integer
+                    - 'null'
+                    description: start for the next call; null when every passage was used
+                  dropped:
+                    type: integer
+                    description: questions that did not pass the check
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge is off, or its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/kb/{kb}/graph/conflicts:
+    get:
+      tags:
+      - knowledge
+      operationId: graphConflicts
+      summary: Where the sources of a pack give different values for something that has one
+      parameters:
+      - name: kb
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Disagreements
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  conflicts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        subject:
+                          type: string
+                        predicate:
+                          type: string
+                        values:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              value:
+                                type: string
+                              quote:
+                                type: string
+                              doc_id:
+                                type: string
+                              doc_title:
+                                type: string
+                              url:
+                                type: string
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '503':
+          description: Knowledge is off, or its database is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /v1/kb/{kb}/search:
     post:
       tags:
@@ -4588,6 +5208,12 @@ paths:
                   minimum: 1
                   maximum: 100
                   description: passages to return; a value outside the range is brought into it, not refused
+                units:
+                  type: array
+                  items:
+                    type: string
+                  maxItems: 100
+                  description: 'search only these units of the pack (empty: every unit)'
                 mode:
                   type: string
                   enum:
@@ -4836,6 +5462,288 @@ components:
                       type: number
         usage:
           type: object
+    PackCriteria:
+      type: object
+      properties:
+        about:
+          type: string
+          maxLength: 500
+        include:
+          type: array
+          items:
+            type: string
+        exclude:
+          type: array
+          items:
+            type: string
+        min_words:
+          type: integer
+          minimum: 0
+        languages:
+          type: array
+          items:
+            type: string
+        min_relevance:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: 'similarity to `about` a page needs (0: any page)'
+    UnitPlan:
+      type: object
+      properties:
+        scope:
+          type: string
+          enum:
+          - page
+          - linked
+          - section
+          - site
+          default: page
+        max_pages:
+          type: integer
+          minimum: 1
+          maximum: 500
+        max_depth:
+          type: integer
+          minimum: 0
+          maximum: 5
+        focus:
+          type: string
+          maxLength: 500
+        picks:
+          type: array
+          items:
+            type: string
+          description: addresses read first
+        only_picks:
+          type: boolean
+          default: false
+        graph:
+          type: boolean
+          default: false
+          description: also read the pages for the knowledge graph
+    NewPackUnit:
+      allOf:
+      - $ref: '#/components/schemas/UnitPlan'
+      - type: object
+        required:
+        - url
+        properties:
+          url:
+            type: string
+            maxLength: 2000
+          title:
+            type: string
+          summary:
+            type: string
+          refresh:
+            type: string
+            enum:
+            - manual
+            - daily
+            - weekly
+            - monthly
+            default: manual
+    PackUnit:
+      type: object
+      required:
+      - id
+      - kb
+      - kind
+      - title
+      - status
+      properties:
+        id:
+          type: string
+        kb:
+          type: string
+        kind:
+          type: string
+          enum:
+          - web
+          - file
+        title:
+          type: string
+        summary:
+          type: string
+        url:
+          type: string
+        status:
+          type: string
+          enum:
+          - queued
+          - crawling
+          - ready
+          - stopped
+          - failed
+        error:
+          type:
+          - string
+          - 'null'
+        refresh:
+          type: string
+        plan:
+          $ref: '#/components/schemas/UnitPlan'
+        progress:
+          type:
+          - object
+          - 'null'
+          properties:
+            kept:
+              type: integer
+            fetched:
+              type: integer
+            waiting:
+              type: integer
+            max_pages:
+              type: integer
+            current:
+              type: string
+        outcome:
+          type:
+          - object
+          - 'null'
+          description: the last check
+          properties:
+            new:
+              type: integer
+            changed:
+              type: integer
+            unchanged:
+              type: integer
+            gone:
+              type: integer
+            fetched:
+              type: integer
+            skipped_total:
+              type: integer
+            skipped:
+              type: array
+              items:
+                type: object
+                properties:
+                  url:
+                    type: string
+                  reason:
+                    type: string
+                    enum:
+                    - robots
+                    - out_of_scope
+                    - duplicate
+                    - criteria
+                    - no_text
+                    - needs_scripts
+                    - too_large
+                    - type
+                    - gone
+                    - unreachable
+                    - unreadable
+                    - removed
+                  detail:
+                    type: string
+        created_at:
+          type: string
+        checked_at:
+          type:
+          - string
+          - 'null'
+        changed_at:
+          type:
+          - string
+          - 'null'
+        pages:
+          type: integer
+        reading:
+          type: integer
+        gone:
+          type: integer
+        passages:
+          type: integer
+        embedded:
+          type: integer
+        graphed:
+          type: integer
+        chars:
+          type: integer
+        bytes:
+          type: integer
+    UnitPreview:
+      type: object
+      properties:
+        url:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        lang:
+          type: string
+        kind:
+          type: string
+          enum:
+          - encyclopedia
+          - book
+          - documentation
+          - article
+          - index
+          - file
+        words:
+          type: integer
+        outline:
+          type: array
+          items:
+            type: object
+        facts:
+          type: array
+          items:
+            type: object
+            properties:
+              label:
+                type: string
+              value:
+                type: string
+        links:
+          type: object
+          additionalProperties:
+            type: integer
+        sample:
+          type: string
+        plan:
+          type: object
+          properties:
+            summary:
+              type: string
+            subject:
+              type: string
+            scope:
+              type: string
+            max_pages:
+              type: integer
+            max_depth:
+              type: integer
+            picks:
+              type: array
+              items:
+                type: object
+                properties:
+                  url:
+                    type: string
+                  text:
+                    type: string
+                  context:
+                    type: string
+            reason:
+              type: string
+            by:
+              type: string
+              enum:
+              - rules
+              - model
+        note:
+          type: string
+        existing:
+          type: string
+          description: the unit of this pack that already has the address
     KbSummary:
       type: object
       required: [id, name, created_at, updated_at, documents, chunks, chars]
@@ -4848,7 +5756,9 @@ components:
         documents: {type: integer}
         chunks: {type: integer, description: passages}
         chars: {type: integer}
-        memory: {type: boolean, description: a Memorilla module can answer this base's questions (its own activated run, or the configured global checkpoint)}
+        memory: {type: boolean, description: "a Memorilla module can answer this pack's questions (its own activated run, or the configured global checkpoint)"}
+        web_units: {type: integer, description: sources read from web addresses}
+        crawling: {type: integer, description: sources being read now}
     OntoType:
       type: object
       required: [name, definition]
@@ -4900,7 +5810,7 @@ components:
         kb: {type: string}
         title: {type: string}
         filename: {type: string}
-        kind: {type: string, enum: [pdf, docx, pptx, tex, html, md, txt]}
+        kind: {type: string, enum: [pdf, docx, pptx, ppt, epub, xlsx, csv, tex, html, md, txt]}
         bytes: {type: integer}
         sha256: {type: string}
         status: {type: string, enum: [queued, parsing, chunking, storing, embedding, extracting, ready, failed], description: extracting = being read for the graph}
@@ -4913,7 +5823,12 @@ components:
         parse_ms: {type: [integer, 'null']}
         created_at: {type: string}
         updated_at: {type: string}
-        duplicate: {type: boolean, description: the same file was already in this knowledge base}
+        duplicate: {type: boolean, description: the same file was already in this knowledge pack}
+        unit: {type: string, description: the web source this page belongs to}
+        url: {type: string}
+        fetched_at: {type: string}
+        changed_at: {type: string}
+        gone: {type: boolean, description: the page is no longer at its source; its last text is kept}
     KbHit:
       type: object
       required: [chunk_id, doc_id, doc_title, ord, text, score, rank]
@@ -4925,7 +5840,9 @@ components:
         heading: {type: string}
         page: {type: [integer, 'null']}
         text: {type: string}
-        score: {type: number, description: BM25, cosine, or the fused reciprocal-rank score}
+        score: {type: number, description: 'BM25, cosine, or the fused reciprocal-rank score'}
+        url: {type: string, description: the web page the passage was read from}
+        fetched_at: {type: string, description: when that page was read}
         rank: {type: integer}
         lexical_score: {type: number}
         vector_score: {type: number}
@@ -5151,12 +6068,13 @@ components:
             kb: {type: string, description: knowledge base id}
             mode:
               type: string
-              enum: [auto, rag, graph, memory, hybrid, off]
+              enum: [auto, rag, graph, memory, hybrid, 'off']
               default: rag
               description: 'auto: the best mode this base can serve (FR-K24); rag: the best passages as numbered sources;
                 graph: relations around the question''s entities before the passages; memory: Memorilla''s memory tokens
                 read from the whole base (quick model only); hybrid: those tokens and the top passages; off: none.'
             k: {type: integer, minimum: 1, maximum: 12, description: 'passages used in rag and graph modes (default from [knowledge] rag_k)'}
+            units: {type: array, items: {type: string}, maxItems: 100, description: 'answer only from these units of the pack (empty: every unit)'}
     Message:
       type: object
       required:

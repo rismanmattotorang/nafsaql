@@ -78,7 +78,7 @@ pub fn new_state(
                 .filter(|s| !s.is_empty()),
         );
     }
-    let kb = crate::kb::from_config(&cfg.knowledge);
+    let kb = crate::kb::from_config(&cfg.knowledge, &cfg.crawl);
     let mut knowledge_memory = false;
     let mut knowledge_memory_global = false;
     if let Some(k) = &kb {
@@ -289,6 +289,10 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/learn.js",
             get(|s: State<AppState>| serve_asset(s, "learn.js")),
+        )
+        .route(
+            "/packs.js",
+            get(|s: State<AppState>| serve_asset(s, "packs.js")),
         )
         .route(
             "/learn.css",

@@ -1,5 +1,5 @@
 ; Nafs-Aql desktop installer for Windows (Phase 45), built in CI by .github/workflows/desktop.yml:
-;   makensis /DVERSION=0.4.0 /DSRC=desktop\target\release desktop\packaging\windows\nafs-aql.nsi
+;   makensis /DVERSION=0.5.0 /DSRC=desktop\target\release desktop\packaging\windows\nafs-aql.nsi
 ; Installs the desktop app for the current user (no administrator rights), a Start menu entry and an uninstaller.
 ; The app talks to a Nafs-Aql gateway (Settings > Connection, default http://127.0.0.1:8080); the gateway and the
 ; models run on macOS or Linux, or in Docker (deploy/docker), and are not part of this installer.

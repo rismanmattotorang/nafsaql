@@ -46,6 +46,9 @@ pub struct Config {
     /// Knowledge Base (Phase 20, FR-K*): documents in SurrealDB, searched and used in chat.
     #[serde(default)]
     pub knowledge: KnowledgeCfg,
+    /// Reading web pages into knowledge packs (Phase 48).
+    #[serde(default)]
+    pub crawl: CrawlCfg,
     /// Reasoning cache (Phase 38, after CPU-ARC): System 2's answers kept as code that System 1 can run again.
     #[serde(default)]
     pub arc: ArcCfg,
@@ -61,6 +64,40 @@ pub struct Config {
     /// The part of `warnings` that does not depend on the active engine: unknown keys and unusual values.
     #[serde(skip)]
     pub key_warnings: Vec<String>,
+}
+
+/// `[crawl]` (Phase 48): how web pages are read into knowledge packs. Nothing is fetched unless a person adds an
+/// address, or set a unit to be checked on a schedule.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CrawlCfg {
+    pub enabled: bool,
+    /// What sites see. It names no person and no installation; some sites ask for a contact address, which you may add.
+    pub user_agent: String,
+    /// Pause between two requests to one site.
+    pub delay_ms: u64,
+    /// The most pages one unit may ask for.
+    pub max_pages: usize,
+    pub max_page_mb: usize,
+    pub max_file_mb: usize,
+    /// Time one request may take.
+    pub timeout_s: u64,
+    /// Exact host names on your own network that may be read; every other private address is refused.
+    pub allow_private_hosts: Vec<String>,
+}
+impl Default for CrawlCfg {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            user_agent: "KnowledgePackReader/1.0".into(),
+            delay_ms: 1000,
+            max_pages: 500,
+            max_page_mb: 10,
+            max_file_mb: 50,
+            timeout_s: 30,
+            allow_private_hosts: vec![],
+        }
+    }
 }
 
 /// `[knowledge]` (IF-K02): the SurrealDB connection, the upload limits and the chunker's settings.
