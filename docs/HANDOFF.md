@@ -1,6 +1,6 @@
 # Handoff: where development stands and how to continue
 
-For a session, or a person, that has only this repository. Snapshot of 1 January 2027, 15:22 UTC. Pull requests move faster
+For a session, or a person, that has only this repository. Snapshot of 2 January 2027, 00:45 UTC. Pull requests move faster
 than this file: **read their current state on GitHub first, and where the two differ, GitHub wins.**
 
 ## The goal
@@ -16,19 +16,22 @@ These still need the owner's explicit yes:
 - recording a scholar's decision
 - deleting branches or data, or cleaning up the owner's local folder
 
-## Paused on 1 January 2027
+## Work restarted on 2 January 2027
 
-The owner paused development at 15:16 UTC. Every branch was reported as fully pushed, and nothing is scheduled to merge. To resume:
+Order of work, each merged only when its checks pass:
 
-1. **Fix the failing Mac test first.** PR 24's Mac check failed in
+1. The memory undo defect, in a small pull request of its own. PR 24's Mac check failed in
    `files::tests::undo_restores_title_and_sources_and_refuses_when_a_later_change_stands` (`nafs-memory/src/files.rs`, line
-   890; [log](https://github.com/rismanmattotorang/nafsaql/actions/runs/53155808350/job/164605019173)). PR 24 changes no Rust code, so the cause is in `main`, and it
-   can fail any pull request by chance. `undo_memory_diff` finds later changes by comparing the stored time as text, then a
-   random id. Two changes written almost together can therefore sort in the wrong order. That reading of the code is not
-   yet proven by a repeated run. If it holds, it is a real defect, not only a test problem: an undo could be allowed that
-   should be refused. Order the changes by insertion, for example by `rowid`.
-2. Check the `ci` and `desktop` runs on `main`, which were queued.
-3. Follow the merge order, starting with PR 24.
+   890; [log](https://github.com/rismanmattotorang/nafsaql/actions/runs/53155808350/job/164605019173)). PR 24 changes no Rust code, so the cause is probably in
+   `main`. `undo_memory_diff` finds later changes by comparing the stored time as text, then a random id, so two changes
+   written almost together can sort in the wrong order. Confirm this before fixing it.
+2. PR 24, then PR 25, then PR 26 into PR 22's branch, then PR 22.
+3. The model promotion fix, after PR 24, where it conflicts least with PR 25, 26 and 22.
+4. What no pull request covers, below.
+
+**A check that reads "cancelled" on 1 January did not fail.** GitHub had no Apple silicon Mac free for an hour, so the
+`macos-15` job never ran. This affected PR 24, PR 25, PR 26 and `main` at `30b3d65`. Those jobs have to run again; PR 24's
+last real result on the Mac is the failure above.
 
 ## Where to work
 
@@ -51,13 +54,13 @@ One at a time. After each merge, bring the next branch up to date with `main` an
 | # | Pull request | Branch | State | Left before merging |
 |---|---|---|---|---|
 | 1 | [23](https://github.com/rismanmattotorang/nafsaql/pull/23) release 0.4.0 | `claude/project-thread-369d30` | **merged**, commit `01f5096` | nothing; the release is not published |
-| 2 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written, has PR 23 merged in | its Mac check **failed** on a test that it does not touch, see above; then merge `main` in |
-| 3 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, has PR 23 merged in, unfinished | the list below |
-| 4 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written, has PR 23 merged in | studies on real models, in the cloud |
+| 2 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written, has `30b3d65` merged in | the undo fix on `main`, then its Mac check, which has not run on the current code |
+| 3 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, unfinished; all checks pass except one Mac installer job that never ran | the list below |
+| 4 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written; all checks pass except one Mac kernel job that never ran | studies on real models, in the cloud |
 | 5 | [22](https://github.com/rismanmattotorang/nafsaql/pull/22) CPU engine | `claude/project-thread-gqtbyc` | checks pass; waits for 24, 25 and 26 | catching up with `main` |
 | done | [8](https://github.com/rismanmattotorang/nafsaql/pull/8) Rooms test | `fix/rooms-join-count-deterministic` (branch kept) | **merged**, commit `30b3d65` | nothing |
 | after 24 | no pull request yet: promoted models take effect | `claude/project-thread-vzeddo`, built on PR 24 | written, not fully tested | full Rust tests and lint, desktop build, trial merges with 25, 26 and 22, then open the pull request |
-| with this file | [28](https://github.com/rismanmattotorang/nafsaql/pull/28) this handoff; contains all of PR 27 | `claude/project-thread-0skgol` | documents only | its checks |
+| done | [28](https://github.com/rismanmattotorang/nafsaql/pull/28) this handoff, with PR 27 | `claude/project-thread-0skgol` | **merged**, commit `64461a1` | later edits come from the same branch |
 | not merged | [3](https://github.com/rismanmattotorang/nafsaql/pull/3) live latency cost | `claude/live-delta-c` | conflicts with `main` | stays open until it is tested; see below |
 
 **Commit `01f5096`, the merge of PR 23, is the one to tag as 0.4.0**, so that the release has none of the later work.
@@ -75,8 +78,9 @@ all recorded figures were measured.
 
 - **Done:** Intel and Apple silicon Mac installers, Windows fixes, CI that installs and starts each installer, release
   notes, and the fix for RUSTSEC-2026-0733.
-- **Left:** the `ci` and `desktop` runs on `main`. The ones for `01f5096` were cancelled when PR 8 merged, so
-  no run has passed on that exact commit; the runs for `30b3d65` were queued. Then ask the owner about the release. A pushed `v0.4.0` tag builds the installers into
+- **Checked:** the files at `01f5096` are identical to the last commit of PR 23, on which every check passed, Mac and
+  Windows installers included.
+- **Left:** the owner's yes to the release. A pushed `v0.4.0` tag builds the installers into
   a **draft** release, and a person publishes it.
 - **Test:** the `desktop` workflow.
 - **Not tested, needs a real computer:** the first-start warnings, Windows 10 and 11, older macOS versions, and a real
@@ -162,10 +166,10 @@ The full reasons are in the comment on the pull request.
 **G0 has a gap in its questions.** ER-001 asks for at least 4,600 tasks across at least five domains. The planned questions
 cover only maths and code, so the planned run cannot meet it, even though the dashboard does not check the domains.
 
-**Faster gate runs: an idea, not accepted by the owner.** Splitting G2 and G0 over about 12 GitHub-hosted machines might take
-roughly 21 hours instead of 247, if each is as fast as the reference machine. That is not confirmed: a timing run
-([53157435799](https://github.com/rismanmattotorang/nafsaql/actions/runs/53157435799), from `claude/project-thread-di6ae6`) was still going at the pause. Its items are
-for planning and are not gate evidence. It would need:
+**Faster gate runs: a plan in progress.** Splitting G2 and G0 over about 12 GitHub-hosted machines might take
+roughly 21 hours instead of 247, if each is as fast as the reference machine. That is not confirmed. A timing run
+([53157435799](https://github.com/rismanmattotorang/nafsaql/actions/runs/53157435799), from `claude/project-thread-di6ae6`) finished; its items are for planning and
+are not gate evidence. The owner asked to see the finished plan before any run starts. It would need:
 
 - the same code, models and calibration on every machine, and different questions on each
 - the total number of questions fixed in advance
@@ -199,7 +203,7 @@ Each specification also lists ideas it rejects or defers with a reason. Those ar
 4. **PR 3:** merge or close it, once the test above is done. Nothing to decide before that.
 5. **Releases:** publish 0.4.0, now that PR 23 is merged, and later 0.5.0?
 6. **iMac time:** when may the reference machine stay quiet for the gate runs?
-7. **Faster gate runs:** may G2 and G0 be split over GitHub-hosted machines, as described above? Decide after the timing run.
+7. **Faster gate runs:** may G2 and G0 be split over GitHub-hosted machines? The plan is being finished.
 
 Evidence, commands and machine time for every gate: [closing_the_gates.md](release/closing_the_gates.md).
 
@@ -237,12 +241,11 @@ Next free decision number: 035. 033 is reserved for knowledge packs and 034 is i
 Paste this into a new project that has this repository:
 
 ```text
-Continue development of https://github.com/rismanmattotorang/nafsaql. Read docs/HANDOFF.md first (if it is not on main,
-it is on the branch claude/project-thread-0skgol), then the current state of the open pull requests and their checks.
+Continue development of https://github.com/rismanmattotorang/nafsaql. Read docs/HANDOFF.md first (newer edits may be on the branch claude/project-thread-0skgol), then the current state of the open pull requests and their checks.
 GitHub is the source of truth where the file is out of date.
 
 Finish all specifications and the roadmap, and land everything on main in this order: PR 23, PR 24, PR 25, then PR 26 into
-PR 22, and PR 22. PR 23 and PR 8 are already merged. The handoff can go in at any time. Use one thread for each pull request, continue on its existing
+PR 22, and PR 22. PR 23, PR 8 and the handoff are already merged. The memory undo fix goes in before PR 24. Use one thread for each pull request, continue on its existing
 branch, push often, and merge it when its work is complete and its checks pass. Ask me before publishing a release or
 pushing a version tag, merging or closing PR 3, spending money, or deleting anything, and bring me the decisions the file lists as mine. Work in the cloud first, and tell me when a step can only be done on my iMac. Don't put personal details or secrets in the repository; it
 is public. Update docs/HANDOFF.md whenever a pull request lands or its remaining work changes.
