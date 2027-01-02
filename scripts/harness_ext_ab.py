@@ -9,7 +9,7 @@ samples and keeps the arms of one repetition on the same seeds. It also keeps th
 
 What is skipped. With equal seeds an arm can differ from `base` only after its feature acts, so a feature's arm is run
 only where the base run holds the situation it acts on (a patch that did not apply; a shortened or compacted transcript;
-a reply like the one two or three steps before). Elsewhere the pair is equal by construction and is counted as a tie.
+two or three replies sent twice over). Elsewhere the pair is equal by construction and is counted as a tie.
 `--check` runs base twice to test that equal seeds do give equal runs. `plan` changes every prompt, so it always runs.
 
     scripts/serve_smiley.sh start
@@ -136,20 +136,23 @@ class Gateways:
             p.terminate()
 
 
-def similar(a, b):
-    a, b = " ".join(a.split())[:400], " ".join(b.split())[:400]
-    return bool(a) and a == b
+def cycles(texts):
+    """Whether the replies hold a block of two or three different actions sent twice back to back (as loopguard.rs)."""
+    # The stream is cut after the action, and the proxy may have seen a few characters more than the gateway.
+    k = [" ".join(re.split(r"(?<=\*\*\* End Patch)", t)[0].split()) for t in texts]
+    return any(len(set(k[i:i + p])) > 1 and k[i:i + p] == k[i + p:i + 2 * p] for p in (2, 3) for i in range(len(k) - 2 * p + 1))
 
 
 def may_act(run, feature):
     """Whether the base run holds the situation the feature acts on (a superset of when it acts)."""
     s, r = run["steps"], run["replies"]
     if feature == "miss_hint":
-        return any("patch was not applied" in x["observation"] for x in s)
+        return any("The patch was not applied: Failed to find" in x["observation"] for x in s)
     if feature == "prune_ladder":
-        return any(x["pruned"] or x["compacted"] for x in s)
+        # A compaction right after a repeated edit is the `unstick` rule's, whatever the size of the transcript.
+        return any(x["pruned"] or (x["compacted"] and i and "These files are identical to" not in s[i - 1]["observation"]) for i, x in enumerate(s))
     if feature == "cycle_guard":
-        return len(s) >= 4 and any(similar(r[i], r[j]) for i in range(len(r)) for j in (i - 2, i - 3) if j >= 0)
+        return cycles(r)
     return True
 
 
@@ -243,7 +246,8 @@ def report(a):
     doc = {}
     for (model, suite), runs in sorted(groups.items()):
         base = {k[:2]: r for k, r in runs.items() if k[2] == "base"}
-        twice = [(base[k[:2]], r) for k, r in runs.items() if k[2] == "base2"]
+        # Runs that must equal base: base again, and a feature where its situation did not arise.
+        twice = [(base[k[:2]], r) for k, r in runs.items() if k[2] == "base2" or (k[2] in FEATURES and not may_act(base[k[:2]], k[2]))]
         g = doc[f"{model}/{suite}"] = {"base_runs": len(base), "base_solved": sum(r["passed"] for r in base.values()),
                                        "equal_seed_reruns": len(twice), "equal_seed_reruns_identical": sum(shape(x) == shape(y) for x, y in twice), "features": {}}
         for f in FEATURES:
