@@ -898,7 +898,7 @@ const FS_NAMES = { kb: 'Knowledge', memory: 'Memory', skills: 'Skills', sessions
 // ============================== Code (Phase 35): the code agent, watched ==============================
 // A task and the tests it must pass go in; the agent writes solution.py, the tests are run in a sandbox, and it tries
 // again from what failed. The page shows each step as it ends, can stop the run, and keeps the earlier ones.
-const CG_ACT = { write: 'wrote the program', patch: 'changed the program', run: 'ran a file to try something', none: 'gave a reply that could not be used', submit: 'said it was finished', model_error: 'could not be reached' };
+const CG_ACT = { write: 'wrote the program', patch: 'changed the program', run: 'ran a file to try something', read: 'read part of a long output', none: 'gave a reply that could not be used', submit: 'said it was finished', model_error: 'could not be reached' };
 const CG_END = { verified: ['ok', 'All the tests pass'], exhausted: ['warn', 'Out of attempts'], deadline: ['warn', 'Out of time'], stuck: ['warn', 'Stopped: it kept failing the same way'], stopped: ['warn', 'Stopped by you'],
   model_error: ['bad', 'The model could not be reached'], failed: ['bad', 'The run failed'], interrupted: ['warn', 'Interrupted: the service restarted'] };
 routes.code = { title: 'Code', sub: 'a small program, written and checked against your tests', async render(view, alive) {

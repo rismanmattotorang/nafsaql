@@ -748,7 +748,8 @@ pub struct CodeAgentRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodeAgentStep {
     pub step: u32,
-    /// patch, write, run, submit, none, rejected (an edit the compile check refused) or model_error.
+    /// patch, write, run, read (lines of a saved output), submit, none, rejected (an edit the compile check refused)
+    /// or model_error.
     pub action: String,
     /// What the model was shown after the action.
     pub observation: String,
