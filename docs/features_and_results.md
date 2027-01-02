@@ -82,10 +82,10 @@ Everything the project has built and measured, phase by phase, with the evidence
 |---|---|---|---|
 | Math (numeric + SymPy) | 2,000 / 2,800 | 1.000 | 0.000 (≤ 0.001) |
 | JSON Schema | 24 / 53 | 1.000 | 0.000 (≤ 0.067) |
-| Code tests, EvalPlus | 364 / 754 | 0.995 | 0.109 (≤ 0.133)¹ |
+| Code tests, EvalPlus | 364 / 676 | 0.995 | 0.009 (≤ 0.019)¹ |
 | Rubric judge (System 2) | 23 / 22 | 1.000 | 0.045 (≤ 0.23) |
 
-<sub>¹ An upper bound inflated by behaviourally equivalent mutants that also pass the far larger EvalPlus suites.</sub>
+<sub>¹ Without 78 mutants that no generated input told apart from the right answer. Two of them are really wrong; counting those gives 0.012 (≤ 0.023). Counting all 78 as wrong gives 0.109.</sub>
 
 **What we tried and did *not* adopt** (kept in the repo, because a negative result is a result)
 

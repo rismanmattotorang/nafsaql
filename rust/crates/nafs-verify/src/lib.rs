@@ -7,6 +7,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, OnceLock, RwLock};
 use std::time::Instant;
 
+pub mod equivalence;
 pub mod extract;
 pub mod lean;
 pub mod mutation;
@@ -240,7 +241,7 @@ impl VerifierHub {
             extract_code(answer, target.as_deref()).unwrap_or_else(|| answer.to_string());
         // M2: always prepend the HumanEval prefix (imports, helpers); a later model `def` overrides the stub.
         if let Some(prefix) = inputs.code_prefix.as_deref() {
-            code = format!("{prefix}\n    pass\n\n{code}");
+            code = with_prefix(prefix, &code);
         }
         let nonce = format!("NAFS-OK-{}", uuid::Uuid::new_v4().simple());
         // The tests live in their own file and are compiled from bytes: Python 3.10's file tokenizer can
@@ -249,17 +250,7 @@ impl VerifierHub {
         // per-assert credit for the repair search (Open Math Harness scores partial proofs the same way). The
         // credit line and the final line carry the run's nonce, which the candidate never sees on stdin.
         let runner = String::from(CODE_RUNNER);
-        let mut items: Vec<String> = vec![];
-        if let Some(tc) = inputs.test_code.as_deref() {
-            let mut t = format!("{tc}\n");
-            if let Some(ep) = inputs.entry_point.as_deref() {
-                t.push_str(&format!("\ncheck({ep})\n"));
-            }
-            items.push(t);
-        }
-        if let Some(tests) = inputs.tests.as_ref() {
-            items.extend(tests.iter().filter(|s| !s.trim().is_empty()).cloned());
-        }
+        let items = test_sources(inputs);
         let tests_json = serde_json::to_string(&items).unwrap_or_else(|_| "[]".into());
         let out = sandbox::run(
             &[
@@ -322,6 +313,27 @@ impl VerifierHub {
         }
         r
     }
+}
+
+/// The HumanEval prefix (imports, helpers, a stub) ahead of a full definition, which overrides the stub.
+pub(crate) fn with_prefix(prefix: &str, code: &str) -> String {
+    format!("{prefix}\n    pass\n\n{code}")
+}
+
+/// The test sources in the order they run: the whole test file with its `check(...)` call, then plain asserts.
+pub(crate) fn test_sources(inputs: &VerificationInputs) -> Vec<String> {
+    let mut items: Vec<String> = vec![];
+    if let Some(tc) = inputs.test_code.as_deref() {
+        let mut t = format!("{tc}\n");
+        if let Some(ep) = inputs.entry_point.as_deref() {
+            t.push_str(&format!("\ncheck({ep})\n"));
+        }
+        items.push(t);
+    }
+    if let Some(tests) = inputs.tests.as_ref() {
+        items.extend(tests.iter().filter(|s| !s.trim().is_empty()).cloned());
+    }
+    items
 }
 
 pub(crate) fn target_name(test: &str) -> Option<String> {
