@@ -173,7 +173,7 @@ A research preview, built in the open, running end to end on a CPU today. Releas
   the time.
 - **Needs a faster machine:** the release-scale evaluation, the first distillation cycle and the memory-token
   pre-training.
-- **Did not work, and published:** speculative decoding, 1-bit weights and [more](docs/product_tour.md#status).
+- **Did not work, and published:** speculative decoding with a second model, 1-bit weights and [more](docs/product_tour.md#status).
 
 **Who it is for:** people whose documents cannot leave the building and who need to know which answers were checked.
 The website sets out [sixteen use cases](https://rismanmattotorang.github.io/nafsaql/use-cases.html); no deployment

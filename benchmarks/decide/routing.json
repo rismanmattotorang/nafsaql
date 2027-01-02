@@ -7,17 +7,17 @@
   "kernels": "avx512+vnni"
  },
  "date": "2027-01-02",
- "load_1m": 3.9,
- "seconds_median": 2.625,
+ "load_1m": 5.5,
+ "seconds_median": 0.9,
  "summary": {
   "before the draft: the domain's rate against the decision": {
    "n": 204,
    "positives": 52,
    "auc_today": 0.5171,
-   "auc_decision": 0.4901,
+   "auc_decision": 0.6385,
    "difference_95": [
-    -0.1268,
-    0.0726
+    -0.0054,
+    0.2407
    ],
    "beats": false
   },
@@ -25,10 +25,10 @@
    "n": 204,
    "positives": 52,
    "auc_today": 0.8086,
-   "auc_decision": 0.8111,
+   "auc_decision": 0.8241,
    "difference_95": [
-    -0.0006,
-    0.0067
+    -0.0409,
+    0.0668
    ],
    "beats": false
   },
@@ -36,12 +36,12 @@
    "n": 191,
    "positives": 44,
    "auc_today": 0.4495,
-   "auc_decision": 0.4898,
+   "auc_decision": 0.6197,
    "difference_95": [
-    -0.0604,
-    0.1345
+    0.0372,
+    0.2882
    ],
-   "beats": false
+   "beats": true
   }
  },
  "rows": [
@@ -49,1429 +49,1429 @@
    "task": "gsm8k-train-0005",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.7
+   "yes": 0.00042,
+   "seconds": 1.02
   },
   {
    "task": "gsm8k-train-0006",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 4.19
+   "yes": 4e-05,
+   "seconds": 0.96
   },
   {
    "task": "gsm8k-train-0069",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 5.44
+   "yes": 0.00027,
+   "seconds": 0.81
   },
   {
    "task": "gsm8k-train-0083",
    "domain": "math",
    "wrong": false,
-   "yes": 1e-05,
-   "seconds": 5.18
+   "yes": 0.06228,
+   "seconds": 1.02
   },
   {
    "task": "gsm8k-train-0127",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.77
+   "yes": 2e-05,
+   "seconds": 1.11
   },
   {
    "task": "gsm8k-train-0133",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.54
+   "yes": 0.0003,
+   "seconds": 0.94
   },
   {
    "task": "gsm8k-train-0160",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 4.14
+   "yes": 0.00014,
+   "seconds": 1.07
   },
   {
    "task": "gsm8k-train-0161",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.4
+   "yes": 1e-05,
+   "seconds": 0.82
   },
   {
    "task": "gsm8k-train-0172",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.0
+   "yes": 4e-05,
+   "seconds": 0.85
   },
   {
    "task": "gsm8k-train-0178",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.34
+   "yes": 0.00161,
+   "seconds": 1.24
   },
   {
    "task": "gsm8k-train-0182",
    "domain": "math",
    "wrong": true,
    "yes": 0.0,
-   "seconds": 3.49
+   "seconds": 1.1
   },
   {
    "task": "gsm8k-train-0186",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.57
+   "yes": 0.00011,
+   "seconds": 0.88
   },
   {
    "task": "gsm8k-train-0190",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.96
+   "yes": 1e-05,
+   "seconds": 0.88
   },
   {
    "task": "gsm8k-train-0201",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.44
+   "yes": 0.00036,
+   "seconds": 1.02
   },
   {
    "task": "gsm8k-train-0221",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 1.8
+   "seconds": 0.83
   },
   {
    "task": "gsm8k-train-0228",
    "domain": "math",
    "wrong": true,
    "yes": 0.0,
-   "seconds": 2.27
+   "seconds": 0.91
   },
   {
    "task": "gsm8k-train-0248",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.33
+   "yes": 3e-05,
+   "seconds": 0.99
   },
   {
    "task": "gsm8k-train-0278",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.19
+   "yes": 6e-05,
+   "seconds": 0.9
   },
   {
    "task": "gsm8k-train-0322",
    "domain": "math",
    "wrong": true,
    "yes": 0.0,
-   "seconds": 2.7
+   "seconds": 326.57
   },
   {
    "task": "gsm8k-train-0327",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.46
+   "yes": 0.00014,
+   "seconds": 1.25
   },
   {
    "task": "gsm8k-train-0374",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 4.12
+   "yes": 3e-05,
+   "seconds": 0.95
   },
   {
    "task": "gsm8k-train-0379",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.05
+   "seconds": 0.86
   },
   {
    "task": "gsm8k-train-0384",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.04
+   "yes": 3e-05,
+   "seconds": 1.08
   },
   {
    "task": "gsm8k-train-0387",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.86
+   "yes": 8e-05,
+   "seconds": 1.04
   },
   {
    "task": "gsm8k-train-0438",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.68
+   "yes": 0.00041,
+   "seconds": 1.03
   },
   {
    "task": "gsm8k-train-0458",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.52
+   "seconds": 0.84
   },
   {
    "task": "gsm8k-train-0503",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.44
+   "yes": 2e-05,
+   "seconds": 0.94
   },
   {
    "task": "gsm8k-train-0504",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.94
+   "yes": 2e-05,
+   "seconds": 1.09
   },
   {
    "task": "gsm8k-train-0511",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 1.91
+   "seconds": 0.82
   },
   {
    "task": "gsm8k-train-0529",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.01
+   "yes": 1e-05,
+   "seconds": 0.82
   },
   {
    "task": "gsm8k-train-0547",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.89
+   "seconds": 0.88
   },
   {
    "task": "gsm8k-train-0564",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.51
+   "seconds": 0.75
   },
   {
    "task": "gsm8k-train-0578",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 3.79
+   "seconds": 1.11
   },
   {
    "task": "gsm8k-train-0586",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.88
+   "yes": 0.00018,
+   "seconds": 0.9
   },
   {
    "task": "gsm8k-train-0656",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 3.02
+   "seconds": 0.64
   },
   {
    "task": "gsm8k-train-0664",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.85
+   "seconds": 0.93
   },
   {
    "task": "gsm8k-train-0668",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.07
+   "yes": 0.00096,
+   "seconds": 0.87
   },
   {
    "task": "gsm8k-train-0670",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.13
+   "yes": 0.00035,
+   "seconds": 0.73
   },
   {
    "task": "gsm8k-train-0677",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 3.46
+   "seconds": 0.99
   },
   {
    "task": "gsm8k-train-0697",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.24
+   "yes": 6e-05,
+   "seconds": 0.81
   },
   {
    "task": "gsm8k-train-0703",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 1.83
+   "seconds": 0.91
   },
   {
    "task": "gsm8k-train-0712",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.52
+   "yes": 7e-05,
+   "seconds": 0.81
   },
   {
    "task": "gsm8k-train-0714",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.73
+   "yes": 7e-05,
+   "seconds": 0.8
   },
   {
    "task": "gsm8k-train-0718",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.47
+   "yes": 4e-05,
+   "seconds": 0.8
   },
   {
    "task": "gsm8k-train-0721",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.13
+   "yes": 1e-05,
+   "seconds": 0.87
   },
   {
    "task": "gsm8k-train-0735",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.87
+   "yes": 1e-05,
+   "seconds": 0.78
   },
   {
    "task": "gsm8k-train-0743",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.92
+   "yes": 1e-05,
+   "seconds": 1.14
   },
   {
    "task": "gsm8k-train-0773",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.21
+   "yes": 2e-05,
+   "seconds": 0.86
   },
   {
    "task": "gsm8k-train-0783",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.23
+   "yes": 0.00032,
+   "seconds": 0.97
   },
   {
    "task": "gsm8k-train-0853",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.45
+   "yes": 0.00024,
+   "seconds": 1.14
   },
   {
    "task": "gsm8k-train-0862",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.73
+   "yes": 0.00025,
+   "seconds": 0.74
   },
   {
    "task": "gsm8k-train-0871",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.33
+   "yes": 0.0001,
+   "seconds": 0.78
   },
   {
    "task": "gsm8k-train-0889",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.6
+   "yes": 3e-05,
+   "seconds": 0.87
   },
   {
    "task": "gsm8k-train-0893",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 4.1
+   "yes": 4e-05,
+   "seconds": 1.15
   },
   {
    "task": "gsm8k-train-0921",
    "domain": "math",
    "wrong": true,
    "yes": 0.0,
-   "seconds": 1.5
+   "seconds": 1.37
   },
   {
    "task": "gsm8k-train-0984",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 4.01
+   "yes": 0.00012,
+   "seconds": 0.79
   },
   {
    "task": "gsm8k-train-1005",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.17
+   "yes": 2e-05,
+   "seconds": 0.84
   },
   {
    "task": "gsm8k-train-1027",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.58
+   "yes": 2e-05,
+   "seconds": 0.84
   },
   {
    "task": "gsm8k-train-1031",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.23
+   "yes": 5e-05,
+   "seconds": 0.9
   },
   {
    "task": "gsm8k-train-1032",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.25
+   "yes": 3e-05,
+   "seconds": 0.96
   },
   {
    "task": "gsm8k-train-1057",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.43
+   "yes": 3e-05,
+   "seconds": 0.7
   },
   {
    "task": "gsm8k-train-1068",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.0
+   "seconds": 0.72
   },
   {
    "task": "gsm8k-train-1071",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 4.05
+   "yes": 1e-05,
+   "seconds": 1.49
   },
   {
    "task": "gsm8k-train-1101",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.15
+   "yes": 1e-05,
+   "seconds": 0.85
   },
   {
    "task": "gsm8k-train-1138",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.07
+   "yes": 1e-05,
+   "seconds": 0.85
   },
   {
    "task": "gsm8k-train-1139",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.08
+   "yes": 6e-05,
+   "seconds": 0.78
   },
   {
    "task": "gsm8k-train-1143",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.41
+   "yes": 5e-05,
+   "seconds": 0.94
   },
   {
    "task": "gsm8k-train-1165",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.17
+   "yes": 1e-05,
+   "seconds": 0.93
   },
   {
    "task": "gsm8k-train-1168",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 3.1
+   "seconds": 0.86
   },
   {
    "task": "gsm8k-train-1172",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.07
+   "yes": 1e-05,
+   "seconds": 1.12
   },
   {
    "task": "gsm8k-train-1180",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.69
+   "yes": 1e-05,
+   "seconds": 0.94
   },
   {
    "task": "gsm8k-train-1190",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.57
+   "seconds": 0.83
   },
   {
    "task": "gsm8k-train-1198",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.83
+   "yes": 3e-05,
+   "seconds": 0.63
   },
   {
    "task": "gsm8k-train-1206",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.93
+   "yes": 4e-05,
+   "seconds": 0.75
   },
   {
    "task": "gsm8k-train-1210",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.57
+   "seconds": 0.71
   },
   {
    "task": "gsm8k-train-1211",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.5
+   "yes": 5e-05,
+   "seconds": 1.08
   },
   {
    "task": "gsm8k-train-1228",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.3
+   "yes": 1e-05,
+   "seconds": 0.78
   },
   {
    "task": "gsm8k-train-1241",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.03
+   "yes": 1e-05,
+   "seconds": 0.76
   },
   {
    "task": "gsm8k-train-1253",
    "domain": "math",
    "wrong": true,
    "yes": 0.0,
-   "seconds": 3.36
+   "seconds": 1.37
   },
   {
    "task": "gsm8k-train-1259",
    "domain": "math",
    "wrong": false,
-   "yes": 1e-05,
-   "seconds": 3.16
+   "yes": 0.0002,
+   "seconds": 0.73
   },
   {
    "task": "gsm8k-train-1270",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 3.77
+   "yes": 0.00032,
+   "seconds": 1.05
   },
   {
    "task": "gsm8k-train-1273",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 3.55
+   "seconds": 0.78
   },
   {
    "task": "gsm8k-train-1282",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.86
+   "seconds": 1.1
   },
   {
    "task": "gsm8k-train-1292",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 3.28
+   "yes": 2e-05,
+   "seconds": 1.13
   },
   {
    "task": "gsm8k-train-1312",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.2
+   "seconds": 0.72
   },
   {
    "task": "gsm8k-train-1313",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 3.3
+   "yes": 0.00047,
+   "seconds": 0.92
   },
   {
    "task": "gsm8k-train-1320",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.3
+   "yes": 1e-05,
+   "seconds": 0.79
   },
   {
    "task": "gsm8k-train-1337",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 3.62
+   "seconds": 0.83
   },
   {
    "task": "gsm8k-train-1363",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 3.0
+   "yes": 7e-05,
+   "seconds": 1.22
   },
   {
    "task": "gsm8k-train-1365",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.28
+   "yes": 0.00035,
+   "seconds": 0.88
   },
   {
    "task": "gsm8k-train-1391",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 3.96
+   "yes": 8e-05,
+   "seconds": 0.87
   },
   {
    "task": "gsm8k-train-1403",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.89
+   "yes": 2e-05,
+   "seconds": 0.87
   },
   {
    "task": "gsm8k-train-1428",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.9
+   "seconds": 1.11
   },
   {
    "task": "gsm8k-train-1440",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.55
+   "seconds": 0.99
   },
   {
    "task": "gsm8k-train-1442",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.16
+   "yes": 0.00019,
+   "seconds": 0.96
   },
   {
    "task": "gsm8k-train-1451",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 3.05
+   "yes": 0.00017,
+   "seconds": 0.83
   },
   {
    "task": "gsm8k-train-1461",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.82
+   "yes": 1e-05,
+   "seconds": 0.71
   },
   {
    "task": "gsm8k-train-1492",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.11
+   "seconds": 0.63
   },
   {
    "task": "gsm8k-train-1501",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.26
+   "seconds": 0.92
   },
   {
    "task": "gsm8k-train-1518",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.0
+   "yes": 3e-05,
+   "seconds": 0.81
   },
   {
    "task": "gsm8k-train-1528",
    "domain": "math",
    "wrong": true,
    "yes": 0.0,
-   "seconds": 2.92
+   "seconds": 0.83
   },
   {
    "task": "gsm8k-train-1545",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.93
+   "yes": 2e-05,
+   "seconds": 0.8
   },
   {
    "task": "gsm8k-train-1558",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.37
+   "yes": 0.00175,
+   "seconds": 1.21
   },
   {
    "task": "gsm8k-train-1578",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.92
+   "yes": 0.001,
+   "seconds": 0.77
   },
   {
    "task": "gsm8k-train-1623",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.03
+   "yes": 4e-05,
+   "seconds": 0.81
   },
   {
    "task": "gsm8k-train-1625",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 3.43
+   "seconds": 0.72
   },
   {
    "task": "gsm8k-train-1633",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.87
+   "yes": 0.00015,
+   "seconds": 0.72
   },
   {
    "task": "gsm8k-train-1643",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.57
+   "yes": 8e-05,
+   "seconds": 0.99
   },
   {
    "task": "gsm8k-train-1670",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.83
+   "seconds": 0.7
   },
   {
    "task": "gsm8k-train-1704",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 4.59
+   "seconds": 0.99
   },
   {
    "task": "gsm8k-train-1733",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.87
+   "yes": 0.00047,
+   "seconds": 1.27
   },
   {
    "task": "gsm8k-train-1736",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.88
+   "seconds": 0.7
   },
   {
    "task": "gsm8k-train-1745",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.06
+   "seconds": 0.87
   },
   {
    "task": "gsm8k-train-1785",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.73
+   "yes": 2e-05,
+   "seconds": 1.0
   },
   {
    "task": "gsm8k-train-1795",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.9
+   "seconds": 1.23
   },
   {
    "task": "gsm8k-train-1800",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 1.23
+   "yes": 0.00546,
+   "seconds": 0.75
   },
   {
    "task": "gsm8k-train-1802",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.49
+   "yes": 0.00014,
+   "seconds": 0.95
   },
   {
    "task": "gsm8k-train-1809",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.2
+   "yes": 3e-05,
+   "seconds": 0.63
   },
   {
    "task": "gsm8k-train-1816",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.78
+   "yes": 9e-05,
+   "seconds": 0.7
   },
   {
    "task": "gsm8k-train-1828",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.18
+   "yes": 0.00033,
+   "seconds": 0.92
   },
   {
    "task": "gsm8k-train-1829",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 1.36
+   "yes": 0.00757,
+   "seconds": 0.86
   },
   {
    "task": "gsm8k-train-1837",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.32
+   "seconds": 1.03
   },
   {
    "task": "gsm8k-train-1871",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.76
+   "yes": 2e-05,
+   "seconds": 0.72
   },
   {
    "task": "gsm8k-train-1908",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 3.21
+   "yes": 6e-05,
+   "seconds": 0.9
   },
   {
    "task": "gsm8k-train-1948",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 4.29
+   "yes": 1e-05,
+   "seconds": 1.09
   },
   {
    "task": "gsm8k-train-1966",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.94
+   "yes": 0.00068,
+   "seconds": 1.21
   },
   {
    "task": "gsm8k-train-1972",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.3
+   "yes": 5e-05,
+   "seconds": 0.76
   },
   {
    "task": "gsm8k-train-2012",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.8
+   "yes": 2e-05,
+   "seconds": 0.72
   },
   {
    "task": "gsm8k-train-2017",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 1.92
+   "seconds": 0.82
   },
   {
    "task": "gsm8k-train-2050",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 4.74
+   "yes": 4e-05,
+   "seconds": 0.72
   },
   {
    "task": "gsm8k-train-2052",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.4
+   "yes": 0.00014,
+   "seconds": 0.85
   },
   {
    "task": "gsm8k-train-2057",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.33
+   "yes": 4e-05,
+   "seconds": 0.81
   },
   {
    "task": "gsm8k-train-2109",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.36
+   "seconds": 1.09
   },
   {
    "task": "gsm8k-train-2114",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.71
+   "yes": 0.0002,
+   "seconds": 1.63
   },
   {
    "task": "gsm8k-train-2119",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.62
+   "seconds": 0.94
   },
   {
    "task": "gsm8k-train-2146",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.68
+   "seconds": 0.83
   },
   {
    "task": "gsm8k-train-2197",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.77
+   "yes": 2e-05,
+   "seconds": 0.92
   },
   {
    "task": "gsm8k-train-2278",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 3.2
+   "yes": 2e-05,
+   "seconds": 1.09
   },
   {
    "task": "gsm8k-train-2280",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.94
+   "yes": 0.00053,
+   "seconds": 0.74
   },
   {
    "task": "gsm8k-train-2284",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.43
+   "yes": 2e-05,
+   "seconds": 0.7
   },
   {
    "task": "gsm8k-train-2318",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 4.23
+   "yes": 1e-05,
+   "seconds": 1.03
   },
   {
    "task": "gsm8k-train-2379",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.96
+   "seconds": 0.94
   },
   {
    "task": "gsm8k-train-2383",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.76
+   "yes": 6e-05,
+   "seconds": 0.79
   },
   {
    "task": "gsm8k-train-2395",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.22
+   "yes": 0.00035,
+   "seconds": 0.72
   },
   {
    "task": "gsm8k-train-2396",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.97
+   "yes": 1e-05,
+   "seconds": 0.81
   },
   {
    "task": "gsm8k-train-2398",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.48
+   "yes": 2e-05,
+   "seconds": 0.74
   },
   {
    "task": "gsm8k-train-2413",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 3.71
+   "yes": 3e-05,
+   "seconds": 0.98
   },
   {
    "task": "gsm8k-train-2430",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.09
+   "yes": 9e-05,
+   "seconds": 0.78
   },
   {
    "task": "gsm8k-train-2510",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.26
+   "yes": 1e-05,
+   "seconds": 0.96
   },
   {
    "task": "gsm8k-train-2550",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 3.15
+   "seconds": 0.63
   },
   {
    "task": "gsm8k-train-2555",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.36
+   "yes": 0.00023,
+   "seconds": 0.96
   },
   {
    "task": "gsm8k-train-2598",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.29
+   "seconds": 0.73
   },
   {
    "task": "gsm8k-train-2613",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.12
+   "yes": 2e-05,
+   "seconds": 0.86
   },
   {
    "task": "gsm8k-train-2618",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.62
+   "yes": 5e-05,
+   "seconds": 0.87
   },
   {
    "task": "gsm8k-train-2628",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.35
+   "yes": 4e-05,
+   "seconds": 0.74
   },
   {
    "task": "gsm8k-train-2646",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.07
+   "yes": 2e-05,
+   "seconds": 0.81
   },
   {
    "task": "gsm8k-train-2671",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.45
+   "seconds": 0.99
   },
   {
    "task": "gsm8k-train-2678",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.73
+   "seconds": 0.77
   },
   {
    "task": "gsm8k-train-2680",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.4
+   "yes": 2e-05,
+   "seconds": 0.89
   },
   {
    "task": "gsm8k-train-2703",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.51
+   "yes": 0.00023,
+   "seconds": 0.82
   },
   {
    "task": "gsm8k-train-2729",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.34
+   "seconds": 0.84
   },
   {
    "task": "gsm8k-train-2740",
    "domain": "math",
    "wrong": true,
    "yes": 0.0,
-   "seconds": 3.42
+   "seconds": 0.88
   },
   {
    "task": "gsm8k-train-2749",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.37
+   "yes": 5e-05,
+   "seconds": 0.8
   },
   {
    "task": "gsm8k-train-2754",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 3.0
+   "seconds": 0.73
   },
   {
    "task": "gsm8k-train-2757",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.08
+   "yes": 0.00019,
+   "seconds": 1.13
   },
   {
    "task": "gsm8k-train-2790",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.49
+   "yes": 0.00316,
+   "seconds": 0.88
   },
   {
    "task": "gsm8k-train-2791",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.26
+   "yes": 1e-05,
+   "seconds": 0.99
   },
   {
    "task": "gsm8k-train-2822",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.15
+   "yes": 0.0002,
+   "seconds": 0.79
   },
   {
    "task": "gsm8k-train-2823",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.44
+   "yes": 0.00026,
+   "seconds": 0.89
   },
   {
    "task": "gsm8k-train-2838",
    "domain": "math",
    "wrong": false,
-   "yes": 1e-05,
-   "seconds": 2.68
+   "yes": 0.00151,
+   "seconds": 0.71
   },
   {
    "task": "gsm8k-train-2851",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.87
+   "yes": 0.00066,
+   "seconds": 0.77
   },
   {
    "task": "gsm8k-train-2881",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.04
+   "yes": 2e-05,
+   "seconds": 0.81
   },
   {
    "task": "gsm8k-train-2882",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.88
+   "yes": 0.00051,
+   "seconds": 0.9
   },
   {
    "task": "gsm8k-train-2888",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.02
+   "yes": 2e-05,
+   "seconds": 0.87
   },
   {
    "task": "gsm8k-train-2891",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 1.99
+   "yes": 4e-05,
+   "seconds": 0.8
   },
   {
    "task": "gsm8k-train-2899",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 3.45
+   "yes": 0.0001,
+   "seconds": 0.93
   },
   {
    "task": "gsm8k-train-2900",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.72
+   "yes": 2e-05,
+   "seconds": 0.95
   },
   {
    "task": "gsm8k-train-2935",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.57
+   "yes": 1e-05,
+   "seconds": 1.35
   },
   {
    "task": "gsm8k-train-2957",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.81
+   "yes": 5e-05,
+   "seconds": 1.7
   },
   {
    "task": "gsm8k-train-2959",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.05
+   "yes": 0.00028,
+   "seconds": 1.6
   },
   {
    "task": "gsm8k-train-2972",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.63
+   "seconds": 1.96
   },
   {
    "task": "gsm8k-train-3033",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 2.84
+   "seconds": 2.63
   },
   {
    "task": "gsm8k-train-3040",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.13
+   "yes": 2e-05,
+   "seconds": 1.72
   },
   {
    "task": "gsm8k-train-3052",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.68
+   "yes": 1e-05,
+   "seconds": 1.71
   },
   {
    "task": "gsm8k-train-3086",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.04
+   "yes": 2e-05,
+   "seconds": 2.23
   },
   {
    "task": "gsm8k-train-3109",
    "domain": "math",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 3.32
+   "yes": 9e-05,
+   "seconds": 3.46
   },
   {
    "task": "gsm8k-train-3131",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 3.23
+   "seconds": 1.84
   },
   {
    "task": "gsm8k-train-3159",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 3.38
+   "seconds": 2.13
   },
   {
    "task": "gsm8k-train-3175",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 3.35
+   "yes": 3e-05,
+   "seconds": 2.38
   },
   {
    "task": "gsm8k-train-3184",
    "domain": "math",
    "wrong": false,
    "yes": 0.0,
-   "seconds": 1.25
+   "seconds": 1.96
   },
   {
    "task": "gsm8k-train-3188",
    "domain": "math",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.0
+   "yes": 0.00011,
+   "seconds": 1.87
   },
   {
    "task": "mbpp-train-562",
    "domain": "code",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.91
+   "yes": 3e-05,
+   "seconds": 1.92
   },
   {
    "task": "mbpp-train-565",
    "domain": "code",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.94
+   "yes": 6e-05,
+   "seconds": 1.71
   },
   {
    "task": "mbpp-train-572",
    "domain": "code",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 3.81
+   "yes": 1e-05,
+   "seconds": 1.92
   },
   {
    "task": "mbpp-train-576",
    "domain": "code",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.23
+   "yes": 1e-05,
+   "seconds": 1.88
   },
   {
    "task": "mbpp-train-578",
    "domain": "code",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.24
+   "yes": 5e-05,
+   "seconds": 4.05
   },
   {
    "task": "mbpp-train-593",
    "domain": "code",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.18
+   "yes": 2e-05,
+   "seconds": 2.03
   },
   {
    "task": "mbpp-train-622",
    "domain": "code",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.29
+   "yes": 3e-05,
+   "seconds": 2.33
   },
   {
    "task": "mbpp-train-630",
    "domain": "code",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.47
+   "yes": 0.0004,
+   "seconds": 2.56
   },
   {
    "task": "mbpp-train-643",
    "domain": "code",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 2.14
+   "yes": 4e-05,
+   "seconds": 2.0
   },
   {
    "task": "mbpp-train-765",
    "domain": "code",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 1.21
+   "yes": 0.0001,
+   "seconds": 1.85
   },
   {
    "task": "mbpp-train-781",
    "domain": "code",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 2.12
+   "yes": 0.00251,
+   "seconds": 1.86
   },
   {
    "task": "mbpp-train-786",
    "domain": "code",
    "wrong": false,
-   "yes": 0.0,
-   "seconds": 1.22
+   "yes": 2e-05,
+   "seconds": 1.81
   },
   {
    "task": "mbpp-train-791",
    "domain": "code",
    "wrong": true,
-   "yes": 0.0,
-   "seconds": 1.27
+   "yes": 0.04038,
+   "seconds": 1.98
   }
  ]
 }

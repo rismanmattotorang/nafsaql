@@ -1,0 +1,64 @@
+{
+ "model": "Qwen3-4B-Thinking-2507",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "cores": 4,
+  "kernels": "avx512+vnni"
+ },
+ "set": "benchmarks/decide/questions.json",
+ "questions": 128,
+ "texts": 32,
+ "seconds": 231.6,
+ "tokens_read": 7844,
+ "temperature": 0.9759,
+ "held_out": {
+  "folds": 5,
+  "temperatures": [
+   1.025,
+   0.668,
+   1.098,
+   1.009,
+   0.959
+  ],
+  "before": {
+   "n": 128,
+   "accuracy": 0.9844,
+   "log_loss": 0.0573,
+   "calibration_error": 0.0143
+  },
+  "after": {
+   "n": 128,
+   "accuracy": 0.9844,
+   "log_loss": 0.072,
+   "calibration_error": 0.0144
+  }
+ },
+ "by_type_before": {
+  "choice": {
+   "n": 58,
+   "accuracy": 0.9828,
+   "log_loss": 0.0724,
+   "calibration_error": 0.015
+  },
+  "yes_no": {
+   "n": 70,
+   "accuracy": 0.9857,
+   "log_loss": 0.0449,
+   "calibration_error": 0.0326
+  }
+ },
+ "wrong": [
+  {
+   "text": 16,
+   "question": "What is the text about?",
+   "right": "cooking",
+   "said": "money"
+  },
+  {
+   "text": 24,
+   "question": "Was the violinist injured?",
+   "right": "Yes",
+   "said": "No"
+  }
+ ]
+}
