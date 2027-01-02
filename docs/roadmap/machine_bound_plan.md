@@ -35,6 +35,9 @@ and `max_items`, so 70 pairs a night finishes G2 in ten nights, resuming after a
 
 ## 3. Memorilla's general reading ability: a GPU pre-train
 
+**Dropped from scope on 2 January 2027**, because Nafs-Aql is CPU only ([decision 036](../decisions/036-cpu-only-scope.md)). The
+plan below is kept as a record and will not be carried out.
+
 **Blocked.** A module learns to read memory in two stages on about 3.3 million examples before it is fine-tuned on a base
 (`training/memorilla/GPU_RECIPE.md`). On this CPU an example costs 30 to 90 s, so the stages are years.
 
@@ -68,4 +71,4 @@ repacked weights, speculative decoding and the engine's flag matrix, the 100-pro
 ## Order
 
 1 first, because it needs no purchase and runs while the machine is otherwise idle; 4 whenever an idle hour exists; 2 as
-nightly slices once 1 is running; 3 when a GPU budget is approved.
+nightly slices once 1 is running; 3 is dropped (decision 036).

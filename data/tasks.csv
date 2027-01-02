@@ -29,7 +29,7 @@ P4-T03,4,E4.3 Dashboard,"Evaluation dashboard: runs, calibration plots, routing 
 P4-T04,4,E4.4 Drift,CUSUM drift monitor with negative control on ledger,1.0,P2-T04,FR-042,Should
 P5-T01,5,E5.1 Hardening,"Security review, TLS and secrets, sandbox escape tests, packaging with manifest",2.0,P4-T02,"SR-006, OR-002, SR-002",Must
 P5-T02,5,E5.2 Deployment,docker-compose (vLLM-CPU) and service files (llama-server); monitoring and alerts,1.5,P5-T01,"OR-003, OR-004",Must
-P5-T03,5,E5.3 GPU scale-out,"vLLM CUDA profile with both models resident, higher N and budget, speculative decoding",1.5,P5-T02,MR-003,Could
+P5-T03,5,E5.3 GPU scale-out,"Dropped from scope, CPU only (decision 036): vLLM CUDA profile with both models resident, higher N and budget, speculative decoding",1.5,P5-T02,MR-003,Won't
 P5-T04,5,E5.4 Upgrade decision,Profile C (Qwen3.5) evaluation on full suite; optional retrieval memory,1.5,"P0-T06, P4-T01","MR-005, FR-061",Could
 P6-T01,6,E6.1 Release gate,1-point non-inferiority on >= 6200 pairs; full regression; scholar review of analogy copy,2.0,P5-T01,"ER-002, SR-005",Must
 P6-T02,6,E6.2 Documentation,Operator and user documentation; API reference; runbooks,1.0,P6-T01,OR-003,Must
