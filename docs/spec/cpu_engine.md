@@ -1,6 +1,6 @@
 # Nafs-Aql CPU engine: technical specification and roadmap
 
-Phase 49, the release after 0.5.0. To be added to `SPECS.md` beside the knowledge-pack specification. Research:
+Phase 49, the release after 0.5.0. It follows the knowledge-pack specification in [SPECS.md](../../SPECS.md). Research:
 [assessment of Strata and LiteRT-LM](../research/strata_litert_lm_assessment.md). Where each requirement stands:
 [section 7](#7-status).
 

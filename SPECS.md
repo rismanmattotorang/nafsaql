@@ -2,7 +2,8 @@
 
 Phase 48, release 0.5.0. Status of each requirement: [section 13](#13-roadmap). Research behind it:
 [assessment of Open Ontologies and Auto Ontology](docs/research/open_ontologies_auto_ontology_assessment.md).
-The specification of the rest of the product is in [docs/spec](docs/spec/).
+The CPU engine upgrade that follows it (Phase 49) has its own specification and roadmap:
+[docs/spec/cpu_engine.md](docs/spec/cpu_engine.md). The specification of the rest of the product is in [docs/spec](docs/spec/).
 
 ## 1. Purpose
 
