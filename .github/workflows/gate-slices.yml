@@ -1,0 +1,80 @@
+# Runs one long evaluation in slices (docs/release/gate_run_plan.md). Started by hand, with a manifest from benchmarks/gate_runs/.
+# A slice that stops early fails; "Re-run failed jobs" repeats it from the start, and both attempts keep their files.
+name: gate-slices
+on:
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: A file in benchmarks/gate_runs/
+        default: rehearsal.json
+        required: true
+  # A change to the rehearsal manifest on a pull request's branch runs the rehearsal. It can never start a gate run.
+  pull_request:
+    paths: [benchmarks/gate_runs/rehearsal.json, scripts/gate_slices.py, scripts/eval_preflight.py, scripts/import_eval_runs.py, .github/workflows/gate-slices.yml]
+concurrency:
+  group: gate-slices-${{ github.event_name == 'workflow_dispatch' && github.run_id || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  MANIFEST: benchmarks/gate_runs/${{ github.event_name == 'workflow_dispatch' && inputs.manifest || 'rehearsal.json' }}
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      slices: ${{ steps.plan.outputs.slices }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - id: plan
+        run: echo "slices=$(python3 scripts/gate_slices.py list "$MANIFEST")" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - run: cargo build --release --locked -p nafs-gateway -p nafs-smiley-server
+        working-directory: rust
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: bins-${{ github.run_attempt }}
+          path: |
+            rust/target/release/nafs-gateway
+            rust/target/release/nafs-smiley-server
+    # One build serves every slice, so all of them run the same program.
+  slice:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 12   # of the 20 jobs a free account may run, so pull requests keep some
+      matrix:
+        index: ${{ fromJSON(needs.build.outputs.slices) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { pattern: bins-*, merge-multiple: true, path: rust/target/release }
+      - run: chmod +x rust/target/release/nafs-gateway rust/target/release/nafs-smiley-server
+      # The EvalPlus tests import NumPy; the sandbox needs user namespaces.
+      - run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo apt-get update -qq && sudo apt-get install -y -qq python3-numpy python3-sympy
+      - run: python3 scripts/gate_slices.py run "$MANIFEST" ${{ matrix.index }} slice-${{ matrix.index }}.json
+        env:   # only g2_first.json needs it; empty everywhere else
+          NAFS_GATE_CALIBRATION: ${{ github.event_name == 'workflow_dispatch' && inputs.manifest == 'g2_first.json' && secrets.NAFS_GATE_CALIBRATION || '' }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: slice-${{ matrix.index }}-attempt-${{ github.run_attempt }}
+          path: slice-${{ matrix.index }}.json
+          retention-days: 90
+  # Checks the slices together, as an import would. A repeated slice counts with its last attempt.
+  check:
+    needs: slice
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with: { pattern: slice-*, path: slices }
+      - run: |
+          files=()
+          for i in $(ls slices | sed -E 's/^slice-([0-9]+)-attempt-[0-9]+$/\1/' | sort -nu); do
+            files+=("$(ls -d slices/slice-"$i"-attempt-* | sort -V | tail -1)/slice-$i.json")
+          done
+          python3 scripts/import_eval_runs.py --manifest "$MANIFEST" --commit "$(git rev-parse HEAD)" --check-only "${files[@]}"

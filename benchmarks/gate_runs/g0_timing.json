@@ -1,0 +1,34 @@
+{
+ "name": "g0_timing",
+ "benchmark": "curve_set",
+ "dataset_sha256": "0e57e2adc6afcbb5d1d39090a546a23dc882307ae0471b334aab02c03e4cd35b",
+ "systems": [
+  "fast_only",
+  "slow_only"
+ ],
+ "seed": 2026,
+ "models": {
+  "system1": {
+   "repo": "unsloth/Qwen3-1.7B-GGUF",
+   "file": "Qwen3-1.7B-Q4_K_M.gguf",
+   "sha256": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"
+  },
+  "system2": {
+   "repo": "unsloth/Qwen3-4B-Thinking-2507-GGUF",
+   "file": "Qwen3-4B-Thinking-2507-Q4_K_M.gguf",
+   "sha256": "ddd52e18200baab281c5c46f70d544ce4d4fe4846eab1608f2fff48a64554212"
+  }
+ },
+ "config": {
+  "labels.enabled": false,
+  "verifiers.sympy_python": "python3",
+  "gate.recalibrate_every_h": 0,
+  "judge.enabled": false
+ },
+ "purpose": "rehearsal",
+ "offset": 0,
+ "count": 50,
+ "slice_size": 25,
+ "calibration": null,
+ "max_hours": 5
+}

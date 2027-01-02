@@ -38,6 +38,10 @@ pub struct Task {
     pub prompt: String,
     #[serde(default)]
     pub verification: VerificationInputs,
+    /// The product never sees `verification`; only the score uses it. For questions whose key would give the answer
+    /// away on a retry: a choice found by elimination, or a schema whose error message names the expected value.
+    #[serde(default)]
+    pub hidden: bool,
     #[serde(default)]
     pub source: String,
     #[serde(default)]
@@ -288,7 +292,13 @@ pub async fn run_item(
             role: "user".into(),
             content: t.prompt.clone(),
         }],
-        domain_hint: if blind { task_domain(t) } else { None },
+        domain_hint: if t.hidden {
+            Some(task_domain(t).unwrap_or(Domain::Factual))
+        } else if blind {
+            task_domain(t)
+        } else {
+            None
+        },
         force_mode: match sys {
             "fast_only" | "fast_probe" => Some(ReasoningMode::Fast),
             "slow_only"
@@ -303,7 +313,7 @@ pub async fn run_item(
         },
         lambda: sys_lambda.or(req.lambda),
         thinking_budget: sweep.or(req.thinking_budget),
-        verification: if blind {
+        verification: if blind || t.hidden {
             None
         } else {
             Some(t.verification.clone())
@@ -378,7 +388,11 @@ pub async fn run_item(
     ItemResult {
         task_id: t.id.clone(),
         system: sys.into(),
-        domain: reply.domain.as_str().into(),
+        domain: if t.hidden {
+            t.domain.clone()
+        } else {
+            reply.domain.as_str().into()
+        },
         correct,
         mode: if reply.reasoning_mode == ReasoningMode::Slow {
             "slow".into()
@@ -1471,6 +1485,7 @@ mod tests {
             &Task {
                 id: task.into(),
                 domain: "math".into(),
+                hidden: false,
                 prompt: String::new(),
                 verification: Default::default(),
                 source: String::new(),
@@ -1616,6 +1631,18 @@ mod tests {
         assert!((mcnemar_exact(1, 9) - 0.021484375).abs() < 1e-9);
         assert!((mcnemar_exact(5, 5) - 1.0).abs() < 1e-9);
     }
+    #[test]
+    fn a_task_is_shown_to_the_product_unless_it_says_hidden() {
+        let task = |extra: &str| -> Task {
+            serde_json::from_str(&format!(
+                r#"{{"id":"t","domain":"science","prompt":"p"{extra}}}"#
+            ))
+            .unwrap()
+        };
+        assert!(!task("").hidden);
+        assert!(task(r#","hidden":true"#).hidden);
+    }
+
     #[test]
     fn system_names_are_validated() {
         let mut r = EvalRunRequest {
