@@ -176,6 +176,23 @@ are not gate evidence. The owner asked to see the finished plan before any run s
 - a tool, not written yet, to import the results into the evaluation store on the reference machine
 - the owner's yes, also because the calibration file could become public
 
+**Order for this work**, as of 2 January 2027:
+
+| When | Work |
+|---|---|
+| started | FR-H6 and FR-H5 together, because they change the same files |
+| started | A-030, the equivalent-mutant filter |
+| started | measuring the agent harness features that 0.4.0 left off, on real models in the cloud |
+| started, planning only | the split of G2 and G0, with the G0 questions for five domains and the budget curve P0-T05 |
+| after the memory undo fix | R-1, same crate |
+| after PR 24 | the G0 question set for five domains, same script; settle it before the G0 run |
+| after PR 25 | R-10 |
+| after PR 25 and 26 | R-3 |
+| after PR 26 | R-8 |
+| after PR 26 and the G2 run | FR-R5, because it voids the stored calibration |
+| after PR 22 and the first 100 items of G2 | the replay test for PR 3 |
+| waiting for the owner | G3 training, Memorilla pre-training, GPU scale-out, the scholar's review |
+
 Smaller deferred items, for after the open pull requests. "Conflicts" are the pull requests that change the same files,
 judged from the file lists on 1 January, not from a trial merge.
 
