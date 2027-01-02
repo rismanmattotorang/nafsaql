@@ -37,7 +37,7 @@ last real result on the Mac is the failure above.
 **In a cloud session first**, as the owner asked on 1 January 2027: development, builds, tests and work with real models.
 Use the reference machine only for what cannot be done in the cloud:
 
-- work that reads or adds to its evaluation store, label ledger or calibration, which exist only there: the gate runs
+- work that reads or adds to its evaluation store, label ledger or calibration, which exist only there: G1, and importing the results of G2 and G0
 - timings that must be comparable with the recorded ones (NFR-E01 to E03)
 - anything that needs a real Mac or Windows screen and is not covered by the CI runners
 
@@ -158,8 +158,9 @@ turning its switch on would change which questions go to System 2. Its only repl
 
 - **Before the test, after PR 22:** resolve its conflicts with `main`, teach `scripts/live_delta_c_replay.py` the `max_risk` rule, and
   measure the reference speed again on the new engine.
-- **Test:** replay the first 100 items of the G2 run, which include the three systems it needs. That costs no extra model
-  time. 100 items may still be too few, and the G2 run quiets the machine, while the switch matters mostly under load.
+- **Test:** replay 100 items answered by `fast_only`, `slow_only` and `nafs_blind`. The split G2 run has no `nafs_blind`, so this
+  needs the optional routing run on the reference machine. 100 items may still be too few, and the switch matters mostly under
+  load.
 - **Then:** the adoption rule is in `docs/status/PROGRESS.md` on its branch. If it does not show fewer needless escalations
   without losing accuracy, recommend closing it.
 
@@ -169,26 +170,33 @@ The full reasons are in the comment on the pull request.
 
 | Item | Where it is described | Needs |
 |---|---|---|
-| Gate runs G1, G2 and G0, in that order | [closing_the_gates.md](release/closing_the_gates.md) | the reference machine: one short run, about 113 h, about 134 h |
+| Gate run G1 | [closing_the_gates.md](release/closing_the_gates.md) | the reference machine, quiet, for one short run |
+| Gate runs G2 and G0 | the gate run plan, below | PR 22, then GitHub-hosted machines; the import needs the reference machine |
 | G3: the default engine, Smiley Core, does not read `config/models.registry.json`, so a promotion or rollback does not change the model it serves | same file, "Risks" | fixed on `claude/project-thread-vzeddo`, see "Promoted models" |
 | G3: pilot data, training, promotion and rollback | same file | started: training on a CPU, see "Decided by the owner" |
 | G6: the scholar's decision | `docs/release/scholar_review_packet.md` | a person |
-| Budget curve P0-T05 and the rest of P7-T06 | `docs/roadmap/STATUS.md` | the reference machine |
+| The rest of P7-T06, the efficiency frontier | `docs/roadmap/STATUS.md` | the reference machine |
 | Agent harness features of 0.4.0 that are off by default, never measured on a model | [RELEASE-0.4.0.md](release/RELEASE-0.4.0.md) | real models |
 | Memorilla pre-training and GPU scale-out (P5-T03) | [machine_bound_plan.md](roadmap/machine_bound_plan.md) | a GPU; neither is needed for a gate, see "Decided by the owner" |
 
 **G0 has a gap in its questions.** ER-001 asks for at least 4,600 tasks across at least five domains. The planned questions
 cover only maths and code, so the planned run cannot meet it, even though the dashboard does not check the domains.
 
-**Faster gate runs: a plan in progress.** Splitting G2 and G0 over about 12 GitHub-hosted machines might take
-roughly 21 hours instead of 247, if each is as fast as the reference machine. That is not confirmed. A timing run
-([53157435799](https://github.com/rismanmattotorang/nafsaql/actions/runs/53157435799), from `claude/project-thread-di6ae6`) finished; its items are for planning and
-are not gate evidence. The owner asked to see the finished plan before any run starts. It would need:
+**The long gate runs go to GitHub-hosted machines, after PR 22.** The owner approved
+[the plan](https://github.com/rismanmattotorang/nafsaql/blob/claude/project-thread-di6ae6/docs/release/gate_run_plan.md) (on `claude/project-thread-di6ae6`) on 2 January
+2027: G2, G0 and the budget curve P0-T05 run on 12 machines once PR 22 is merged, on one frozen commit. **No gate run has
+started.** Until then:
 
-- the same code, models and calibration on every machine, and different questions on each
-- the total number of questions fixed in advance
-- a tool, not written yet, to import the results into the evaluation store on the reference machine
-- the owner's yes, also because the calibration file could become public
+- now: the workflow that splits a run, the script that imports results into the evaluation store on the reference machine, and a
+  rehearsal that does not count as evidence
+- after PR 24: the G0 questions for five areas and a small harness change
+
+Three things to keep in mind:
+
+- The runners need NumPy, or correct code answers are marked wrong. Each run starts with a check on known answers.
+- The calibration file stays on the reference machine; the plan explains why G2 does not need it.
+- The plan leaves `nafs_blind` out of the split runs. PR 3's replay needs that system, so it depends on the plan's optional
+  100-question routing run on the reference machine.
 
 **Order for this work**, as of 2 January 2027:
 
@@ -197,14 +205,15 @@ are not gate evidence. The owner asked to see the finished plan before any run s
 | started | FR-H6 and FR-H5 together, because they change the same files |
 | started | A-030, the equivalent-mutant filter |
 | started | measuring the agent harness features that 0.4.0 left off, on real models in the cloud |
-| started, planning only | the split of G2 and G0, with the G0 questions for five domains and the budget curve P0-T05 |
+| started | the tools for the split gate runs |
+| after PR 22 | G2, then G0, then the budget curve P0-T05 |
 | after the memory undo fix | R-1, same crate |
 | after PR 24 | the G0 question set for five domains, same script; settle it before the G0 run |
 | after PR 25 | R-10 |
 | after PR 25 and 26 | R-3 |
 | after PR 26 | R-8 |
 | after PR 26 and the G2 run | FR-R5, because it voids the stored calibration |
-| after PR 22 and the first 100 items of G2 | the replay test for PR 3 |
+| after PR 22 and a 100-question run with `nafs_blind` on the reference machine | the replay test for PR 3 |
 | started | G3's first adapter, trained without a GPU |
 | waiting for the owner | the scholar's review; whether Memorilla pre-training and GPU scale-out are dropped |
 
@@ -235,6 +244,7 @@ Each specification also lists ideas it rejects or defers with a reason. Those ar
     an adapter trained on a CPU can count. The roadmap's exit criterion for Phase 3 says "trained on a GPU" as well.
   - The training script uses Unsloth, which refuses to run without a GPU, so another trainer is needed.
   - The promotion gate (TR-007) is unchanged: a gain of at least 2 points with a lower bound above 0, and a person's sign-off.
+- **The gate run plan: approved**, to run after the engine upgrade (PR 22).
 - **The other GPU items.** GPU scale-out (P5-T03) is a "Could", and the roadmap says it may be dropped without affecting the
   release. Memorilla pre-training is specified only as a recipe (FR-K43), which is delivered; running it on a CPU would take
   months or more, and the `memory` and `hybrid` modes that need it are off by default. Neither blocks a gate.
@@ -246,8 +256,7 @@ Each specification also lists ideas it rejects or defers with a reason. Those ar
    Also decide whether the longer analogy in the slides, the specification and the lab results is trimmed or reviewed too.
 3. **PR 3:** merge or close it, once the test above is done. Nothing to decide before that.
 4. **Releases:** publish 0.4.0, once PR 30 is merged and its checks pass on `main`, and later 0.5.0?
-5. **iMac time:** when may the reference machine stay quiet for the gate runs?
-6. **Faster gate runs:** may G2 and G0 be split over GitHub-hosted machines? The plan is being finished.
+5. **iMac time:** when may the reference machine stay quiet for G1, one short run?
 
 Evidence, commands and machine time for every gate: [closing_the_gates.md](release/closing_the_gates.md).
 
