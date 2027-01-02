@@ -346,7 +346,7 @@ impl Store {
         let c = self.db();
         let mut s = c
             .prepare(&format!(
-                "SELECT {DIFF_COLS} FROM mem_diff ORDER BY at DESC LIMIT ?1"
+                "SELECT {DIFF_COLS} FROM mem_diff ORDER BY rowid DESC LIMIT ?1"
             ))
             .map_err(st)?;
         let rows = s
@@ -377,10 +377,11 @@ impl Store {
         let uri =
             nafs_context::Uri::parse(&d.uri).map_err(|e| NafsError::Internal(e.to_string()))?;
         let (kind, key) = (uri.path[0].clone(), uri.path[1].clone());
+        // Row order is write order. Times can be equal, and ids are random.
         let later: i64 = c
             .query_row(
-                "SELECT COUNT(*) FROM mem_diff WHERE kind = ?1 AND key = ?2 AND op != 'skip' AND undone = 0 AND (at > ?3 OR (at = ?3 AND id > ?4))",
-                params![kind, key, d.at, d.id],
+                "SELECT COUNT(*) FROM mem_diff WHERE kind = ?1 AND key = ?2 AND op != 'skip' AND undone = 0 AND rowid > (SELECT rowid FROM mem_diff WHERE id = ?3)",
+                params![kind, key, d.id],
                 |r| r.get(0),
             )
             .map_err(st)?;
@@ -871,6 +872,42 @@ mod tests {
         assert_eq!(s.memory_diff(10).unwrap().len(), 4);
     }
 
+    /// Two changes can carry the same time (the macOS clock counts microseconds) and ids are random, so neither
+    /// says which change came last.
+    #[test]
+    fn undo_and_the_change_list_follow_write_order_when_times_are_equal() {
+        let (s, _d) = store();
+        for body in ["X", "Y", "Z"] {
+            s.write_memory_file(&MemoryFile {
+                kind: "notes".into(),
+                key: "wifi".into(),
+                title: body.into(),
+                body: body.into(),
+                updated: now_utc(),
+                sources: vec![],
+            })
+            .unwrap();
+        }
+        // The worst case: equal times, and ids that sort against the write order.
+        s.db()
+            .execute_batch(
+                "UPDATE mem_diff SET at = '2027-01-01T00:00:00Z', \
+                 id = CASE title WHEN 'X' THEN 'c' WHEN 'Y' THEN 'b' ELSE 'a' END",
+            )
+            .unwrap();
+        let ids: Vec<String> = s
+            .memory_diff(10)
+            .unwrap()
+            .into_iter()
+            .map(|d| d.id)
+            .collect();
+        assert_eq!(ids, ["a", "b", "c"]);
+        assert!(s.undo_memory_diff("b").is_err());
+        s.undo_memory_diff("a").unwrap();
+        s.undo_memory_diff("b").unwrap();
+        assert_eq!(s.memory_file("notes", "wifi").unwrap().unwrap().body, "X");
+    }
+
     #[test]
     fn undo_restores_title_and_sources_and_refuses_when_a_later_change_stands() {
         let (s, _d) = store();
@@ -903,6 +940,49 @@ mod tests {
             s.memory_file("notes", "wifi").unwrap().unwrap().sources,
             ["nafs://sessions/One"]
         );
+    }
+
+    /// Stored times do not sort as text in write order either: trailing zeros of the fraction are trimmed, so
+    /// `.93285Z` sorts after `.932853Z`; and a clock can be set back.
+    #[test]
+    fn undo_and_the_change_list_follow_write_order_when_times_sort_the_other_way() {
+        for (earlier, later) in [
+            ("2027-01-01T15:18:40.93285Z", "2027-01-01T15:18:40.932853Z"),
+            ("2027-01-01T15:18:40Z", "2027-01-01T15:18:39Z"),
+        ] {
+            let (s, _d) = store();
+            let write = |body: &str, at: &str| {
+                let id = s
+                    .write_memory_file(&MemoryFile {
+                        kind: "notes".into(),
+                        key: "wifi".into(),
+                        title: "Wifi".into(),
+                        body: body.into(),
+                        updated: now_utc(),
+                        sources: vec![],
+                    })
+                    .unwrap()
+                    .id;
+                s.db()
+                    .execute("UPDATE mem_diff SET at = ?2 WHERE id = ?1", params![id, at])
+                    .unwrap();
+                id
+            };
+            let first = write("X", earlier);
+            let second = write("Y", later);
+            let listed: Vec<String> = s
+                .memory_diff(10)
+                .unwrap()
+                .into_iter()
+                .map(|d| d.id)
+                .collect();
+            assert_eq!(listed, [second.clone(), first.clone()], "{earlier}");
+            assert!(s.undo_memory_diff(&first).is_err(), "{earlier}");
+            s.undo_memory_diff(&second).unwrap();
+            assert_eq!(s.memory_file("notes", "wifi").unwrap().unwrap().body, "X");
+            s.undo_memory_diff(&first).unwrap();
+            assert!(s.memory_file("notes", "wifi").unwrap().is_none());
+        }
     }
 
     #[test]
