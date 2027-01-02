@@ -355,9 +355,7 @@ impl Render for ModelsPanel {
             "The reasoning model thinks before it answers and is used for questions that are worth the wait. It can be larger, and slower."
         };
         let now = have["selection"][role].as_str().unwrap_or("").to_string();
-        let default_mark = if have["promoted"][role] == true {
-            " (promoted)"
-        } else if have["chosen"][role].is_null() {
+        let default_mark = if have["chosen"][role].is_null() {
             " (default)"
         } else {
             ""
