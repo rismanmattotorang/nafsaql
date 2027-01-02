@@ -942,6 +942,49 @@ mod tests {
         );
     }
 
+    /// Stored times do not sort as text in write order either: trailing zeros of the fraction are trimmed, so
+    /// `.93285Z` sorts after `.932853Z`; and a clock can be set back.
+    #[test]
+    fn undo_and_the_change_list_follow_write_order_when_times_sort_the_other_way() {
+        for (earlier, later) in [
+            ("2027-01-01T15:18:40.93285Z", "2027-01-01T15:18:40.932853Z"),
+            ("2027-01-01T15:18:40Z", "2027-01-01T15:18:39Z"),
+        ] {
+            let (s, _d) = store();
+            let write = |body: &str, at: &str| {
+                let id = s
+                    .write_memory_file(&MemoryFile {
+                        kind: "notes".into(),
+                        key: "wifi".into(),
+                        title: "Wifi".into(),
+                        body: body.into(),
+                        updated: now_utc(),
+                        sources: vec![],
+                    })
+                    .unwrap()
+                    .id;
+                s.db()
+                    .execute("UPDATE mem_diff SET at = ?2 WHERE id = ?1", params![id, at])
+                    .unwrap();
+                id
+            };
+            let first = write("X", earlier);
+            let second = write("Y", later);
+            let listed: Vec<String> = s
+                .memory_diff(10)
+                .unwrap()
+                .into_iter()
+                .map(|d| d.id)
+                .collect();
+            assert_eq!(listed, [second.clone(), first.clone()], "{earlier}");
+            assert!(s.undo_memory_diff(&first).is_err(), "{earlier}");
+            s.undo_memory_diff(&second).unwrap();
+            assert_eq!(s.memory_file("notes", "wifi").unwrap().unwrap().body, "X");
+            s.undo_memory_diff(&first).unwrap();
+            assert!(s.memory_file("notes", "wifi").unwrap().is_none());
+        }
+    }
+
     #[test]
     fn a_room_chat_is_not_drawn_into_memory() {
         let (s, _d) = store();
