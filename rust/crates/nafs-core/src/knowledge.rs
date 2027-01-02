@@ -531,6 +531,12 @@ fn asks(message: &str) -> bool {
     ];
     let m = message.trim().to_lowercase();
     let first = m.split(|c: char| !c.is_alphanumeric()).next().unwrap_or("");
+    // "What is my cat called?" is about the person: the conversation or the memory answers it, not a pack.
+    if m.split(|c: char| !c.is_alphanumeric())
+        .any(|w| matches!(w, "my" | "mine" | "i"))
+    {
+        return false;
+    }
     m.is_empty() || m.contains('?') || WORDS.contains(&first) || m.split_whitespace().count() > 4
 }
 
@@ -548,8 +554,10 @@ fn render_block(r: &Retrieved, packed: Vec<Packed>, compact: bool, question: &st
     }
     if r.passages.is_empty() {
         return format!(
-            "\n\nThe knowledge base \"{name}\" was searched and has no passage about this question. Begin the answer with exactly this sentence: \"{name} does not cover this question.\" After it, \
-             only if you are sure, add one sentence from general knowledge and say that it is not from {name}."
+            "\n\nThe knowledge base \"{name}\" was searched and has no passage about this question.\n- If the user told \
+             you the answer earlier in this conversation, or it is about the user or your last answer, answer from what \
+             was said.\n- Otherwise reply with exactly this and nothing else: \"{name} does not cover this question. Ask \
+             it without the pack for an answer from general knowledge.\""
         );
     }
     let mut out = format!(
@@ -923,7 +931,7 @@ mod tests {
         );
         assert!(b.contains("has no passage about this question"));
         // Small talk with a pack chosen is answered as small talk.
-        assert!(!asks("Thanks, that helped!") && !asks("hello"));
+        assert!(!asks("Thanks, that helped!") && !asks("hello") && !asks("What is my cat called?"));
         assert!(asks("Who won the cup") && asks("capital of Mongolia?") && asks(""));
     }
 }

@@ -223,14 +223,20 @@ async fn a_pack_from_a_web_site() {
         .await
         .unwrap();
     until(&kb, &base, &file.id).await;
-    let only = kb.documents_of(&base, &[file.id.clone()]).await.unwrap();
+    let only = kb
+        .documents_of(&base, std::slice::from_ref(&file.id))
+        .await
+        .unwrap();
     let hits = kb
         .find_scoped(&base, "barn owl", 5, Some(only))
         .await
         .unwrap()
         .results;
     assert!(!hits.is_empty() && hits.iter().all(|h| h.doc_id == file.id));
-    let web = kb.documents_of(&base, &[u.id.clone()]).await.unwrap();
+    let web = kb
+        .documents_of(&base, std::slice::from_ref(&u.id))
+        .await
+        .unwrap();
     assert_eq!(web.len(), 2);
     assert!(kb
         .find_scoped(&base, "barn owl", 5, Some(web))
