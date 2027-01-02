@@ -15,7 +15,9 @@
 //! the edits cannot reproduce is kept whole (`raw`), so a request is never recorded as something it was not.
 //! DeepSeek Harness rebuilds its prompts from its event log in the same spirit (`deriveMessages()`); no code is copied.
 //!
-//! The body is a JSON object serialised without spaces and with sorted keys, which is what the backends send.
+//! The body is a JSON object serialised without spaces. Its keys are sorted, or in the order they were written when the
+//! build turns on serde_json's `preserve_order` (one crate that does decides for the whole program). A line names the
+//! order when it changes and is not the sorted one, so a record reads the same in every build.
 use crate::session::{FORMAT_VERSION, SessionItem};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -57,6 +59,11 @@ pub struct Request {
     /// written again exactly as it was), or None for a field that is no longer sent.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub settings: BTreeMap<String, Option<String>>,
+    /// The order of the body's fields, and of a message's, when it changed; an empty list is the sorted order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message_order: Option<Vec<String>>,
     /// SHA-256 of the body that was sent, in hexadecimal.
     pub sha256: String,
     /// The whole body, when the edits and settings do not reproduce it.
@@ -76,6 +83,33 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 struct Body {
     messages: Vec<(String, String)>,
     settings: BTreeMap<String, String>,
+    /// The fields in the order they are written, `messages` among them, or empty when that order is the sorted one.
+    order: Vec<String>,
+    /// The same for the fields of a message.
+    message_order: Vec<String>,
+}
+
+/// The names of an object's fields as they are written, or nothing when they are sorted.
+fn field_order(v: &Value) -> Vec<String> {
+    let names: Vec<String> = v
+        .as_object()
+        .map(|o| o.keys().cloned().collect())
+        .unwrap_or_default();
+    if names.is_sorted() { vec![] } else { names }
+}
+
+/// `{"name":value,...}` in the given order; an empty order is the sorted one.
+fn object(fields: &BTreeMap<&str, &str>, order: &[String]) -> String {
+    let field = |k: &str, v: &str| format!("{}:{v}", Value::from(k));
+    let parts: Vec<String> = if order.is_empty() {
+        fields.iter().map(|(k, v)| field(k, v)).collect()
+    } else {
+        order
+            .iter()
+            .filter_map(|k| fields.get(k.as_str()).map(|v| field(k, v)))
+            .collect()
+    };
+    format!("{{{}}}", parts.join(","))
 }
 
 impl Body {
@@ -100,16 +134,22 @@ impl Body {
                         .collect()
                 })
                 .unwrap_or_default(),
+            order: field_order(body),
+            message_order: field_order(&body["messages"][0]),
         }
     }
 
-    /// The body as it is sent: keys in order, no spaces.
+    /// The body as it is sent: keys in their order, no spaces.
     fn text(&self) -> String {
         let quoted = |s: &str| Value::from(s).to_string();
         let messages: Vec<String> = self
             .messages
             .iter()
-            .map(|(r, c)| format!("{{\"content\":{},\"role\":{}}}", quoted(c), quoted(r)))
+            .map(|(r, c)| {
+                let (role, content) = (quoted(r), quoted(c));
+                let fields = BTreeMap::from([("content", &*content), ("role", &*role)]);
+                object(&fields, &self.message_order)
+            })
             .collect();
         let messages = format!("[{}]", messages.join(","));
         let mut fields: BTreeMap<&str, &str> = self
@@ -118,11 +158,7 @@ impl Body {
             .map(|(k, v)| (k.as_str(), v.as_str()))
             .collect();
         fields.insert("messages", &messages);
-        let fields: Vec<String> = fields
-            .iter()
-            .map(|(k, v)| format!("{}:{v}", quoted(k)))
-            .collect();
-        format!("{{{}}}", fields.join(","))
+        object(&fields, &self.order)
     }
 
     fn apply(&mut self, r: &Request) -> Result<(), String> {
@@ -155,6 +191,12 @@ impl Body {
                 Some(v) => self.settings.insert(k.clone(), v.clone()),
                 None => self.settings.remove(k),
             };
+        }
+        if let Some(o) = &r.order {
+            self.order.clone_from(o);
+        }
+        if let Some(o) = &r.message_order {
+            self.message_order.clone_from(o);
         }
         Ok(())
     }
@@ -243,6 +285,9 @@ impl Recorder {
                         .map(|k| (k.clone(), None)),
                 )
                 .collect(),
+            order: (next.order != self.last.order).then_some(next.order),
+            message_order: (next.message_order != self.last.message_order)
+                .then_some(next.message_order),
             sha256: sha256_hex(sent.as_bytes()),
             raw: None,
         };
@@ -424,6 +469,46 @@ mod tests {
         assert_eq!(*end, long.len() - " tail".len());
         assert_eq!(r[2].settings["grammar"], None, "a field no longer sent");
         assert_eq!(r[3].edits[0], Edit::Cut { len: 2 });
+    }
+
+    /// Holds in a build with sorted keys and in one that keeps the order written, whichever this one is.
+    #[test]
+    fn a_record_written_in_either_key_order_is_rebuilt_in_it() {
+        let names = |n: &[&str]| n.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let first = Request {
+            call: 1,
+            edits: edits(&[], &[("user".into(), "x".into())]),
+            settings: BTreeMap::from([("a".into(), Some("{\"z\":1,\"b\":2}".into()))]),
+            order: Some(names(&["model", "messages", "a"])),
+            message_order: Some(names(&["role", "content"])),
+            ..Default::default()
+        };
+        let mut b = Body::default();
+        b.settings.insert("model".into(), "\"m\"".into());
+        b.apply(&first).unwrap();
+        assert_eq!(
+            b.text(),
+            r#"{"model":"m","messages":[{"role":"user","content":"x"}],"a":{"z":1,"b":2}}"#
+        );
+        let sorted = Request {
+            order: Some(vec![]),
+            message_order: Some(vec![]),
+            ..Default::default()
+        };
+        b.apply(&sorted).unwrap();
+        assert_eq!(
+            b.text(),
+            r#"{"a":{"z":1,"b":2},"messages":[{"content":"x","role":"user"}],"model":"m"}"#
+        );
+        // The order is named once, and only where it is not the sorted one.
+        let r = round_trip(&[
+            body(&[("user", "x")], json!({})),
+            body(&[("user", "x"), ("assistant", "y")], json!({})),
+        ]);
+        let kept = json!({"b": 1, "a": 1}).to_string().starts_with("{\"b\"");
+        assert_eq!(r[0].order.is_some(), kept);
+        assert!(r[1].order.is_none() && r[1].message_order.is_none());
+        assert!(r.iter().all(|r| r.raw.is_none()));
     }
 
     #[test]
