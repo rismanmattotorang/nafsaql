@@ -43,7 +43,7 @@ Estimates are person-weeks (PW) and are estimates, not commitments.
 |---|---|---|---|---|---|---|
 | P3-T01 | E3.1 Data pipeline | Dataset builder from verified traces; schema; dedupe; domain cap; abstain and replay mixing; privacy redaction | 1.5 | P2-T04 | FR-070, TR-001, TR-002, TR-008, SR-004, FR-033 | Must |
 | P3-T02 | E3.2 Synthetic data | System 2 synthetic generation on benchmark-like prompts with held-out verifier | 1.0 | P3-T01 | TR-003 | Should |
-| P3-T03 | E3.3 Unsloth training | Unsloth LoRA scripts, GPU runbook (T4), checkpoint and adapter hashing, GGUF export | 1.5 | P3-T01 | TR-004, TR-005, TR-006 | Must |
+| P3-T03 | E3.3 LoRA training | LoRA training scripts for GPU and CPU hosts, runbook, checkpoint and adapter hashing, GGUF export | 1.5 | P3-T01 | TR-004, TR-005, TR-006 | Must |
 | P3-T04 | E3.4 Promotion | Promotion gate with confidence bounds, regression suite, human sign-off, one-command rollback | 1.5 | P3-T03 | TR-007, ER-008, OR-005 | Must |
 
 ## Phase 4

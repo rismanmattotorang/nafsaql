@@ -92,7 +92,7 @@ Figure~\ref{fig:components} shows the components and their interfaces; Table~\re
 \texttt{nafs-eval}, \texttt{nafs-bench} & benchmark runs, metrics and paired statistics; load generation and latency quantiles.\\
 \texttt{nafs-web} & chat room, performance console, evaluation dashboard (server-rendered, htmx).\\
 \texttt{nafs-types} & shared types, JSON Schemas (generated), error taxonomy, configuration schema.\\
-\Distil\ (Python) & dataset builder, Unsloth training, promotion gate, GGUF export (runs on a GPU host).\\
+\Distil\ (Python) & dataset builder, LoRA training, promotion gate, GGUF export (runs on a GPU or CPU training host, TR-005).\\
 \bottomrule\end{tabular}\end{table}
 \subsection{Data flow}
 A request enters the gateway, is authenticated and rate-limited, and is passed to \texttt{nafs-core} with the conversation identifier. The context manager assembles the prompt. The fast backend returns a draft and $k$ samples with log-probabilities. The gate computes features and decides. On keep, verifiable drafts are verified; on escalation, the slow backend is sampled and verified sequentially. The reply, the decision record and the trace are persisted; tokens and controller events are streamed to the client as they occur. The ledger consumes traces offline. The harness drives the same API.
@@ -224,7 +224,7 @@ JSONL, one example per line: \texttt{id}, \texttt{domain}, \texttt{prompt} (mess
 Select verified slow-path traces and human-reviewed consensus traces; deduplicate by normalised prompt (MinHash, Jaccard $\ge0.8$); cap any domain at 30\% of the set; add 5\% abstention examples (prompts where the system abstained, target = calibrated refusal text); mix 20\% replay from a general instruction set with a compatible licence; hold out 10\% by prompt cluster for the promotion gate; record the snapshot hash.
 \subsection{Synthetic data (TR-003)}
 Generate prompts by templating from benchmark \emph{training} splits only (never test splits), run \Stwo\ with the production budget, verify with an exact verifier reserved for data collection (not used in ER-002 evaluation), keep passes, label \texttt{synthetic=true}, and cap synthetic examples at 50\% of the set.
-\subsection{Unsloth configuration (TR-004, TR-005)}
+\subsection{LoRA configuration and training host (TR-004, TR-005)}
 \begin{lstlisting}[language=Python,caption={Unsloth training skeleton (runs on a GPU host; Unsloth Core raises ``You need a GPU'' on CPU)}]
 from unsloth import FastLanguageModel
 model, tok = FastLanguageModel.from_pretrained(
@@ -236,7 +236,9 @@ model = FastLanguageModel.get_peft_model(model, r=16, lora_alpha=16, lora_dropou
 # SFTTrainer: lr=2e-4, epochs=1..3, per_device_batch=2, grad_accum=8, warmup=5%, cosine, adamw_8bit
 # save: model.save_pretrained(adapter_dir); hash adapter; model.save_pretrained_gguf(out, tok, quantization_method="q4_k_m")
 \end{lstlisting}
-Hardware path: a 16\,GB GPU (Colab T4 class) suffices for QLoRA on Qwen3-1.7B and 4B and for BF16 LoRA on Qwen3.5 up to 4B; Qwen3.5-9B needs about 22\,GB. Each run records the Unsloth and transformers versions, the data snapshot hash and the seed.
+On a CPU host, \texttt{training/\allowbreak train\_cpu.py} trains the same LoRA configuration with PyTorch, with the base weights in BF16 instead of 4-bit, and can stop and resume (decision~035). It needs BF16 instructions (AMX or AVX512-BF16) and 16\,GB of memory. Training never runs on a machine that is serving at that time.
+
+GPU path: a 16\,GB GPU (Colab T4 class) suffices for QLoRA on Qwen3-1.7B and 4B and for BF16 LoRA on Qwen3.5 up to 4B; Qwen3.5-9B needs about 22\,GB. Each run records the Unsloth and transformers versions, the data snapshot hash and the seed.
 \subsection{Stages and acceptance (TR-006, TR-007)}
 \begin{enumerate}
 \item \textbf{Dry run} on 200 examples: loss decreases; GGUF exports and loads in llama-server; regression suite runs. Acceptance: all three.

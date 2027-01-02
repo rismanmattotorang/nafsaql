@@ -14,18 +14,23 @@
     rollback          restore the previous artefact in one command (OR-005)
     status            print the registry
 
-Standard library only, so it runs on the CPU host. Training itself is training/train_unsloth.py on a GPU host.
+Standard library only, so it runs on the CPU host. Training itself is training/train_cpu.py or, on a
+GPU host, training/train_unsloth.py.
 """
-import argparse, hashlib, json, os, random, re, sqlite3, sys, time, urllib.parse, urllib.request
+import argparse, concurrent.futures, hashlib, json, os, random, re, sqlite3, sys, threading, time, urllib.error, urllib.parse, urllib.request
 from collections import Counter, defaultdict
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 DB = os.path.join(ROOT, "data", "runtime", "nafs.sqlite")
 REGISTRY = os.path.join(ROOT, "config", "models.registry.json")
 BENCH = os.path.join(ROOT, "data", "bench")
-PILOT_MIN_EXAMPLES = 1000     # decision 034 (proposed)
+PILOT_MIN_EXAMPLES = 1000     # decision 034
 PILOT_GSM8K_START = 6400      # rows before this feed calibration and the G0 baseline (scripts/build_item_set.py)
 SCHEMA_VERSION = "1.0"
+# Said to System 2 only, and not stored with the example (decision 035): its usual answer to a maths question is two
+# sentences, which shows the quick model the result but not the steps.
+SHOW_STEPS = ("\nIn your reply, work through the problem step by step: say what each given number means, then do one calculation per line, "
+              "and check that the result answers the question asked. End with 'Answer: <number>'.")
 
 # ---------------------------------------------------------------- redaction (SR-004)
 _RX = [
@@ -192,8 +197,8 @@ def build(args):
     if os.path.exists(args.synthetic):
         synth = [json.loads(l) for l in open(args.synthetic) if l.strip()]
     examples = [to_example(r) for r in core]
-    # Synthetic examples may make up at most 50% of the verified part (spec Section 6). A pilot set (decision 034,
-    # proposed; off unless --pilot is given) waives that cap and the domain cap, and the manifest says so.
+    # Synthetic examples may make up at most 50% of the verified part (spec Section 6). A pilot set (decision 034;
+    # off unless --pilot is given) waives that cap and the domain cap, and the manifest says so.
     pilot = getattr(args, "pilot", False)
     if pilot:
         args.domain_cap = 1.0
@@ -274,7 +279,13 @@ def hf_rows(dataset, config, split, n, offset=0):
     out = []
     while len(out) < n:
         q = urllib.parse.urlencode({"dataset": dataset, "config": config, "split": split, "offset": offset + len(out), "length": min(100, n - len(out))})
-        data = json.load(urllib.request.urlopen(f"https://datasets-server.huggingface.co/rows?{q}", timeout=60))
+        for wait in (5, 15, 30, 60, None):
+            try:
+                data = json.load(urllib.request.urlopen(f"https://datasets-server.huggingface.co/rows?{q}", timeout=60)); break
+            except urllib.error.HTTPError as e:
+                if e.code not in (429, 500, 502, 503) or wait is None:
+                    raise
+                time.sleep(wait)
         rows = [r["row"] for r in data.get("rows", [])]
         if not rows:
             break
@@ -282,10 +293,11 @@ def hf_rows(dataset, config, split, n, offset=0):
     return out
 
 def math_tasks(rows):
-    return [("math", r["question"] + "\nEnd with 'Answer: <number>'.", {"reference_answer": r["answer"].split("####")[-1].strip().replace(",", "")}) for r in rows]
+    return [("math", r["question"], {"reference_answer": r["answer"].split("####")[-1].strip().replace(",", "")}) for r in rows]
 
 def code_tasks(rows):
-    """MBPP training rows as tasks, without any problem an evaluation or calibration set holds (TR-003). The split
+    """MBPP training rows as tasks, worded like the MBPP+ questions (the first test shows the arguments; without it most
+    questions cannot be answered), without any problem an evaluation or calibration set holds (TR-003). The split
     alone is not enough: MBPP+ draws on every MBPP split, so regression_500 and core_set hold training rows."""
     used = set()
     for name in ("mbpp", "mbpp_plus", "mbpp_train", "regression_500"):
@@ -295,8 +307,10 @@ def code_tasks(rows):
     for r in rows:
         if r["task_id"] in used:
             continue
+        if (r.get("test_setup_code") or "").strip():
+            continue  # its tests use classes the question never mentions
         fn = r["test_list"][0].split("assert ")[-1].split("(")[0].strip()
-        tasks.append(("code", f"{r['text']}\nWrite a Python function named `{fn}`.", {"tests": r["test_list"]}))
+        tasks.append(("code", f"{r['text']}\nWrite a Python function named `{fn}`. Your code should pass tests like:\n{r['test_list'][0]}", {"tests": r["test_list"]}))
     return tasks
 
 def pilot_tasks():
@@ -311,23 +325,46 @@ def synthesize(args):
     tasks += code_tasks(hf_rows("google-research-datasets/mbpp", "full", "train", args.n - len(tasks), args.offset))
     return synthesize_tasks(args, tasks)
 
+def task_key(prompt):
+    return hashlib.sha256(norm_prompt(prompt).encode()).hexdigest()[:16]
+
 def synthesize_tasks(args, tasks):
+    """Ask System 2 and keep what the exact verifier passes. Every finished prompt is noted in OUT.done, so the same
+    command goes on after an interruption; an error is not noted and is tried again."""
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
-    kept = 0
-    with open(args.out, "a") as f:
-        for i, (dom, prompt, ver) in enumerate(tasks):
-            body = {"messages": [{"role": "user", "content": prompt}], "force_mode": "slow", "verification": ver, "ephemeral": True, "show_reasoning": True, "audit": False}
-            try:
-                req = urllib.request.Request(args.gateway + "/v1/chat", json.dumps(body).encode(), {"Content-Type": "application/json", **({"Authorization": f"Bearer {args.token}"} if args.token else {})})
-                rep = json.load(urllib.request.urlopen(req, timeout=1800))
-            except Exception as e:
-                print(f"[{i + 1}/{len(tasks)}] error: {e}", file=sys.stderr); continue
-            if rep.get("assurance") != "verified":
-                print(f"[{i + 1}/{len(tasks)}] {dom}: not verified, dropped"); continue
-            e = {"reply_id": rep["reply_id"], "domain": dom, "kind": "verified", "question": prompt, "answer": rep["message"]["content"], "reasoning": rep.get("reasoning") or "",
-                 "verifier": rep.get("verifier"), "adapter_hash": "none"}
-            f.write(json.dumps(to_example(e, synthetic=True), ensure_ascii=False) + "\n"); f.flush(); kept += 1
-            print(f"[{i + 1}/{len(tasks)}] {dom}: verified, kept ({kept})")
+    done_path = args.out + ".done"
+    done = set()
+    if os.path.exists(done_path):
+        with open(done_path) as f:
+            done = {l.split()[0] for l in f if l.strip()}
+    todo = [t for t in tasks if task_key(t[1]) not in done]
+    print(f"{len(tasks)} prompts, {len(tasks) - len(todo)} already done", flush=True)
+    lock, kept, n = threading.Lock(), 0, 0
+
+    def ask(task):
+        nonlocal kept, n
+        dom, prompt, ver = task
+        body = {"messages": [{"role": "user", "content": prompt + (SHOW_STEPS if dom == "math" else "")}], "force_mode": "slow", "verification": ver,
+                "ephemeral": True, "show_reasoning": True, "audit": False}
+        try:
+            req = urllib.request.Request(args.gateway + "/v1/chat", json.dumps(body).encode(), {"Content-Type": "application/json", **({"Authorization": f"Bearer {args.token}"} if args.token else {})})
+            rep = json.load(urllib.request.urlopen(req, timeout=1800))
+        except Exception as e:
+            print(f"{dom}: error: {e}", file=sys.stderr, flush=True); return
+        ok = rep.get("assurance") == "verified"
+        with lock:
+            if ok:
+                e = {"reply_id": rep["reply_id"], "domain": dom, "kind": "verified", "question": prompt, "answer": rep["message"]["content"], "reasoning": rep.get("reasoning") or "",
+                     "verifier": rep.get("verifier"), "adapter_hash": "none"}
+                with open(args.out, "a") as f:
+                    f.write(json.dumps(to_example(e, synthetic=True), ensure_ascii=False) + "\n")
+            with open(done_path, "a") as f:
+                f.write(f"{task_key(prompt)} {dom} {'kept' if ok else 'dropped'} {(rep.get('usage') or {}).get('wall_ms')}\n")
+            kept += ok; n += 1
+            print(f"[{n}/{len(todo)}] {dom}: {'verified, kept' if ok else 'not verified, dropped'} ({kept})", flush=True)
+
+    with concurrent.futures.ThreadPoolExecutor(max(1, getattr(args, "workers", 1))) as ex:
+        list(ex.map(ask, todo))
     print(f"synthetic examples kept: {kept} -> {args.out}")
     return 0
 
@@ -508,9 +545,10 @@ def main(argv=None):
     b.add_argument("--synthetic", default=os.path.join(ROOT, "data", "tazkiya", "synthetic.jsonl")); b.add_argument("--replay", default=os.path.join(ROOT, "data", "tazkiya", "replay.jsonl"))
     b.add_argument("--domain-cap", type=float, default=0.30); b.add_argument("--min-examples", type=int, default=5000); b.add_argument("--seed", type=int, default=17)
     b.add_argument("--strict", action="store_true", help="exit 2 if the set is not ready for training")
-    b.add_argument("--pilot", action="store_true", help="first adapter only (decision 034, proposed): waive the synthetic, domain and 5,000-example rules; recorded in the manifest")
+    b.add_argument("--pilot", action="store_true", help="first adapter only (decision 034): waive the synthetic, domain and 5,000-example rules; recorded in the manifest")
     s = sub.add_parser("synthesize"); s.add_argument("--n", type=int, default=50); s.add_argument("--offset", type=int, default=0)
     s.add_argument("--pilot", action="store_true", help="every training prompt that no evaluation, baseline or calibration set holds; --n is ignored, --offset resumes")
+    s.add_argument("--workers", type=int, default=1, help="prompts asked at once; the gateway's max_in_flight must allow it")
     s.add_argument("--gateway", default="http://127.0.0.1:8080"); s.add_argument("--token", default=os.environ.get("NAFS_TOKEN"))
     s.add_argument("--out", default=os.path.join(ROOT, "data", "tazkiya", "synthetic.jsonl"))
     fr = sub.add_parser("fetch-replay"); fr.add_argument("--n", type=int, default=2000); fr.add_argument("--seed", type=int, default=23)

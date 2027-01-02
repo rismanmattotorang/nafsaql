@@ -739,7 +739,7 @@ async fn tazkiya_summary(State(s): State<AppState>) -> ApiResult<Json<Value>> {
         json!({"ledger": s.store.tazkiya_summary()?, "registry": registry, "retention_days": s.cfg.storage.retention_days,
         "active_models": {"system1": p.s1.cfg.hf_id, "system2": p.s2.cfg.hf_id, "adapter_hash": "none"},
         "rules": {"FR-070": "verified System 2 traces, deduplicated, no domain above 30%, 5% abstention examples", "FR-033": "consensus answers only after human approval",
-                  "TR-008": "20% replay of general instruction data", "SR-004": "personal data redacted; opted-out conversations excluded", "TR-005": "training runs on a GPU host, never on this machine"}}),
+                  "TR-008": "20% replay of general instruction data", "SR-004": "personal data redacted; opted-out conversations excluded", "TR-005": "training runs on a separate GPU or CPU host, never on a machine that is serving"}}),
     ))
 }
 async fn review_queue(State(s): State<AppState>, Query(q): Query<Lim>) -> ApiResult<Json<Value>> {

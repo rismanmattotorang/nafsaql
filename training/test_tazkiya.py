@@ -120,7 +120,7 @@ class Serving(unittest.TestCase):
         self.assertIsNone(self.served())
 
 class Pilot(unittest.TestCase):
-    """Decision 034 (proposed): the default rules are unchanged; --pilot waives three of them and says so."""
+    """Decision 034: the default rules are unchanged; --pilot waives three of them and says so."""
     def build(self, pilot, n=1100):
         import contextlib, io, json, sqlite3, tempfile
         d = tempfile.mkdtemp(); db = os.path.join(d, "l.sqlite"); c = sqlite3.connect(db)
@@ -168,6 +168,51 @@ class Pilot(unittest.TestCase):
         self.assertEqual([t[0] for t in tasks], ["math", "code"])
         self.assertEqual(calls[0][1], T.PILOT_GSM8K_START)
         self.assertEqual(tasks[0][2]["reference_answer"], "1000")
+
+class CpuTraining(unittest.TestCase):
+    """The parts of train_cpu.py and synthesize that need neither torch nor a model (decision 035)."""
+    def test_training_prompts_are_the_ones_the_gateway_sends(self):
+        import train_cpu as C
+        system, ins = C.serving_prompts()
+        self.assertIn("Nafs-Aql", system)
+        self.assertIn("Answer: <number>", ins["math"]); self.assertIn("```python", ins["code"]); self.assertEqual(ins["default"], "Answer helpfully and concisely.")
+        m = C.with_system({"domain": "replay", "messages": [{"role": "user", "content": "hi"}]}, system, ins)
+        self.assertEqual([x["role"] for x in m], ["system", "user"]); self.assertTrue(m[0]["content"].endswith(ins["default"]))
+    def test_plan_uses_every_example_once_an_epoch_and_is_repeatable(self):
+        import train_cpu as C
+        lengths = [(7 * i) % 50 for i in range(70)]
+        p = C.plan(70, lengths, 2, 16, 4, 1)
+        self.assertEqual(p, C.plan(70, lengths, 2, 16, 4, 1)); self.assertEqual(len(p), 10)
+        self.assertEqual(sorted(i for s in p[:5] for mb in s for i in mb), list(range(70)))
+        self.assertTrue(all(len(mb) <= 4 for s in p for mb in s))
+    def test_learning_rate_warms_up_and_falls_to_near_zero(self):
+        import train_cpu as C
+        r = [C.lr_at(s, 200, 2e-4) for s in range(200)]
+        self.assertAlmostEqual(max(r), 2e-4); self.assertLess(r[0], 1e-4); self.assertLess(r[-1], 3e-6); self.assertTrue(all(x > 0 for x in r))
+    def test_code_questions_show_a_test_and_skip_hidden_classes(self):
+        row = {"text": "Add.", "test_list": ["assert add(1, 2) == 3", "assert add(0, 0) == 0"], "test_setup_code": ""}
+        tasks = T.code_tasks([dict(row, task_id=999998), dict(row, task_id=999999, test_setup_code="class Pair: pass")])
+        self.assertEqual(len(tasks), 1); self.assertIn("assert add(1, 2) == 3", tasks[0][1]); self.assertNotIn("add(0, 0)", tasks[0][1])
+    def test_synthesize_goes_on_where_it_stopped(self):
+        import contextlib, io, json, tempfile, types
+        d = tempfile.mkdtemp(); out = os.path.join(d, "s.jsonl"); asked = []
+        class Reply:
+            def __init__(self, ok): self.b = json.dumps({"assurance": "verified" if ok else "unverified", "reply_id": f"r{len(asked)}", "message": {"content": "Answer: 1"}}).encode()
+            def read(self, *_): return self.b
+        def fake(req, timeout=0):
+            q = json.loads(req.data)["messages"][0]["content"]; asked.append(q)
+            if q.startswith("breaks") and len(asked) < 4: raise OSError("down")
+            return Reply(not q.startswith("wrong"))
+        tasks = [("math", p, {"reference_answer": "1"}) for p in ("good", "wrong", "breaks")]
+        args = types.SimpleNamespace(out=out, gateway="http://x", token=None, workers=1); real = T.urllib.request.urlopen
+        T.urllib.request.urlopen = fake
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                T.synthesize_tasks(args, tasks); T.synthesize_tasks(args, tasks)
+        finally: T.urllib.request.urlopen = real
+        self.assertEqual(len(asked), 4, "only the prompt that failed is asked again"); self.assertTrue(asked[0].endswith(T.SHOW_STEPS))
+        rows = [json.loads(l) for l in open(out)]
+        self.assertEqual([r["prompt"][0]["content"] for r in rows], ["good", "breaks"])
 
 if __name__ == "__main__":
     unittest.main()
