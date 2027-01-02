@@ -4,6 +4,7 @@ concurrency: { group: eval-probe, cancel-in-progress: true }
 on:
   push:
     branches: [claude/project-thread-di6ae6]
+    paths: [scripts/eval_speed_probe.sh]
 permissions:
   contents: read
 jobs:
