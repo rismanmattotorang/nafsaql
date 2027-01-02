@@ -931,13 +931,12 @@ async fn installed() -> ApiResult<Json<Value>> {
         let mut m = machine();
         m["files"] = Value::Array(files);
         m["selection"] = json!({"system1": in_use("system1"), "system2": in_use("system2")});
+        // Null means the default. A promoted model is somebody's choice too, made with the promotion tool.
+        let promoted = |role: &str| Some(in_use(role)).filter(|f| *f != default_file(role));
         m["chosen"] = json!({
-            "system1": sel.get("system1").cloned().unwrap_or(Value::Null),
-            "system2": sel.get("system2").cloned().unwrap_or(Value::Null),
+            "system1": sel.get("system1").cloned().or_else(|| promoted("system1").map(Value::from)),
+            "system2": sel.get("system2").cloned().or_else(|| promoted("system2").map(Value::from)),
         });
-        // Neither chosen here nor the default: the promotion tool put it in use.
-        let promoted = |role: &str| !sel.contains_key(role) && in_use(role) != default_file(role);
-        m["promoted"] = json!({"system1": promoted("system1"), "system2": promoted("system2")});
         Json(m)
     })
     .await
@@ -1003,14 +1002,14 @@ async fn remove_file(Path(file): Path<String>) -> ApiResult<Json<Value>> {
         return Err(bad_req("That is not a model file name."));
     }
     blocking(move || -> Result<Value, ApiError> {
+        if kept_for_rollback(&read_registry(), &file) {
+            return Err(bad_req(
+                "That file is in use, or is kept so that a model replacement can be undone (python3 training/tazkiya.py rollback).",
+            ));
+        }
         if in_use("system1") == file || in_use("system2") == file {
             return Err(bad_req(
                 "That file is in use by the quick or the reasoning model. Choose another first.",
-            ));
-        }
-        if kept_for_rollback(&read_registry(), &file) {
-            return Err(bad_req(
-                "That file is kept so that a model replacement can be undone (python3 training/tazkiya.py rollback).",
             ));
         }
         let p = models_dir().join(&file);

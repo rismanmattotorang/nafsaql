@@ -659,7 +659,7 @@ async function openModels(role = 'system1') {
     $('#mdlRoot').innerHTML = `
       <p class="small muted">Models come from Hugging Face and run on this computer’s processor. ${esc(ROLE_WORDS[r].long)}</p>
       <div class="row" style="gap:12px;flex-wrap:wrap;align-items:center"><div class="seg" id="mdlRole" role="group" aria-label="Which model"><button type="button" data-r="system1" class="${r === 'system1' ? 'on' : ''}">Quick model</button><button type="button" data-r="system2" class="${r === 'system2' ? 'on' : ''}">Reasoning model</button></div>
-        <span class="small">Now: <b>${esc(modelLabel(sel))}</b>${chosen ? '' : S.have.promoted?.[S.role] ? ' (promoted)' : ' (default)'}</span></div>
+        <span class="small">Now: <b>${esc(modelLabel(sel))}</b>${chosen ? '' : ' (default)'}</span></div>
       ${S.say ? `<div class="notice good" role="status">${esc(S.say)}</div>` : ''}
       ${dlHtml ? `<div class="mdl-dls">${dlHtml}</div>` : ''}
       <h4>Suggested</h4><ul class="mdl-list">${sug}</ul>
