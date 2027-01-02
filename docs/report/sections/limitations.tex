@@ -1,7 +1,7 @@
 \section{Limitations}
 \label{sec:limits}
-\textbf{Indicative results.} Every measurement comes from one shared
-four-core machine with tens to a few hundred items per comparison. Verified
+\textbf{Indicative results.} Measurements come from one shared four-core
+machine, or from one cloud machine where that is stated, with tens to a few hundred items per comparison. Verified
 counts that differ by one or two tasks are within sampling noise (the same
 ten agent tasks verified four and five times in two rounds of the same arm).
 A release-scale evaluation needs thousands of paired items and a quiet or
@@ -50,9 +50,11 @@ Proposition~\ref{prop:collision} is not small a priori, and the judge shares
 the bias, which is why exact verifiers carry the safety case.
 
 \textbf{The CPU.} A deliberate answer takes minutes. The default engine's
-server lacks grammars, $n$-choice requests and raw continuation, so the
-rescue, the cascade and the adaptive exit run at full strength only on the
-llama.cpp backend. Engine-flag studies were inconclusive under shared load.
+server enforces JSON Schema, choices and patterns but not general grammars, and
+it lacks $n$-choice requests and raw continuation, so the code agent's action
+grammar, the cascade and the adaptive exit run at full strength only on the
+llama.cpp backend. The engine's limits on the reference machine after the newest
+work, and memory use at 100{,}000 passages, have not been measured. Engine-flag studies were inconclusive under shared load.
 Distillation of the quick model and pre-training of the memory module need a
 GPU and were not run.
 
@@ -77,7 +79,8 @@ so a question that needs an earlier conversation without saying so is
 answered without it.
 
 \textbf{The agent.} Tasks are single-file functions; there are no subagents,
-no plan mode and no byte-exact replay of a prompt from the trace. Grammar
+and no plan mode. A run's model requests can be recorded and replayed byte for
+byte, which is off by default. Grammar
 constraints fix the syntax of an action, not its sense.
 
 \textbf{Security and privacy.} The system executes model-written code in a

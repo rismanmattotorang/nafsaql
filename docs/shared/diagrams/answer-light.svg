@@ -3,7 +3,7 @@
 <defs><marker id="a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7d8793"/></marker></defs>
 <rect x="28" y="120" width="138" height="76" rx="10" fill="#f6f8fa" stroke="#c9d1d9" stroke-width="1.4"/>
 <text x="97.0" y="154.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#1f2328">Your question</text>
-<text x="97.0" y="173.5" font-size="13" font-weight="400" text-anchor="middle" fill="#57606a">+ documents, memory</text>
+<text x="97.0" y="173.5" font-size="13" font-weight="400" text-anchor="middle" fill="#57606a">and your files</text>
 <rect x="208" y="120" width="168" height="76" rx="10" fill="#e6f6f4" stroke="#0f766e" stroke-width="1.4"/>
 <text x="292.0" y="146.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#0b4f4a">System 1</text>
 <text x="292.0" y="165.0" font-size="13" font-weight="400" text-anchor="middle" fill="#0f6b63">small model</text>
@@ -15,16 +15,16 @@
 <rect x="640" y="40" width="292" height="68" rx="10" fill="#e9f7ec" stroke="#1a7f37" stroke-width="1.4"/>
 <text x="786.0" y="70.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#0f5323">Answer, labelled</text>
 <text x="786.0" y="89.5" font-size="13" font-weight="400" text-anchor="middle" fill="#1a7f37">Checked · Cross-checked · Not checked</text>
-<rect x="424" y="270" width="160" height="76" rx="10" fill="#eef0ff" stroke="#4f46e5" stroke-width="1.4"/>
-<text x="504.0" y="296.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#312e81">System 2</text>
-<text x="504.0" y="315.0" font-size="13" font-weight="400" text-anchor="middle" fill="#4338ca">reasoning model</text>
-<text x="504.0" y="332.0" font-size="13" font-weight="400" text-anchor="middle" fill="#4338ca">thinks it through</text>
+<rect x="424" y="270" width="160" height="76" rx="10" fill="#fdf0d5" stroke="#b87400" stroke-width="1.4"/>
+<text x="504.0" y="296.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#5c3a00">System 2</text>
+<text x="504.0" y="315.0" font-size="13" font-weight="400" text-anchor="middle" fill="#834e00">reasoning model</text>
+<text x="504.0" y="332.0" font-size="13" font-weight="400" text-anchor="middle" fill="#834e00">thinks it through</text>
 <rect x="640" y="270" width="130" height="76" rx="10" fill="#f6f8fa" stroke="#c9d1d9" stroke-width="1.4"/>
 <text x="705.0" y="304.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#1f2328">Checker</text>
 <text x="705.0" y="323.5" font-size="13" font-weight="400" text-anchor="middle" fill="#57606a">or judge</text>
-<rect x="806" y="270" width="126" height="76" rx="10" fill="#fff6e0" stroke="#bf8700" stroke-width="1.4"/>
-<text x="869.0" y="304.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#6b4a00">“Not sure”</text>
-<text x="869.0" y="323.5" font-size="13" font-weight="400" text-anchor="middle" fill="#8a6100">says so</text>
+<rect x="806" y="270" width="126" height="76" rx="10" fill="#fdecee" stroke="#b4384d" stroke-width="1.4"/>
+<text x="869.0" y="304.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#6d1426">“Not sure”</text>
+<text x="869.0" y="323.5" font-size="13" font-weight="400" text-anchor="middle" fill="#9c1f35">says so</text>
 <path d="M166 158 L206 158" fill="none" stroke="#7d8793" stroke-width="1.5" marker-end="url(#a)"/>
 <path d="M376 158 L422 158" fill="none" stroke="#7d8793" stroke-width="1.5" marker-end="url(#a)"/>
 <path d="M504 120 L504 74 L638 74" fill="none" stroke="#7d8793" stroke-width="1.5" marker-end="url(#a)"/>

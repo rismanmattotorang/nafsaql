@@ -7,7 +7,7 @@
 <path d="M132 86 L132 122" fill="none" stroke="#8b949e" stroke-width="1.5" marker-end="url(#a)"/>
 <rect x="260" y="24" width="208" height="62" rx="10" fill="#161b22" stroke="#3d444d" stroke-width="1.4"/>
 <text x="364.0" y="51.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#e6edf3">Desktop app</text>
-<text x="364.0" y="70.5" font-size="13" font-weight="400" text-anchor="middle" fill="#9da7b3">macOS · Windows</text>
+<text x="364.0" y="70.5" font-size="13" font-weight="400" text-anchor="middle" fill="#9da7b3">macOS · Windows · Linux</text>
 <path d="M364 86 L364 122" fill="none" stroke="#8b949e" stroke-width="1.5" marker-end="url(#a)"/>
 <rect x="492" y="24" width="208" height="62" rx="10" fill="#161b22" stroke="#3d444d" stroke-width="1.4"/>
 <text x="596.0" y="51.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#e6edf3">Terminal</text>
@@ -33,11 +33,11 @@
 <text x="480.0" y="296.5" font-size="13" font-weight="400" text-anchor="middle" fill="#7ee191">maths  ·  code in a sandbox</text>
 <text x="480.0" y="313.5" font-size="13" font-weight="400" text-anchor="middle" fill="#7ee191">schema  ·  Lean proofs</text>
 <text x="480.0" y="330.5" font-size="13" font-weight="400" text-anchor="middle" fill="#7ee191">rubric judge for the rest</text>
-<rect x="648" y="242" width="284" height="112" rx="10" fill="#1c1c3f" stroke="#8b8cf8" stroke-width="1.4"/>
-<text x="790.0" y="277.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#e0e7ff">Knowledge and memory</text>
-<text x="790.0" y="296.5" font-size="13" font-weight="400" text-anchor="middle" fill="#b4b8fb">SurrealDB: passages and graph</text>
-<text x="790.0" y="313.5" font-size="13" font-weight="400" text-anchor="middle" fill="#b4b8fb">embedding model</text>
-<text x="790.0" y="330.5" font-size="13" font-weight="400" text-anchor="middle" fill="#b4b8fb">memory files you can edit</text>
+<rect x="648" y="242" width="284" height="112" rx="10" fill="#33260c" stroke="#f2b544" stroke-width="1.4"/>
+<text x="790.0" y="277.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#fdeccb">Knowledge and memory</text>
+<text x="790.0" y="296.5" font-size="13" font-weight="400" text-anchor="middle" fill="#f0c674">SurrealDB: passages and graph</text>
+<text x="790.0" y="313.5" font-size="13" font-weight="400" text-anchor="middle" fill="#f0c674">embedding model</text>
+<text x="790.0" y="330.5" font-size="13" font-weight="400" text-anchor="middle" fill="#f0c674">memory files you can edit</text>
 <rect x="28" y="380" width="904" height="62" rx="10" fill="#161b22" stroke="#3d444d" stroke-width="1.4" stroke-dasharray="6 4"/>
 <text x="480.0" y="407.5" font-size="15.5" font-weight="600" text-anchor="middle" fill="#e6edf3">Your computer: 4 CPU cores</text>
 <text x="480.0" y="426.5" font-size="13" font-weight="400" text-anchor="middle" fill="#9da7b3">no GPU  ·  no API key  ·  nothing leaves the machine</text>

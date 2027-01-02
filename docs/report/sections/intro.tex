@@ -27,7 +27,8 @@ intellectual tradition: \emph{nafs}, the impulsive self that acts first, and
 \emph{\textquoteleft aql}, the faculty of reason that restrains and corrects it.
 We use the pair only as a naming analogy for a fast process and a deliberate
 one, in the same spirit as the System~1 and System~2 of dual-process
-psychology. Nothing in the design depends on the analogy, and every component
+psychology. We call the pair a \emph{semantic duo} because what a question
+asks, and whether its answer can be checked, decides which model speaks. Nothing in the design depends on the analogy, and every component
 has a plain engineering name.
 
 \subsection{Contributions}
@@ -72,7 +73,15 @@ accepted each fact, held facts with reasons, tables read without the model
 and seven export formats; on 30 documents under five user schemas, entity F1
 0.18 to 0.68 and unsupported facts 7.6\,\% to 1.5\,\%
 (Sections~\ref{sec:kb:ontology} and~\ref{sec:eval:ontology}).
-\item Measurements of all of the above on one shared machine, with interleaved
+\item An engine that saves work it has already done: replies held to a schema,
+drafts taken from the conversation under a gate that measures whether they pay,
+conversations kept on disk, decisions read from option probabilities, and
+kernels that are checked against scalar code at every start
+(Section~\ref{sec:engine}).
+\item Knowledge packs built from web addresses, with a reader that treats every
+address and page as hostile input, updates only the passages that changed, and
+shows where two sources disagree (Section~\ref{sec:kb:packs}).
+\item Measurements of all of the above, mostly on one shared machine, with interleaved
 comparisons and the negative results reported beside the positive ones
 (Section~\ref{sec:eval}), and a comparison with related open systems
 (Section~\ref{sec:comparison}).
@@ -80,7 +89,9 @@ comparisons and the negative results reported beside the positive ones
 
 \subsection{What this paper does not claim}
 The quality results are indicative: comparisons use tens to a few hundred
-items, far below what a release decision needs, and every time was measured on
-a machine shared with other workloads. No public retrieval benchmark was run,
+items, far below what a release decision needs. Times come from a machine shared
+with other workloads, except those of the newest engine and of knowledge packs,
+which come from a cloud machine and are labelled; the two are never mixed in one
+comparison. No public retrieval benchmark was run,
 so the knowledge results are measured changes against our own earlier versions,
 not against published systems. Section~\ref{sec:limits} lists what remains open.

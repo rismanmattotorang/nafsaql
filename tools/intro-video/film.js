@@ -12,10 +12,10 @@
   var TUI = "../../docs/shared/tui/";
 
   /* Scene times, ms. */
-  var T = { A: [0, 7600], B: [7600, 23200], C: [23200, 32000], D: [32000, 41000], E: [41000, 61500], F: [61500, 72000], G: [72000, 80000] };
-  var E_SUB = { title: [41000, 43600], web: [43600, 48300], desk: [48300, 52900], term: [52900, 57300], mcp: [57300, 61500] };
-  var F_SUB = { chat: [61500, 66600], graph: [66600, 72000] };
-  var DURATION = 80000;
+  var T = { A: [0, 7600], B: [7600, 23200], C: [23200, 32000], D: [32000, 41000], S: [41000, 51000], E: [51000, 71500], F: [71500, 87000], X: [87000, 98000], G: [98000, 106000] };
+  var E_SUB = { title: [51000, 53600], web: [53600, 58300], desk: [58300, 62900], term: [62900, 67300], mcp: [67300, 71500] };
+  var F_SUB = { chat: [71500, 76600], graph: [76600, 82000], pack: [82000, 87000] };
+  var DURATION = 106000;
   var POSTER_AT = 26400;
 
   /* Screenshots and where the camera goes on each: from (scale, focus) to (scale, focus). */
@@ -23,15 +23,16 @@
     web:   { img: "img-web",   file: "chat.png",            from: [1.0, 0.50, 0.40], to: [1.38, 0.63, 0.47] },
     desk:  { img: "img-desk",  file: "desktop_chat.png",    from: [1.0, 0.50, 0.40], to: [1.45, 0.63, 0.70] },
     kchat: { img: "img-kchat", file: "knowledge_chat.png",  from: [1.0, 0.50, 0.30], to: [1.42, 0.50, 0.33] },
-    graph: { img: "img-graph", file: "knowledge_graph.png", from: [1.0, 0.50, 0.50], to: [1.50, 0.52, 0.57] }
+    graph: { img: "img-graph", file: "knowledge_graph.png", from: [1.0, 0.50, 0.50], to: [1.50, 0.52, 0.57] },
+    pack:  { img: "img-pack",  file: "pack_preview.png",    from: [1.0, 0.50, 0.40], to: [1.40, 0.60, 0.45] }
   };
   var TERM_SCREEN = "04-checked-answer.ans";
   var FRAME = { x: 140, y: 170, w: 1200, h: 675 };
 
-  var TOOLS = ["ask", "kb_list", "kb_search", "fs_ls", "fs_tree", "fs_read", "fs_stat", "fs_glob", "fs_grep", "fs_find", "fs_search",
+  var TOOLS = ["ask", "kb_list", "kb_search", "kb_units", "fs_ls", "fs_tree", "fs_read", "fs_stat", "fs_glob", "fs_grep", "fs_find", "fs_search",
     "memory_list", "conversations_list", "conversation_get", "verify", "code_run_get", "system_status", "models_list",
-    "fs_write", "memory_add", "memory_forget", "code_agent", "code_run_stop"];
-  var WRITE_TOOLS = 5; /* the last five need --allow-write */
+    "kb_unit_add", "kb_unit_refresh", "fs_write", "memory_add", "memory_forget", "code_agent", "code_run_stop"];
+  var WRITE_TOOLS = 7; /* the last seven need --allow-write */
 
   var Q1 = "Name the capital of France in one word.";
   var Q2 = "A train leaves at 3:40 pm and arrives at 6:05 pm. How many minutes is the trip?";
@@ -48,16 +49,20 @@
     [19100, 23100, "Its answer, 145 minutes, is checked before you see it. Label: Checked."],
     [23500, 27100, "Fast when it can. Careful when it must."],
     [27500, 31900, "36 percent of the cost of always reasoning, at the same accuracy. Six mixed tasks, six of six right each way, on the reference machine. A small sample: it shows direction."],
-    [32300, 36300, "Where it runs: four CPU cores. No GPU. No API key."],
+    [32300, 36300, "Semantic Duo LLM serving, on four CPU cores. No GPU. No API key."],
     [36300, 40900, "Nothing leaves the machine. Reference machine: one shared 4-core Intel i3-8100 with 32 GB of memory. Models: Qwen3-1.7B and Qwen3-4B-Thinking."],
-    [41200, 43500, "One assistant. Four ways in: Web, desktop, terminal, MCP."],
-    [43700, 48200, "The Web app. Every answer carries a label and the passages it came from."],
-    [48400, 52800, "The desktop app, native on macOS and Windows. Two scripted tours pass 37 of 37 steps on both apps."],
-    [53000, 57200, "New in 0.4.0: a terminal client, nafs. The same chat from the keyboard. The screen shown is one of its scripted examples."],
-    [57400, 61400, "New in 0.4.0: an MCP server with 23 tools, over stdio and Streamable HTTP, read-only unless you allow writes."],
-    [61700, 66500, "Knowledge: ask your own documents. 18 of 20 held-out questions were answered with passages, against 2 of 20 without."],
-    [66700, 71900, "A graph of what your documents name, kept under an ontology. Facts not supported by the document fell from 7.6 to 1.5 percent on 30 documents."],
-    [72300, 79900, "Nafs-Aql. Open source, under the Apache-2.0 licence. github.com/rismanmattotorang/nafsaql. Version 0.4.0, a research preview by the Dirac R&D Team."]
+    [41300, 45400, "One engine for both models. It guesses ahead where text repeats: code edits are written 1.78 times as fast, with the same reply."],
+    [45400, 50900, "It reads a conversation back after a restart in 0.05 of the time it takes to read 835 tokens again, and it holds a reply to JSON, a list of choices or a pattern. Measured on a cloud machine with 4 CPU cores."],
+    [51200, 53500, "One assistant. Four ways in: Web, desktop, terminal, MCP."],
+    [53700, 58200, "The Web app. Every answer carries a label and the passages it came from."],
+    [58400, 62800, "The desktop app, native on macOS, Windows and Linux. The same features as the Web app."],
+    [63000, 67200, "A terminal client, nafs. The same chat from the keyboard. The screen shown is one of its scripted examples."],
+    [67400, 71400, "An MCP server with 26 tools, over stdio and Streamable HTTP, read-only unless you allow writes."],
+    [71700, 76500, "Knowledge: ask your own documents. 18 of 20 held-out questions were answered with passages, against 2 of 20 without."],
+    [76700, 81900, "A graph of what your documents name, kept under an ontology. Facts not supported by the document fell from 7.6 to 1.5 percent on 30 documents."],
+    [82200, 86900, "New in 0.5.0: paste a web address. See the page before it is added, then ask it, study it and keep it up to date."],
+    [87300, 97900, "Where could a duo go next? Research directions, not features: triage where the internet is unreliable, manuals on a ship or in a mine, an exact checker for other AI agents, practice with exact feedback, and a gate that learns when a second thought is worth the wait."],
+    [98300, 105900, "Nafs-Aql. Open source, under the Apache-2.0 licence. github.com/rismanmattotorang/nafsaql. Version 0.5.0, a research preview by the Dirac R&D Team."]
   ];
 
   /* ---- small maths ---- */
@@ -119,17 +124,19 @@
   }
   var SIDES = {
     web: sideHTML("01 / 04", "Web", "Every answer is labelled: Checked, Cross-checked, Not checked or Not sure."),
-    desk: sideHTML("02 / 04", "Desktop", "Native on macOS and Windows. The same features as the Web app.", "37 of 37", "steps pass in both apps,<br>two scripted tours, one live service"),
-    term: sideHTML("03 / 04", "Terminal", "New in 0.4.0. The same chat from the keyboard, and one-line questions for scripts."),
+    desk: sideHTML("02 / 04", "Desktop", "Native on macOS, Windows and Linux. The same features as the Web app."),
+    term: sideHTML("03 / 04", "Terminal", "The same chat from the keyboard, and one-line questions for scripts."),
     chat: sideHTML("Knowledge", "Sources", "Ask your own documents. Every claim points at the passage that states it.", "18 of 20", "held-out questions answered<br>with passages; 2 of 20 without"),
-    graph: sideHTML("Knowledge", "Graph", "What your documents name and how it relates, kept under an ontology.", "7.6 → 1.5 %", "of the graph's facts are not in<br>the document (30 documents)")
+    graph: sideHTML("Knowledge", "Graph", "What your documents name and how it relates, kept under an ontology.", "7.6 → 1.5 %", "of the graph's facts are not in<br>the document (30 documents)"),
+    pack: sideHTML("New in 0.5.0", "Packs", "Paste a web address. See the page first. Then ask it, study it, and keep it up to date.", "30 of 36", "questions find their passage in<br>the first four; 22 web pages")
   };
   var CAPS = {
     web: "The Web app, in your browser.<small>127.0.0.1:8080, served from your own machine</small>",
     desk: "The desktop app.<small>Drawn natively by GPUI; not a webview</small>",
     term: "The terminal client, <span class='mono' style='font-size:.9em'>nafs</span>.<small>A scripted example screen from the repository; the timings on it are not measurements</small>",
     chat: "Answers from your documents, with numbered sources.<small>Same 20 questions, quick model, paired</small>",
-    graph: "A graph of the things they name.<small>Under five schemas; it was 7.6 % before the ontology</small>"
+    graph: "A graph of the things they name.<small>Under five schemas; it was 7.6 % before the ontology</small>",
+    pack: "Knowledge packs, from the web pages you choose.<small>It obeys robots.txt and refuses addresses on private networks</small>"
   };
   var lastSide = "", lastCap = {};
   function setSide(key) { if (lastSide !== key) { side.innerHTML = key ? SIDES[key] : ""; lastSide = key; } }
@@ -256,18 +263,39 @@
   }
 
   function sceneF(t) {
-    var key = sub(t, F_SUB.chat) ? "chat" : "graph", r = F_SUB[key];
-    $("F-chat").style.display = key === "chat" ? "block" : "none";
-    $("F-graph").style.display = key === "graph" ? "block" : "none";
-    var el = $(key === "chat" ? "F-chat" : "F-graph");
-    put(el, inOut(t, r), (1 - ease.expo(seg(t, r[0], r[0] + 700))) * 36);
-    cam(key === "chat" ? "kchat" : "graph", ease.soft(seg(t, r[0] + 500, r[1] - 200)));
+    var key = sub(t, F_SUB.chat) ? "chat" : sub(t, F_SUB.graph) ? "graph" : "pack", r = F_SUB[key];
+    var ids = { chat: "F-chat", graph: "F-graph", pack: "F-pack" };
+    for (var k in ids) { $(ids[k]).style.display = key === k ? "block" : "none"; }
+    put($(ids[key]), inOut(t, r), (1 - ease.expo(seg(t, r[0], r[0] + 700))) * 36);
+    cam(key === "chat" ? "kchat" : key, ease.soft(seg(t, r[0] + 500, r[1] - 200)));
     setSide(key);
     side.style.display = "block";
     put(side, inOut(t, [r[0] + 250, r[1]]), (1 - ease.expo(seg(t, r[0] + 250, r[0] + 900))) * 24);
     setHTML($("F-cap"), CAPS[key]);
     put($("F-cap"), inOut(t, [r[0] + 500, r[1]]), 0);
     setHTML($("F-tag"), "<b>—</b>Knowledge");
+  }
+
+  /* The engine: three rows, each a claim, a pair of bars and the figure. */
+  function sceneS(t) {
+    rise($("S-tag"), t, 100, undefined, 500, 0);
+    rise($("S-h"), t, 200);
+    for (var i = 0; i < 3; i++) {
+      var at = 1300 + i * 1700;
+      rise($("S-" + i), t, at, undefined, 600, 24);
+      var bars = $("S-" + i).querySelectorAll(".sbar");
+      for (var j = 0; j < bars.length; j++) { bars[j].style.width = (ease.inout(seg(t, at + 250 + j * 250, at + 1150 + j * 250)) * Number(bars[j].getAttribute("data-w"))).toFixed(1) + "px"; }
+    }
+    rise($("S-c"), t, 6900);
+  }
+
+  /* Research directions: they arrive in turn, and are called what they are. */
+  function sceneX(t) {
+    rise($("X-tag"), t, 100, undefined, 500, 0);
+    rise($("X-h"), t, 200);
+    var rows = $("X-list").children;
+    for (var i = 0; i < rows.length; i++) { rise(rows[i], t, 1500 + i * 950, undefined, 600, 20); }
+    rise($("X-c"), t, 6900);
   }
 
   function sceneG(t) {
@@ -281,7 +309,7 @@
     rise($("G-by"), t, 3600, undefined, 700, 0);
   }
 
-  var SCENES = { A: sceneA, B: sceneB, C: sceneC, D: sceneD, E: sceneE, F: sceneF, G: sceneG };
+  var SCENES = { A: sceneA, B: sceneB, C: sceneC, D: sceneD, S: sceneS, E: sceneE, F: sceneF, X: sceneX, G: sceneG };
   var ABSOLUTE = { E: true, F: true }; /* these take the film time, not the scene time */
 
   function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) { h = ((h << 5) + h + s.charCodeAt(i)) | 0; } return (h >>> 0).toString(36) + "-" + s.length; }
@@ -348,7 +376,7 @@
     side.id = "side";
     side.style.cssText = "left:1400px;top:176px;width:400px;display:none";
     $("stage").appendChild(side);
-    ["E-web", "E-desk", "E-term", "F-chat", "F-graph"].forEach(function (id) { placeFrame($(id)); });
+    ["E-web", "E-desk", "E-term", "F-chat", "F-graph", "F-pack"].forEach(function (id) { placeFrame($(id)); });
     for (var i = 0; i < 4; i++) { var c = document.createElement("div"); c.className = "core"; c.style.left = (140 + i * 184) + "px"; c.style.top = "212px"; $("D-cores").appendChild(c); }
     ["Web", "Desktop", "Terminal", "MCP"].forEach(function (w, i) {
       var s = document.createElement("span"); s.style.cssText = "display:inline-block;margin-right:56px;color:" + (i % 2 ? "#F2B544" : "#5FD0D4"); s.textContent = w; $("E-list").appendChild(s);

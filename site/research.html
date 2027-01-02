@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research on Semantic Duo LLM serving: Nafs-Aql</title>
+<meta name="description" content="The research behind Nafs-Aql: when a quick language model should hand over to a careful one, what an exact checker guarantees, possible future uses, and the open problems.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://rismanmattotorang.github.io/nafsaql/research.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nafs-Aql">
+<meta property="og:url" content="https://rismanmattotorang.github.io/nafsaql/research.html">
+<meta property="og:title" content="Research on Semantic Duo LLM serving: Nafs-Aql">
+<meta property="og:description" content="The research behind Nafs-Aql: when a quick language model should hand over to a careful one, what an exact checker guarantees, possible future uses, and the open problems.">
+<meta property="og:image" content="https://rismanmattotorang.github.io/nafsaql/assets/img/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Nafs-Aql: two linked rings, teal and amber, and the words Fast when it can. Careful when it must.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- HEADER -->
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="Nafs-Aql home"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="site-nav" id="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="index.html">Product</a></li>
+        <li><a href="serving.html">Serving</a></li>
+        <li><a href="how-it-works.html">How it works</a></li>
+        <li><a href="use-cases.html">Use cases</a></li>
+        <li><a href="evidence.html">Evidence</a></li>
+        <li><a href="research.html" aria-current="page">Research</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a class="nav-gh" href="https://github.com/rismanmattotorang/nafsaql">GitHub</a></li>
+      </ul>
+    </nav>
+    <button class="icon-btn theme-toggle" type="button" aria-label="Switch theme">
+      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+<!-- /HEADER -->
+<main id="main">
+
+<section class="page-hero">
+  <div class="wrap">
+    <p class="eyebrow"><b>Research</b> Semantic Duo LLM</p>
+    <h1>When is it worth thinking twice?</h1>
+    <p class="lead">Nafs-Aql is a research platform for one question: how should a quick model, a careful model and an exact checker share one ordinary computer? The system, its tests and the stored runs are open.</p>
+    <div class="cta-row"><a class="btn btn-primary" href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/report/nafs_aql_report.pdf">Read the paper (PDF)</a><a class="btn btn-ghost" href="evidence.html">See the evidence</a></div>
+  </div>
+</section>
+
+<section class="section section-tight section-alt" id="duo" aria-labelledby="duo-t">
+  <div class="wrap"><div class="cols">
+    <div class="c5"><p class="eyebrow">The idea</p><h2 id="duo-t">What "Semantic Duo" means.</h2></div>
+    <div class="c7"><p class="lead">Two language models with different costs answer as one. What a question <em>means</em>, and whether its answer can be checked, decides which of them speaks, not a fixed rule about its length or its topic.</p>
+    <p class="muted">The names System 1 and System 2 come from the psychology of fast and slow thinking. <em>Nafs</em> and <em>aql</em> are used as an analogy for an impulse and the reason that holds it. It is not a claim about minds, and a scholar's review of that use is still open.</p></div>
+  </div></div>
+</section>
+
+<section class="section" id="results" aria-labelledby="res-t">
+  <div class="wrap">
+    <div class="section-head"><p class="eyebrow">What the work suggests</p><h2 id="res-t">Four results that shaped the design.</h2></div>
+    <div class="ruled g2 grid">
+      <div><span class="num">1 · THE GATE</span><h3>Escalate on expected loss</h3><p>The best rule is a threshold: reason when the error you expect to remove is worth more than the wait. With the checker visible, it matched always reasoning at 36&nbsp;% of the cost, on 6 mixed tasks.</p></div>
+      <div><span class="num">2 · THE CHECKER</span><h3>A bigger model does not make a checked answer safer</h3><p>The precision of an accepted answer is bounded by how often the checker accepts a wrong one. That is a property of the checker, not of the model.</p></div>
+      <div><span class="num">3 · AGREEMENT</span><h3>Votes cannot repair a confident mistake</h3><p>If a model prefers the same wrong answer, more samples make it look surer. So agreement is shown as <em>Cross-checked</em>, never as <em>Checked</em>.</p></div>
+      <div><span class="num">4 · THE CPU</span><h3>Do not repeat work</h3><p>More threads and a drafting model did not pay. Reusing what was read, one pass for several users and an index inside the process did.</p></div>
+    </div>
+    <p class="small muted" style="margin-top:22px">Statements 1 to 3 are proved in the paper under stated assumptions. Samples are small, and the paper says so beside each one.</p>
+  </div>
+</section>
+
+<section class="section section-alt" id="future" aria-labelledby="fut-t">
+  <div class="wrap">
+    <div class="section-head"><p class="eyebrow">Future use</p><h2 id="fut-t">Where a duo on a CPU could go.</h2><p>None of these is a deployment or a promise. Each says what is missing. For what works today, see the <a href="use-cases.html">use cases</a>.</p></div>
+    <div class="ruled g3 grid"><div><span class="num">IN STUDY</span><h3>Triage at the edge</h3><p>A clinic or counter without reliable internet sorts requests with decisions that carry probabilities, and passes uncertain ones to a person.</p><p class="small"><strong>Needs:</strong> calibration on that field's own data, and a person in charge of every case.</p></div><div><span class="num">IN STUDY</span><h3>A duo that learns your routing</h3><p>The gate learns from checked answers on your own machine when the careful model was worth its wait.</p><p class="small"><strong>Needs:</strong> 2,900 labelled drafts. The ledger held 1,294 when it was last counted for the paper.</p></div><div><span class="num">POSSIBLE</span><h3>Ship, mine, field station</h3><p>One small computer with the manuals in a pack answers from them for a crew, and keeps working when the link is down.</p><p class="small"><strong>Needs:</strong> better retrieval for reworded questions.</p></div><div><span class="num">POSSIBLE</span><h3>A checker for other agents</h3><p>Cloud or local agents send a claim over MCP and get back an exact check instead of another opinion.</p><p class="small"><strong>Needs:</strong> more kinds of exact checker. Today: maths, code with tests, structured data, Lean.</p></div><div><span class="num">POSSIBLE</span><h3>Science practice with exact feedback</h3><p>Learners solve problems whose answers are checked, not judged, on the school's own computers.</p><p class="small"><strong>Needs:</strong> a trial with teachers. GrandPhysics and GrandMath on the use cases page show the kind of course it could sit beside.</p></div><div><span class="num">POSSIBLE</span><h3>Duos of other sizes</h3><p>The same gate and checkers over a 0.6B and an 8B model, or a model tuned for one language.</p><p class="small"><strong>Needs:</strong> the gate measured again for each pair.</p></div></div>
+  </div>
+</section>
+
+<section class="section" id="open" aria-labelledby="open-t">
+  <div class="wrap"><div class="cols">
+    <div class="c5"><p class="eyebrow">Open problems</p><h2 id="open-t">What we would work on next.</h2><p class="lead" style="margin-top:20px">If one of these is yours, the code and the data are in the repository.</p></div>
+    <div class="c7"><ul class="limits">
+      <li><strong>Reworded questions.</strong> A question in other words than the document finds its passage in the first eight only about a quarter of the time. A faster reranker is the first candidate.</li>
+      <li><strong>A gate that learns.</strong> Enough checked drafts to replace the fixed rule, with a certified risk for each group of questions.</li>
+      <li><strong>Evaluation at scale.</strong> Thousands of paired questions on public benchmarks, on a quiet machine.</li>
+      <li><strong>Checkers for more kinds of answer.</strong> Everything outside maths, code, data and Lean is at best cross-checked.</li>
+      <li><strong>Small adapters trained on a CPU.</strong> A first pilot is being prepared. It has no result yet.</li>
+      <li><strong>Graphs that answer better.</strong> Enforcing the schema did not raise the graph's mean F1 (0.550 with and without).</li>
+    </ul></div>
+  </div></div>
+</section>
+
+</main>
+<!-- FOOTER -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
+        <p>Semantic Duo LLM serving on the CPU: a quick model, a careful model, and a checker that decides where one exists.</p>
+      </div>
+      <div>
+        <h2>Site</h2>
+        <ul>
+          <li><a href="index.html">Product</a></li>
+          <li><a href="serving.html">Serving</a></li>
+          <li><a href="how-it-works.html">How it works</a></li>
+          <li><a href="use-cases.html">Use cases</a></li>
+          <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="research.html">Research</a></li>
+          <li><a href="docs.html">Docs</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Project</h2>
+        <ul>
+          <li><a href="https://github.com/rismanmattotorang/nafsaql">GitHub</a></li>
+          <li><a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/report/nafs_aql_report.pdf">The paper (PDF)</a></li>
+          <li><a href="https://github.com/rismanmattotorang/nafsaql/blob/main/LICENSE">Licence: Apache-2.0</a></li>
+          <li><a href="https://github.com/rismanmattotorang/nafsaql/blob/main/NOTICE">Notices</a></li>
+          <li><a href="llms.txt">llms.txt</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Dirac</h2>
+        <ul>
+          <li><a href="https://dirac.id">dirac.id</a></li>
+        </ul>
+        <p>Nafs-Aql is a product of Dirac, built by the Dirac R&amp;D Team. Dirac is an Indonesian deep-tech startup focused on quantum computing.</p>
+        <p>Inference engines: Smiley Core by ParagonCorp and Peregrine by <a href="https://rantai.dev">RantAI</a>.</p>
+      </div>
+    </div>
+    <div class="footer-legal">
+      <p>Nafs-Aql version 0.5.0 (2027-01-02), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
+      <p>This site sets no cookies and loads nothing from third parties. It is hosted on GitHub Pages, which logs visitors' IP addresses.</p>
+    </div>
+  </div>
+</footer>
+<!-- /FOOTER -->
+</body>
+</html>
