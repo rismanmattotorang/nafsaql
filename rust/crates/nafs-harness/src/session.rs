@@ -6,24 +6,44 @@
 //! JSON object per line, appended as things happen, so a run that dies leaves a readable record; and a reader
 //! that tolerates a torn last line.
 //!
-//! What is not kept is the replay. Codex rebuilds the whole conversation, which a hosted model re-reads from
+//! What is not kept is resuming by replay. Codex rebuilds the whole conversation, which a hosted model re-reads from
 //! its prompt cache. On this machine a cold 2,000-token transcript is about a minute of prefill, and the
 //! server's cache does not survive a restart. A continued run therefore starts the way a run continues after
 //! a compaction (`context`): the task, the current files, and the list of what was already tried. The record
-//! only has to hold what that message needs.
+//! only has to hold what that message needs. Since format 2 it also holds every model request, so that what the
+//! model saw can be looked at afterwards (`replay`).
 use crate::context::{Attempt, one_line};
 use crate::patch::Workspace;
+use crate::replay::Request;
 use crate::snapshot::{self, Delta};
 use serde::{Deserialize, Serialize};
+
+/// The format of the record, named by its first line. 1 (no number written): meta, step, end. 2 (FR-H6, FR-H5):
+/// also every model request and every long output kept whole. A reader of format 1 skips the new lines.
+pub const FORMAT_VERSION: u32 = 2;
+
+fn first_format() -> u32 {
+    1
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum SessionItem {
     /// First line: what the run was asked to do and the files it started from.
     Meta {
+        #[serde(default = "first_format")]
+        version: u32,
         task: String,
         #[serde(default)]
         files: Workspace,
+    },
+    /// FR-H6: one model request, written before it is sent; [`crate::replay`] rebuilds its body from these.
+    Request(Box<Request>),
+    /// FR-H5: a long output kept whole in the run's scratch files, under the name the model was given.
+    Output {
+        step: u32,
+        file: String,
+        text: String,
     },
     /// One step, when it ended.
     Step {
@@ -75,7 +95,7 @@ pub fn reconstruct<'a>(lines: impl IntoIterator<Item = &'a str>) -> Result<Resum
             continue;
         }
         match serde_json::from_str::<SessionItem>(line) {
-            Ok(SessionItem::Meta { task, files }) => {
+            Ok(SessionItem::Meta { task, files, .. }) => {
                 r.task = task;
                 r.workspace = files;
                 have_meta = true;
@@ -91,6 +111,8 @@ pub fn reconstruct<'a>(lines: impl IntoIterator<Item = &'a str>) -> Result<Resum
                 r.steps_done = r.steps_done.max(step);
                 r.attempts.push(Attempt { step, kind, result });
             }
+            // What the model was sent and the outputs it could read back are not needed to continue.
+            Ok(SessionItem::Request(_) | SessionItem::Output { .. }) => {}
             Ok(SessionItem::End { status }) => r.ended = Some(status),
             Err(_) => r.bad_lines += 1,
         }
@@ -142,6 +164,7 @@ mod tests {
         changed.insert("old.py".into(), None);
         vec![
             SessionItem::Meta {
+                version: FORMAT_VERSION,
                 task: "Fix add.".into(),
                 files,
             }

@@ -40,13 +40,15 @@ impl Allowed {
 ///
 /// `existing` are the workspace's files (targets of Update/Delete), `runnable` the Python files a `run`
 /// block may name, `main_file` the file a ```python block replaces. `notes` short prose lines may precede the
-/// action (a non-reasoning model plans there); a reasoning model plans in its reasoning span instead.
+/// action (a non-reasoning model plans there); a reasoning model plans in its reasoning span instead. `readable`
+/// are the saved outputs a `read` block may name (FR-H5); empty offers no `read`.
 pub fn action_grammar(
     thinking: bool,
     allowed: Allowed,
     existing: &[&str],
     runnable: &[&str],
     notes: usize,
+    readable: &[&str],
 ) -> String {
     let mut g = String::new();
     let mut root = vec![];
@@ -83,6 +85,9 @@ pub fn action_grammar(
     if allowed.run && has_runnable {
         actions.push("run");
     }
+    if !readable.is_empty() {
+        actions.push("read");
+    }
     if actions.is_empty() {
         actions.push("whole");
     }
@@ -99,6 +104,12 @@ pub fn action_grammar(
         g.push_str(&format!(
             "run ::= \"```run\\npython \" ( {} ) \"\\n```\"\n",
             alternatives(runnable)
+        ));
+    }
+    if actions.contains(&"read") {
+        g.push_str(&format!(
+            "read ::= \"```read\\n\" ( {} ) \" \" [0-9]{{1,6}} \"-\" [0-9]{{1,6}} \"\\n```\"\n",
+            alternatives(readable)
         ));
     }
     if actions.contains(&"patch") {
@@ -168,6 +179,7 @@ mod tests {
             &["solution.py", "a\"b.py"],
             &["solution.py"],
             0,
+            &[],
         );
         assert_eq!(
             rule(&g, "existing"),
@@ -180,7 +192,7 @@ mod tests {
 
     #[test]
     fn an_empty_workspace_can_only_add_or_write() {
-        let g = action_grammar(true, Allowed::ALL, &[], &[], 3);
+        let g = action_grammar(true, Allowed::ALL, &[], &[], 3, &[]);
         assert_eq!(rule(&g, "hunk"), Some("add"));
         assert!(rule(&g, "update").is_none() && rule(&g, "existing").is_none());
         assert_eq!(
@@ -198,8 +210,19 @@ mod tests {
             run: false,
             ..Allowed::ALL
         };
-        let g = action_grammar(false, last, &["solution.py"], &["solution.py"], 1);
-        assert_eq!(rule(&g, "action"), Some("patch | whole"));
+        let g = action_grammar(
+            false,
+            last,
+            &["solution.py"],
+            &["solution.py"],
+            1,
+            &["out_1.txt"],
+        );
+        assert_eq!(rule(&g, "action"), Some("patch | whole | read"));
+        assert_eq!(
+            rule(&g, "read"),
+            Some("\"```read\\n\" ( \"out_1.txt\" ) \" \" [0-9]{1,6} \"-\" [0-9]{1,6} \"\\n```\"")
+        );
         assert!(rule(&g, "run").is_none());
         assert_eq!(rule(&g, "root"), Some("note? action"));
         assert_eq!(
@@ -219,7 +242,7 @@ mod tests {
             (true, vec!["solution.py"], vec!["solution.py"], 2),
             (false, vec![], vec![], 0),
         ] {
-            let g = action_grammar(thinking, Allowed::ALL, &existing, &runnable, notes);
+            let g = action_grammar(thinking, Allowed::ALL, &existing, &runnable, notes, &[]);
             let defined: Vec<&str> = g.lines().filter_map(|l| l.split(" ::= ").next()).collect();
             for l in g.lines() {
                 let body = l.split_once(" ::= ").unwrap().1;

@@ -10,7 +10,7 @@
 //!   rewritten for a small local model: project instruction files (`instructions`), a plan the transcript carries
 //!   (`plan`), a shortening ladder before compaction (`context`), checkpoints (`snapshot`), permission rules
 //!   (`permission`), a run record and resume (`session`), a cycle guard (`loopguard`) and a hint for a patch that
-//!   missed (`hint`). Settings: `ext`. See `docs/spec/harness_memory_upgrade_spec.md`.
+//!   missed (`hint`). Settings: `ext`. Exact replay of model requests is `replay`; long outputs kept whole, `spill`. See `docs/spec/harness_memory_upgrade_spec.md`.
 //!
 //! Nothing here runs a process, opens a socket or touches the filesystem: Lean, Python and the models are
 //! reached through closures and traits the host provides (`nafs-verify` runs both interpreters in its OS
@@ -27,8 +27,10 @@ pub mod loopguard;
 pub mod patch;
 pub mod permission;
 pub mod plan;
+pub mod replay;
 pub mod scoring;
 pub mod search;
 pub mod session;
 pub mod snapshot;
+pub mod spill;
 pub mod truncate;

@@ -1156,6 +1156,12 @@
             "miss_hint": {
               "type": "boolean"
             },
+            "spill": {
+              "type": "boolean"
+            },
+            "spill_max_bytes": {
+              "type": "integer"
+            },
             "memory_redact_secrets": {
               "type": "boolean"
             },
