@@ -168,7 +168,7 @@ engines and the gateway as real processes.
 | FR-E43 faster than reading again | holds: 0.14, 0.05 and 0.02 of the time at 285, 835 and 2,435 tokens (cloud machine) |
 | FR-E50 to E53 calibration | built: `calibrate.rs`, `nafs-gateway/src/speed.rs` |
 | FR-E60 graph extraction | the schema is enforced on the default engine and stays on. On 24 documents the mean F1 is 0.550 with and without it: entities 0.687 against 0.713, relations 0.413 against 0.386, with 31 % more tokens (`benchmarks/ontology_phase49`) |
-| FR-E61 optional reranking | built, off by default |
+| FR-E61 optional reranking | built, off by default. On 131 stored searches whose right passage was found, it puts that passage first in 89.3 % against 78.6 % (95 % interval of the difference 2.3 to 19.1 points) and raises MRR from 0.872 to 0.942. It takes a median of 7.4 s a question, above its budget of 3 s, so it stays off; `[knowledge] rerank_n` turns it on |
 | FR-E70, E71 Speed and Decide | built in Web and Desktop; both tours have the steps |
 | NFR-E01 to E03 | open on the reference machine. On a cloud machine with AVX-512: reading takes about 20 % less time than the engine of 0.4.0, writing the same (1.00 alone and with four users), and a constraint adds nothing measurable |
 

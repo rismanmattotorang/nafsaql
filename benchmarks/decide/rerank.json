@@ -13,57 +13,57 @@
   "paper50": {
    "questions": 48,
    "gained": 3,
-   "lost": 1,
-   "seconds_median": 6.125,
+   "lost": 2,
+   "seconds_median": 7.29,
    "before": {
     "right_first": 0.9167,
     "mrr": 0.9583
    },
    "after": {
-    "right_first": 0.9583,
-    "mrr": 0.9792
+    "right_first": 0.9375,
+    "mrr": 0.9688
    }
   },
   "para": {
    "questions": 26,
-   "gained": 9,
-   "lost": 6,
-   "seconds_median": 10.225000000000001,
+   "gained": 10,
+   "lost": 3,
+   "seconds_median": 6.8100000000000005,
    "before": {
     "right_first": 0.5385,
     "mrr": 0.7147
    },
    "after": {
-    "right_first": 0.6923,
-    "mrr": 0.8237
+    "right_first": 0.8077,
+    "mrr": 0.8878
    }
   },
   "quoted": {
    "questions": 57,
    "gained": 12,
-   "lost": 7,
-   "seconds_median": 14.8,
+   "lost": 5,
+   "seconds_median": 7.73,
    "before": {
     "right_first": 0.7895,
     "mrr": 0.8699
    },
    "after": {
-    "right_first": 0.8596,
-    "mrr": 0.9254
+    "right_first": 0.8947,
+    "mrr": 0.943
    }
   },
   "all": {
    "questions": 131,
-   "gained": 24,
-   "lost": 14,
-   "seconds_median": 10.23,
+   "gained": 25,
+   "lost": 10,
+   "seconds_median": 7.44,
    "before": {
     "right_first": 0.7863,
     "mrr": 0.8715
    },
    "after": {
-    "right_first": 0.8626,
-    "mrr": 0.9249
+    "right_first": 0.8931,
+    "mrr": 0.9415
    }
   }
  },
@@ -77,10 +77,10 @@
    "yes": [
     1.0,
     1.0,
-    1.0,
-    0.0254
+    0.9998,
+    0.9402
    ],
-   "seconds": 10.39
+   "seconds": 23.62
   },
   {
    "set": "quoted",
@@ -91,10 +91,10 @@
    "yes": [
     1.0,
     1.0,
-    0.0,
-    0.0
+    0.0004,
+    0.646
    ],
-   "seconds": 16.29
+   "seconds": 15.66
   },
   {
    "set": "quoted",
@@ -103,12 +103,12 @@
    "before": 3,
    "after": 1,
    "yes": [
-    0.0002,
-    0.0773,
+    0.3816,
+    0.9956,
     1.0,
-    0.8629
+    0.4699
    ],
-   "seconds": 28.13
+   "seconds": 17.25
   },
   {
    "set": "quoted",
@@ -119,24 +119,24 @@
    "yes": [
     1.0,
     0.9999,
-    0.0,
-    0.0301
+    0.0015,
+    0.7603
    ],
-   "seconds": 21.91
+   "seconds": 9.28
   },
   {
    "set": "quoted",
    "question": "In which SQLite file are runs, decisions and traces stored for reproducibility of the lab results?",
    "passages": 4,
    "before": 1,
-   "after": 2,
+   "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.0001,
+    0.0727,
+    0.8382,
     1.0
    ],
-   "seconds": 11.26
+   "seconds": 13.3
   },
   {
    "set": "quoted",
@@ -147,10 +147,10 @@
    "yes": [
     1.0,
     1.0,
-    0.9938,
-    0.3145
+    0.9943,
+    0.91
    ],
-   "seconds": 12.17
+   "seconds": 13.72
   },
   {
    "set": "quoted",
@@ -160,10 +160,10 @@
    "after": 1,
    "yes": [
     1.0,
-    0.9999,
-    0.8522
+    1.0,
+    0.8849
    ],
-   "seconds": 9.1
+   "seconds": 10.66
   },
   {
    "set": "quoted",
@@ -172,12 +172,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    1.0,
-    0.9991,
-    0.9239,
-    0.0
+    0.9967,
+    0.9998,
+    0.9692,
+    0.0002
    ],
-   "seconds": 10.85
+   "seconds": 11.46
   },
   {
    "set": "quoted",
@@ -186,12 +186,12 @@
    "before": 4,
    "after": 1,
    "yes": [
-    0.0,
-    0.9551,
-    0.9748,
+    0.9638,
+    0.9991,
+    0.9984,
     1.0
    ],
-   "seconds": 23.73
+   "seconds": 12.63
   },
   {
    "set": "quoted",
@@ -201,11 +201,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0253,
+    0.9877,
     1.0,
-    0.001
+    0.9864
    ],
-   "seconds": 20.97
+   "seconds": 17.66
   },
   {
    "set": "quoted",
@@ -215,11 +215,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.0,
-    0.0
+    0.0004,
+    0.0009,
+    0.0057
    ],
-   "seconds": 17.47
+   "seconds": 13.42
   },
   {
    "set": "quoted",
@@ -228,26 +228,26 @@
    "before": 1,
    "after": 4,
    "yes": [
-    0.6412,
-    0.9993,
-    0.9992,
+    0.9998,
+    0.9998,
+    0.9999,
     1.0
    ],
-   "seconds": 25.23
+   "seconds": 14.59
   },
   {
    "set": "quoted",
    "question": "What share of the questions forms the validation split of a Memorilla dataset built from uploaded documents?",
    "passages": 4,
    "before": 1,
-   "after": 2,
+   "after": 1,
    "yes": [
-    0.0,
-    0.0,
-    0.0003,
-    0.0
+    0.0179,
+    0.0178,
+    0.012,
+    0.0055
    ],
-   "seconds": 23.53
+   "seconds": 8.75
   },
   {
    "set": "quoted",
@@ -256,12 +256,12 @@
    "before": 3,
    "after": 2,
    "yes": [
-    0.0,
-    0.9748,
-    0.1099,
-    0.0
+    0.0051,
+    0.9959,
+    0.4752,
+    0.0003
    ],
-   "seconds": 14.95
+   "seconds": 7.48
   },
   {
    "set": "quoted",
@@ -271,11 +271,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.9994,
-    0.0,
-    0.1928
+    0.962,
+    0.0087,
+    0.0055
    ],
-   "seconds": 20.32
+   "seconds": 7.35
   },
   {
    "set": "quoted",
@@ -285,11 +285,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0055,
-    0.0944,
-    0.0
+    0.7126,
+    0.9988,
+    0.3816
    ],
-   "seconds": 20.97
+   "seconds": 7.46
   },
   {
    "set": "quoted",
@@ -299,11 +299,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.0,
-    0.0
+    0.8321,
+    0.0015,
+    0.0258
    ],
-   "seconds": 23.81
+   "seconds": 5.9
   },
   {
    "set": "quoted",
@@ -313,10 +313,10 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.0
+    0.0248,
+    0.0112
    ],
-   "seconds": 16.63
+   "seconds": 4.51
   },
   {
    "set": "quoted",
@@ -325,12 +325,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    1.0,
-    0.0,
-    0.0117,
-    0.0491
+    0.9919,
+    0.1734,
+    0.0224,
+    0.6219
    ],
-   "seconds": 24.85
+   "seconds": 5.67
   },
   {
    "set": "quoted",
@@ -340,11 +340,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.0,
-    0.0006
+    0.0001,
+    0.0002,
+    0.0425
    ],
-   "seconds": 14.8
+   "seconds": 5.55
   },
   {
    "set": "quoted",
@@ -353,12 +353,12 @@
    "before": 2,
    "after": 1,
    "yes": [
-    0.0,
+    0.0004,
     1.0,
     1.0,
-    0.9997
+    0.9999
    ],
-   "seconds": 17.26
+   "seconds": 7.07
   },
   {
    "set": "quoted",
@@ -367,12 +367,12 @@
    "before": 3,
    "after": 1,
    "yes": [
-    0.1278,
-    0.0238,
+    0.9861,
+    0.9878,
     1.0,
-    0.0
+    0.0332
    ],
-   "seconds": 23.77
+   "seconds": 5.1
   },
   {
    "set": "quoted",
@@ -382,39 +382,39 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.0,
-    0.1063
+    0.0779,
+    0.0004,
+    0.002
    ],
-   "seconds": 23.16
+   "seconds": 7.58
   },
   {
    "set": "quoted",
    "question": "How many tasks must the Phase-0 measurement run include under ER-001?",
    "passages": 4,
    "before": 1,
-   "after": 1,
+   "after": 2,
    "yes": [
-    0.2742,
-    0.0,
-    0.0216,
-    0.0059
+    0.9889,
+    0.1909,
+    0.9335,
+    0.9934
    ],
-   "seconds": 18.39
+   "seconds": 6.68
   },
   {
    "set": "quoted",
    "question": "Which pattern of environment variables overrides the single TOML configuration file?",
    "passages": 4,
    "before": 1,
-   "after": 2,
+   "after": 1,
    "yes": [
     1.0,
-    0.0004,
-    1.0,
-    0.9911
+    0.9838,
+    0.9997,
+    0.967
    ],
-   "seconds": 15.84
+   "seconds": 6.59
   },
   {
    "set": "quoted",
@@ -424,11 +424,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.3581,
-    0.0219,
-    0.0097
+    0.9881,
+    0.0346,
+    0.0023
    ],
-   "seconds": 31.58
+   "seconds": 10.15
   },
   {
    "set": "quoted",
@@ -437,12 +437,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    1.0,
-    0.2978,
-    0.0,
+    0.9998,
+    0.8976,
+    0.0016,
     0.0
    ],
-   "seconds": 20.43
+   "seconds": 5.04
   },
   {
    "set": "quoted",
@@ -451,12 +451,12 @@
    "before": 2,
    "after": 1,
    "yes": [
-    0.0,
+    0.0807,
     1.0,
-    0.0,
-    0.0
+    0.0001,
+    0.1382
    ],
-   "seconds": 17.97
+   "seconds": 6.42
   },
   {
    "set": "quoted",
@@ -465,12 +465,12 @@
    "before": 3,
    "after": 1,
    "yes": [
-    0.0,
-    0.0,
+    0.0057,
+    0.0026,
     1.0,
     0.0
    ],
-   "seconds": 21.64
+   "seconds": 5.81
   },
   {
    "set": "quoted",
@@ -480,11 +480,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.7159,
-    0.0002
+    0.6223,
+    0.997,
+    0.994
    ],
-   "seconds": 22.95
+   "seconds": 6.77
   },
   {
    "set": "quoted",
@@ -494,11 +494,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.9925,
-    0.0
+    0.6463,
+    0.8886,
+    0.0532
    ],
-   "seconds": 25.07
+   "seconds": 9.38
   },
   {
    "set": "quoted",
@@ -508,25 +508,25 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.0,
-    0.0
+    0.0003,
+    0.0001,
+    0.0012
    ],
-   "seconds": 19.54
+   "seconds": 2.98
   },
   {
    "set": "quoted",
    "question": "Which Unsloth release does the implementation stack cite for LoRA and QLoRA training?",
    "passages": 4,
    "before": 1,
-   "after": 1,
+   "after": 2,
    "yes": [
+    0.9999,
     1.0,
-    0.9997,
-    0.0002,
-    0.0212
+    0.9985,
+    0.99
    ],
-   "seconds": 21.93
+   "seconds": 10.17
   },
   {
    "set": "quoted",
@@ -537,10 +537,10 @@
    "yes": [
     1.0,
     1.0,
-    0.1004,
-    0.0
+    0.9998,
+    0.0188
    ],
-   "seconds": 13.28
+   "seconds": 5.04
   },
   {
    "set": "quoted",
@@ -550,11 +550,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0005,
-    0.9999,
-    0.6052
+    0.2935,
+    0.9975,
+    0.9982
    ],
-   "seconds": 12.7
+   "seconds": 6.69
   },
   {
    "set": "quoted",
@@ -564,11 +564,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.9974,
-    0.0,
-    0.0122
+    1.0,
+    0.0039,
+    0.0298
    ],
-   "seconds": 16.41
+   "seconds": 9.72
   },
   {
    "set": "quoted",
@@ -578,11 +578,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.0,
-    0.0
+    0.0004,
+    0.0001,
+    0.0143
    ],
-   "seconds": 11.22
+   "seconds": 7.73
   },
   {
    "set": "quoted",
@@ -592,11 +592,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0002,
-    0.0011,
-    0.0013
+    0.7027,
+    0.8567,
+    0.1711
    ],
-   "seconds": 8.77
+   "seconds": 5.88
   },
   {
    "set": "quoted",
@@ -606,11 +606,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0001,
-    0.0,
-    0.0053
+    0.2381,
+    0.8572,
+    0.9014
    ],
-   "seconds": 9.49
+   "seconds": 6.3
   },
   {
    "set": "quoted",
@@ -619,12 +619,12 @@
    "before": 2,
    "after": 1,
    "yes": [
-    0.0242,
+    0.0041,
     1.0,
-    0.9999,
-    0.0
+    0.9998,
+    0.2246
    ],
-   "seconds": 11.67
+   "seconds": 5.46
   },
   {
    "set": "quoted",
@@ -634,11 +634,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0158,
-    0.0,
-    0.0953
+    0.7301,
+    0.2085,
+    0.0058
    ],
-   "seconds": 11.5
+   "seconds": 7.95
   },
   {
    "set": "quoted",
@@ -647,12 +647,12 @@
    "before": 2,
    "after": 1,
    "yes": [
-    0.0,
-    1.0,
-    0.0,
-    0.0
+    0.0011,
+    0.9999,
+    0.0536,
+    0.0002
    ],
-   "seconds": 7.73
+   "seconds": 4.97
   },
   {
    "set": "quoted",
@@ -661,26 +661,26 @@
    "before": 4,
    "after": 1,
    "yes": [
-    0.0353,
-    0.9997,
-    0.0,
+    0.4389,
+    0.9999,
+    0.0001,
     1.0
    ],
-   "seconds": 12.06
+   "seconds": 8.76
   },
   {
    "set": "quoted",
    "question": "What is the break-even of the System 1 rescue per avoided escalation?",
    "passages": 4,
    "before": 1,
-   "after": 2,
+   "after": 1,
    "yes": [
     1.0,
     1.0,
-    0.0,
-    0.8796
+    0.5827,
+    0.9972
    ],
-   "seconds": 9.03
+   "seconds": 6.12
   },
   {
    "set": "quoted",
@@ -689,12 +689,12 @@
    "before": 1,
    "after": 2,
    "yes": [
-    0.9942,
-    1.0,
-    0.0006,
-    0.0088
+    0.9986,
+    0.9998,
+    0.0607,
+    0.0177
    ],
-   "seconds": 12.95
+   "seconds": 9.39
   },
   {
    "set": "quoted",
@@ -704,11 +704,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.0,
-    0.0
+    0.0012,
+    0.0002,
+    0.0001
    ],
-   "seconds": 11.37
+   "seconds": 8.06
   },
   {
    "set": "quoted",
@@ -717,12 +717,12 @@
    "before": 4,
    "after": 1,
    "yes": [
-    0.9997,
-    0.0,
-    0.9959,
+    0.9999,
+    0.388,
+    0.9983,
     1.0
    ],
-   "seconds": 11.62
+   "seconds": 7.97
   },
   {
    "set": "quoted",
@@ -731,11 +731,11 @@
    "before": 2,
    "after": 1,
    "yes": [
-    0.0,
-    1.0,
-    0.001
+    0.0031,
+    0.9999,
+    0.2383
    ],
-   "seconds": 7.26
+   "seconds": 4.66
   },
   {
    "set": "quoted",
@@ -745,11 +745,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.3156,
-    0.9363,
-    0.9742
+    0.344,
+    0.2368,
+    0.9961
    ],
-   "seconds": 10.33
+   "seconds": 7.53
   },
   {
    "set": "quoted",
@@ -758,12 +758,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.9994,
-    0.3968,
-    0.0001,
-    0.0001
+    0.9997,
+    0.9323,
+    0.6735,
+    0.0758
    ],
-   "seconds": 10.5
+   "seconds": 7.38
   },
   {
    "set": "quoted",
@@ -773,11 +773,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
+    0.0678,
     0.9999,
-    0.0
+    0.0018
    ],
-   "seconds": 10.23
+   "seconds": 6.5
   },
   {
    "set": "quoted",
@@ -787,11 +787,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.4198,
-    0.0,
-    0.0132
+    0.9964,
+    0.098,
+    0.6939
    ],
-   "seconds": 10.83
+   "seconds": 7.76
   },
   {
    "set": "quoted",
@@ -802,10 +802,10 @@
    "yes": [
     1.0,
     1.0,
-    0.9798,
+    0.9996,
     1.0
    ],
-   "seconds": 11.14
+   "seconds": 7.91
   },
   {
    "set": "quoted",
@@ -815,11 +815,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0008,
-    0.0002,
-    0.3589
+    0.9764,
+    0.946,
+    0.8585
    ],
-   "seconds": 11.28
+   "seconds": 8.27
   },
   {
    "set": "quoted",
@@ -829,11 +829,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0073,
+    0.6182,
     0.0,
     0.0
    ],
-   "seconds": 12.35
+   "seconds": 8.73
   },
   {
    "set": "quoted",
@@ -843,11 +843,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.0,
-    0.0
+    0.0001,
+    0.0013,
+    0.0034
    ],
-   "seconds": 11.81
+   "seconds": 8.31
   },
   {
    "set": "quoted",
@@ -858,10 +858,10 @@
    "yes": [
     1.0,
     0.0,
-    0.0,
-    0.0
+    0.9434,
+    0.0151
    ],
-   "seconds": 12.69
+   "seconds": 8.79
   },
   {
    "set": "para",
@@ -872,10 +872,10 @@
    "yes": [
     0.9999,
     0.9998,
-    0.9882,
-    0.0095
+    0.9949,
+    0.0577
    ],
-   "seconds": 13.3
+   "seconds": 9.78
   },
   {
    "set": "para",
@@ -884,40 +884,40 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.9988,
-    0.9999,
-    0.5938,
-    0.019
+    0.9987,
+    0.9994,
+    0.9982,
+    0.7554
    ],
-   "seconds": 10.15
+   "seconds": 7.38
   },
   {
    "set": "para",
    "question": "What happens to speed when idle helper threads sleep rather than busy-wait?",
    "passages": 4,
    "before": 1,
-   "after": 4,
+   "after": 3,
    "yes": [
-    0.0,
-    0.0,
-    0.9716,
+    0.0001,
+    0.0015,
+    0.9989,
     0.0
    ],
-   "seconds": 8.0
+   "seconds": 5.51
   },
   {
    "set": "para",
    "question": "How are people who put questions of faith to the assistant answered?",
    "passages": 4,
    "before": 4,
-   "after": 2,
+   "after": 1,
    "yes": [
-    0.0,
-    0.0,
-    0.0007,
-    0.0002
+    0.2372,
+    0.0058,
+    0.0152,
+    0.9312
    ],
-   "seconds": 11.25
+   "seconds": 8.02
   },
   {
    "set": "para",
@@ -927,25 +927,25 @@
    "after": 1,
    "yes": [
     0.0,
-    0.055,
-    0.0,
-    0.0
+    0.0028,
+    0.0022,
+    0.0001
    ],
-   "seconds": 12.71
+   "seconds": 9.95
   },
   {
    "set": "para",
    "question": "Roughly how long are the encyclopedia snippets of the opening pretraining stage?",
    "passages": 4,
    "before": 1,
-   "after": 2,
+   "after": 4,
    "yes": [
-    0.002,
-    0.0,
-    0.0,
-    0.2642
+    0.0002,
+    0.0104,
+    0.0019,
+    0.9459
    ],
-   "seconds": 12.39
+   "seconds": 8.82
   },
   {
    "set": "para",
@@ -954,12 +954,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.9998,
-    0.018,
-    0.0,
-    0.0
+    0.9713,
+    0.0281,
+    0.0001,
+    0.002
    ],
-   "seconds": 9.41
+   "seconds": 5.56
   },
   {
    "set": "para",
@@ -968,10 +968,10 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.9985,
-    0.0
+    0.9999,
+    0.82
    ],
-   "seconds": 3.95
+   "seconds": 2.5
   },
   {
    "set": "para",
@@ -982,24 +982,24 @@
    "yes": [
     1.0,
     1.0,
-    0.0001,
-    0.5265
+    0.7485,
+    0.1418
    ],
-   "seconds": 9.97
+   "seconds": 6.35
   },
   {
    "set": "para",
    "question": "Who has to check the wording that borrows spiritual terminology before the product ships?",
    "passages": 4,
    "before": 2,
-   "after": 3,
+   "after": 2,
    "yes": [
     1.0,
-    0.9942,
-    0.9978,
-    0.0
+    0.9999,
+    0.9763,
+    0.437
    ],
-   "seconds": 12.33
+   "seconds": 8.93
   },
   {
    "set": "para",
@@ -1008,22 +1008,22 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.9983,
-    0.8915
+    0.9996,
+    0.9919
    ],
-   "seconds": 6.66
+   "seconds": 5.21
   },
   {
    "set": "para",
    "question": "Under which licence is the crowd-sourced collection of basic Python problems distributed?",
    "passages": 2,
    "before": 2,
-   "after": 2,
+   "after": 1,
    "yes": [
-    0.0,
-    0.0
+    0.3745,
+    0.9631
    ],
-   "seconds": 4.73
+   "seconds": 3.26
   },
   {
    "set": "para",
@@ -1032,12 +1032,12 @@
    "before": 4,
    "after": 1,
    "yes": [
-    0.9991,
-    0.9968,
-    0.841,
+    0.9969,
+    0.9994,
+    0.999,
     1.0
    ],
-   "seconds": 9.54
+   "seconds": 5.94
   },
   {
    "set": "para",
@@ -1046,12 +1046,12 @@
    "before": 2,
    "after": 1,
    "yes": [
-    0.6913,
+    0.9996,
     1.0,
-    0.9649,
-    0.376
+    0.9839,
+    0.9914
    ],
-   "seconds": 9.56
+   "seconds": 6.32
   },
   {
    "set": "para",
@@ -1060,12 +1060,12 @@
    "before": 3,
    "after": 1,
    "yes": [
-    0.967,
-    0.503,
+    0.9998,
+    0.9992,
     1.0,
-    0.9927
+    0.9999
    ],
-   "seconds": 12.41
+   "seconds": 9.17
   },
   {
    "set": "para",
@@ -1074,26 +1074,26 @@
    "before": 1,
    "after": 2,
    "yes": [
-    0.4116,
-    0.0,
+    0.9975,
+    0.0003,
     1.0,
-    0.0395
+    0.3015
    ],
-   "seconds": 10.42
+   "seconds": 7.38
   },
   {
    "set": "para",
    "question": "What mark does the proof-search component give a finished attempt that the checker turns down?",
    "passages": 4,
    "before": 2,
-   "after": 3,
+   "after": 2,
    "yes": [
-    0.9989,
-    0.0663,
-    0.9995,
-    0.0021
+    0.9801,
+    0.9803,
+    0.9994,
+    0.2011
    ],
-   "seconds": 12.85
+   "seconds": 10.4
   },
   {
    "set": "para",
@@ -1103,11 +1103,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.1555,
-    0.2926,
-    0.1047
+    0.9885,
+    0.8097,
+    0.2158
    ],
-   "seconds": 9.39
+   "seconds": 6.49
   },
   {
    "set": "para",
@@ -1116,12 +1116,12 @@
    "before": 4,
    "after": 1,
    "yes": [
-    0.8009,
-    0.0,
-    0.9959,
+    0.9932,
+    0.9729,
+    0.9999,
     1.0
    ],
-   "seconds": 9.61
+   "seconds": 6.46
   },
   {
    "set": "para",
@@ -1131,11 +1131,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.0,
-    0.0
+    0.0392,
+    0.0015,
+    0.0003
    ],
-   "seconds": 11.66
+   "seconds": 8.6
   },
   {
    "set": "para",
@@ -1144,12 +1144,12 @@
    "before": 4,
    "after": 1,
    "yes": [
-    0.0,
-    0.0,
-    0.5351,
-    0.7771
+    0.04,
+    0.4279,
+    0.3738,
+    0.9693
    ],
-   "seconds": 11.82
+   "seconds": 4.91
   },
   {
    "set": "para",
@@ -1158,12 +1158,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    1.0,
-    0.9993,
-    0.1925,
-    0.6362
+    0.9995,
+    0.9547,
+    0.5302,
+    0.9957
    ],
-   "seconds": 8.12
+   "seconds": 5.76
   },
   {
    "set": "para",
@@ -1172,25 +1172,25 @@
    "before": 2,
    "after": 1,
    "yes": [
-    0.0001,
-    1.0,
-    0.0
+    0.9675,
+    0.9999,
+    0.892
    ],
-   "seconds": 6.92
+   "seconds": 5.28
   },
   {
    "set": "para",
    "question": "What issue-fixing success did a well-known research agent reach when edits were syntax-checked?",
    "passages": 4,
    "before": 1,
-   "after": 2,
+   "after": 1,
    "yes": [
-    0.4077,
-    0.3734,
-    0.0,
-    0.9979
+    1.0,
+    0.9918,
+    0.1118,
+    0.9999
    ],
-   "seconds": 11.79
+   "seconds": 8.59
   },
   {
    "set": "para",
@@ -1199,12 +1199,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.0001,
-    0.0,
-    0.0001,
-    0.0
+    0.7377,
+    0.0021,
+    0.6567,
+    0.4368
    ],
-   "seconds": 10.3
+   "seconds": 7.13
   },
   {
    "set": "para",
@@ -1213,12 +1213,12 @@
    "before": 4,
    "after": 1,
    "yes": [
-    0.0,
-    0.0,
-    0.0,
-    0.9979
+    0.8143,
+    0.0098,
+    0.9816,
+    1.0
    ],
-   "seconds": 11.16
+   "seconds": 7.44
   },
   {
    "set": "paper50",
@@ -1229,10 +1229,10 @@
    "yes": [
     1.0,
     1.0,
-    0.0,
-    0.0
+    0.0001,
+    0.0022
    ],
-   "seconds": 11.19
+   "seconds": 7.94
   },
   {
    "set": "paper50",
@@ -1244,9 +1244,9 @@
     1.0,
     1.0,
     1.0,
-    1.0
+    0.9991
    ],
-   "seconds": 11.69
+   "seconds": 8.78
   },
   {
    "set": "paper50",
@@ -1255,12 +1255,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.9602,
+    0.9979,
     1.0,
-    0.0025,
-    0.058
+    0.1564,
+    0.0821
    ],
-   "seconds": 7.9
+   "seconds": 3.7
   },
   {
    "set": "paper50",
@@ -1269,12 +1269,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.9998,
     1.0,
-    0.0,
-    0.0
+    1.0,
+    0.0921,
+    0.0692
    ],
-   "seconds": 7.97
+   "seconds": 5.34
   },
   {
    "set": "paper50",
@@ -1283,12 +1283,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.785,
+    0.9995,
     1.0,
-    0.0,
-    0.0
+    0.9593,
+    0.4169
    ],
-   "seconds": 5.51
+   "seconds": 2.95
   },
   {
    "set": "paper50",
@@ -1299,10 +1299,10 @@
    "yes": [
     1.0,
     1.0,
-    0.0,
-    0.0
+    0.0088,
+    0.0125
    ],
-   "seconds": 8.42
+   "seconds": 8.61
   },
   {
    "set": "paper50",
@@ -1312,11 +1312,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
+    0.1155,
     1.0,
-    0.84
+    0.9999
    ],
-   "seconds": 5.04
+   "seconds": 5.08
   },
   {
    "set": "paper50",
@@ -1326,11 +1326,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.5889,
-    0.8209,
+    0.9775,
+    0.9022,
     1.0
    ],
-   "seconds": 8.87
+   "seconds": 13.43
   },
   {
    "set": "paper50",
@@ -1339,12 +1339,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.9683,
+    0.9999,
     1.0,
     1.0,
-    0.4957
+    0.9175
    ],
-   "seconds": 8.03
+   "seconds": 23.17
   },
   {
    "set": "paper50",
@@ -1356,9 +1356,9 @@
     1.0,
     1.0,
     1.0,
-    0.9868
+    0.9996
    ],
-   "seconds": 6.22
+   "seconds": 19.5
   },
   {
    "set": "paper50",
@@ -1368,11 +1368,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
+    0.0007,
     1.0,
-    0.9997
+    1.0
    ],
-   "seconds": 2.57
+   "seconds": 7.66
   },
   {
    "set": "paper50",
@@ -1381,12 +1381,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.9718,
-    0.0245,
-    0.0,
+    0.9997,
+    0.9365,
+    0.0003,
     0.0
    ],
-   "seconds": 5.07
+   "seconds": 12.49
   },
   {
    "set": "paper50",
@@ -1397,10 +1397,10 @@
    "yes": [
     1.0,
     1.0,
-    0.0001,
-    0.0
+    0.1554,
+    0.0142
    ],
-   "seconds": 7.19
+   "seconds": 10.8
   },
   {
    "set": "paper50",
@@ -1411,10 +1411,10 @@
    "yes": [
     1.0,
     1.0,
-    0.0,
-    0.0
+    0.3517,
+    0.4196
    ],
-   "seconds": 3.9
+   "seconds": 4.03
   },
   {
    "set": "paper50",
@@ -1423,12 +1423,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.9987,
     1.0,
     1.0,
-    0.0127
+    1.0,
+    0.0212
    ],
-   "seconds": 7.09
+   "seconds": 9.98
   },
   {
    "set": "paper50",
@@ -1438,11 +1438,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.9857,
+    0.8795,
     1.0,
-    0.0
+    0.0001
    ],
-   "seconds": 8.94
+   "seconds": 9.0
   },
   {
    "set": "paper50",
@@ -1453,10 +1453,10 @@
    "yes": [
     1.0,
     1.0,
-    0.0,
-    0.2173
+    0.0002,
+    0.1446
    ],
-   "seconds": 3.14
+   "seconds": 3.26
   },
   {
    "set": "paper50",
@@ -1465,12 +1465,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.0002,
-    0.0198,
+    0.7692,
+    0.1691,
     1.0,
-    1.0
+    0.9999
    ],
-   "seconds": 7.64
+   "seconds": 7.85
   },
   {
    "set": "paper50",
@@ -1479,26 +1479,26 @@
    "before": 1,
    "after": 2,
    "yes": [
-    0.9279,
-    0.0002,
-    0.0176,
-    0.9987
+    0.9916,
+    0.3378,
+    0.0767,
+    0.9997
    ],
-   "seconds": 5.61
+   "seconds": 5.75
   },
   {
    "set": "paper50",
    "question": "How many bits per weight did the LittleBit conversion of Qwen3-1.7B reach?",
    "passages": 4,
    "before": 1,
-   "after": 1,
+   "after": 2,
    "yes": [
-    0.9966,
+    0.9999,
+    0.9999,
     1.0,
-    1.0,
-    0.0
+    0.0197
    ],
-   "seconds": 9.75
+   "seconds": 19.76
   },
   {
    "set": "paper50",
@@ -1507,12 +1507,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    1.0,
-    1.0,
-    0.0,
-    0.0
+    0.9985,
+    0.9884,
+    0.0001,
+    0.0008
    ],
-   "seconds": 3.14
+   "seconds": 4.38
   },
   {
    "set": "paper50",
@@ -1521,12 +1521,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    1.0,
+    0.9999,
     0.0,
     0.9996,
-    0.0
+    0.0005
    ],
-   "seconds": 2.61
+   "seconds": 2.8
   },
   {
    "set": "paper50",
@@ -1535,12 +1535,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.0011,
-    0.0747,
+    0.3955,
+    0.0093,
     0.0,
     0.0
    ],
-   "seconds": 2.95
+   "seconds": 3.23
   },
   {
    "set": "paper50",
@@ -1554,7 +1554,7 @@
     1.0,
     1.0
    ],
-   "seconds": 3.38
+   "seconds": 3.7
   },
   {
    "set": "paper50",
@@ -1564,11 +1564,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.9997,
-    0.0002,
-    0.0
+    0.9994,
+    0.4714,
+    0.0048
    ],
-   "seconds": 2.4
+   "seconds": 2.54
   },
   {
    "set": "paper50",
@@ -1579,10 +1579,10 @@
    "yes": [
     1.0,
     1.0,
-    0.0,
-    0.0
+    0.5204,
+    0.0182
    ],
-   "seconds": 7.52
+   "seconds": 8.05
   },
   {
    "set": "paper50",
@@ -1593,10 +1593,10 @@
    "yes": [
     1.0,
     1.0,
-    0.0,
-    0.0524
+    0.9267,
+    0.9505
    ],
-   "seconds": 4.18
+   "seconds": 11.68
   },
   {
    "set": "paper50",
@@ -1606,11 +1606,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.3638,
-    0.0,
+    0.0136,
+    0.0011,
     1.0
    ],
-   "seconds": 7.27
+   "seconds": 21.14
   },
   {
    "set": "paper50",
@@ -1619,11 +1619,11 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.6021,
-    0.4733,
-    0.0
+    0.9997,
+    0.9988,
+    0.0017
    ],
-   "seconds": 4.9
+   "seconds": 12.1
   },
   {
    "set": "paper50",
@@ -1632,12 +1632,12 @@
    "before": 2,
    "after": 1,
    "yes": [
-    0.0,
-    0.8336,
-    0.0,
-    0.0
+    0.0004,
+    0.9999,
+    0.0004,
+    0.0001
    ],
-   "seconds": 5.36
+   "seconds": 8.73
   },
   {
    "set": "paper50",
@@ -1646,12 +1646,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.9799,
-    0.0,
-    0.0,
-    0.0
+    0.9897,
+    0.0007,
+    0.0103,
+    0.0011
    ],
-   "seconds": 3.53
+   "seconds": 4.34
   },
   {
    "set": "paper50",
@@ -1661,11 +1661,11 @@
    "after": 2,
    "yes": [
     1.0,
-    0.0017,
-    0.0,
-    0.0
+    0.9909,
+    0.0021,
+    0.0003
    ],
-   "seconds": 9.95
+   "seconds": 10.2
   },
   {
    "set": "paper50",
@@ -1674,12 +1674,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.5625,
-    0.9874,
-    0.028,
-    0.0001
+    0.9982,
+    0.9983,
+    0.0187,
+    0.0002
    ],
-   "seconds": 8.88
+   "seconds": 9.13
   },
   {
    "set": "paper50",
@@ -1688,12 +1688,12 @@
    "before": 2,
    "after": 1,
    "yes": [
-    0.0,
+    0.0002,
     1.0,
-    0.9998,
-    0.0
+    1.0,
+    0.0029
    ],
-   "seconds": 4.79
+   "seconds": 4.97
   },
   {
    "set": "paper50",
@@ -1705,9 +1705,9 @@
     1.0,
     1.0,
     1.0,
-    0.9864
+    0.9981
    ],
-   "seconds": 6.24
+   "seconds": 6.45
   },
   {
    "set": "paper50",
@@ -1718,10 +1718,10 @@
    "yes": [
     1.0,
     1.0,
-    0.9869,
-    0.0001
+    0.8902,
+    0.0583
    ],
-   "seconds": 7.18
+   "seconds": 7.28
   },
   {
    "set": "paper50",
@@ -1731,11 +1731,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0,
-    0.0,
-    0.0
+    0.0105,
+    0.9569,
+    0.078
    ],
-   "seconds": 5.01
+   "seconds": 5.09
   },
   {
    "set": "paper50",
@@ -1747,9 +1747,9 @@
     1.0,
     1.0,
     1.0,
-    0.0417
+    0.228
    ],
-   "seconds": 8.44
+   "seconds": 8.56
   },
   {
    "set": "paper50",
@@ -1760,10 +1760,10 @@
    "yes": [
     1.0,
     1.0,
-    0.0004,
-    0.0005
+    0.8624,
+    0.7201
    ],
-   "seconds": 6.03
+   "seconds": 6.29
   },
   {
    "set": "paper50",
@@ -1774,10 +1774,10 @@
    "yes": [
     1.0,
     1.0,
-    0.3809,
-    0.0
+    0.6762,
+    0.3381
    ],
-   "seconds": 7.16
+   "seconds": 7.3
   },
   {
    "set": "paper50",
@@ -1788,10 +1788,10 @@
    "yes": [
     1.0,
     1.0,
-    0.999,
-    0.1587
+    0.9985,
+    0.983
    ],
-   "seconds": 4.12
+   "seconds": 4.21
   },
   {
    "set": "paper50",
@@ -1802,10 +1802,10 @@
    "yes": [
     1.0,
     1.0,
-    0.8046,
-    0.0
+    0.8409,
+    0.0001
    ],
-   "seconds": 3.2
+   "seconds": 3.29
   },
   {
    "set": "paper50",
@@ -1814,12 +1814,12 @@
    "before": 1,
    "after": 1,
    "yes": [
-    0.0105,
-    0.9569,
-    0.1227,
-    0.9962
+    0.2487,
+    0.9876,
+    0.3572,
+    0.7034
    ],
-   "seconds": 9.79
+   "seconds": 9.92
   },
   {
    "set": "paper50",
@@ -1830,10 +1830,10 @@
    "yes": [
     1.0,
     1.0,
-    0.0,
-    0.0
+    0.0002,
+    0.0029
    ],
-   "seconds": 4.84
+   "seconds": 4.96
   },
   {
    "set": "paper50",
@@ -1845,9 +1845,9 @@
     1.0,
     1.0,
     1.0,
-    0.9682
+    0.0579
    ],
-   "seconds": 8.11
+   "seconds": 8.2
   },
   {
    "set": "paper50",
@@ -1857,11 +1857,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.0038,
+    0.1089,
     1.0,
-    0.0
+    0.0013
    ],
-   "seconds": 4.24
+   "seconds": 4.33
   },
   {
    "set": "paper50",
@@ -1871,11 +1871,11 @@
    "after": 1,
    "yes": [
     1.0,
-    0.9675,
-    0.0005,
-    0.5752
+    0.9983,
+    0.4084,
+    0.3055
    ],
-   "seconds": 6.79
+   "seconds": 6.89
   },
   {
    "set": "paper50",
@@ -1884,12 +1884,12 @@
    "before": 1,
    "after": 1,
    "yes": [
+    0.9999,
     1.0,
-    1.0,
-    0.0,
-    0.0
+    0.0029,
+    0.0062
    ],
-   "seconds": 3.79
+   "seconds": 3.94
   }
  ]
 }
