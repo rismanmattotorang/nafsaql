@@ -2,6 +2,8 @@
 
 [Product tour](product_tour.md): what the product does, the measured evidence, what each release added, and every screen.
 
+[Handoff](HANDOFF.md): where development stands, the open pull requests, and how to continue.
+
 ## All documents
 
 | | |
