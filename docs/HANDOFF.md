@@ -1,6 +1,6 @@
 # Handoff: where development stands and how to continue
 
-For a session, or a person, that has only this repository. Snapshot of 2 January 2027, 01:36 UTC. Pull requests move faster
+For a session, or a person, that has only this repository. Snapshot of 2 January 2027, 09:15 UTC. Pull requests move faster
 than this file: **read their current state on GitHub first, and where the two differ, GitHub wins.**
 
 ## The goal
@@ -16,23 +16,22 @@ These still need the owner's explicit yes:
 - recording a scholar's decision
 - deleting branches or data, or cleaning up the owner's local folder
 
-## Stopped on 2 January 2027, to continue in another account
+## Order of work
 
-The owner stopped development at 01:34 UTC. Nothing is scheduled to merge. **Resume in this order**, one at a time, each only
-when its checks pass on its latest commit:
+Work continued on 2 January 2027 at 09:10 UTC, in the cloud. PR 29 (the memory undo fix) and PR 30 (the 0.4.0 notes) are merged.
 
-1. [PR 29](https://github.com/rismanmattotorang/nafsaql/pull/29), the memory undo fix. The bug is real and is in `main`. At the stop only its Mac check was left, still
-   waiting for a free machine.
-2. [PR 30](https://github.com/rismanmattotorang/nafsaql/pull/30), the 0.4.0 release notes with that fix. Same state. **Its merge is the proposed 0.4.0 commit**, so nothing
-   else merges before it, this file included.
-3. This file, from `claude/project-thread-0skgol`, which has no pull request now. The copy on `main` is out of date and names the
-   wrong commit to tag.
-4. [PR 24](https://github.com/rismanmattotorang/nafsaql/pull/24), release gates.
-5. The model promotion fix on `claude/project-thread-vzeddo` (`e5a790f`): open its pull request once PR 24 is on `main`.
-6. [PR 25](https://github.com/rismanmattotorang/nafsaql/pull/25), knowledge packs.
-7. [PR 26](https://github.com/rismanmattotorang/nafsaql/pull/26) into PR 22's branch, then [PR 22](https://github.com/rismanmattotorang/nafsaql/pull/22).
-8. [PR 31](https://github.com/rismanmattotorang/nafsaql/pull/31), the gate run tools, then the runs themselves. The owner approved the plan. No gate run has started.
-9. The paused work below, then the rest of "Work that no pull request covers".
+Merge one at a time, each only when its checks pass on its latest commit:
+
+1. **Wait for the 0.4.0 checks on `main` first**: `ci` on `d098a1d` ([run](https://github.com/rismanmattotorang/nafsaql/actions/runs/53276663491)) and `desktop` on
+   `42a110a` ([run](https://github.com/rismanmattotorang/nafsaql/actions/runs/53276645399)), which has the same code and differs only in the release notes. A new push to
+   `main` cancels a `ci` run that has not finished there, as happened to PR 23.
+2. This file.
+3. [PR 24](https://github.com/rismanmattotorang/nafsaql/pull/24), release gates.
+4. The model promotion fix on `claude/project-thread-vzeddo` (`e5a790f`): open its pull request once PR 24 is on `main`.
+5. [PR 25](https://github.com/rismanmattotorang/nafsaql/pull/25), knowledge packs.
+6. [PR 26](https://github.com/rismanmattotorang/nafsaql/pull/26) into PR 22's branch, then [PR 22](https://github.com/rismanmattotorang/nafsaql/pull/22).
+7. [PR 31](https://github.com/rismanmattotorang/nafsaql/pull/31), the gate run tools, then the runs themselves. The owner approved the plan. No gate run has started.
+8. The paused work below, then the rest of "Work that no pull request covers".
 
 The descriptions of PR 25, 26 and 31 hold their latest results and next steps, and are newer than this file.
 
@@ -71,9 +70,9 @@ One at a time. After each merge, bring the next branch up to date with `main` an
 | # | Pull request | Branch | State | Left before merging |
 |---|---|---|---|---|
 | 1 | [23](https://github.com/rismanmattotorang/nafsaql/pull/23) release 0.4.0 | `claude/project-thread-369d30` | **merged**, commit `01f5096` | nothing; the release is not published |
-| 2 | [29](https://github.com/rismanmattotorang/nafsaql/pull/29) memory undo fix | `claude/project-thread-xgsdsk` | written | its Mac check |
-| 3 | [30](https://github.com/rismanmattotorang/nafsaql/pull/30) release notes for 0.4.0 | `claude/project-thread-c3atuk` | written | PR 29, then its checks |
-| 4 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written | PR 29 and 30 on `main`, then its checks |
+| 2 | [29](https://github.com/rismanmattotorang/nafsaql/pull/29) memory undo fix | `claude/project-thread-xgsdsk` | **merged**, commit `42a110a` | nothing |
+| 3 | [30](https://github.com/rismanmattotorang/nafsaql/pull/30) release notes for 0.4.0 | `claude/project-thread-c3atuk` | **merged**, commit `d098a1d` | nothing; the release is not published |
+| 4 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written | its checks |
 | 6 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, unfinished | its description, then its checks |
 | 7 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written; studies on real models under way | its description, then its checks |
 | 8 | [22](https://github.com/rismanmattotorang/nafsaql/pull/22) CPU engine | `claude/project-thread-gqtbyc` | checks pass; waits for 24, 25 and 26 | catching up with `main` |
@@ -83,8 +82,8 @@ One at a time. After each merge, bring the next branch up to date with `main` an
 | done | [28](https://github.com/rismanmattotorang/nafsaql/pull/28) this handoff, with PR 27 | `claude/project-thread-0skgol` | **merged**, commit `64461a1` | later edits come from the same branch |
 | not merged | [3](https://github.com/rismanmattotorang/nafsaql/pull/3) live latency cost | `claude/live-delta-c` | conflicts with `main` | stays open until it is tested; see below |
 
-**The merge of PR 30 is the proposed commit to tag as 0.4.0**, with the owner's yes and after the checks pass on it. Do not tag
-`01f5096`: it has the memory undo bug.
+**Commit `d098a1d`, the merge of PR 30, is the proposed 0.4.0**, with the owner's yes and after the checks named above pass. Do
+not tag `01f5096`: it has the memory undo bug.
 
 PR 23 is merged into the branches of 24, 25 and 26. In trial merges on 1 January, before that, PR 26 conflicts with PR 25 in 10 files, among them the API description, `desktop/src/app.rs`, `desktop/src/local.rs`,
 `orchestrator.rs` and the lock files. Keep both sides' features, and regenerate lock files and generated documents
@@ -101,7 +100,7 @@ all recorded figures were measured.
   notes, and the fix for RUSTSEC-2026-0733.
 - **Checked:** the files at `01f5096` are identical to the last commit of PR 23, on which every check passed, Mac and
   Windows installers included.
-- **Left:** PR 29 and PR 30, the checks on PR 30's merge, then the owner's yes to the release. A pushed `v0.4.0` tag builds the installers into
+- **Left:** the checks on `d098a1d`, then the owner's yes to the release. A pushed `v0.4.0` tag builds the installers into
   a **draft** release, and a person publishes it.
 - **Test:** the `desktop` workflow.
 - **Not tested, needs a real computer:** the first-start warnings, Windows 10 and 11, older macOS versions, and a real
@@ -273,7 +272,7 @@ Each specification also lists ideas it rejects or defers with a reason. Those ar
 2. **G6, the name:** who reviews the text about the name? The packet is `docs/release/scholar_review_packet.md` in PR 24.
    Also decide whether the longer analogy in the slides, the specification and the lab results is trimmed or reviewed too.
 3. **PR 3:** merge or close it, once the test above is done. Nothing to decide before that.
-4. **Releases:** publish 0.4.0, once PR 30 is merged and its checks pass on `main`, and later 0.5.0?
+4. **Releases:** publish 0.4.0, once the checks on `d098a1d` pass, and later 0.5.0?
 5. **iMac time:** when may the reference machine stay quiet for G1, one short run?
 
 Evidence, commands and machine time for every gate: [closing_the_gates.md](release/closing_the_gates.md).
@@ -314,10 +313,10 @@ Paste this into a new project that has this repository:
 
 ```text
 Continue development of https://github.com/rismanmattotorang/nafsaql. I moved here from another Claude account, so earlier chats are not available. Read
-docs/HANDOFF.md on the branch claude/project-thread-0skgol first, then the current state of the open pull requests and their
+docs/HANDOFF.md on main first, and on the branch claude/project-thread-0skgol if that copy is newer, then the current state of the open pull requests and their
 checks. GitHub is the source of truth where the file is out of date.
 
-Goal: finish all specifications and the roadmap, and land everything on main. Follow the order in "Stopped on 2 January 2027",
+Goal: finish all specifications and the roadmap, and land everything on main. Follow the order in "Order of work",
 merging each only when its checks pass. Tell me in a few lines what is done, what is left and what you need from me, then keep
 working without waiting.
 
