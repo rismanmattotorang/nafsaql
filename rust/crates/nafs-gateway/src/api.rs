@@ -146,6 +146,7 @@ impl IntoResponse for ApiError {
 pub(crate) type ApiResult<T> = Result<T, ApiError>;
 
 pub fn router(state: AppState) -> Router {
+    crate::models::use_registry(&state.cfg.storage.registry_file);
     let v1 = Router::new()
         .route("/v1/chat", post(chat))
         .route("/v1/chat/stream", post(chat_stream))

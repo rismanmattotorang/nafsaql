@@ -60,7 +60,7 @@ The gateway refuses to listen on a non-loopback address without tokens (SR-006).
 ## 4. Changes and releases
 
 1. Every model, adapter, template or configuration change runs the regression suite: `regression_500`, with fast_only for System 1 changes (ER-008).
-2. Model promotion: `python3 training/tazkiya.py promote …`, then restart serving. Rollback: `python3 training/tazkiya.py rollback`, then restart (OR-005).
+2. Model promotion: `python3 training/tazkiya.py promote …`, then restart the model (`scripts/serve_smiley.sh stop-one system1 && scripts/serve_smiley.sh start`, or its systemd or launchd service). Rollback: `python3 training/tazkiya.py rollback`, then the same restart (OR-005). `scripts/active_model.sh system1` prints the file the next start loads. The llama-server service files name their model themselves: edit them by hand.
 3. Release archive: `scripts/package_release.sh`, which produces binaries, schemas, the model manifest, deployment recipes and SHA256SUMS (OR-002).
 4. Security: `python3 -I scripts/security_tests.py` must report 0 open high-severity findings (gate G5).
 5. The gates dashboard (Lab page, `GET /v1/gates`) shows G0–G6 from stored evidence.

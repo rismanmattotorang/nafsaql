@@ -26,19 +26,17 @@ start_one() { # name port model ctx extra...
   echo $! > "$RUN/peregrine-$name.pid"; echo "started peregrine $name on :$port (pid $!)"
 }
 wait_up() { for p in "$@"; do for i in $(seq 1 180); do curl -sf "localhost:$p/health" >/dev/null && { echo ":$p healthy"; break; }; sleep 1; done; done; }
-# Phase 46: the file Settings chose for a role (models/selection.json, written by the gateway), else the default.
-chosen() { _d="${NAFS_MODELS_DIR:-models}"; _f=$(sed -n "s/.*\"$1\": *\"\([A-Za-z0-9._-]*\.gguf\)\".*/\1/p" "$_d/selection.json" 2>/dev/null | head -1); if [ -n "$_f" ] && [ -f "$_d/$_f" ]; then echo "$_d/$_f"; else echo "$2"; fi; }
-S1=${S1_MODEL:-$(chosen system1 models/Qwen3-1.7B-Q4_K_M.gguf)}; S2=${S2_MODEL:-$(chosen system2 models/Qwen3-4B-Thinking-2507-Q4_K_M.gguf)}
 case "${1:-status}" in
   build) build ;;
   start)
+    S1=$(scripts/active_model.sh system1); S2=$(scripts/active_model.sh system2)   # Settings, else the promoted model, else the default
     start_one system1 8211 "$S1" "${CTX:-8192}" --slots "${SLOTS:-4}"
     start_one system2 8212 "$S2" "${CTX:-8192}" --slots "${SLOTS:-4}"
     wait_up 8211 8212 ;;
   start-one)
     case "${2:?usage: start-one system1|system2}" in
-      system1) start_one system1 8211 "$S1" "${CTX:-8192}" --slots "${SLOTS:-4}"; wait_up 8211 ;;
-      system2) start_one system2 8212 "$S2" "${CTX:-8192}" --slots "${SLOTS:-4}"; wait_up 8212 ;;
+      system1) S1=$(scripts/active_model.sh system1); start_one system1 8211 "$S1" "${CTX:-8192}" --slots "${SLOTS:-4}"; wait_up 8211 ;;
+      system2) S2=$(scripts/active_model.sh system2); start_one system2 8212 "$S2" "${CTX:-8192}" --slots "${SLOTS:-4}"; wait_up 8212 ;;
       *) echo "unknown role $2"; exit 2 ;;
     esac ;;
   embed)

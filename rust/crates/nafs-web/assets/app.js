@@ -3184,7 +3184,8 @@ routes.tazkiya = { title: 'Learning', sub: 'checked answers teach the quick mode
         <li><b>Add generated examples</b> (optional): the thorough model answers practice questions, and only answers that pass a check are kept:<pre><code>python3 training/tazkiya.py synthesize --n 200</code></pre></li>
         <li><b>Train on a computer with a graphics card</b>, then export the model files:<pre><code>python3 training/train_unsloth.py --data data/tazkiya/train.jsonl --base Qwen/Qwen3-1.7B</code></pre></li>
         <li><b>Prove the new model</b> on the fixed 500-question test, against the current one, with a person's sign-off:<pre><code>python3 training/tazkiya.py promote --candidate-run RUN --baseline-run RUN --sign-off "name"</code></pre></li>
-        <li><b>Undo</b> with one command if needed:<pre><code>python3 training/tazkiya.py rollback</code></pre></li></ol></div></details></div>`;
+        <li><b>Undo</b> with one command if needed:<pre><code>python3 training/tazkiya.py rollback</code></pre></li>
+        <li><b>Restart the quick model</b> after either one, so that it loads the file now in use:<pre><code>scripts/serve_smiley.sh stop-one system1 &amp;&amp; scripts/serve_smiley.sh start</code></pre></li></ol></div></details></div>`;
   const load = async () => {
     const [t, q] = await Promise.all([api.get('/v1/tazkiya'), api.get('/v1/tazkiya/review?limit=30').catch(() => [])]); if (!alive()) return;
     $('#tzRules').innerHTML = Object.values(t.rules).map((v) => `<span class="chip">${icon.check}${esc(plain(v))}</span>`).join('');
