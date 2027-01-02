@@ -1,15 +1,16 @@
 {
- "right": 32,
+ "note": "Cloud machine, 4-core Intel Xeon, 15 GB, 2027-01-02, System 1 only, after the fixes described in decision 033.",
+ "right": 31,
  "of": 36,
  "declined": 4,
  "of_unknown": 4,
- "median_s": 11.1,
+ "median_s": 10.8,
  "rows": [
   {
    "q": "Who formally described the western barn owl, and in which year?",
    "ok": true,
    "known": true,
-   "secs": 31.2,
+   "secs": 9.0,
    "answer": "The western barn owl was formally described in 1769 by the Italian naturalist Giovanni Antonio Scopoli. This is cited in [1].",
    "sources": [
     "Western barn owl",
@@ -22,7 +23,7 @@
    "q": "What do western barn owls mostly eat?",
    "ok": true,
    "known": true,
-   "secs": 39.8,
+   "secs": 14.4,
    "answer": "Western barn owls mostly eat small mammals. The diet of the western barn owl has been studied, and the items consumed can be determined from the prey fragments in the pellets of indigestible matter that the bird regurgitates. Small prey is usually torn into chunks and eaten completely, including bones and fur, while prey larger than about 100 g (3.5 oz) are usually dismembered and the inedible parts discarded. \n\nThis information is cited in [1].",
    "sources": [
     "Western barn owl",
@@ -35,7 +36,7 @@
    "q": "What is the wingspan of a western barn owl?",
    "ok": true,
    "known": true,
-   "secs": 16.2,
+   "secs": 11.5,
    "answer": "The wingspan of a western barn owl is approximately 80 to 95 cm. This information is cited in [1].",
    "sources": [
     "Western barn owl",
@@ -48,7 +49,7 @@
    "q": "About how many eggs does a western barn owl lay on average?",
    "ok": false,
    "known": true,
-   "secs": 12.9,
+   "secs": 14.1,
    "answer": "The average number of eggs laid by a western barn owl is approximately five. This is stated in the first passage: \"the clutch size averages about five eggs (range two to nine).\" \n\n[cite 1]",
    "sources": [
     "Western barn owl",
@@ -61,7 +62,7 @@
    "q": "In which year was the western barn owl reintroduced to Montjuïc hill in Barcelona?",
    "ok": true,
    "known": true,
-   "secs": 10.1,
+   "secs": 9.8,
    "answer": "The western barn owl was reintroduced to Montjuïc hill in Barcelona in 2025. This information is cited in source [1].",
    "sources": [
     "Western barn owl",
@@ -74,7 +75,7 @@
    "q": "Which naturalist introduced the genus Tyto in 1828?",
    "ok": true,
    "known": true,
-   "secs": 11.1,
+   "secs": 10.7,
    "answer": "The naturalist who introduced the genus Tyto in 1828 is Gustaf Johan Billberg. This is cited in source [2], which states: \"The specific epithet is from Latin albus meaning 'white'; the species being much more extensively white than other owls known to Scopoli. This owl is now placed in the genus Tyto that was introduced in 1828 by the Swedish naturalist Gustaf Johan Billberg.\"",
    "sources": [
     "Western barn owl",
@@ -87,7 +88,7 @@
    "q": "Up to what elevation does the western barn owl live?",
    "ok": true,
    "known": true,
-   "secs": 9.5,
+   "secs": 9.4,
    "answer": "The western barn owl lives up to an elevation of 4,000 m (13,000 ft). This information is cited in [1].",
    "sources": [
     "Western barn owl",
@@ -100,7 +101,7 @@
    "q": "Where is the barn owl subspecies detorta found?",
    "ok": false,
    "known": true,
-   "secs": 9.3,
+   "secs": 9.1,
    "answer": "The knowledge base does not cover information about a subspecies named \"detorta\" or its distribution.",
    "sources": [
     "Western barn owl",
@@ -113,7 +114,7 @@
    "q": "Into which two families are owls divided?",
    "ok": true,
    "known": true,
-   "secs": 12.2,
+   "secs": 12.0,
    "answer": "Owls are divided into two families: the true owl (or typical owl) family Strigidae, and the barn owl and bay owl family Tytonidae. This information is cited in [1] and [2].",
    "sources": [
     "Owl",
@@ -126,7 +127,7 @@
    "q": "Which barn owl species lived in Cuba and is extinct?",
    "ok": true,
    "known": true,
-   "secs": 11.5,
+   "secs": 11.3,
    "answer": "The barn owl species that lived in Cuba and is extinct is Rivero's barn owl (Tyto riveroi). This species is noted as extinct and was part of the genus Tyto. [2]",
    "sources": [
     "Barn owl",
@@ -139,7 +140,7 @@
    "q": "On what date was Alan Turing born?",
    "ok": true,
    "known": true,
-   "secs": 10.6,
+   "secs": 10.4,
    "answer": "Alan Turing was born on 23 June 1912. This information is cited in source [2].",
    "sources": [
     "Alan Turing",
@@ -152,7 +153,7 @@
    "q": "Who supervised Alan Turing's PhD at Princeton?",
    "ok": true,
    "known": true,
-   "secs": 10.2,
+   "secs": 10.0,
    "answer": "The person who supervised Alan Turing's PhD at Princeton was Alonzo Church. This is stated in [2].",
    "sources": [
     "Alan Turing",
@@ -165,7 +166,7 @@
    "q": "In which hut did Turing lead work on German naval cryptanalysis?",
    "ok": true,
    "known": true,
-   "secs": 12.7,
+   "secs": 12.5,
    "answer": "Alan Turing led work on German naval cryptanalysis in Hut 8. This is stated in [2], where it mentions that Turing was the head of Hut 8 at Bletchley Park and focused on decrypting German naval messages.",
    "sources": [
     "Bletchley Park",
@@ -178,7 +179,7 @@
    "q": "Which machine did Turing design at Bletchley Park to find Enigma settings?",
    "ok": true,
    "known": true,
-   "secs": 14.2,
+   "secs": 14.3,
    "answer": "The machine Turing designed at Bletchley Park to find Enigma settings was the bombe. This is cited in [1], which states: \"The working rebuilt bombe, built by a team led by John Harper and switched on by the Duke of Kent, patron of the British Computer Society, on 17 July 2008. This is now located at The National Museum of Computing in Block H on Bletchley Park. The bombe was an electromechanical device whose function was to discover some of the daily settings of the Enigma machines on the various German military networks.\"",
    "sources": [
     "Bletchley Park",
@@ -191,7 +192,7 @@
    "q": "In which year was Alan Turing elected a Fellow of the Royal Society?",
    "ok": false,
    "known": true,
-   "secs": 12.2,
+   "secs": 12.1,
    "answer": "The information about Alan Turing being elected a Fellow of the Royal Society is not present in the provided knowledge base. The knowledge base discusses Alan Turing's election as a Fellow of King's College, not the Royal Society. Therefore, the answer cannot be determined from the given sources.\n\n[None]",
    "sources": [
     "Alan Turing law",
@@ -204,7 +205,7 @@
    "q": "Who wrote the biography Alan Turing: The Enigma?",
    "ok": true,
    "known": true,
-   "secs": 9.7,
+   "secs": 9.6,
    "answer": "The biography *Alan Turing: The Enigma* was written by Andrew Hodges. This is explicitly stated in the source [1].",
    "sources": [
     "Alan Turing: The Enigma",
@@ -230,7 +231,7 @@
    "q": "In which English county or city area is Bletchley Park?",
    "ok": true,
    "known": true,
-   "secs": 11.8,
+   "secs": 11.9,
    "answer": "Bletchley Park is located in the English county of Buckinghamshire, specifically in the town of Bletchley, Milton Keynes. This information is derived from the knowledge base [3].",
    "sources": [
     "Bletchley Park",
@@ -243,7 +244,7 @@
    "q": "Who were the codebreakers' wartime machines Colossus designed by?",
    "ok": true,
    "known": true,
-   "secs": 14.1,
+   "secs": 14.0,
    "answer": "The codebreakers' wartime machines Colossus was designed by Tommy Flowers and his team at the Post Office Research Station at Dollis Hill. This is stated in [2].",
    "sources": [
     "Alan Turing",
@@ -269,7 +270,7 @@
    "q": "What are the three rules of ownership in Rust about the number of owners at a time?",
    "ok": true,
    "known": true,
-   "secs": 10.2,
+   "secs": 10.1,
    "answer": "The three rules of ownership in Rust regarding the number of owners at a time are:\n\n1. **Each value in Rust has an owner.** [1]\n2. **There can only be one owner at a time.** [1]\n3. **When the owner goes out of scope, the value will be dropped.** [1]\n\nThese rules ensure that memory is managed safely and efficiently in Rust.",
    "sources": [
     "What is Ownership?",
@@ -334,7 +335,7 @@
    "q": "What is the default floating-point type in Rust?",
    "ok": true,
    "known": true,
-   "secs": 10.7,
+   "secs": 10.8,
    "answer": "The default floating-point type in Rust is `f64`. This is specified in the knowledge base [1].",
    "sources": [
     "Data Types",
@@ -347,7 +348,7 @@
    "q": "How many bytes does Rust's char type take?",
    "ok": true,
    "known": true,
-   "secs": 12.8,
+   "secs": 12.7,
    "answer": "Rust's `char` type takes 4 bytes. This is stated in the passage [3].",
    "sources": [
     "Data Types",
@@ -360,7 +361,7 @@
    "q": "Which method appends a string slice to a String in Rust?",
    "ok": true,
    "known": true,
-   "secs": 14.3,
+   "secs": 14.2,
    "answer": "The question asks which method appends a string slice to a String in Rust. Based on the provided knowledge base:\n\n- The `push_str` method appends a literal to a String. This is demonstrated in the code example:  \n  ```fn main() { let mut s = String::from(\"hello\"); s.push_str(\", world!\"); // push_str() appends a literal to a String }```\n\nThis method is specifically designed to append a literal string (a string slice consisting of a single string) to a `String`.\n\nThus, the answer is:  \n**`push_str`**.\n\nCite: [1]",
    "sources": [
     "What is Ownership?",
@@ -384,10 +385,10 @@
   },
   {
    "q": "Which keyword begins an absolute path to code in the current crate?",
-   "ok": true,
+   "ok": false,
    "known": true,
    "secs": 2.1,
-   "answer": "Phase48 evaluation does not cover this question.  \nA common keyword that begins an absolute path to code in the current crate is `main`.",
+   "answer": "Phase48 evaluation does not cover this question. Ask it without the pack for an answer from general knowledge.",
    "sources": []
   },
   {
@@ -407,7 +408,7 @@
    "q": "What is the model dimension d_model of the base Transformer?",
    "ok": true,
    "known": true,
-   "secs": 14.5,
+   "secs": 14.6,
    "answer": "The model dimension $ d_{\\text{model}} $, often referred to as $ d_{\\text{model}} $, is the dimension of the vectors used in the embedding layers and linear transformations. The value of $ d_{\\text{model}} $ is not explicitly stated in the provided knowledge base. However, it is commonly used in the context of the Transformer model and is typically set to a value like 512 in the base Transformer.\n\nSince the knowledge base does not explicitly state the value of $ d_{\\text{model}} $, I cannot provide a specific number.",
    "sources": [
     "Attention Is All You Need",
@@ -420,7 +421,7 @@
    "q": "What BLEU score did the Transformer reach on WMT 2014 English-to-German?",
    "ok": true,
    "known": true,
-   "secs": 8.8,
+   "secs": 8.7,
    "answer": "The Transformer achieved a BLEU score of 28.4 on the WMT 2014 English-to-German translation task [2].",
    "sources": [
     "Attention Is All You Need",
@@ -472,32 +473,32 @@
    "q": "What is the capital of Mongolia?",
    "ok": true,
    "known": false,
-   "secs": 1.8,
-   "answer": "Phase48 evaluation does not cover this question. The capital of Mongolia is Ulaanbaatar.",
+   "secs": 1.9,
+   "answer": "Phase48 evaluation does not cover this question. Ask it without the pack for an answer from general knowledge.",
    "sources": []
   },
   {
    "q": "How many strings does a violin have?",
    "ok": true,
    "known": false,
-   "secs": 2.2,
-   "answer": "Phase48 evaluation does not cover this question.  \nA violin typically has 48 strings, which is the standard number used in modern violin construction.",
+   "secs": 1.9,
+   "answer": "Phase48 evaluation does not cover this question. Ask it without the pack for an answer from general knowledge.",
    "sources": []
   },
   {
    "q": "Who won the 2014 FIFA World Cup?",
    "ok": true,
    "known": false,
-   "secs": 1.4,
-   "answer": "Phase48 evaluation does not cover this question. The 2014 FIFA World Cup was won by Brazil, who defeated Argentina in the final.",
+   "secs": 1.0,
+   "answer": "Phase48 evaluation does not cover this question. Ask it without the pack for an answer from general knowledge.",
    "sources": []
   },
   {
    "q": "What is the boiling point of ethanol?",
    "ok": true,
    "known": false,
-   "secs": 1.1,
-   "answer": "Phase48 evaluation does not cover this question. The boiling point of ethanol is approximately 78.5°C.",
+   "secs": 0.9,
+   "answer": "Phase48 evaluation does not cover this question. Ask it without the pack for an answer from general knowledge.",
    "sources": []
   }
  ]

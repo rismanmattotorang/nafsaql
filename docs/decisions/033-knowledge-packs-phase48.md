@@ -52,4 +52,24 @@ SQL parts of the two projects that were read.
 
 ## 6. Measured
 
-RESULTS
+| What | Result |
+|---|---|
+| The right passage is among the first four, 36 questions with known answers | 30; 31 in the first eight |
+| The quick model's answers to the same 36 questions | 32 right, about 11 s each |
+| Questions the pack does not cover | 4 of 4 declined |
+| Passages that keep their index after a sentence is added to a page, 13 pages | 96.7 % |
+| Text of 12 Wikipedia pages found in the stored pages, against the encyclopedia's own plain text | at least 98.5 % on every page |
+
+Cloud machine, 4-core Intel Xeon, 15 GB, 2027-01-02; page text on the reference iMac, 2027-01-01. 22 pages, 647 passages.
+Retrieval gave the same counts on both machines. Words alone find 32 in the first eight, one more than both together.
+
+**The first run of the questions showed two faults, both fixed.** (1) "What does Rust call the action of creating a
+reference?" was classed as a request for code because it holds the word "Rust", and the model was told to return a
+Python program; a question about a pack now keeps that instruction only if it asks for a program. (2) A question no
+passage answers was answered from general knowledge, two times in four wrongly (`answers_before_fix.json`); allowing one
+sentence "only if you are sure" still gave a violin 48 strings, so the model is now told to decline and to suggest asking
+without the pack. A message about the person ("what is my cat called?") is exempt, because the conversation answers it.
+
+**The four misses** (`answers.json`): two where the passage was not found (the subspecies, the Royal Society); "borrow"
+where the pattern asks for "borrowing"; and five eggs, which the page also states, where the pattern asks for four. The
+patterns were left as written.

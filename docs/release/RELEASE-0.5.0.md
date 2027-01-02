@@ -9,7 +9,7 @@ Prepared on 2027-01-02 (Phase 48). A research preview, as 0.4.0 was. Give it a w
 |---|---|---|
 | Mac with Apple silicon (M1 or later) | `Nafs-Aql-0.5.0-macos-arm64.dmg` | The app, the gateway, the Smiley Core engine, the knowledge store and the course |
 | Mac with an Intel processor | `Nafs-Aql-0.5.0-macos-x86_64.dmg` | The same |
-| Linux, 64-bit Intel or AMD | `LINUX_DEB` or `LINUX_TGZ` | The same |
+| Linux, 64-bit Intel or AMD | `nafs-aql_0.5.0_amd64.deb`, or `Nafs-Aql-0.5.0-linux-x86_64.tar.gz` for other distributions | The same |
 | Windows, 64-bit | `Nafs-Aql-0.5.0-windows-x64-setup.exe` | The app only: it needs a gateway on a Mac, on Linux or in Docker |
 
 Each file has a `.sha256` beside it. First start, models and checksums are as in
