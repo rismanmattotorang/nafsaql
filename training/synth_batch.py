@@ -84,8 +84,10 @@ def main(argv=None):
         """ids, pos: B x n. `slots`: the cache rows of the batch (a slice); `end`: how far the cache is read."""
         B, n = ids.shape; x = emb[ids]; rows = torch.arange(slots.start, slots.stop)
         # Every query head of a group reads the same keys: the group is laid out as extra query positions.
-        seen = (torch.arange(end)[None, None] <= pos[:, :, None])[:, None]                       # B, 1, n, end
-        mask = seen if G == 1 else seen.repeat(1, 1, G, 1)
+        if n == 1:
+            own = [p + 1 for p in pos[:, 0].tolist()]
+        else:
+            mask = (torch.arange(end)[None, None] <= pos[:, :, None])[:, None].repeat(1, 1, G, 1)  # B, 1, G * n, end
         for i, w in enumerate(layers):
             h = norm(x, w["n1"])
             q = norm(lin(h, w["q"]).view(B, n, H, D), w["qn"]).transpose(1, 2)
@@ -95,7 +97,11 @@ def main(argv=None):
                 K[i][rows, :, pos[:, 0]] = k[:, :, 0]; V[i][rows, :, pos[:, 0]] = v[:, :, 0]
             else:
                 K[i][slots, :, :n] = k; V[i][slots, :, :n] = v
-            o = F.scaled_dot_product_attention(q.reshape(B, KV, G * n, D), K[i][slots, :, :end], V[i][slots, :, :end], attn_mask=mask)
+            if n == 1:  # each slot reads only its own length: reading the longest for all costs more than the calls do
+                q = q.reshape(B, KV, G, D)
+                o = torch.cat([F.scaled_dot_product_attention(q[j:j + 1], K[i][j:j + 1, :, :m], V[i][j:j + 1, :, :m]) for j, m in enumerate(own)])
+            else:
+                o = F.scaled_dot_product_attention(q.reshape(B, KV, G * n, D), K[i][slots, :, :end], V[i][slots, :, :end], attn_mask=mask)
             x = x + lin(o.reshape(B, H, n, D).transpose(1, 2).reshape(B, n, H * D), w["o"])
             h = norm(x, w["n2"])
             x = x + lin(F.silu(lin(h, w["gate"])) * lin(h, w["up"]), w["down"])
