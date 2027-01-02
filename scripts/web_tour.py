@@ -49,7 +49,7 @@ class Tab:
         end = time.time() + secs
         while time.time() < end:
             try:
-                if self.js(expr):
+                if self.js(f"!!({expr})"):  # an element itself comes back as {}, which Python reads as false
                     return True
             except RuntimeError:
                 pass
@@ -247,7 +247,8 @@ def run(tab):
     time.sleep(0.4)
     k = tab.js("document.querySelectorAll('#palList [role=option], #palList > *').length")
     check(tab, "palette", k > 0, f"the palette lists {k} entries for “learn”")
-    tab.js("document.querySelector('#palette')?.remove()")
+    # Closed as a person would: removing the element would leave its Enter key listening and open Learn later.
+    tab.js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))")
 
     # ---- Learn ----
     tab.go("#/learn")

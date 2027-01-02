@@ -90,7 +90,7 @@ Paste an address, see what the page is, choose how much of it to read, and ask. 
 - **Where sources disagree.** Two values for something that can have only one are listed with both sentences.
 - **More ways in.** `.ppt` and `.epub` files, three more MCP tools, and Mac and Linux installers with the knowledge store inside.
 
-Measured on 22 real pages (Wikipedia, the Rust book, a paper): the right passage is among the first four results for 30 of 36 questions, the quick model answers 32 of the 36 correctly in about 11 s each on four cores, and the four questions the pack does not cover are declined. [Numbers and method](decisions/033-knowledge-packs-phase48.md)
+Measured on 22 real pages (Wikipedia, the Rust book, a paper): the right passage is among the first four results for 30 of 36 questions, the quick model answers 31 of the 36 correctly in about 11 s each on four cores, and the four questions the pack does not cover are declined. [Numbers and method](decisions/033-knowledge-packs-phase48.md)
 
 [Release notes](release/RELEASE-0.5.0.md) · [Specification](../SPECS.md) · [What was learned from Open Ontologies and Auto Ontology](research/open_ontologies_auto_ontology_assessment.md)
 

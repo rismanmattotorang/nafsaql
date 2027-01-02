@@ -55,7 +55,7 @@ SQL parts of the two projects that were read.
 | What | Result |
 |---|---|
 | The right passage is among the first four, 36 questions with known answers | 30; 31 in the first eight |
-| The quick model's answers to the same 36 questions | 32 right, about 11 s each |
+| The quick model's answers to the same 36 questions | 31 right, about 11 s each (32 in the two runs before it) |
 | Questions the pack does not cover | 4 of 4 declined |
 | Passages that keep their index after a sentence is added to a page, 13 pages | 96.7 % |
 | Text of 12 Wikipedia pages found in the stored pages, against the encyclopedia's own plain text | at least 98.5 % on every page |
@@ -70,6 +70,7 @@ passage answers was answered from general knowledge, two times in four wrongly (
 sentence "only if you are sure" still gave a violin 48 strings, so the model is now told to decline and to suggest asking
 without the pack. A message about the person ("what is my cat called?") is exempt, because the conversation answers it.
 
-**The four misses** (`answers.json`): two where the passage was not found (the subspecies, the Royal Society); "borrow"
-where the pattern asks for "borrowing"; and five eggs, which the page also states, where the pattern asks for four. The
-patterns were left as written.
+**The five misses** (`answers.json`): three where no passage with the answer was found and the model said so (the
+subspecies, the Royal Society, the `crate` keyword, which the two earlier runs answered from general knowledge and so
+counted 32); "borrow" where the pattern asks for "borrowing"; and five eggs, which the page also states, where the pattern
+asks for four. The patterns were left as written.

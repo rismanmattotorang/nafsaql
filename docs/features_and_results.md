@@ -267,7 +267,7 @@ paper; `benchmarks/packs_phase48/`):
 | What | Result |
 |---|---|
 | The right passage is among the first four, 36 questions with known answers | 30; 31 in the first eight |
-| The quick model's answers to the same 36 questions | 32 right, about 11 s each |
+| The quick model's answers to the same 36 questions | 31 right, about 11 s each (32 in the two runs before it) |
 | Questions the pack does not cover | 4 of 4 declined |
 | Passages that keep their index after a sentence is added to a page, 13 pages | 96.7 % |
 | Text of 12 Wikipedia pages found in the stored pages, against the encyclopedia's own plain text | at least 98.5 % on every page |
