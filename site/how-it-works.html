@@ -453,7 +453,7 @@
     <p class="table-note">The default stays three threads to write and four to read; a fourth writing thread was not compared with three head to head after the change. FreeToken's own mechanisms are for Mixture-of-Experts models on a GPU. What was taken is the reasoning behind them. Source: <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/research/freetoken_assessment.md">FreeToken assessment</a> and <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/decisions/026-freetoken-engine-phase34.md">decision 026</a>.</p>
     <div class="callout warn" style="margin-top:28px">
       <h3>Where it stops</h3>
-      <p>Speculative decoding, 1-bit weights (0 of 12 exact-answer prompts against 9 for the dense model), cache-blocking and concurrent hedging were measured and are off. Warming the careful model while the quick one drafts made every quick answer 75&nbsp;% slower, so it is off unless you choose it.</p>
+      <p>Speculative decoding with a second model, 1-bit weights (0 of 12 exact-answer prompts against 9 for the dense model), cache-blocking and concurrent hedging were measured and are off. Warming the careful model while the quick one drafts made every quick answer 75&nbsp;% slower, so it is off unless you choose it.</p>
     </div>
   </div>
 </section>
@@ -532,7 +532,7 @@
       </article>
       <article class="card">
         <h3>The MCP server, <code>nafs-mcp</code></h3>
-        <p>23 tools, 4 prompts and the <code>nafs://</code> tree as resources, over stdio or Streamable HTTP. It serves both eras of the protocol on one endpoint: the handshake revisions (2024-11-05 to 2025-11-25) and revision 2026-07-28, which has no handshake.</p>
+        <p>26 tools, 4 prompts and the <code>nafs://</code> tree as resources, over stdio or Streamable HTTP. It serves both eras of the protocol on one endpoint: the handshake revisions (2024-11-05 to 2025-11-25) and revision 2026-07-28, which has no handshake.</p>
         <p>It is read-only unless started with <code>--allow-write</code>, has no tool that deletes documents, knowledge bases or conversations, and keeps the gateway's token to itself. The HTTP endpoint refuses browser requests from other origins. 47 unit tests and 43 conformance checks run against a stand-in gateway.</p>
       </article>
       <article class="card">
@@ -629,7 +629,7 @@
       </div>
     </div>
     <div class="footer-legal">
-      <p>Nafs-Aql version 0.4.0 (2026-12-25), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
+      <p>Nafs-Aql version 0.5.0 (2027-01-02), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
       <p>This site sets no cookies and loads nothing from third parties. It is hosted on GitHub Pages, which logs visitors' IP addresses.</p>
     </div>
   </div>

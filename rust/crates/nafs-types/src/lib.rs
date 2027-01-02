@@ -218,6 +218,9 @@ pub struct KnowledgeRequest {
     /// Passages to use (default from `[knowledge] rag_k`).
     #[serde(default)]
     pub k: Option<usize>,
+    /// Units or documents of the pack the answer may use; all of them when empty (FR-P50).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub units: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

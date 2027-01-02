@@ -8,6 +8,8 @@ pub const APP_CSS: &str = include_str!("../assets/app.css");
 pub const FAVICON_SVG: &str = include_str!("../assets/favicon.svg");
 /// The Learn page (Phase 43): course map, lesson reader, scene and frame players.
 pub const LEARN_JS: &str = include_str!("../assets/learn.js");
+/// Knowledge packs (Phase 48): web sources, study and disagreements on the Knowledge page.
+pub const PACKS_JS: &str = include_str!("../assets/packs.js");
 pub const LEARN_CSS: &str = include_str!("../assets/learn.css");
 
 /// Return (content, mime) for a UI asset, preferring files under `dir` when given.
@@ -31,6 +33,7 @@ pub fn asset(name: &str, dir: Option<&str>) -> Option<(String, &'static str)> {
         "app.css" => APP_CSS,
         "favicon.svg" => FAVICON_SVG,
         "learn.js" => LEARN_JS,
+        "packs.js" => PACKS_JS,
         "learn.css" => LEARN_CSS,
         _ => return None,
     };
@@ -80,6 +83,7 @@ mod tests {
             ("app.js", APP_JS),
             ("render.js", RENDER_JS),
             ("learn.js", LEARN_JS),
+            ("packs.js", PACKS_JS),
             ("index.html", INDEX_HTML),
         ] {
             for (n, line) in text.lines().enumerate() {

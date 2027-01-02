@@ -1,10 +1,10 @@
 # Nafs-Aql Rust workspace (Phase 0-1). Versions verified on crates.io 2026-10-18.
 [workspace]
 resolver = "2"
-members = ["crates/nafs-types", "crates/nafs-harness", "crates/nafs-core", "crates/nafs-verify", "crates/nafs-memory", "crates/nafs-gateway", "crates/nafs-web", "crates/nafs-eval", "crates/nafs-bench", "crates/smiley-core", "crates/nafs-smiley-server", "crates/nafs-kb", "crates/nafs-memorilla", "crates/nafs-context", "crates/nafs-persona", "crates/nafs-mcp", "crates/nafs-tui", "crates/nafs-sse"]
+members = ["crates/nafs-types", "crates/nafs-harness", "crates/nafs-core", "crates/nafs-verify", "crates/nafs-memory", "crates/nafs-gateway", "crates/nafs-web", "crates/nafs-eval", "crates/nafs-bench", "crates/smiley-core", "crates/nafs-smiley-server", "crates/nafs-kb", "crates/nafs-crawl", "crates/nafs-memorilla", "crates/nafs-context", "crates/nafs-persona", "crates/nafs-mcp", "crates/nafs-tui", "crates/nafs-sse"]
 
 [workspace.package]
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 rust-version = "1.96"
 license = "Apache-2.0"
@@ -41,7 +41,6 @@ sha2 = "0.10"
 memmap2 = "0.9"
 # Phase 49: token masks for replies held to a JSON schema, a list of choices or a regular expression (MIT).
 llguidance = { version = "1.11.0", default-features = false, features = ["lark", "ahash"] }
-toktrie = "1.11.0"
 
 [profile.release]
 opt-level = 3

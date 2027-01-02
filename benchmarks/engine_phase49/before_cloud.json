@@ -1,0 +1,150 @@
+{
+ "what": "before",
+ "model": "Qwen3-1.7B-Q4_K_M.gguf",
+ "date": "2027-01-02",
+ "threads": 3,
+ "prefill_threads": 4,
+ "load_1m_before_and_after": [
+  2.4,
+  3.4
+ ],
+ "summary": {
+  "new over old, time for a token": {
+   "read 400 words": {
+    "ratio_median": 0.794,
+    "ratios": [
+     0.7791,
+     0.7936,
+     0.7944,
+     0.7971
+    ]
+   },
+   "read 1600 words": {
+    "ratio_median": 0.8324,
+    "ratios": [
+     0.8333,
+     0.8308,
+     0.8326,
+     0.8322
+    ]
+   },
+   "write alone": {
+    "ratio_median": 0.9967,
+    "ratios": [
+     0.9959,
+     1.0011,
+     0.9898,
+     0.9974
+    ]
+   },
+   "write four at once": {
+    "ratio_median": 0.9987,
+    "ratios": [
+     1.0058,
+     0.9984,
+     0.9946,
+     0.9991
+    ]
+   }
+  },
+  "holds": true
+ },
+ "rows": [
+  {
+   "round": 0,
+   "work": "read 400 words",
+   "old": 9.843,
+   "new": 7.669
+  },
+  {
+   "round": 0,
+   "work": "read 1600 words",
+   "new": 9.191,
+   "old": 11.029
+  },
+  {
+   "round": 0,
+   "work": "write alone",
+   "old": 33.252,
+   "new": 33.116
+  },
+  {
+   "round": 0,
+   "work": "write four at once",
+   "new": 18.21,
+   "old": 18.105
+  },
+  {
+   "round": 1,
+   "work": "read 400 words",
+   "new": 7.636,
+   "old": 9.622
+  },
+  {
+   "round": 1,
+   "work": "read 1600 words",
+   "old": 11.024,
+   "new": 9.159
+  },
+  {
+   "round": 1,
+   "work": "write alone",
+   "new": 32.016,
+   "old": 31.981
+  },
+  {
+   "round": 1,
+   "work": "write four at once",
+   "old": 18.107,
+   "new": 18.078
+  },
+  {
+   "round": 2,
+   "work": "read 400 words",
+   "old": 9.617,
+   "new": 7.64
+  },
+  {
+   "round": 2,
+   "work": "read 1600 words",
+   "new": 9.154,
+   "old": 10.995
+  },
+  {
+   "round": 2,
+   "work": "write alone",
+   "old": 32.797,
+   "new": 32.463
+  },
+  {
+   "round": 2,
+   "work": "write four at once",
+   "new": 18.091,
+   "old": 18.189
+  },
+  {
+   "round": 3,
+   "work": "read 400 words",
+   "new": 7.65,
+   "old": 9.597
+  },
+  {
+   "round": 3,
+   "work": "read 1600 words",
+   "old": 11.037,
+   "new": 9.185
+  },
+  {
+   "round": 3,
+   "work": "write alone",
+   "new": 33.067,
+   "old": 33.152
+  },
+  {
+   "round": 3,
+   "work": "write four at once",
+   "old": 18.255,
+   "new": 18.238
+  }
+ ]
+}

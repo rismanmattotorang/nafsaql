@@ -1,4 +1,4 @@
-# Nafs-Aql API reference (v1.12.0)
+# Nafs-Aql API reference (v1.13.0)
 
 Generated from `api/openapi.yaml` by `scripts/gen_api_reference.py`; do not edit by hand.
 
@@ -180,6 +180,14 @@ Parameters: `conversation_id` (path, required).
 Request body: `title`, `training_opt_out`, `pinned` (* = required).
 
 Responses: `204`, `404`, `403`.
+
+### `POST /v1/decide`
+
+Questions about one text, answered with the probability of each option; nothing is generated or kept (FR-E30)
+
+Request body: `DecideRequest` (* = required).
+
+Responses: `200`, `400`, `403`.
 
 ### `GET /v1/decisions/{decision_id}`
 
@@ -627,6 +635,24 @@ Request body: `name`, `description` (* = required).
 
 Responses: `200`, `400`, `404`, `409`, `403`, `503`.
 
+### `GET /v1/kb/{kb}/criteria`
+
+What belongs in this pack (FR-P03)
+
+Parameters: `kb` (path, required).
+
+Responses: `200`, `403`, `404`, `503`.
+
+### `PUT /v1/kb/{kb}/criteria`
+
+Set what belongs in this pack; it applies to pages read from now on
+
+Parameters: `kb` (path, required).
+
+Request body: `PackCriteria` (* = required).
+
+Responses: `200`, `400`, `403`, `404`, `503`.
+
 ### `GET /v1/kb/{kb}/documents`
 
 Documents of a knowledge base, newest first, with their reading state (FR-K05)
@@ -690,6 +716,14 @@ Read the passages for the knowledge graph in the background (FR-K30); fresh=true
 Parameters: `kb` (path, required), `fresh` (query).
 
 Responses: `202`, `403`, `404`, `503`.
+
+### `GET /v1/kb/{kb}/graph/conflicts`
+
+Where the sources of a pack give different values for something that has one
+
+Parameters: `kb` (path, required).
+
+Responses: `200`, `403`, `404`, `503`.
 
 ### `GET /v1/kb/{kb}/graph/entities`
 
@@ -797,9 +831,97 @@ Search passages by words (BM25), meaning (vectors) or both fused (FR-K07)
 
 Parameters: `kb` (path, required).
 
-Request body: `query`*, `k`, `mode` (* = required).
+Request body: `query`*, `k`, `units`, `mode` (* = required).
 
 Responses: `200`, `400`, `404`, `403`, `503`.
+
+### `GET /v1/kb/{kb}/units`
+
+The sources of a pack: web addresses that were read, and uploaded files
+
+Parameters: `kb` (path, required).
+
+Responses: `200`, `403`, `404`, `503`.
+
+### `POST /v1/kb/{kb}/units`
+
+Read a web address into the pack (in the background)
+
+Parameters: `kb` (path, required).
+
+Request body: `NewPackUnit` (* = required).
+
+Responses: `202`, `400`, `403`, `404`, `409`, `503`.
+
+### `POST /v1/kb/{kb}/units/preview`
+
+What a web address is and what is worth taking, before anything is stored
+
+Parameters: `kb` (path, required).
+
+Request body: `url`*, `ai` (* = required).
+
+Responses: `200`, `400`, `403`, `404`, `503`.
+
+### `DELETE /v1/kb/{kb}/units/{unit}`
+
+Delete a source with its pages, passages and the facts only they state
+
+Parameters: `kb` (path, required), `unit` (path, required).
+
+Responses: `200`, `403`, `404`, `503`.
+
+### `GET /v1/kb/{kb}/units/{unit}`
+
+One source and its pages
+
+Parameters: `kb` (path, required), `unit` (path, required).
+
+Responses: `200`, `403`, `404`, `503`.
+
+### `PATCH /v1/kb/{kb}/units/{unit}`
+
+Rename a source, or change its schedule and its limit
+
+Parameters: `kb` (path, required), `unit` (path, required).
+
+Request body: `title`, `summary`, `refresh`, `max_pages`, `graph` (* = required).
+
+Responses: `200`, `400`, `403`, `404`, `503`.
+
+### `POST /v1/kb/{kb}/units/{unit}/questions`
+
+Questions about a source, each with an answer quoted from it word for word
+
+Parameters: `kb` (path, required), `unit` (path, required).
+
+Request body: `n`, `start` (* = required).
+
+Responses: `200`, `400`, `403`, `404`, `503`.
+
+### `POST /v1/kb/{kb}/units/{unit}/refresh`
+
+Check a source for changes and take them (in the background)
+
+Parameters: `kb` (path, required), `unit` (path, required).
+
+Responses: `202`, `400`, `403`, `404`, `409`, `503`.
+
+### `POST /v1/kb/{kb}/units/{unit}/stop`
+
+Stop reading a source; the pages read so far are kept
+
+Parameters: `kb` (path, required), `unit` (path, required).
+
+Responses: `200`, `403`, `404`, `503`.
+
+### `GET /v1/kb/{kb}/units/{unit}/study`
+
+Outline and key terms of a source (no model)
+
+Parameters: `kb` (path, required), `unit` (path, required).
+
+Responses: `200`, `403`, `404`, `503`.
 
 ### `POST /v1/parse`
 
@@ -950,6 +1072,12 @@ Responses: `200`, `400`.
 Choose the file System 1 or System 2 loads at the next start (the file is inspected first)
 
 Request body: `object` (* = required).
+
+Responses: `200`, `400`.
+
+### `GET /v1/models/updates`
+
+Whether Hugging Face has a newer file for each installed model
 
 Responses: `200`, `400`.
 
@@ -1131,6 +1259,12 @@ Readiness (200 when a model backend answers and the gateway is not shutting down
 
 Responses: `200`, `503`.
 
+### `DELETE /v1/cache/disk`
+
+Delete the conversation caches the engines keep on disk (FR-E42); the chats themselves stay
+
+Responses: `200`, `403`.
+
 ### `GET /v1/self-model`
 
 Per-domain capability table with the audit-weighted estimator (FR-041, Prop. 5); unmeasured below 30 audits
@@ -1156,6 +1290,38 @@ Switch the active backend set at runtime (smiley | peregrine | llama | vllm), fo
 Request body: `name`, `system1`, `system2`, `force` (* = required).
 
 Responses: `200`, `400`, `403`, `503`.
+
+### `GET /v1/system/speed`
+
+What the models run on here (FR-E70): processor, kernels, threads, guessing ahead, saved conversations and the last calibration, per model
+
+Responses: `200`, `403`.
+
+### `POST /v1/system/speed`
+
+Turn guessing ahead (speculation) on or off; the answers are the same either way (FR-E22)
+
+Request body: `speculate`*, `role` (* = required).
+
+Responses: `200`, `400`, `403`.
+
+### `GET /v1/system/speed/calibrate`
+
+How far a calibration is, and what the last one found; the same report as GET /v1/system/speed
+
+Responses: `200`, `403`.
+
+### `POST /v1/system/speed/calibrate`
+
+Time the installed models with other settings, one model after the other (FR-E50); a setting is kept only when it is more than 3 % faster
+
+Responses: `200`, `400`, `403`, `409`.
+
+### `POST /v1/system/speed/calibrate/stop`
+
+Stop a running calibration and put the settings back as they were
+
+Responses: `200`, `403`.
 
 ### `POST /v1/verify`
 
@@ -1239,6 +1405,14 @@ Responses: `202`, `404`, `403`.
 
 ## Schemas
 
+- `SpeedReport`: What the engines report about this computer (Phase 49)
+- `DecideRequest`
+- `Decision`
+- `PackCriteria`
+- `UnitPlan`
+- `NewPackUnit`
+- `PackUnit`
+- `UnitPreview`
 - `KbSummary`
 - `OntoType`
 - `OntoRelation`

@@ -308,7 +308,7 @@ pub struct ChatRequest {
     pub text: String,
     /// `None` lets the gateway route; `Some(false)` asks System 1 only, `Some(true)` System 2 only.
     pub force_slow: Option<bool>,
-    /// Knowledge base id to answer from.
+    /// Knowledge pack id to answer from.
     pub kb: Option<String>,
     /// Go back to this many stored messages first (asking again replaces what followed).
     pub rewind_to: Option<usize>,

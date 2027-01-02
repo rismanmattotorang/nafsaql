@@ -205,7 +205,7 @@ fn passage_sources(kb: &str, found: &crate::knowledge::Retrieved) -> Vec<Value> 
         .enumerate()
         .map(|(i, p)| json!({"n": i + 1, "kb": kb, "kb_name": found.kb_name, "chunk_id": p.chunk_id, "doc_id": p.doc_id,
             "doc_title": p.doc_title, "heading": p.heading, "page": p.page, "text": p.text, "score": p.score,
-            "lexical_score": p.lexical_score, "vector_score": p.vector_score, "mode": found.mode}))
+            "lexical_score": p.lexical_score, "vector_score": p.vector_score, "mode": found.mode, "url": p.url, "fetched_at": p.fetched_at}))
         .collect()
 }
 
@@ -455,6 +455,40 @@ impl Orchestrator {
 
     pub fn active(&self) -> Arc<BackendPair> {
         self.active.read_locked().clone()
+    }
+    /// Phase 49: delete what the engines saved of a chat that was deleted, in memory and on disk. An engine that does not
+    /// answer now is asked again for a day, while this process runs.
+    pub fn forget_saved(&self, conv: Uuid) {
+        // The reading ahead of its next turn would save it again.
+        if let Some(h) = self
+            .shadow_job
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take()
+        {
+            h.abort();
+        }
+        let mut asked = std::collections::HashSet::new();
+        for e in self
+            .pairs
+            .iter()
+            .flat_map(|p| [&p.s1, &p.s2])
+            .filter(|e| e.kind == "smiley" && asked.insert(e.cfg.url.clone()))
+        {
+            let (e, path) = (e.clone(), format!("/v1/cache/disk?conversation={conv}"));
+            tokio::spawn(async move {
+                let mut wait = Duration::from_secs(5);
+                let until = Instant::now() + Duration::from_secs(24 * 3600);
+                while let Err(why) = e.engine(reqwest::Method::DELETE, &path, None).await {
+                    if Instant::now() > until {
+                        tracing::warn!(model = %e.role, %why, "a deleted chat's saved cache could not be removed");
+                        break;
+                    }
+                    tokio::time::sleep(wait).await;
+                    wait = (wait * 2).min(Duration::from_secs(600));
+                }
+            });
+        }
     }
     pub fn backend_names(&self) -> Vec<(String, String, String)> {
         self.pairs
@@ -932,7 +966,19 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
         } else {
             None
         };
-        let dom = if visual.is_some() { Domain::Open } else { dom };
+        let dom = if visual.is_some() {
+            Domain::Open
+        } else if req.domain_hint.is_none()
+            && !verifiable
+            && req
+                .knowledge
+                .as_ref()
+                .is_some_and(|k| k.mode.as_deref() != Some("off"))
+        {
+            domain::of_documents(asked, dom)
+        } else {
+            dom
+        };
         let conditioned = req.ablation_draft_conditioned == Some(true);
 
         // Context (FR-003): stored history for persistent conversations; the client's history for ephemeral ones.
@@ -1032,7 +1078,12 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                 Some(r) => r.resolve_mode(&kq.kb, asked).await,
                 None => asked.to_string(),
             };
-            let kmode = kmode.as_str();
+            let mut kmode = kmode.as_str();
+            // The memory tokens are read from the whole pack, so an answer limited to some units uses passages.
+            if !kq.units.is_empty() && matches!(kmode, "memory" | "hybrid") {
+                sources.push(json!({"note": "Memory tokens hold the whole pack, so the passages of the chosen sources were used instead.", "kb": kq.kb}));
+                kmode = "rag";
+            }
             let k = kq.k.unwrap_or(cfg.knowledge.rag_k).clamp(1, 12);
             let want_memory = kmode == "memory" || kmode == "hybrid";
             // FR-K23: Memorilla's memory tokens for the quick model (the module is trained for its embedding space;
@@ -1091,8 +1142,45 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                         } else {
                             (user.content.clone(), false)
                         };
-                        match r.retrieve(&kq.kb, &search_text, pk, pmode).await {
-                            Ok(found) => {
+                        // FR-E61: search deeper, and let the quick model order what was found.
+                        let judge = self.active().s1.clone();
+                        let deep = match cfg.knowledge.rerank_n {
+                            0 => pk,
+                            _ if judge.kind != "smiley" => pk,
+                            n => n.clamp(8, 16).max(pk),
+                        };
+                        match r
+                            .retrieve(&kq.kb, &search_text, deep, pmode, &kq.units)
+                            .await
+                        {
+                            Ok(mut found) => {
+                                if deep > pk && found.passages.len() > 1 {
+                                    let tr = Instant::now();
+                                    let budget =
+                                        Duration::from_millis(cfg.knowledge.rerank_budget_ms);
+                                    let yes = crate::knowledge::judge_passages(
+                                        &judge,
+                                        &search_text,
+                                        &found.passages,
+                                        budget,
+                                    )
+                                    .await;
+                                    stages.push(StageTiming {
+                                        stage: "rerank".into(),
+                                        ms: tr.elapsed().as_millis() as u64,
+                                        note: Some(format!(
+                                            "{} of {} passages judged",
+                                            yes.len(),
+                                            found.passages.len()
+                                        )),
+                                        ..Default::default()
+                                    });
+                                    found.passages = crate::knowledge::reorder(
+                                        std::mem::take(&mut found.passages),
+                                        &yes,
+                                        pk,
+                                    );
+                                }
                                 if joined {
                                     sources.push(json!({"note": "This question was read together with your previous one.", "kb": kq.kb}));
                                 }
@@ -1133,17 +1221,17 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                                     sources.push(json!({"facts": found.facts, "kb": kq.kb, "kb_name": found.kb_name}));
                                 }
                                 // FR-K59: which arms ran, and why any did not. One row, read by the Details panel.
-                                sources.push(json!({"arms": found.arms, "arm_notes": found.notes, "kb": kq.kb,
+                                sources.push(json!({"arms": found.arms, "arm_notes": found.notes, "kb": kq.kb, "units": kq.units,
                                 "embed_ms": found.embed_ms, "search_ms": found.search_ms}));
                                 if found.passages.is_empty() && found.facts.is_empty() {
-                                    sources.push(json!({"note": format!("The knowledge base \"{}\" has no passage about this question.", found.kb_name), "kb": kq.kb}));
+                                    sources.push(json!({"note": format!("The knowledge pack \"{}\" has no passage about this question.", found.kb_name), "kb": kq.kb}));
                                 }
                                 metrics::counter!("nafs_knowledge_passages_total")
                                     .increment(found.passages.len() as u64);
                             }
                             Err(e) => {
                                 tracing::warn!(kb = %kq.kb, error = %e, "knowledge retrieval failed; answering without it");
-                                sources.push(json!({"note": format!("The knowledge base could not be searched: {e}"), "kb": kq.kb}));
+                                sources.push(json!({"note": format!("The knowledge pack could not be searched: {e}"), "kb": kq.kb}));
                             }
                         }
                     }
@@ -1168,6 +1256,10 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
             && !req.lab
             && req.retrieve != Some(false)
             && conv.is_some_and(|c| !self.store.in_room(c));
+        // Phase 49: a chat's cache may be kept on disk under its name, by the same rule as the memory above.
+        let keep_as = conv
+            .filter(|c| !ephemeral && !req.lab && !self.store.in_room(*c))
+            .map(|c| c.to_string());
         // A message that asked for something to be kept is the note itself; its turn is not stored a second time.
         let mut noted = false;
         // Phase 40: the person's program, when one is stored and no knowledge-base passage answers this question
@@ -1487,7 +1579,8 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                 .then(|| {
                     let (s2, msgs, duty) =
                         (pair.s2.clone(), prompt.clone(), cfg.shadow.arrival_duty);
-                    tokio::spawn(async move { s2.shadow(&msgs, true, duty).await })
+                    let keep = keep_as.clone();
+                    tokio::spawn(async move { s2.shadow(&msgs, true, duty, keep.as_deref()).await })
                 });
         // ---------------- State A: System 1 draft + k cheap samples (one prefill, concurrent) ----------------
         let mut draft: Option<GenOutput> = None;
@@ -1565,6 +1658,7 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                 logprobs: true,
                 thinking: Some(pair.s1.cfg.thinking),
                 cancel: Some(cancel.clone()),
+                conversation: keep_as.clone(),
                 ..Default::default()
             };
             let hard = matches!(dom, Domain::Math | Domain::Code);
@@ -1746,6 +1840,7 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                     logprobs: false,
                     thinking: Some(pair.s1.cfg.thinking),
                     cancel: Some(cancel.clone()),
+                    conversation: keep_as.clone(),
                     ..Default::default()
                 };
                 let (rtx, mut rrx) =
@@ -2254,6 +2349,7 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                         // Only the first candidate streams to the client; the others work silently.
                         let em_k = if k == 0 { em.clone() } else { Emitter(None) };
                         let msgs = &msgs;
+                        let keep_as = &keep_as;
                         let cancel = &cancel;
                         let verification = &verification;
                         let pair = &pair;
@@ -2265,6 +2361,7 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                             let sreq = GenRequest {
                                 memory_embeds: None,
                                 memory_placeholder: None,
+                                conversation: keep_as.clone(),
                                 idle_timeout_ms: None,
                                 messages: msgs.clone(),
                                 max_tokens: budget
@@ -2343,6 +2440,7 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                         let sreq_n = GenRequest {
                             memory_embeds: None,
                             memory_placeholder: None,
+                            conversation: keep_as.clone(),
                             idle_timeout_ms: None,
                             messages: msgs.clone(),
                             max_tokens: budget.saturating_add(cfg.deliberation.answer_max_tokens),
@@ -2776,6 +2874,9 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
             }
         }
 
+        if source_texts.iter().any(|t| !t.is_empty()) {
+            final_text = crate::support::tidy_citations(&final_text);
+        }
         // Phase 26: which sentences of the answer the passages support. Reported, never used to change the text.
         if cfg.knowledge.support_check
             && source_texts.iter().any(|t| !t.is_empty())
@@ -2913,6 +3014,7 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                 });
                 let inflight = self.inflight.clone();
                 let delay = Duration::from_millis(cfg.shadow.idle_delay_ms);
+                let keep = keep_as.clone();
                 let h = tokio::spawn(async move {
                     tokio::time::sleep(delay).await;
                     if inflight.load(Ordering::SeqCst) > 0 {
@@ -2923,7 +3025,7 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                     let _count = InflightCount(inflight);
                     for (target, thinking, kind) in targets {
                         let t = Instant::now();
-                        match target.shadow(&msgs, thinking, 1.0).await {
+                        match target.shadow(&msgs, thinking, 1.0, keep.as_deref()).await {
                             Ok((read, cached)) => {
                                 metrics::counter!("nafs_shadow_total", "kind" => kind).increment(1);
                                 tracing::info!(model = %target.role, kind, read, cached, ms = t.elapsed().as_millis() as u64, "shadow prefill between turns");

@@ -31,6 +31,9 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --release --locked -- -D warnings
       - run: cargo test --workspace --release --locked
+      # The engine's features through real processes, on a tiny random model: nothing is downloaded.
+      - run: cargo build --release --locked -p nafs-gateway -p nafs-smiley-server -p smiley-core --bins --example tiny_write
+      - run: python3 ../scripts/engine_live_check.py
   # Supply chain (rust/deny.toml): RustSec advisories, permissive licenses only, crates.io as the only source.
   supply-chain:
     runs-on: ubuntu-24.04
@@ -54,7 +57,9 @@ jobs:
       - run: node --check rust/crates/nafs-web/assets/app.js
       - run: python scripts/gen_config_schema.py   # the three shipped configurations must pass the generated schema
       - run: python scripts/site_check.py          # the website: links, assets, one h1, nothing loaded from another host
+      - run: python -m unittest discover -s training -p "test_*.py"   # the training data and promotion tool
       - run: python scripts/learn_check.py         # the Learn course: nafs-learn/1 schema, figures on disk, quiz and answers well formed
       - run: node --check rust/crates/nafs-web/assets/learn.js
+      - run: node --check rust/crates/nafs-web/assets/packs.js
       - run: node scripts/render_test.mjs          # the answer renderer
       - run: python scripts/gen_tables.py

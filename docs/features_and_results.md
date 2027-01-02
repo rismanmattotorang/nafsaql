@@ -29,6 +29,7 @@ Everything the project has built and measured, phase by phase, with the evidence
 | 🛡 **Hardened knowledge base and retrieval at scale (Phase 23)** | Uploads are streamed, capped and gated; a hostile zip, web page or PDF ends as a document error; deleting a base stops its training, forgets its caches and removes its passages from the stored replies (a 36-check security sweep passes). A base of 1,000 documents and 50,000 passages stays usable: search by meaning takes **0.37 s** through the store's index (22 ms from an optional in-memory copy), listing and counting take under half a second, and a words search takes a few seconds under load. Retrieval was tuned on 70 questions: the meaning arm is weighted 0.1 in the fusion, strong word matches are kept, common words are left out of a words search; model-written query expansion, near-duplicate removal and a reranker were measured and not adopted. The label stream collects verified drafts while the machine is idle, toward the 2,900 the calibrated gate needs. |
 | 📊 **Measured against Semantic Router and DeepSeek Harness (Phase 24)** | Their own benchmarks, run beside ours on the same loaded 4-core machine: a per-request routing signal costs 2.2 µs against 198 µs, cutting a 16K-token text to a budget takes 9 ms against 50 ms, the agent loop's host overhead is 1.75 ms against a 900 ms budget, and their hand-written AVX2 dot product is still 1.3 to 1.5x faster than ours (at most 0.2 % of a vector query). The gaps that were real were closed (a faster packer, an AVX2 kernel); a stronger embedder, trained jailbreak classifiers and an Envoy filter were measured or weighed and not adopted. |
 | 🚦 **The gate and the harness against vLLM Semantic Router and DeepSeek Harness (Phase 22)** | Both read in full. We were already ahead on what decides correctness (an expected-loss gate with a priced λ, exact verifiers, rollback, a stall guard, a sandbox); we copied the pure mechanisms: **certified per-bin risk** (a draft is kept only in a calibration bin whose Clopper–Pearson error bound is within `max_risk`), **a declared unknown policy** when a feature is missing, **reask** detection, a **polarity guard** on retrieval memory, and in the harness an **anchored token meter**, **prune-then-compact**, **no edit from a reply cut at the budget**, and a **repeat notice**. See `docs/research/router_harness_comparison.md` and decision 015. |
+| ⚙️ **CPU engine upgrade (Phase 49)** | Replies held to a JSON Schema, a list of choices or a pattern, token by token; `POST /v1/decide` answers questions about a text with fitted probabilities and writes nothing; conversations are kept on disk over a restart (ready again in 2 to 14 % of the time it takes to read them); guessing ahead that pauses itself; kernels for AVX-512 and ARM; calibration of your computer with before and after. On a cloud machine with AVX-512, prompts are read in about 20 % less time than by the 0.4.0 engine, and writing takes the same time. The reference machine has not been measured yet. `benchmarks/engine_phase49/` |
 | 🔌 **Three serving profiles** | llama.cpp on bare metal (the reference), vLLM's CPU backend in Docker, and **Smiley Core**, the project owner's own Rust CPU engine (vendored in `rust/crates/smiley-core`, served by `nafs-smiley-server`), behind one OpenAI-compatible gateway; the switch between them is warm-first. |
 
 <table>
@@ -101,7 +102,10 @@ Everything the project has built and measured, phase by phase, with the evidence
 | A sequential test on the mean-log-prob early escalation | Wald's bound: ≥ 260 tokens to separate the threshold from its 0.04 margin at 5 % error; drafts are 47–291 tokens | kept as a measured heuristic, never made more aggressive |
 | Quantum-consciousness mechanisms (Orch OR and descendants) | decoherence 10⁻¹³ s against 10⁻³ s dynamics; a CPU can follow at most ~30 two-level systems | nothing transfers as an algorithm; negative result, `docs/research/quantum_neuro_review.md` |
 | Concurrent hedged candidates on System 2 (Phase 13) | batched decode gain falls from **2.7× to 1.5×** between short context and 1,600 tokens, so a round of four costs 2.2–3.4 single attempts; 8 hard code items: 4/8 and 3/8 verified by the sequential loop (two runs) against 4/8 hedged, no faster on failing items | implemented and tested, **off by default** (`deliberation.parallel`): `benchmarks/parallel_ab.json`, `batch_scaling_system2_depth*.json` |
-| n-gram self-speculation (llama.cpp `ngram-simple`, `-map-k`, `-mod`) | best **1.12×** (code repair, 71 % of drafts accepted), worst **0.84×** (JSON) | not adopted: `benchmarks/ngram_ab_system1.json` |
+| Reordering found passages by the quick model's yes/no decision (Phase 49, `[knowledge] rerank_n`) | the right passage first in **89 %** of 131 searches against 79 %, for about 7 s a question | too slow for its 3 s budget; **off**, and yours to turn on: `benchmarks/decide/rerank.json` |
+| n-gram self-speculation (llama.cpp `ngram-simple`, `-map-k`, `-mod`) | best **1.12×** (code repair, 71 % of drafts accepted), worst **0.84×** (JSON) | llama.cpp's version not adopted: `benchmarks/ngram_ab_system1.json`. Our own engine's version pauses itself when it does not pay, and is on (next table row) |
+| Guessing ahead from the text already in the conversation, Smiley Core (Phase 49; a 4-core cloud Xeon, not the reference machine) | quick model **1.78×** on code edits, 1.26× extraction, 1.15× answers from passages, 1.05× new text; careful model 1.04×, 1.19×, 1.15×, 1.01×; all 58 replies the same as without it | **on by default**: `benchmarks/engine_phase49/` |
+| Deciding with the quick model instead of today's signals (Phase 49) | made-up answers: AUC 0.881 against 0.902 today; routing 0.824 against 0.809 after the draft, within chance | not adopted: `benchmarks/decide/` |
 | q8_0 KV cache with flash attention, for batched decode | 6.36 vs 6.14 tok/s at 1,600 tokens; worse at 800 | f16 cache stays: `benchmarks/batch_scaling_system2_kvq8_*.json` |
 
 **Quality of the build** (final validation run, 31 October 2026, one quiet host; `benchmarks/harness_sweep.json`, `benchmarks/e2e_sweep.json`):
@@ -256,6 +260,30 @@ Ontology Anything's hosted multi-view strategies, its symbolic extractor, schema
 Details: [assessment](research/ontology_anything_assessment.md), [specification](spec/ontology_upgrade_spec.md),
 [decision 031](decisions/031-ontology-phase41.md).
 
+## Phase 48: knowledge packs from web addresses (2027-01-02)
+
+A web address or files become a pack that can be questioned, studied and kept up to date (`nafs-crawl`, `nafs-kb`). The
+page is read by rules and shown before it is added; the crawler obeys robots.txt and refuses private addresses on every
+redirect; a changed page keeps the index and graph facts of its unchanged passages; questions can be limited to chosen
+sources; two sources that disagree are shown side by side. Measured on 22 real pages (Wikipedia, the Rust book, a
+paper; `benchmarks/packs_phase48/`):
+
+| What | Result |
+|---|---|
+| The right passage is among the first four, 36 questions with known answers | 30; 31 in the first eight |
+| The quick model's answers to the same 36 questions | 31 right, about 11 s each (32 in the two runs before it) |
+| Questions the pack does not cover | 4 of 4 declined |
+| Passages that keep their index after a sentence is added to a page, 13 pages | 96.7 % |
+| Text of 12 Wikipedia pages found in the stored pages, against the encyclopedia's own plain text | at least 98.5 % on every page |
+
+Hardware: a four-core cloud machine (Intel Xeon, 15 GB), except the page text, measured on the reference iMac. An answer is
+judged by a pattern written before the run. Before two fixes the same questions gave 32 of 36 and none of the four
+uncovered questions declined.
+
+Not built: pages that need scripts, pages behind a sign-in, OCR. Details: [specification](../SPECS.md),
+[decision 033](decisions/033-knowledge-packs-phase48.md),
+[assessment](research/open_ontologies_auto_ontology_assessment.md).
+
 ## The numbers at a glance (moved from the README, Phase 25)
 
 Measured on one 4-core Intel i3-8100 with no GPU, shared with other work, so absolute speeds are lower bounds. Every figure comes from a stored run in [`benchmarks/`](../benchmarks/).
@@ -270,7 +298,7 @@ Measured on one 4-core Intel i3-8100 with no GPU, shared with other work, so abs
 | Your documents at scale | 1,000 documents / 50,000 passages: search by meaning in **0.4 s**, listing under **0.3 s**; a security sweep of uploads and deletion passes **36/36** |
 | Security and quality | **507** Rust tests, **26/26** security probes, **69/69** end-to-end checks |
 
-We also publish what did not work: speculative decoding, 1-bit weights, concurrent hedging, a larger embedding model and more. See [features and measured results](features_and_results.md).
+We also publish what did not work: speculative decoding with a second model, 1-bit weights, concurrent hedging, a larger embedding model and more. See [features and measured results](features_and_results.md).
 
 ## How it compares
 

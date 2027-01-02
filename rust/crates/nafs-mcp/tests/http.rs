@@ -114,7 +114,7 @@ async fn a_legacy_client_initializes_and_lists_tools_without_a_session() {
     )
     .await;
     assert_eq!(status, 200);
-    assert_eq!(body["result"]["tools"].as_array().unwrap().len(), 18);
+    assert_eq!(body["result"]["tools"].as_array().unwrap().len(), 19);
     assert!(body["result"].get("resultType").is_none());
     // A client older than 2025-06-18 sends no version header.
     let (status, body) = json_of(h.post(&req(3, "ping", json!({}))).send().await.unwrap()).await;

@@ -1,4 +1,6 @@
 //! `nafs-aql-desktop`: the Nafs-Aql desktop app.
+// A release build on Windows is a window program: without this a console window opens beside the app.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 use gpui::{App, Menu, MenuItem, OsAction, QuitMode, SystemMenuType};
 use nafs_desktop::{app, init, input, open_main_window, prefs::Prefs, ui::Assets};

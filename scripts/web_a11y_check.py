@@ -19,7 +19,7 @@ What it checks, on Chat, Rooms, Knowledge, Code, Files and Learn, in the light a
 
 Usage: python3 scripts/web_a11y_check.py [--base http://127.0.0.1:8080] [--out DIR] [--shots] [--only pages,dialogs,...]
 Without --base it serves rust/crates/nafs-web/assets itself on a free 127.0.0.1 port, with small canned answers
-for the API (one chat, one knowledge base, a few files, the real Learn course), so no gateway and no model is
+for the API (one chat, one knowledge pack, a few files, the real Learn course), so no gateway and no model is
 needed. With --base it checks a running gateway (it only reads; it sends no question). Only the standard library
 and Google Chrome are needed. Exit status 0 when every check passes.
 """
@@ -80,6 +80,12 @@ CONV = {"conversation_id": "c-1", "title": "How long is the trip?", "training_op
 KB = {"id": "kb-1", "name": "Timetables", "description": "Train times for the winter", "documents": 1, "chunks": 12, "chars": 5400}
 DOC = {"id": "doc-1", "title": "Winter timetable", "filename": "winter.pdf", "kind": "pdf", "bytes": 48213, "pages": 4, "status": "ready",
        "n_chunks": 12, "n_embedded": 12, "n_graphed": 0, "created_at": NOW}
+UNIT = {"id": "u-1", "kb": "kb-1", "kind": "web", "title": "Winter timetable online", "url": "https://example.org/winter", "summary": "Departures and arrivals.",
+        "status": "ready", "pages": 1, "passages": 12, "embedded": 12, "graphed": 0, "reading": 0, "gone": 0, "bytes": 48213, "chars": 5400, "refresh": "weekly",
+        "plan": {"scope": "page", "max_pages": 1, "max_depth": 0, "focus": "", "picks": [], "only_picks": False, "graph": False},
+        "outcome": {"new": 1, "changed": 0, "unchanged": 0, "gone": 0, "fetched": 2, "stopped": False, "error": None, "skipped_total": 1,
+                    "skipped": [{"url": "https://example.org/private", "reason": "robots", "detail": "the site asks programs not to read it"}]},
+        "created_at": NOW, "checked_at": NOW, "changed_at": NOW}
 FS = {"nafs://": [{"uri": "nafs://kb", "name": "kb", "dir": True, "l0": "Your documents"}, {"uri": "nafs://memory", "name": "memory", "dir": True, "l0": "What is remembered"},
                   {"uri": "nafs://skills", "name": "skills", "dir": True, "l0": "Instructions for tasks"}, {"uri": "nafs://sessions", "name": "sessions", "dir": True, "l0": "Chats saved as files"}]}
 RUN = {"id": "run-1", "status": "verified", "task": "Write a function median(xs) that returns the median of a list of numbers.", "created_at": NOW, "max_steps": 6,
@@ -127,6 +133,14 @@ def stub_get(path, q):
         return {"bases": [KB]}
     if path == "/v1/kb/kb-1/documents":
         return {"documents": [DOC]}
+    if path == "/v1/kb/kb-1/units":
+        return {"units": [UNIT]}
+    if path == "/v1/kb/kb-1/units/u-1":
+        return dict(UNIT, documents=[dict(DOC, unit="u-1", url=UNIT["url"], fetched_at=NOW)])
+    if path == "/v1/kb/kb-1/criteria":
+        return {"about": "", "min_relevance": 0, "include": [], "exclude": [], "min_words": 0, "languages": []}
+    if path == "/v1/kb/kb-1/graph/conflicts":
+        return {"conflicts": []}
     if path == "/v1/kb/kb-1/graph":
         return {"enabled": True, "source": "model", "nodes": [], "edges": [], "stats": {"entities": 0, "relations": 0, "communities": 0}, "progress": {"passages": 12, "passages_read": 0}}
     if path == "/v1/kb/kb-1":
@@ -196,7 +210,7 @@ class Stub(http.server.BaseHTTPRequestHandler):
         path = u.path
         q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
         name = "index.html" if path == "/" else path.lstrip("/")
-        if name in ("index.html", "app.js", "app.css", "render.js", "learn.js", "learn.css", "nivo.js", "favicon.svg"):
+        if name in ("index.html", "app.js", "app.css", "render.js", "learn.js", "packs.js", "learn.css", "nivo.js", "favicon.svg"):
             mime = {"js": "text/javascript; charset=utf-8", "css": "text/css; charset=utf-8", "svg": "image/svg+xml"}.get(name.rsplit(".", 1)[-1], "text/html; charset=utf-8")
             with open(os.path.join(ASSETS, name), "rb") as f:
                 return self.reply(200, f.read(), mime)
@@ -752,7 +766,7 @@ def main():
         base = BASE
     port = free_port()
     prof = tempfile.mkdtemp(prefix="nafs-a11y-")
-    chrome = subprocess.Popen([CHROME, "--headless=new", f"--remote-debugging-port={port}", f"--user-data-dir={prof}", "--no-first-run",
+    chrome = subprocess.Popen([CHROME, "--headless=new", *(["--no-sandbox"] if os.geteuid() == 0 else []), f"--remote-debugging-port={port}", f"--user-data-dir={prof}", "--no-first-run",
                                "--no-default-browser-check", "--window-size=1280,820", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     errors = []
     try:

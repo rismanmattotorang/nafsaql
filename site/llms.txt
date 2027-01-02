@@ -8,9 +8,10 @@ Facts for readers of this file:
 - Nafs-Aql is a product of Dirac.id (https://dirac.id).
 - Reference machine for every number: one shared 4-core Intel i3-8100, 32 GB, no GPU. Comparisons use tens of items and interleaved runs; they show direction, not release-grade statistics.
 - Labels on answers: Checked (an exact check passed), Cross-checked (independent attempts agree; not a proof), Not checked, and "Not sure" when nothing earned acceptance.
-- Quick start: `git clone https://github.com/rismanmattotorang/nafsaql.git && cd nafsaql`, then `make models`, then `make up`; open http://127.0.0.1:8080; `make down` stops it. Needs Rust 1.96+, Python 3.10+, about 4 GB of disk.
+- Quick start: `git clone https://github.com/rismanmattotorang/nafsaql.git && cd nafsaql`, then `make models`, then `make up`; open http://127.0.0.1:8080; `make down` stops it. Needs Rust 1.96+, Python 3.11+, about 4 GB of disk.
 - Stated limits: small models; slow for long answers; a reworded question finds its passage in the first eight only about a quarter of the time; the support check cannot catch a wrong number taken from the right passage; scanned PDFs cannot be read; no accounts; the release-scale evaluation has not been done.
-- Ways to use it: a Web app at http://127.0.0.1:8080, a native desktop app for macOS and Windows, a terminal client (`nafs`, new in 0.4.0) and an MCP server (`nafs-mcp`, new in 0.4.0: 23 tools over stdio or Streamable HTTP, read-only unless started with `--allow-write`, protocol revisions 2024-11-05 to 2026-07-28).
+- Ways to use it: a Web app at http://127.0.0.1:8080, a native desktop app for macOS, Linux and Windows, a terminal client (`nafs`, new in 0.4.0) and an MCP server (`nafs-mcp`, new in 0.4.0: 26 tools over stdio or Streamable HTTP, read-only unless started with `--allow-write`, protocol revisions 2024-11-05 to 2026-07-28).
+- Version 0.5.0 adds knowledge packs: paste a web address or drop files; a crawler that obeys robots.txt and refuses private addresses reads the pages on your computer, keeps them up to date passage by passage, and answers cite the page and the date it was read.
 - Release 0.4.0 was made while the reference machine was under load: it adds features, limits and tests (47 MCP unit tests and 43 conformance checks against a stand-in gateway, 79 terminal-client tests, a gateway load test with a mock model server) and claims no speed gain. Four code-agent items are off by default because they were not measured on a live model.
 - No deployments, customers or certifications are claimed.
 
@@ -47,6 +48,11 @@ Facts for readers of this file:
 - [Assumptions](https://github.com/rismanmattotorang/nafsaql/blob/main/ASSUMPTIONS.md): every judgement call and its impact if wrong
 - [Benchmarks](https://github.com/rismanmattotorang/nafsaql/tree/main/benchmarks): the stored runs
 - [Licence](https://github.com/rismanmattotorang/nafsaql/blob/main/LICENSE): Apache License 2.0
+
+## Version 0.5.0
+
+- [Release notes](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/release/RELEASE-0.5.0.md): knowledge packs from web addresses and files, what was checked and the known limits
+- [Specification](https://github.com/rismanmattotorang/nafsaql/blob/main/SPECS.md) and [decision 033](https://github.com/rismanmattotorang/nafsaql/blob/main/docs/decisions/033-knowledge-packs-phase48.md)
 
 ## Release 0.4.0
 

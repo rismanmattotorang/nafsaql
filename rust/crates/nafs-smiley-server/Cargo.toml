@@ -22,4 +22,5 @@ tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 futures = { workspace = true }
 llguidance = { workspace = true }
-toktrie = { workspace = true }
+
+libc = { workspace = true }

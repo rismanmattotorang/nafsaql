@@ -1,0 +1,74 @@
+[
+ {
+  "page": "Turing's proof",
+  "words": 6291,
+  "recall": 1.0,
+  "precision": 0.9163
+ },
+ {
+  "page": "Bletchley Park",
+  "words": 6524,
+  "recall": 1.0,
+  "precision": 0.9516
+ },
+ {
+  "page": "Alan Turing: The Enigma",
+  "words": 248,
+  "recall": 1.0,
+  "precision": 0.8212
+ },
+ {
+  "page": "List of things named after Alan Turing",
+  "words": 321,
+  "recall": 1.0,
+  "precision": 0.9497
+ },
+ {
+  "page": "Alan Turing law",
+  "words": 1537,
+  "recall": 1.0,
+  "precision": 0.9903
+ },
+ {
+  "page": "Alan Turing",
+  "words": 9447,
+  "recall": 0.9998,
+  "precision": 0.9635
+ },
+ {
+  "page": "New Caledonian barn owl",
+  "words": 231,
+  "recall": 0.9957,
+  "precision": 0.9163
+ },
+ {
+  "page": "Western barn owl",
+  "words": 4505,
+  "recall": 1.0,
+  "precision": 0.9834
+ },
+ {
+  "page": "Masked owl",
+  "words": 50,
+  "recall": 1.0,
+  "precision": 0.9615
+ },
+ {
+  "page": "Owl",
+  "words": 5270,
+  "recall": 0.9991,
+  "precision": 0.9571
+ },
+ {
+  "page": "Rivero's barn owl",
+  "words": 70,
+  "recall": 0.9857,
+  "precision": 0.7667
+ },
+ {
+  "page": "Barn owl",
+  "words": 156,
+  "recall": 1.0,
+  "precision": 0.9873
+ }
+]

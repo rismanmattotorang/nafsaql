@@ -7,7 +7,7 @@ use axum::middleware;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use nafs_core::config::KnowledgeCfg;
+use nafs_core::config::{CrawlCfg, KnowledgeCfg};
 use nafs_kb::{ChunkOpts, Kb, KbConfig, KbError, StoreConfig};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -17,7 +17,7 @@ use crate::api::AppState;
 
 /// Build the service from `[knowledge]`; `None` when it is turned off. The password is read from its file now, so a
 /// missing file shows up as "unavailable" with the reason rather than as a failed login later.
-pub fn from_config(k: &KnowledgeCfg) -> Option<Arc<Kb>> {
+pub fn from_config(k: &KnowledgeCfg, w: &CrawlCfg) -> Option<Arc<Kb>> {
     if !k.enabled {
         return None;
     }
@@ -71,6 +71,15 @@ pub fn from_config(k: &KnowledgeCfg) -> Option<Arc<Kb>> {
             parse_timeout_s: k.parse_timeout_s.max(1),
             search_timeout_s: k.search_timeout_s.max(1),
         },
+        crawl: w.enabled.then(|| nafs_kb::CrawlConfig {
+            user_agent: w.user_agent.clone(),
+            delay_ms: w.delay_ms,
+            max_pages: w.max_pages.max(1),
+            max_page_mb: w.max_page_mb.max(1),
+            max_file_mb: w.max_file_mb.max(1),
+            timeout_s: w.timeout_s,
+            allow_private_hosts: w.allow_private_hosts.clone(),
+        }),
     }))
 }
 
@@ -161,6 +170,7 @@ pub fn routes(state: AppState) -> Router<AppState> {
             "/v1/kb/{kb}/memory/runs/{run}/activate",
             post(crate::memory_runs::activate),
         )
+        .merge(crate::packs::routes())
         .layer(tower_http::limit::RequestBodyLimitLayer::new(
             2 * 1024 * 1024,
         ));
@@ -208,7 +218,7 @@ impl IntoResponse for KbApiError {
     }
 }
 
-type KbResult<T> = Result<T, KbApiError>;
+pub(crate) type KbResult<T> = Result<T, KbApiError>;
 
 fn service(s: &AppState) -> Result<&Arc<Kb>, KbApiError> {
     s.kb.as_ref().ok_or_else(|| {
@@ -218,7 +228,7 @@ fn service(s: &AppState) -> Result<&Arc<Kb>, KbApiError> {
     })
 }
 
-async fn ready(s: &AppState) -> Result<&Arc<Kb>, KbApiError> {
+pub(crate) async fn ready(s: &AppState) -> Result<&Arc<Kb>, KbApiError> {
     let kb = service(s)?;
     kb.ready().await?;
     Ok(kb)
@@ -252,6 +262,8 @@ async fn status(State(s): State<AppState>) -> Json<Value> {
             "max_documents_per_base": c.max_documents_per_base, "max_chunks_per_document": c.max_chunks_per_document,
             "max_queued_jobs": c.max_queued_jobs, "parse_timeout_s": c.parse_timeout_s, "search_timeout_s": c.search_timeout_s,
             "max_concurrent_trainers": c.max_concurrent_trainers, "vector_cache_mb": c.vector_cache_mb },
+        "crawl": { "enabled": kb.crawl_enabled(), "user_agent": s.cfg.crawl.user_agent, "delay_ms": s.cfg.crawl.delay_ms,
+            "max_pages": s.cfg.crawl.max_pages, "open": kb.crawls_open() },
         "kinds": nafs_kb::parse::Kind::ALL.iter().map(|k| k.as_str()).collect::<Vec<_>>(),
     }))
 }
@@ -259,6 +271,7 @@ async fn status(State(s): State<AppState>) -> Json<Value> {
 async fn list_kbs(State(s): State<AppState>) -> KbResult<Json<Value>> {
     let kb = ready(&s).await?;
     // `memory` per base (Phase 6): chat may only offer memory mode for a base that has a module to read it with.
+    let units = kb.unit_counts().await?;
     let bases: Vec<Value> = kb
         .store()
         .list_kbs()
@@ -270,6 +283,12 @@ async fn list_kbs(State(s): State<AppState>) -> KbResult<Json<Value>> {
                     .is_some();
             let mut v = serde_json::to_value(b).unwrap_or_default();
             v["memory"] = json!(has);
+            let (web, reading) = units
+                .get(v["id"].as_str().unwrap_or(""))
+                .copied()
+                .unwrap_or_default();
+            v["web_units"] = json!(web);
+            v["crawling"] = json!(reading);
             v
         })
         .collect();
@@ -512,6 +531,9 @@ struct SearchReq {
     /// "store" answers through the store as every search did before the in-process index; for comparing the two.
     #[serde(default)]
     engine: Option<String>,
+    /// Units or documents to search in; all of the pack when empty (FR-P50).
+    #[serde(default)]
+    units: Vec<String>,
 }
 
 async fn search(
@@ -540,15 +562,14 @@ async fn search(
     if engine == nafs_kb::Engine::Store || kb.index_of(&id).await?.is_none() {
         kb.store().get_kb(&id).await?;
     }
-    let r = kb
-        .search_with(
-            &id,
-            &b.query,
-            b.k.unwrap_or(kb.config().search_k),
-            mode,
-            engine,
-        )
-        .await?;
+    let k = b.k.unwrap_or(kb.config().search_k);
+    let mut r = if b.units.is_empty() {
+        kb.search_with(&id, &b.query, k, mode, engine).await?
+    } else {
+        let docs = kb.documents_of(&id, &b.units).await?;
+        kb.find_in(&id, &b.query, k, mode, docs).await?
+    };
+    kb.add_sources(&mut r.results).await?;
     Ok(Json(json!(r)))
 }
 
@@ -863,7 +884,7 @@ const MEMORY_PROBE_QUESTIONS: [&str; 3] = [
 
 /// Why a module is passed over, in words that read inside the chat note "Memory could not be read (...); the
 /// passages were used instead."
-const MEMORY_UNINFORMATIVE: &str = "the memory of this knowledge base carries no information about the question, because it was trained too briefly";
+const MEMORY_UNINFORMATIVE: &str = "the memory of this knowledge pack carries no information about the question, because it was trained too briefly";
 
 /// Phase 26: whether a memory module may answer. What the trainer saved beside the weights decides; a module saved
 /// before it wrote any is judged by the memories it gives the probe questions; with neither, nothing is known yet.
@@ -878,7 +899,7 @@ pub fn memory_usable(
     }
 }
 
-/// A knowledge base's module with its documents prepared: what a question is read against.
+/// A knowledge pack's module with its documents prepared: what a question is read against.
 struct ReadyMemory {
     reader: Arc<MemoryReader>,
     ckpt: Key,
@@ -936,7 +957,7 @@ impl MemoryReader {
         (p.to_path_buf(), t)
     }
 
-    /// The checkpoint a knowledge base would be answered from, without loading it: its activated run, else the
+    /// The checkpoint a knowledge pack would be answered from, without loading it: its activated run, else the
     /// global one.
     fn checkpoint_for(&self, kb: &str) -> Option<Key> {
         crate::memory_runs::active_checkpoint(&self.files_dir, kb)
@@ -972,7 +993,7 @@ impl MemoryReader {
         }
     }
 
-    /// The module for a knowledge base: its activated run, else the global checkpoint. Loading one reads hundreds of
+    /// The module for a knowledge pack: its activated run, else the global checkpoint. Loading one reads hundreds of
     /// megabytes, so it must not run on a runtime thread; the caller hands this to `spawn_blocking`.
     fn module_for(&self, kb: &str) -> Result<(Key, Arc<nafs_memorilla::MemoryModule>), String> {
         if let Some(p) = crate::memory_runs::active_checkpoint(&self.files_dir, kb) {
@@ -1006,7 +1027,7 @@ impl MemoryReader {
             .clone()
             .map(|(p, m)| (Self::stamp(&p), m))
             .ok_or_else(|| {
-                "no memory module for this knowledge base: train one on the Knowledge page"
+                "no memory module for this knowledge pack: train one on the Knowledge page"
                     .to_string()
             })
     }
@@ -1039,7 +1060,7 @@ impl ChatKnowledge {
         }
     }
 
-    /// Whether this knowledge base has a memory module to read (its own activated run, or the global checkpoint).
+    /// Whether this knowledge pack has a memory module to read (its own activated run, or the global checkpoint).
     /// Only the checkpoint's presence is checked: loading one takes seconds and `auto` runs on every request.
     fn has_memory(&self, kb: &str) -> bool {
         self.memory.as_ref().is_some_and(|m| {
@@ -1167,7 +1188,7 @@ impl ChatKnowledge {
                         .await
                         .map_err(|e| e.to_string())?;
                     if n == 0 {
-                        return Err("this knowledge base has no meaning index yet".into());
+                        return Err("this knowledge pack has no meaning index yet".into());
                     }
                     let m = module.clone();
                     let p = tokio::task::spawn_blocking(move || m.prepare_rows(&rows, n))
@@ -1290,6 +1311,7 @@ impl nafs_core::knowledge::Knowledge for ChatKnowledge {
         query: &'a str,
         k: usize,
         mode: &'a str,
+        units: &'a [String],
     ) -> nafs_core::knowledge::BoxFuture<'a, Result<nafs_core::knowledge::Retrieved, String>> {
         Box::pin(async move {
             let base = self
@@ -1298,24 +1320,39 @@ impl nafs_core::knowledge::Knowledge for ChatKnowledge {
                 .get_kb(kb)
                 .await
                 .map_err(|e| e.to_string())?;
+            let docs = match units {
+                [] => None,
+                u => Some(
+                    self.kb
+                        .documents_of(kb, u)
+                        .await
+                        .map_err(|e| e.to_string())?,
+                ),
+            };
             // Graph mode (FR-K22): facts around the question's entities, and passages that mention them first. A
             // passage the graph brought in (a fact's evidence) has no similarity score and is kept.
-            let (facts, r, graph) = if mode == "graph" && self.kb.graph_enabled() {
+            let (facts, mut r, graph) = if mode == "graph" && self.kb.graph_enabled() {
                 let (facts, r) = self
                     .kb
-                    .graph_search(kb, query, (k * 2).max(8))
+                    .graph_search(kb, query, (k * 2).max(8), docs.as_ref())
                     .await
                     .map_err(|e| e.to_string())?;
                 (facts, r, true)
             } else {
                 // Search deeper than k so the filter has room, then keep the best k that pass.
-                let r = self
-                    .kb
-                    .search(kb, query, (k * 2).max(8), nafs_kb::SearchMode::Hybrid)
-                    .await
-                    .map_err(|e| e.to_string())?;
+                let (deep, hybrid) = ((k * 2).max(8), nafs_kb::SearchMode::Hybrid);
+                let r = match docs {
+                    Some(d) => self.kb.find_in(kb, query, deep, hybrid, d).await,
+                    None => self.kb.search(kb, query, deep, hybrid).await,
+                }
+                .map_err(|e| e.to_string())?;
                 (Vec::new(), r, false)
             };
+            // Which page a passage is from, and when it was read (FR-P34, FR-P51).
+            self.kb
+                .add_sources(&mut r.results)
+                .await
+                .map_err(|e| e.to_string())?;
             let hits = if graph {
                 r.results
                     .into_iter()
@@ -1359,6 +1396,8 @@ impl nafs_core::knowledge::Knowledge for ChatKnowledge {
                     score: h.score,
                     lexical_score: h.lexical_score,
                     vector_score: h.vector_score,
+                    url: h.url,
+                    fetched_at: h.fetched_at,
                 })
                 .collect();
             // FR-K59: the arms that ran, and a note for each that did not, so a reply never implies a search it
@@ -1575,6 +1614,8 @@ mod tests {
             rank: 1,
             lexical_score: Some(2.0),
             vector_score: v,
+            url: None,
+            fetched_at: None,
         }
     }
 

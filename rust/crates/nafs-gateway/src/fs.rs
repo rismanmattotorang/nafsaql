@@ -1,5 +1,5 @@
 //! Phase 29: the context filesystem's routes (`docs/spec/context_fs_spec.md` §2). One `nafs://` namespace over the
-//! knowledge bases (`nafs-kb`), and the memory files, skills and committed sessions (`nafs-memory`); layered reads
+//! knowledge packs (`nafs-kb`), and the memory files, skills and committed sessions (`nafs-memory`); layered reads
 //! (L0, L1, L2), scoped `find`, rule-planned `search`, session commit with its memory diff, and compile.
 
 use axum::extract::{Path, Query, State};
@@ -69,7 +69,7 @@ fn parse_uri(s: Option<&str>) -> ApiResult<Uri> {
 fn kb_of(s: &AppState) -> ApiResult<Arc<nafs_kb::Kb>> {
     s.kb.clone().ok_or_else(|| {
         ApiError(NafsError::BackendUnavailable(
-            "the knowledge base is turned off".into(),
+            "the knowledge pack is turned off".into(),
         ))
     })
 }
@@ -1204,7 +1204,7 @@ async fn compile_route(
 ) -> ApiResult<Json<Value>> {
     let u = parse_uri(Some(&b.from))?;
     let (Some(Space::Kb), [base]) = (u.space, u.path.as_slice()) else {
-        return Err(bad("compile reads one knowledge base: nafs://kb/<base>"));
+        return Err(bad("compile reads one knowledge pack: nafs://kb/<base>"));
     };
     let kb = kb_of(&s)?;
     let info = kb.store().get_kb(base).await.map_err(kb_err)?;

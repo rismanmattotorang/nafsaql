@@ -10,8 +10,14 @@ use crate::chat::{ChatEvent, ChatPage, shortcut};
 use crate::input::{InputEvent, TextInput};
 use crate::learn::LearnPage;
 use crate::pages::{
-    code::CodePage, files::FilesPage, knowledge::KnowledgePage, rooms::RoomsPage,
-    settings::SettingsPage, status::StatusPage,
+    code::CodePage,
+    decide::DecidePage,
+    files::FilesPage,
+    knowledge::{KnowledgeEvent, KnowledgePage},
+    rooms::RoomsPage,
+    settings::SettingsPage,
+    speed::SpeedPage,
+    status::StatusPage,
 };
 use crate::prefs::Prefs;
 use crate::theme::{Theme, ThemePref, alpha, theme};
@@ -66,6 +72,8 @@ pub enum Page {
     Code,
     Files,
     Learn,
+    Decide,
+    Speed,
     Status,
     Settings,
 }
@@ -79,6 +87,8 @@ impl Page {
             Page::Code => "Code",
             Page::Files => "Files",
             Page::Learn => "Learn",
+            Page::Decide => "Decide",
+            Page::Speed => "Speed",
             Page::Status => "Status",
             Page::Settings => "Settings",
         }
@@ -91,11 +101,17 @@ impl Page {
             Page::Code => "r_code",
             Page::Files => "r_files",
             Page::Learn => "learn",
+            Page::Decide => "r_decide",
+            Page::Speed => "r_bench",
             Page::Status => "r_system",
             Page::Settings => "settings",
         }
     }
-    pub fn all() -> [Page; 7] {
+    /// Shown in the rail only when Advanced is on, as in the Web app.
+    fn advanced(self) -> bool {
+        matches!(self, Page::Decide | Page::Speed | Page::Status)
+    }
+    pub fn all() -> [Page; 9] {
         [
             Page::Chat,
             Page::Rooms,
@@ -103,6 +119,8 @@ impl Page {
             Page::Code,
             Page::Files,
             Page::Learn,
+            Page::Decide,
+            Page::Speed,
             Page::Status,
         ]
     }
@@ -118,6 +136,8 @@ pub struct Workspace {
     code: Option<Entity<CodePage>>,
     files: Option<Entity<FilesPage>>,
     learn: Option<Entity<LearnPage>>,
+    decide: Option<Entity<DecidePage>>,
+    speed: Option<Entity<SpeedPage>>,
     status: Option<Entity<StatusPage>>,
     settings: Option<Entity<SettingsPage>>,
     palette: Option<Entity<TextInput>>,
@@ -175,6 +195,8 @@ impl Workspace {
             code: None,
             files: None,
             learn: None,
+            decide: None,
+            speed: None,
             status: None,
             settings: None,
             palette: None,
@@ -308,6 +330,9 @@ impl Workspace {
 
     pub fn go(&mut self, p: Page, window: &mut Window, cx: &mut Context<Self>) {
         self.page = p;
+        if let Some(s) = self.speed.as_ref().filter(|_| p != Page::Speed) {
+            s.update(cx, |s, _| s.rest());
+        }
         match p {
             Page::Chat => {
                 let c = self.chat.read(cx).composer.clone();
@@ -317,7 +342,21 @@ impl Workspace {
                 self.rooms = Some(cx.new(|cx| RoomsPage::new(window, cx)))
             }
             Page::Knowledge if self.knowledge.is_none() => {
-                self.knowledge = Some(cx.new(|cx| KnowledgePage::new(window, cx)))
+                let page = cx.new(|cx| KnowledgePage::new(window, cx));
+                // "Ask" on the page: Chat opens with the pack and the chosen sources.
+                self._subs.push(cx.subscribe_in(
+                    &page,
+                    window,
+                    |this, _, e: &KnowledgeEvent, window, cx| {
+                        let KnowledgeEvent::Ask { kb, units, draft } = e;
+                        this.go(Page::Chat, window, cx);
+                        this.chat.update(cx, |c, cx| {
+                            c.ask_pack(kb.clone(), units.clone(), draft.clone(), cx);
+                            c.focus_composer(window, cx);
+                        });
+                    },
+                ));
+                self.knowledge = Some(page)
             }
             Page::Code if self.code.is_none() => {
                 self.code = Some(cx.new(|cx| CodePage::new(window, cx)))
@@ -327,6 +366,14 @@ impl Workspace {
             }
             Page::Learn if self.learn.is_none() => {
                 self.learn = Some(cx.new(|cx| LearnPage::new(window, cx)))
+            }
+            Page::Decide if self.decide.is_none() => self.decide = Some(cx.new(DecidePage::new)),
+            Page::Speed => {
+                if let Some(s) = &self.speed {
+                    s.update(cx, |s, cx| s.reload(cx));
+                } else {
+                    self.speed = Some(cx.new(SpeedPage::new));
+                }
             }
             Page::Status => {
                 if let Some(s) = &self.status {
@@ -561,7 +608,7 @@ impl Workspace {
         }
         self.shortcuts = false;
         let input = cx.new(|cx| {
-            TextInput::new(cx, "Type a command, a page, a chat or a knowledge base")
+            TextInput::new(cx, "Type a command, a page, a chat or a knowledge pack")
                 .single_line()
                 .list_nav()
         });
@@ -628,7 +675,8 @@ impl Workspace {
             .py(px(8.))
             .rounded(px(10.))
             .cursor_pointer()
-            .text_size(px(11.))
+            // Linux falls back to wider fonts, and "Knowledge" must stay on one line.
+            .text_size(px(if cfg!(target_os = "linux") { 10. } else { 11. }))
             .text_color(if active {
                 gpui::white().into()
             } else {
@@ -646,7 +694,7 @@ impl Workspace {
                     t.rail_text.into()
                 },
             ))
-            .child(p.title())
+            .child(div().whitespace_nowrap().child(p.title()))
         };
         let health = self.health;
         div()
@@ -676,7 +724,7 @@ impl Workspace {
             .children(
                 Page::all()
                     .into_iter()
-                    .filter(|p| *p != Page::Status || self.prefs.advanced)
+                    .filter(|p| !p.advanced() || self.prefs.advanced)
                     .map(|p| item(p, cx)),
             )
             .child(div().flex_1().min_w_0())
@@ -969,6 +1017,16 @@ impl Render for Workspace {
                 .clone()
                 .map(|e| e.into_any_element())
                 .unwrap_or_else(|| div().into_any_element()),
+            Page::Decide => self
+                .decide
+                .clone()
+                .map(|e| e.into_any_element())
+                .unwrap_or_else(|| div().into_any_element()),
+            Page::Speed => self
+                .speed
+                .clone()
+                .map(|e| e.into_any_element())
+                .unwrap_or_else(|| div().into_any_element()),
             Page::Status => self
                 .status
                 .clone()
@@ -1170,6 +1228,12 @@ impl Workspace {
     }
     pub fn tour_settings(&self) -> Option<Entity<SettingsPage>> {
         self.settings.clone()
+    }
+    pub fn tour_speed(&self) -> Option<Entity<SpeedPage>> {
+        self.speed.clone()
+    }
+    pub fn tour_decide(&self) -> Option<Entity<DecidePage>> {
+        self.decide.clone()
     }
     pub fn tour_files(&self) -> Option<Entity<FilesPage>> {
         self.files.clone()

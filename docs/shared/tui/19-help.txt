@@ -18,7 +18,7 @@
            │ Screens                                                                    │
            │ Ctrl-N           New chat                                                  │
            │ Ctrl-O  F2       Chats: open, rename, pin, delete, search                  │
-           │ F3               Knowledge bases                                           │
+           │ F3               Knowledge packs                                           │
            │ F4               Files (nafs://)                                           │
            │ F5               Status                                                    │
            │ ?  F1            This help                                                 │

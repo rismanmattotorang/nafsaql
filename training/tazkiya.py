@@ -23,6 +23,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 DB = os.path.join(ROOT, "data", "runtime", "nafs.sqlite")
 REGISTRY = os.path.join(ROOT, "config", "models.registry.json")
 BENCH = os.path.join(ROOT, "data", "bench")
+PILOT_MIN_EXAMPLES = 1000     # decision 034 (proposed)
+PILOT_GSM8K_START = 6400      # rows before this feed calibration and the G0 baseline (scripts/build_item_set.py)
 SCHEMA_VERSION = "1.0"
 
 # ---------------------------------------------------------------- redaction (SR-004)
@@ -190,8 +192,13 @@ def build(args):
     if os.path.exists(args.synthetic):
         synth = [json.loads(l) for l in open(args.synthetic) if l.strip()]
     examples = [to_example(r) for r in core]
-    # Synthetic examples may make up at most 50% of the verified part (spec Section 6).
-    max_syn = len(examples) if examples else len(synth)
+    # Synthetic examples may make up at most 50% of the verified part (spec Section 6). A pilot set (decision 034,
+    # proposed; off unless --pilot is given) waives that cap and the domain cap, and the manifest says so.
+    pilot = getattr(args, "pilot", False)
+    if pilot:
+        args.domain_cap = 1.0
+        args.min_examples = min(args.min_examples, PILOT_MIN_EXAMPLES)
+    max_syn = len(examples) if examples and not pilot else len(synth)
     examples += synth[:max_syn]
     # Deduplicate on the normalised prompt, keeping the first (verified before synthetic).
     seen, dedup = set(), []
@@ -236,10 +243,17 @@ def build(args):
     problems = []
     if n_core < args.min_examples:
         problems.append(f"only {n_core} verified examples; Phase 3 entry needs >= {args.min_examples} (roadmap)")
-    if not cap_info.get("feasible"):
+    waived = []
+    if pilot:
+        by = Counter(x["domain"] for x in capped)
+        top = ", ".join(f"{d} {n / n_core:.0%}" for d, n in by.most_common()) if n_core else "none"
+        waived += [f"FR-070 domain cap of 30% (shares: {top})",
+                   f"specification Section 6: synthetic at most 50% (here {sum(1 for x in capped if x['synthetic'])} of {n_core})",
+                   f"roadmap entry condition of 5,000 examples (pilot floor {PILOT_MIN_EXAMPLES})"]
+    elif not cap_info.get("feasible"):
         problems.append("domain cap of 30% not met (too few domains)")
     if len(abst_ex) < n_abs:
-        problems.append(f"abstention examples {len(abst_ex)} < target {n_abs}")
+        (waived if pilot else problems).append(f"abstention examples {len(abst_ex)} < target {n_abs}")
     if len(replay) < n_rep:
         problems.append(f"replay examples {len(replay)} < target {n_rep} (pass --replay FILE with general instruction data, TR-008)")
     manifest = {"schema_version": SCHEMA_VERSION, "built_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "seed": seed,
@@ -249,7 +263,8 @@ def build(args):
                 "domain_cap": args.domain_cap, "cap": cap_info, "excluded": dict(skipped), "dedup_removed": len(examples) - len(dedup),
                 "files": {n: sha256_file(os.path.join(args.out, f"{n}.jsonl")) for n in ("train", "val")},
                 "rules": ["TR-002 verified or human-approved consensus only", "SR-004 redacted, opted-out conversations excluded",
-                          "FR-070 dedup, domain cap, abstention", "TR-008 replay"], "ready": not problems, "problems": problems}
+                          "FR-070 dedup, domain cap, abstention", "TR-008 replay"], "ready": not problems, "problems": problems,
+                "pilot": pilot, "waived": waived}
     json.dump(manifest, open(os.path.join(args.out, "manifest.json"), "w"), indent=2)
     print(json.dumps(manifest, indent=2))
     return 0 if (manifest["ready"] or not args.strict) else 2
@@ -266,13 +281,37 @@ def hf_rows(dataset, config, split, n, offset=0):
         out += rows
     return out
 
-def synthesize(args):
+def math_tasks(rows):
+    return [("math", r["question"] + "\nEnd with 'Answer: <number>'.", {"reference_answer": r["answer"].split("####")[-1].strip().replace(",", "")}) for r in rows]
+
+def code_tasks(rows):
+    """MBPP training rows as tasks, without any problem an evaluation or calibration set holds (TR-003). The split
+    alone is not enough: MBPP+ draws on every MBPP split, so regression_500 and core_set hold training rows."""
+    used = set()
+    for name in ("mbpp", "mbpp_plus", "mbpp_train", "regression_500"):
+        with open(os.path.join(BENCH, f"{name}.jsonl")) as f:
+            used |= {int(m.group(1)) for m in (re.search(r"mbpp\D*(\d+)$", json.loads(l)["id"]) for l in f if l.strip()) if m}
     tasks = []
-    for r in hf_rows("openai/gsm8k", "main", "train", args.n // 2, args.offset):
-        tasks.append(("math", r["question"] + "\nEnd with 'Answer: <number>'.", {"reference_answer": r["answer"].split("####")[-1].strip().replace(",", "")}))
-    for r in hf_rows("google-research-datasets/mbpp", "full", "train", args.n - len(tasks), args.offset):
+    for r in rows:
+        if r["task_id"] in used:
+            continue
         fn = r["test_list"][0].split("assert ")[-1].split("(")[0].strip()
         tasks.append(("code", f"{r['text']}\nWrite a Python function named `{fn}`.", {"tests": r["test_list"]}))
+    return tasks
+
+def pilot_tasks():
+    """Every training prompt that no evaluation, baseline or calibration set holds."""
+    return (math_tasks(hf_rows("openai/gsm8k", "main", "train", 7473 - PILOT_GSM8K_START, PILOT_GSM8K_START))
+            + code_tasks(hf_rows("google-research-datasets/mbpp", "full", "train", 374)))
+
+def synthesize(args):
+    if getattr(args, "pilot", False):
+        return synthesize_tasks(args, pilot_tasks()[args.offset:])
+    tasks = math_tasks(hf_rows("openai/gsm8k", "main", "train", args.n // 2, args.offset))
+    tasks += code_tasks(hf_rows("google-research-datasets/mbpp", "full", "train", args.n - len(tasks), args.offset))
+    return synthesize_tasks(args, tasks)
+
+def synthesize_tasks(args, tasks):
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
     kept = 0
     with open(args.out, "a") as f:
@@ -352,6 +391,32 @@ def save_registry(reg):
         json.dump(reg, f, indent=2)
     os.replace(tmp, REGISTRY)
 
+def read_choices():
+    """The files chosen in Settings (selection.json in the models folder). A choice comes before the registry when a
+    model starts (scripts/active_model.sh), so promote and rollback set it aside: the last decision is the one served."""
+    path = os.path.join(ROOT, os.environ.get("NAFS_MODELS_DIR", "models"), "selection.json")
+    try:
+        with open(path) as f:
+            sel = json.load(f)
+    except (OSError, ValueError):
+        sel = {}
+    return path, sel if isinstance(sel, dict) else {}
+
+def set_choice(role, file):
+    path, sel = read_choices()
+    if sel.get(role) == file:
+        return
+    sel.pop(role, None)
+    if file:
+        sel[role] = file
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(sel, f, indent=2)
+    os.replace(tmp, path)
+
+def restart_hint(role):
+    return f"scripts/serve_smiley.sh stop-one {role} && scripts/serve_smiley.sh start"
+
 def get_json(url, token=None):
     req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"} if token else {})
     return json.load(urllib.request.urlopen(req, timeout=120))
@@ -381,6 +446,9 @@ def gate_decision(base_items, cand_items, system, min_gain=0.02, floor=-0.01):
     return {"pass": not reasons, "reasons": reasons, "n": len(diffs), "gain": gain, "ci95": [lo, hi], "domains": per}
 
 def promote(args):
+    gguf = os.path.join(ROOT, args.gguf)   # the start scripts read the registry's path from here too
+    if not os.path.isfile(gguf):
+        print(f"{args.gguf} is not on this computer: copy the candidate's file there first (RUNBOOK.md, section 3)"); return 2
     base = get_json(f"{args.gateway}/v1/eval/runs/{args.baseline_run}", args.token)
     cand = get_json(f"{args.gateway}/v1/eval/runs/{args.candidate_run}", args.token)
     for r in (base, cand):
@@ -402,13 +470,15 @@ def promote(args):
         print("NOT PROMOTED"); return 1
     reg = load_registry()
     prev = reg["active"][args.role]
-    new = {"gguf": args.gguf, "adapter_hash": args.adapter_hash or (sha256_file(args.gguf)[:16] if os.path.exists(args.gguf) else "unknown"),
+    new = {"gguf": args.gguf, "adapter_hash": args.adapter_hash or sha256_file(gguf)[:16],
            "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     reg["history"].append({"at": new["since"], "role": args.role, "action": "promote", "from": prev, "to": new, "gguf": args.gguf, "adapter_hash": new["adapter_hash"],
-                           "signed_off_by": args.sign_off, "evidence": {"baseline_run": args.baseline_run, "candidate_run": args.candidate_run, "gain": d["gain"], "ci95": d["ci95"], "n": d["n"]}})
+                           "signed_off_by": args.sign_off, "evidence": {"baseline_run": args.baseline_run, "candidate_run": args.candidate_run, "gain": d["gain"], "ci95": d["ci95"], "n": d["n"]},
+                           "settings_choice": read_choices()[1].get(args.role)})
     reg["active"][args.role] = new
     save_registry(reg)
-    print(f"PROMOTED {args.role} -> {args.gguf}. Restart serving to load it: scripts/serve_llama.sh stop && scripts/serve_llama.sh start")
+    set_choice(args.role, None)
+    print(f"PROMOTED {args.role} -> {args.gguf}. Restart it to load the model: {restart_hint(args.role)}")
     return 0
 
 def rollback(args):
@@ -422,7 +492,10 @@ def rollback(args):
     reg["history"].append({"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "role": args.role, "action": "rollback", "from": cur, "to": last["from"],
                            "gguf": last["from"].get("gguf"), "adapter_hash": last["from"].get("adapter_hash"), "signed_off_by": args.sign_off or "operator"})
     save_registry(reg)
-    print(f"ROLLED BACK {args.role} -> {last['from'].get('gguf')}. Restart serving: scripts/serve_llama.sh stop && scripts/serve_llama.sh start")
+    choice = last.get("settings_choice")   # what Settings had chosen when the promotion set it aside
+    set_choice(args.role, choice)
+    back = f"{choice}, the file chosen in Settings before the promotion" if choice else last["from"].get("gguf")
+    print(f"ROLLED BACK {args.role} -> {back}. Restart it to load the model: {restart_hint(args.role)}")
     return 0
 
 def status(args):
@@ -435,7 +508,9 @@ def main(argv=None):
     b.add_argument("--synthetic", default=os.path.join(ROOT, "data", "tazkiya", "synthetic.jsonl")); b.add_argument("--replay", default=os.path.join(ROOT, "data", "tazkiya", "replay.jsonl"))
     b.add_argument("--domain-cap", type=float, default=0.30); b.add_argument("--min-examples", type=int, default=5000); b.add_argument("--seed", type=int, default=17)
     b.add_argument("--strict", action="store_true", help="exit 2 if the set is not ready for training")
+    b.add_argument("--pilot", action="store_true", help="first adapter only (decision 034, proposed): waive the synthetic, domain and 5,000-example rules; recorded in the manifest")
     s = sub.add_parser("synthesize"); s.add_argument("--n", type=int, default=50); s.add_argument("--offset", type=int, default=0)
+    s.add_argument("--pilot", action="store_true", help="every training prompt that no evaluation, baseline or calibration set holds; --n is ignored, --offset resumes")
     s.add_argument("--gateway", default="http://127.0.0.1:8080"); s.add_argument("--token", default=os.environ.get("NAFS_TOKEN"))
     s.add_argument("--out", default=os.path.join(ROOT, "data", "tazkiya", "synthetic.jsonl"))
     fr = sub.add_parser("fetch-replay"); fr.add_argument("--n", type=int, default=2000); fr.add_argument("--seed", type=int, default=23)

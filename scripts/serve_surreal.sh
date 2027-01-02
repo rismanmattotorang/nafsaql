@@ -7,7 +7,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION=${SURREAL_VERSION:-3.3.5}
-SHA256_DARWIN_AMD64=a274451b30cf639df3b180b0e82ab8f7c52bc5244fa66aa65155a085f3eb6d31
+# SHA-256 of the 3.3.5 archives, as GitHub lists them for the release.
+sha_of() {
+  case "$1" in
+    darwin-amd64) echo a274451b30cf639df3b180b0e82ab8f7c52bc5244fa66aa65155a085f3eb6d31 ;;
+    darwin-arm64) echo 534140236e7246d86969015ba9ae8dd2f7f8f277ed1412cb17f3d397f95a1090 ;;
+    linux-amd64) echo 8f3bc163405085343fc6db9746a8e0cd55503c939802ad2b35a466675a9c09cf ;;
+    linux-arm64) echo de945afaf48660a0d7370d7f631dc964a4cceb46b9cfe0c92ede9061df4cc5e6 ;;
+  esac
+}
 BIN=${SURREAL_BIN:-tools/surrealdb/surreal}
 PORT=${SURREAL_PORT:-8300}
 DIR=data/runtime/surreal
@@ -22,9 +30,7 @@ install() {
   asset="surreal-v$VERSION.$os-$arch.tgz"
   mkdir -p tools/surrealdb
   curl -fL --retry 3 -o "tools/surrealdb/$asset" "https://github.com/surrealdb/surrealdb/releases/download/v$VERSION/$asset"
-  if [ "$os-$arch" = darwin-amd64 ] && [ "$VERSION" = 3.3.5 ]; then
-    echo "$SHA256_DARWIN_AMD64  tools/surrealdb/$asset" | shasum -a 256 -c -
-  fi
+  if [ "$VERSION" = 3.3.5 ]; then echo "$(sha_of "$os-$arch")  tools/surrealdb/$asset" | shasum -a 256 -c -; fi
   tar -xzf "tools/surrealdb/$asset" -C tools/surrealdb && rm -f "tools/surrealdb/$asset"
   "$BIN" version
 }

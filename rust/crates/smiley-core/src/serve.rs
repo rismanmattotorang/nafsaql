@@ -33,13 +33,16 @@
 // and one pass over the anchor and the drafts keeps the longest run equal to what the slot samples itself, row by row
 // with the position-keyed draw: the tokens plain decoding would write. After Peregrine's `verify_step`.
 
+use crate::gate::SpecGate;
 use crate::kv::{KvCache, KvPrec};
 use crate::model::{Caches, Model, State, StepStats};
 use crate::pool::Pool;
-use crate::prefix::{common_prefix, supersedes, CacheStore, MIN_PREFIX};
+use crate::prefix::{common_prefix, supersedes, CacheStore, Owner, MIN_PREFIX};
 use crate::session::{choose_k, VerifyCost};
+use crate::store::DiskStore;
 use crate::suffix::SuffixIndex;
 use crate::tokenizer::Utf8Stream;
+use std::collections::VecDeque;
 use std::sync::Arc;
 
 /// Prompt tokens fed in one step. The stall this imposes on everyone else's decode is one chunk's prefill,
@@ -56,6 +59,41 @@ pub const DEFAULT_MAX_SLOTS: usize = 4;
 const DRAFT_LEN: usize = 12;
 const MIN_ORDER: usize = 2;
 const PROBE_EVERY: u64 = 16;
+
+// nafs-aql (Phase 49): tokens a grammar leaves no choice about are fed together. With other users waiting for their
+// next token that pass is an interruption, so it is worth one only from this many.
+const JUMP_SHARED: usize = 4;
+/// A saved conversation is read from disk only when it holds at least this much more than memory does.
+const DISK_GAIN: usize = 64;
+
+/// What a reply may contain, token by token (Phase 49). The engine knows nothing about grammars: this says which tokens
+/// may come next, is told which one came, and names the tokens that then have to follow.
+pub trait Constraint: Send {
+    /// Tokens that must open the reply, before anything is sampled.
+    fn begin(&mut self, forced: &mut VecDeque<u32>) -> Result<bool, String>;
+    /// Set the logits of every token that may not come next to negative infinity.
+    fn mask(&mut self, logits: &mut [f32]) -> Result<(), String>;
+    /// `token` was sampled. Push the tokens that must follow; true when the reply is complete after them.
+    fn accept(&mut self, token: u32, forced: &mut VecDeque<u32>) -> Result<bool, String>;
+}
+
+/// Questions about one text (Phase 49): the prompt is read once, each ending is read after it, and the logits of its
+/// labels are reported. Nothing is generated.
+#[derive(Debug, Clone, Default)]
+pub struct Score {
+    pub endings: Vec<Vec<u32>>,
+    /// The label tokens of each ending.
+    pub labels: Vec<Vec<u32>>,
+}
+
+/// What a request may carry beyond its prompt and its sampler.
+#[derive(Default)]
+pub struct Extras {
+    /// Vectors that take the place of prompt positions' token embeddings (Memorilla, Phase 20).
+    pub inputs: Vec<(usize, Vec<f32>)>,
+    pub constraint: Option<Box<dyn Constraint>>,
+    pub score: Option<Score>,
+}
 
 /// Why a slot stopped.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -88,6 +126,8 @@ pub struct SlotCfg {
     // priority: its chunks run only when no other prompt is waiting, it is never decoded, and a real request that
     // shares its beginning takes over what it has read so far.
     pub shadow: bool,
+    // nafs-aql (Phase 49): the chat this request belongs to (0: unnamed), and whether its cache may be written to disk.
+    pub owner: Owner,
 }
 
 impl Default for SlotCfg {
@@ -102,6 +142,7 @@ impl Default for SlotCfg {
             stop: vec![],
             logprobs: false,
             shadow: false,
+            owner: Owner::default(),
         }
     }
 }
@@ -119,7 +160,7 @@ pub struct SlotCost {
 }
 
 /// One token of one request, or the end of it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct Emission {
     pub slot: SlotId,
     pub token: u32,
@@ -130,6 +171,18 @@ pub struct Emission {
     pub finish: Option<Finish>,
     /// Set with `finish`: what the request cost.
     pub cost: Option<SlotCost>,
+    /// Set with `finish` for a request with a [`Score`]: each ending's label logits, in order.
+    pub scores: Option<Vec<Vec<f32>>>,
+}
+
+impl Emission {
+    fn failed(slot: SlotId, why: String) -> Emission {
+        Emission {
+            slot,
+            finish: Some(Finish::Error(why)),
+            ..Emission::default()
+        }
+    }
 }
 
 /// A request's handle while it is being served.
@@ -161,9 +214,22 @@ struct Slot {
     // nafs-aql: input vectors for prompt positions (Memorilla's memory tokens), sorted by position. The cache
     // beyond the first of them depends on the vectors, so prefixes are neither restored nor kept past it.
     inputs: Vec<(usize, Vec<f32>)>,
+    // nafs-aql (Phase 49): the reply's grammar, the tokens it has already decided, and whether it ends after them.
+    constraint: Option<Box<dyn Constraint>>,
+    forced: VecDeque<u32>,
+    complete: bool,
+    // nafs-aql (Phase 49): questions to score, the logits so far, and how much of the current ending is read.
+    score: Option<Score>,
+    scored: Vec<Vec<f32>>,
+    ending_fed: usize,
 }
 
 impl Slot {
+    /// Writes an answer (a shadow and a scoring request only read).
+    fn writes(&self) -> bool {
+        !self.cfg.shadow && self.score.is_none()
+    }
+
     /// The prompt is in the cache and the slot is ready to decode.
     fn ready(&self) -> bool {
         self.fed + 1 >= self.prompt.len()
@@ -259,6 +325,15 @@ pub struct Engine {
     suffix_slot: SlotId,
     vcost: VerifyCost,
     spec_steps: u64,
+    /// nafs-aql (Phase 49): whether drafts pay on this machine and this text; when they do not, they stop.
+    pub gate: SpecGate,
+    /// nafs-aql (Phase 49): conversations on disk, when the server was given a directory for them.
+    pub disk: Option<DiskStore>,
+    /// Logits under a grammar's mask; the model's own stay as they are for the log-probability.
+    masked: Vec<f32>,
+    /// Tokens fed because the grammar left no choice, without a pass of their own.
+    pub jumped: u64,
+    score_turn: bool,
     /// Verification passes that carried a draft, drafted tokens verified, and drafted tokens accepted.
     pub spec_rounds: u64,
     pub spec_drafted: u64,
@@ -298,26 +373,9 @@ impl Engine {
         prefix_cache_bytes: usize,
     ) -> Engine {
         let prefill_threads = prefill_threads.max(1);
-        let c = model.cfg;
         let max_slots = max_slots.max(1);
-        let max_ctx = max_ctx.clamp(32, c.ctx_train);
-        // The widest batch is a prefill chunk or one row per slot, whichever is larger; every decode row wants
-        // logits, a prefill chunk wants none.
-        let max_batch = PREFILL_CHUNK.max(max_slots);
-        let mut state = State::new(
-            &c,
-            max_batch,
-            // nafs-aql (Phase 44): a verification pass wants a row of logits for the anchor and every draft.
-            max_slots.max(DRAFT_LEN + 1),
-            max_ctx,
-            // The per-worker scratch must serve the wider of the two pools.
-            threads.max(prefill_threads),
-            model.rope_factors.as_deref(),
-        );
-        // A LittleBit sidecar's projections need scratch for their intermediates; without it the first one
-        // writes through an empty buffer.
-        let (lx, lt) = model.lb_scratch(max_batch);
-        state.set_lb_scratch(lx, lt);
+        let max_ctx = max_ctx.clamp(32, model.cfg.ctx_train);
+        let state = Engine::scratch(&model, threads.max(prefill_threads), max_ctx, max_slots);
         Engine {
             model,
             pool: Pool::new(threads),
@@ -345,10 +403,67 @@ impl Engine {
             suffix_slot: 0,
             vcost: VerifyCost::default(),
             spec_steps: 0,
+            gate: SpecGate::default(),
+            disk: None,
+            masked: Vec::new(),
+            jumped: 0,
+            score_turn: false,
             spec_rounds: 0,
             spec_drafted: 0,
             spec_accepted: 0,
         }
+    }
+
+    /// The buffers of a pass for the wider of the two pools.
+    fn scratch(model: &Model, threads: usize, max_ctx: usize, max_slots: usize) -> State {
+        // The widest batch is a prefill chunk or one row per slot, whichever is larger; every decode row wants
+        // logits, a prefill chunk wants none.
+        let max_batch = PREFILL_CHUNK.max(max_slots);
+        let mut state = State::new(
+            &model.cfg,
+            max_batch,
+            // nafs-aql (Phase 44): a verification pass wants a row of logits for the anchor and every draft.
+            max_slots.max(DRAFT_LEN + 1),
+            max_ctx,
+            // The per-worker scratch must serve the wider of the two pools.
+            threads,
+            model.rope_factors.as_deref(),
+        );
+        // A LittleBit sidecar's projections need scratch for their intermediates; without it the first one
+        // writes through an empty buffer.
+        let (lx, lt) = model.lb_scratch(max_batch);
+        state.set_lb_scratch(lx, lt);
+        state
+    }
+
+    // nafs-aql (Phase 49): change how many threads write tokens and read prompts, between steps (calibration).
+    pub fn set_threads(&mut self, threads: usize, prefill_threads: usize) {
+        let (t, p) = (threads.max(1), prefill_threads.max(1));
+        if (t, p) == self.threads() {
+            return;
+        }
+        self.state = Engine::scratch(&self.model, t.max(p), self.max_ctx, self.max_slots);
+        self.pool = Pool::new(t);
+        self.prefill_pool = (p != t).then(|| Pool::new(p));
+        // What a step cost with the old pools says nothing about the new ones.
+        self.reset_speculation();
+    }
+
+    /// The name the weights carry in their file.
+    pub fn model_name(&self) -> &str {
+        self.model.name()
+    }
+
+    /// Threads that write tokens, and threads that read prompts.
+    pub fn threads(&self) -> (usize, usize) {
+        let t = self.pool.width();
+        (t, self.prefill_pool.as_ref().map_or(t, Pool::width))
+    }
+
+    /// Forget what drafting has cost so far.
+    pub fn reset_speculation(&mut self) {
+        self.gate = SpecGate::default();
+        self.vcost = VerifyCost::default();
     }
 
     pub fn max_slots(&self) -> usize {
@@ -382,8 +497,55 @@ impl Engine {
         &mut self,
         prompt: Vec<u32>,
         cfg: SlotCfg,
-        mut inputs: Vec<(usize, Vec<f32>)>,
+        inputs: Vec<(usize, Vec<f32>)>,
     ) -> Result<SlotId, (Vec<u32>, String)> {
+        let extras = Extras {
+            inputs,
+            ..Extras::default()
+        };
+        self.admit_with(prompt, cfg, extras)
+    }
+
+    // nafs-aql (Phase 49): `admit`, with a grammar for the reply or questions to score.
+    pub fn admit_with(
+        &mut self,
+        prompt: Vec<u32>,
+        cfg: SlotCfg,
+        extras: Extras,
+    ) -> Result<SlotId, (Vec<u32>, String)> {
+        let Extras {
+            mut inputs,
+            mut constraint,
+            mut score,
+        } = extras;
+        let (mut forced, mut complete) = (VecDeque::new(), false);
+        if let Some(c) = &mut constraint {
+            match c.begin(&mut forced) {
+                Ok(done) => complete = done,
+                Err(e) => return Err((prompt, e)),
+            }
+        }
+        if let Some(s) = &mut score {
+            let Some(&last) = prompt.last() else {
+                return Err((prompt, "the prompt is empty".into()));
+            };
+            if s.endings.is_empty() || s.endings.len() != s.labels.len() {
+                return Err((prompt, "each question needs its labels".into()));
+            }
+            // The prompt's last token is never in the cache, so it opens every ending.
+            s.endings.iter_mut().for_each(|e| e.insert(0, last));
+            let longest = s.endings.iter().map(Vec::len).max().unwrap_or(0);
+            if prompt.len() + longest > self.max_ctx {
+                let n = prompt.len() + longest;
+                return Err((
+                    prompt,
+                    format!(
+                        "the text and its longest question are {n} tokens; there are {} positions",
+                        self.max_ctx
+                    ),
+                ));
+            }
+        }
         inputs.sort_by_key(|x| x.0);
         let d = self.model.cfg.d_model;
         if let Some((p, v)) = inputs
@@ -452,7 +614,7 @@ impl Engine {
         // (no copy); one somebody else may still want is copied from; and so is the cache of a request still being
         // served (two users under one system prompt who arrive together: the positions a slot has already written
         // never change, so they can be read while it goes on).
-        let kept = self.prefixes.find(&prompt, cap);
+        let mut kept = self.prefixes.find(&prompt, cap);
         let live = self
             .slots
             .iter()
@@ -460,7 +622,24 @@ impl Engine {
             .map(|(i, s)| (i, common_prefix(&s.held(), &prompt).min(cap)))
             .max_by_key(|&(_, l)| l)
             .filter(|&(_, l)| l >= MIN_PREFIX);
+        // nafs-aql (Phase 49): a conversation that memory no longer holds may be on disk. It is read into this request's
+        // own cache; the file stays until a longer save of the same conversation replaces it.
+        let held = kept.map_or(0, |k| k.1).max(live.map_or(0, |l| l.1));
+        let saved = self.disk.as_ref().map_or(0, |d| d.longest(&prompt, cap));
+        let mut restored = None;
+        if saved >= crate::store::MIN_TOKENS && saved >= held + DISK_GAIN {
+            let mut kv = fresh(self);
+            let n = self
+                .disk
+                .as_mut()
+                .map_or(0, |d| d.load(&prompt, cap, &mut kv));
+            if n > held {
+                restored = Some((kv, n));
+                kept = None;
+            }
+        }
         let (kv, fed) = match (kept, live) {
+            _ if restored.is_some() => restored.take().unwrap_or_else(|| (fresh(self), 0)),
             (Some((i, l)), live) if live.is_none_or(|(_, ll)| l >= ll) => {
                 // A prompt with supplied vectors never takes a cache: its own stops at the first vector.
                 if inputs.is_empty()
@@ -516,6 +695,12 @@ impl Engine {
             prefill_s: 0.0,
             decode_s: 0.0,
             inputs,
+            constraint,
+            forced,
+            complete,
+            score,
+            scored: Vec::new(),
+            ending_fed: 0,
         });
         Ok(id)
     }
@@ -538,7 +723,60 @@ impl Engine {
         }
         let mut kv = s.kv;
         kv.truncate(tokens.len());
-        self.prefixes.insert(tokens, kv);
+        self.prefixes.insert_for(tokens, kv, s.cfg.owner);
+        self.spill();
+    }
+
+    // nafs-aql (Phase 49): conversations on disk.
+    /// Keep conversations in `disk` once memory has no room for them, and at a clean stop.
+    pub fn set_disk(&mut self, disk: DiskStore) {
+        self.disk = Some(disk);
+        self.prefixes.spill = true;
+    }
+
+    /// What caches computed here have in common: the model file, and the cache's shape and precision.
+    pub fn identity(&self) -> crate::store::Identity {
+        let c = self.model.cfg;
+        let like = KvCache::new(self.kv_prec, c.n_layer, c.n_kv_head, c.head_dim, 1);
+        crate::store::Identity::of(self.model.gguf().raw(), &like)
+    }
+
+    fn spill(&mut self) {
+        if let Some(d) = &self.disk {
+            for (tokens, kv, owner) in self.prefixes.spilled() {
+                d.save(tokens, kv, owner.tag);
+            }
+        }
+    }
+
+    /// Delete the saved conversations of one chat, in memory and on disk, and keep a request of it that is still being
+    /// served from being written later. `None`: everything on disk. Returns the files deleted.
+    pub fn forget(&mut self, tag: Option<u64>) -> usize {
+        if let Some(t) = tag {
+            self.prefixes.forget(t);
+            for s in self.slots.iter_mut().filter(|s| s.cfg.owner.tag == t) {
+                s.cfg.owner.store = false;
+            }
+        }
+        self.disk.as_ref().map_or(0, |d| d.clear(tag))
+    }
+
+    /// Drop the kept caches of one owner from memory (a calibration's trials).
+    pub fn forget_memory(&mut self, tag: u64) {
+        self.prefixes.forget(tag);
+    }
+
+    /// A clean stop: end what is being served and write every conversation that may be written, for at most `limit`.
+    /// False when the time ran out first.
+    pub fn stop(&mut self, limit: std::time::Duration) -> bool {
+        for id in self.slots.iter().map(|s| s.id).collect::<Vec<_>>() {
+            self.cancel(id);
+        }
+        let Some(d) = &self.disk else { return true };
+        for (tokens, kv, owner) in self.prefixes.drain() {
+            d.save(tokens, kv, owner.tag);
+        }
+        d.sync(limit)
     }
 
     // nafs-aql (Phase 34): how reuses were served: requests that took a kept cache, requests that copied from one,
@@ -561,6 +799,7 @@ impl Engine {
     // their own caches and are not touched. Shrinking evicts at once, least recently used first.
     pub fn set_prefix_budget(&mut self, bytes: usize) {
         self.prefixes.set_budget(bytes);
+        self.spill();
     }
 
     /// Drop every kept cache (the memory goes back to the system); requests being served are not touched.
@@ -609,6 +848,7 @@ impl Engine {
                     prefill_s: s.prefill_s,
                     decode_s: 0.0,
                 }),
+                scores: None,
             };
             self.keep_prefix(s);
             return vec![done];
@@ -639,14 +879,7 @@ impl Engine {
                     let s = self.slots.remove(i);
                     let id = s.id;
                     self.keep_prefix(s);
-                    vec![Emission {
-                        slot: id,
-                        token: 0,
-                        text: String::new(),
-                        logprob: 0.0,
-                        finish: Some(Finish::Error(e)),
-                        cost: None,
-                    }]
+                    vec![Emission::failed(id, e)]
                 }
                 Ok(None) => vec![],
                 // The chunk reached the end of the prompt and carried the first token with it.
@@ -662,11 +895,18 @@ impl Engine {
         if !real {
             return vec![];
         }
-        // Shadows are never decoded: they step aside while the real rows take their step.
-        if self.slots.iter().any(|s| s.cfg.shadow) {
-            let (parked, rest): (Vec<Slot>, Vec<Slot>) = std::mem::take(&mut self.slots)
+        // nafs-aql (Phase 49): a scoring request takes turns with the users who are waiting for their next token.
+        if let Some(i) = self.slots.iter().position(|s| s.score.is_some()) {
+            self.score_turn = !self.score_turn;
+            if self.score_turn || !self.slots.iter().any(Slot::writes) {
+                return self.score_step(i);
+            }
+        }
+        // Shadows (and scoring requests) are never decoded: they step aside while the real rows take their step.
+        if !self.slots.iter().all(Slot::writes) {
+            let (rest, parked): (Vec<Slot>, Vec<Slot>) = std::mem::take(&mut self.slots)
                 .into_iter()
-                .partition(|s| s.cfg.shadow);
+                .partition(Slot::writes);
             self.slots = rest;
             let out = self.decode();
             self.slots.extend(parked);
@@ -695,7 +935,7 @@ impl Engine {
         let last = s.prompt.len() - 1;
         let left = last - s.fed;
         let take = PREFILL_CHUNK.min(left);
-        let fuse = self.fuse_first_token && !s.cfg.shadow && left < PREFILL_CHUNK;
+        let fuse = self.fuse_first_token && s.writes() && left < PREFILL_CHUNK;
         let rows = take + fuse as usize;
         let chunk: Vec<u32> = s.prompt[s.fed..s.fed + rows].to_vec();
         let start = s.fed;
@@ -741,16 +981,34 @@ impl Engine {
         let n_vocab = self.model.cfg.n_vocab;
         let s = &mut self.slots[i];
         let logits = self.state.logits_row(row, n_vocab);
-        let id = crate::sample::sample_filtered(
-            logits,
-            s.cfg.temperature,
-            s.cfg.top_p,
-            s.cfg.top_k,
-            s.cfg.min_p,
-            crate::sample::position_key(s.seed, 0, s.pos + 1),
-            &mut self.samp,
-        );
-        let logprob = if s.cfg.logprobs {
+        let cfg = &s.cfg;
+        let key = crate::sample::position_key(s.seed, 0, s.pos + 1);
+        let samp = &mut self.samp;
+        let mut draw = |l: &[f32]| {
+            let (t, p, k, m) = (cfg.temperature, cfg.top_p, cfg.top_k, cfg.min_p);
+            crate::sample::sample_filtered(l, t, p, k, m, key, samp)
+        };
+        // nafs-aql (Phase 49): a token the grammar has decided is not sampled; any other is sampled from what it allows.
+        let forced = s.forced.pop_front();
+        let id = match (forced, &mut s.constraint) {
+            (Some(t), _) => t,
+            (None, None) => draw(logits),
+            (None, Some(c)) => {
+                self.masked.clear();
+                self.masked.extend_from_slice(logits);
+                let next = c.mask(&mut self.masked).and_then(|()| {
+                    let id = draw(&self.masked);
+                    s.complete = c.accept(id, &mut s.forced)?;
+                    Ok(id)
+                });
+                match next {
+                    Ok(id) => id,
+                    Err(e) => return Emission::failed(s.id, e),
+                }
+            }
+        };
+        // The model's own belief, before the grammar's mask; a forced token was no belief of the model's.
+        let logprob = if s.cfg.logprobs && forced.is_none() {
             crate::session::logprob_of(logits, id)
         } else {
             0.0
@@ -771,7 +1029,7 @@ impl Engine {
         } else {
             s.utf8.push(&self.model.tk.token_bytes(id))
         };
-        let finish = if stop {
+        let finish = if stop || (s.complete && s.forced.is_empty()) {
             Some(Finish::Stop)
         } else if s.produced >= s.cfg.max_tokens {
             Some(Finish::Length)
@@ -794,15 +1052,149 @@ impl Engine {
             logprob,
             finish,
             cost,
+            scores: None,
         }
+    }
+
+    // nafs-aql (Phase 49): feed the tokens slot `i`'s grammar has decided in one pass and sample the one after them.
+    // When the reply ends with those tokens nothing needs to be fed at all.
+    fn jump_step(&mut self, i: usize) -> Vec<Emission> {
+        let t0 = std::time::Instant::now();
+        let s = &self.slots[i];
+        let (id, pos) = (s.id, s.pos);
+        let budget = s.cfg.max_tokens.saturating_sub(s.produced);
+        let last = s.complete && s.forced.len() <= budget;
+        let k = s
+            .forced
+            .len()
+            .min(PREFILL_CHUNK - 1)
+            .min(budget.saturating_sub(1))
+            .min(self.max_ctx.saturating_sub(pos + 2));
+        let toks: Vec<u32> = std::iter::once(s.next)
+            .chain(s.forced.iter().copied())
+            .collect();
+        let rows = if last { s.forced.len() } else { k + 1 };
+        if !last {
+            let r = self.model.forward(
+                &mut self.state,
+                &mut self.slots[i].kv,
+                &self.pool,
+                &toks[..rows],
+                pos,
+                &[k],
+                &mut self.stats,
+            );
+            if let Err(e) = r {
+                let s = self.slots.remove(i);
+                self.keep_prefix(s);
+                return vec![Emission::failed(id, e)];
+            }
+            self.decode_steps += 1;
+            self.decode_rows += 1;
+        }
+        let share = t0.elapsed().as_secs_f64() / rows as f64;
+        let mut out = Vec::with_capacity(rows);
+        for &fed in &toks[..rows] {
+            let em = self.emit(i, 0, fed, share);
+            let done = em.finish.is_some();
+            out.push(em);
+            if done {
+                break;
+            }
+        }
+        self.jumped += out.len().saturating_sub(1) as u64;
+        // Positions past the last token that was booked are cut, as after a refused draft.
+        let keep = self.slots[i].pos.min(self.slots[i].kv.filled());
+        self.slots[i].kv.truncate(keep);
+        if out.last().is_some_and(|em| em.finish.is_some()) {
+            let s = self.slots.remove(i);
+            self.keep_prefix(s);
+        }
+        out
+    }
+
+    // nafs-aql (Phase 49): read the next piece of scoring slot `i`'s current ending. At its end the labels' logits are
+    // taken and the cache is cut back to the shared text, which the next ending then follows.
+    fn score_step(&mut self, i: usize) -> Vec<Emission> {
+        let t0 = std::time::Instant::now();
+        let s = &mut self.slots[i];
+        let Some(score) = &s.score else { return vec![] };
+        let (id, base, at) = (s.id, s.fed, s.scored.len());
+        let ending = &score.endings[at];
+        let n = PREFILL_CHUNK.min(ending.len() - s.ending_fed);
+        let ends = s.ending_fed + n == ending.len();
+        let want = [n - 1];
+        let r = self.model.forward(
+            &mut self.state,
+            &mut s.kv,
+            self.prefill_pool.as_ref().unwrap_or(&self.pool),
+            &ending[s.ending_fed..s.ending_fed + n],
+            base + s.ending_fed,
+            if ends { &want } else { &[] },
+            &mut self.stats,
+        );
+        if let Err(e) = r {
+            let s = self.slots.remove(i);
+            self.keep_prefix(s);
+            return vec![Emission::failed(id, e)];
+        }
+        s.prefilled += n;
+        s.prompt_tokens += n;
+        s.ending_fed += n;
+        if ends {
+            let logits = self.state.logits_row(0, self.model.cfg.n_vocab);
+            s.scored.push(
+                score.labels[at]
+                    .iter()
+                    .map(|&l| logits.get(l as usize).copied().unwrap_or(f32::NEG_INFINITY))
+                    .collect(),
+            );
+            s.ending_fed = 0;
+            s.kv.truncate(base);
+        }
+        s.prefill_s += t0.elapsed().as_secs_f64();
+        if s.scored.len() < score.endings.len() {
+            return vec![];
+        }
+        let mut s = self.slots.remove(i);
+        let done = Emission {
+            slot: id,
+            finish: Some(Finish::Stop),
+            cost: Some(SlotCost {
+                prompt_tokens: s.prompt_tokens,
+                prefilled: s.prefilled,
+                produced: 0,
+                prefill_s: s.prefill_s,
+                decode_s: 0.0,
+            }),
+            scores: Some(std::mem::take(&mut s.scored)),
+            ..Emission::default()
+        };
+        self.keep_prefix(s);
+        vec![done]
     }
 
     /// One token for every ready slot, in one pass over the weights.
     fn decode(&mut self) -> Vec<Emission> {
         // nafs-aql (Phase 44): a user served alone may have its next tokens drafted and verified in one pass.
+        // nafs-aql (Phase 49): tokens a grammar has decided go first.
+        let few = if self.slots.len() == 1 {
+            1
+        } else {
+            JUMP_SHARED
+        };
+        if let Some(i) = self.slots.iter().position(|s| s.forced.len() >= few) {
+            return self.jump_step(i);
+        }
         let alone = self.speculate && self.slots.len() == 1;
-        if alone {
+        // The first step of a reply runs on cold caches: it is no measure of either way of decoding.
+        let warm = alone && self.slots[0].produced > 1;
+        if alone && self.gate.allow() {
+            let t0 = std::time::Instant::now();
             if let Some(out) = self.verify_step() {
+                if warm {
+                    self.gate.round(t0.elapsed().as_secs_f64(), out.len());
+                }
                 return out;
             }
         }
@@ -826,14 +1218,7 @@ impl Engine {
             let out = self
                 .slots
                 .iter()
-                .map(|s| Emission {
-                    slot: s.id,
-                    token: 0,
-                    text: String::new(),
-                    logprob: 0.0,
-                    finish: Some(Finish::Error(e.clone())),
-                    cost: None,
-                })
+                .map(|s| Emission::failed(s.id, e.clone()))
                 .collect();
             // Their caches go back to the store (see `step`): a request that took a conversation's cache must not
             // lose it to an error.
@@ -847,6 +1232,9 @@ impl Engine {
         if alone {
             // The plain step is what every verification width is priced against.
             self.vcost.observe(1, t0.elapsed().as_secs_f64());
+            if warm {
+                self.gate.plain(t0.elapsed().as_secs_f64());
+            }
         }
         let share = t0.elapsed().as_secs_f64() / n as f64;
         let out: Vec<Emission> = (0..n).map(|b| self.emit(b, b, tokens[b], share)).collect();
@@ -927,14 +1315,7 @@ impl Engine {
             // the slot says it holds; `keep_prefix` cuts it to that).
             let s = self.slots.remove(0);
             self.keep_prefix(s);
-            return Some(vec![Emission {
-                slot: id,
-                token: 0,
-                text: String::new(),
-                logprob: 0.0,
-                finish: Some(Finish::Error(e)),
-                cost: None,
-            }]);
+            return Some(vec![Emission::failed(id, e)]);
         }
         let secs = t0.elapsed().as_secs_f64();
         self.vcost.observe(k + 1, secs);

@@ -44,6 +44,7 @@ tools/tectonic
 # Derived item sets: regenerate with `python3 -I scripts/build_item_set.py --no-fetch` (seeded; sha256 recorded in docs/status/PROGRESS.md)
 data/bench/calib_set.jsonl
 data/bench/core_set.jsonl
+data/bench/baseline_set.jsonl
 # SurrealDB server binary (scripts/serve_surreal.sh fetches it)
 tools/surrealdb/
 
@@ -52,3 +53,6 @@ papers/
 
 # Phase 38: the reasoning cache (entries, build queue, compiled module) is runtime data
 data/arc/
+
+# Reference projects read for a design (docs/research/); never part of the repository.
+vendors/

@@ -1,14 +1,16 @@
-# The GPUI desktop app (Phase 42) and its installers (Phase 45): tests on macOS and Windows, a macOS disk image with
-# the gateway and Smiley Core inside, and a Windows installer (NSIS) for the desktop client. Both are kept as run
-# artifacts; a tag v* also attaches them to the GitHub release.
+# The GPUI desktop app (Phase 42) and its installers (Phase 45): tests on macOS, Linux and Windows, a macOS disk image with
+# the gateway, Smiley Core and the knowledge store inside, the same as a .deb and an archive for Linux, and a Windows
+# installer (NSIS) for the desktop client. All are kept as run artifacts. Each one is installed, started and checked
+# (scripts/check_desktop_*). A tag v* also puts them on a DRAFT GitHub release with the notes of
+# docs/release/RELEASE-<version>.md; a person publishes it.
 name: desktop
 on:
   push:
     branches: [main]
     tags: ["v*"]
-    paths: ["desktop/**", "learn/**", "rust/**", "config/**", "scripts/package_desktop_macos.sh", ".github/workflows/desktop.yml"]
+    paths: ["desktop/**", "learn/**", "rust/**", "config/**", "scripts/package_desktop_*.sh", "scripts/check_desktop_*", "scripts/fetch_models.sh", "scripts/serve_surreal.sh", ".github/workflows/desktop.yml"]
   pull_request:
-    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+    paths: ["desktop/**", "rust/crates/nafs-sse/**", "scripts/package_desktop_*.sh", "scripts/check_desktop_*", "scripts/fetch_models.sh", "scripts/serve_surreal.sh", ".github/workflows/desktop.yml"]
 permissions:
   contents: read
 concurrency:
@@ -16,7 +18,11 @@ concurrency:
   cancel-in-progress: true
 jobs:
   macos:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      # Apple silicon and Intel: a Mac opens only the disk image of its own processor (an arm64 app does not run on Intel).
+      matrix: { os: [macos-15, macos-15-intel] }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       # desktop/rust-toolchain.toml pins the toolchain GPUI needs; rust/ uses the stable one.
@@ -32,12 +38,49 @@ jobs:
       - run: cargo build --release --locked -p nafs-gateway -p nafs-smiley-server
         working-directory: rust
       - run: scripts/package_desktop_macos.sh --skip-build
+      - name: Install from the disk image, start, check
+        run: scripts/check_desktop_macos.sh dist/Nafs-Aql-*-macos-*.dmg
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: nafs-aql-macos
+          name: nafs-aql-${{ matrix.os }}
           path: |
             dist/Nafs-Aql-*-macos-*.dmg
             dist/Nafs-Aql-*-macos-*.dmg.sha256
+  linux:
+    # The oldest supported runner: packages run on distributions with this C library (2.35) or a newer one.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config libfontconfig-dev libwayland-dev \
+            libx11-xcb-dev libxcb1-dev libxcb-randr0-dev libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libvulkan1 mesa-vulkan-drivers xvfb
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with: { workspaces: "rust\ndesktop" }
+      - run: cargo test --locked
+        working-directory: desktop
+      - run: cargo build --release --locked
+        working-directory: desktop
+      - run: cargo build --release --locked -p nafs-gateway -p nafs-smiley-server
+        working-directory: rust
+      - run: scripts/package_desktop_linux.sh --skip-build
+      # The package installs, and the installed app opens a window and starts its gateway and its knowledge store.
+      - run: |
+          sudo apt-get install -y ./dist/nafs-aql_*.deb
+          nafs-aql --version
+          (timeout 60 xvfb-run -a nafs-aql > app.log 2>&1 || true) &
+          for i in $(seq 1 45); do curl -sf 127.0.0.1:8080/v1/kb/status | grep '"reachable":true' && ok=1 && break; sleep 1; done
+          cat app.log; test "${ok:-}" = 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: nafs-aql-linux
+          path: |
+            dist/Nafs-Aql-*-linux-*.tar.gz
+            dist/Nafs-Aql-*-linux-*.tar.gz.sha256
+            dist/nafs-aql_*.deb
+            dist/nafs-aql_*.deb.sha256
   windows:
     runs-on: windows-2022
     steps:
@@ -61,7 +104,10 @@ jobs:
           Pop-Location
           New-Item -ItemType Directory -Force dist | Out-Null
           Move-Item desktop/packaging/windows/Nafs-Aql-*-setup.exe dist/
-          Get-ChildItem dist/*.exe | ForEach-Object { (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower() + "  " + $_.Name | Out-File "$($_.FullName).sha256" -Encoding ascii }
+          Get-ChildItem dist/*.exe | ForEach-Object { [IO.File]::WriteAllText("$($_.FullName).sha256", (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower() + "  " + $_.Name + "`n") }
+      - name: Install, start, check, uninstall
+        shell: pwsh
+        run: scripts/check_desktop_windows.ps1 (Get-Item dist/Nafs-Aql-*-setup.exe).FullName
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: nafs-aql-windows
@@ -70,12 +116,24 @@ jobs:
             dist/Nafs-Aql-*-setup.exe.sha256
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [macos, windows]
+    needs: [macos, linux, windows]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with: { path: dist, merge-multiple: true }
-      - run: gh release upload "${GITHUB_REF_NAME}" dist/* --clobber --repo "${GITHUB_REPOSITORY}"
+      # A draft first, so a published release never lacks its installers.
+      - name: Draft release with the installers
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          for f in "Nafs-Aql-$V-macos-arm64.dmg" "Nafs-Aql-$V-macos-x86_64.dmg" "Nafs-Aql-$V-windows-x64-setup.exe" \
+                   "Nafs-Aql-$V-linux-x86_64.tar.gz" "nafs-aql_${V}_amd64.deb"; do
+            [ -f "dist/$f" ] || { echo "missing dist/$f: the tag and the version in desktop/Cargo.toml differ?"; exit 1; }
+          done
+          (cd dist && sha256sum -c ./*.sha256)
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Nafs-Aql $V" --notes-file "docs/release/RELEASE-$V.md"
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber
         env: { GH_TOKEN: "${{ github.token }}" }

@@ -13,9 +13,13 @@ pub mod ground;
 pub mod index;
 pub mod layout;
 pub mod ontology;
+pub mod pagefacts;
 pub mod parse;
+pub mod ppt;
 pub mod records;
 pub mod store;
+pub mod study;
+pub mod units;
 pub mod vcache;
 pub mod vscan;
 
@@ -34,8 +38,10 @@ pub use chunk::{chunk, Chunk, ChunkOpts};
 pub use embed::{EmbedConfig, Embedder, QUERY_INSTRUCTION};
 pub use graph::{Extractor, GraphConfig};
 pub use index::IndexConfig;
+pub use nafs_crawl::Criteria;
 pub use parse::{parse, Kind, Parsed};
 pub use store::{Document, Hit, KbSummary, NewDocument, Store, StoreConfig, StoredChunk};
+pub use units::{CrawlConfig, NewUnit, Refresh, Unit};
 
 #[derive(Debug, thiserror::Error)]
 pub enum KbError {
@@ -104,7 +110,7 @@ impl Default for Limits {
     }
 }
 
-/// Settings of the knowledge base (`[knowledge]`, IF-K02).
+/// Settings of the knowledge pack (`[knowledge]`, IF-K02).
 #[derive(Debug, Clone)]
 pub struct KbConfig {
     pub store: StoreConfig,
@@ -115,7 +121,7 @@ pub struct KbConfig {
     pub search_k: usize,
     /// Phase 2: passage vectors from `nafs-smiley-server --embedding`; `None` keeps full-text search only.
     pub embed: Option<EmbedConfig>,
-    /// Knowledge bases with fewer vectors than this are searched exactly (a scan); larger ones through HNSW.
+    /// Knowledge packs with fewer vectors than this are searched exactly (a scan); larger ones through HNSW.
     pub exact_search_below: u64,
     /// Phase 3: entity and relation extraction by the quick model; `None` turns the graph off.
     pub graph: Option<GraphConfig>,
@@ -132,6 +138,8 @@ pub struct KbConfig {
     /// Phase 25 (FR-K67): the in-process index a search uses instead of round trips to the store.
     pub index: IndexConfig,
     pub limits: Limits,
+    /// Phase 48: reading web pages into a pack (`[crawl]`); `None` turns it off.
+    pub crawl: Option<CrawlConfig>,
 }
 
 /// How a search ranks passages (FR-K07).
@@ -241,6 +249,8 @@ pub struct Kb {
     foreign: std::sync::Mutex<HashMap<String, Option<String>>>,
     /// Phase 47: the search steps beside `IndexConfig::params` (`index::Extras`).
     extras: std::sync::RwLock<index::Extras>,
+    /// Phase 48: the crawl lane (`units`).
+    crawls: units::Crawls,
 }
 
 /// Questions whose vectors are remembered.
@@ -255,6 +265,7 @@ impl Kb {
         let index_memory_mb = cfg.index.memory_mb;
         let embedder = cfg.embed.clone().map(Embedder::new);
         let extractor = cfg.graph.clone().map(Extractor::new);
+        let (crawls, rx_crawl) = units::Crawls::new(cfg.crawl.as_ref());
         let kb = Arc::new(Kb {
             store: Store::new(cfg.store.clone()),
             cfg,
@@ -271,9 +282,11 @@ impl Kb {
             questions: std::sync::Mutex::new(HashMap::new()),
             foreign: std::sync::Mutex::new(HashMap::new()),
             extras: std::sync::RwLock::new(index::Extras::default()),
+            crawls,
         });
         tokio::spawn(worker(Arc::downgrade(&kb), rx_fast));
         tokio::spawn(worker(Arc::downgrade(&kb), rx_slow));
+        tokio::spawn(units::worker(Arc::downgrade(&kb), rx_crawl));
         let k = kb.clone();
         tokio::spawn(async move {
             // Documents a previous run left half-done are read again once the store is reachable.
@@ -296,6 +309,8 @@ impl Kb {
                 if k.embedder.is_some() {
                     let _ = k.reindex(None).await;
                 }
+                // A crawl that a restart cut off goes on from the pages it has (FR-P36).
+                let _ = k.resume_units().await;
                 // The indexes are read now rather than by the first question (FR-K67).
                 if let Ok(bases) = k.store.list_kbs().await {
                     for b in bases {
@@ -378,7 +393,7 @@ impl Kb {
         }
         if base.documents >= self.cfg.limits.max_documents_per_base {
             return Err(KbError::TooLarge(format!(
-                "{filename}: this knowledge base already holds {} documents, which is the limit; start another one",
+                "{filename}: this knowledge pack already holds {} documents, which is the limit; start another one",
                 base.documents
             )));
         }
@@ -390,7 +405,7 @@ impl Kb {
             )));
         }
         let kind = Kind::from_filename(&filename).ok_or_else(|| {
-            KbError::Unsupported(format!("{filename}: only PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx), CSV, LaTeX, HTML, Markdown and text files are accepted"))
+            KbError::Unsupported(format!("{filename}: only PDF, Word (.docx), PowerPoint (.pptx, .ppt), Excel (.xlsx), CSV, EPUB, LaTeX, HTML, Markdown and text files are accepted"))
         })?;
         kind.sniff(bytes)
             .map_err(|e| KbError::Unsupported(format!("{filename}: {e}")))?;
@@ -424,6 +439,7 @@ impl Kb {
                     bytes: bytes.len() as u64,
                     sha256: sha,
                     path: path.to_string_lossy().into_owned(),
+                    source: None,
                 },
             )
             .await?;
@@ -459,6 +475,11 @@ impl Kb {
         }
         // Another document of the same base may share the stored file (same content); it cannot, by FR-K04.
         let _ = tokio::fs::remove_file(&d.path).await;
+        let _ = tokio::fs::remove_file(pagefacts::sidecar(&d.path)).await;
+        // A page the person removed does not come back with the next refresh.
+        if let (Some(unit), Some(url)) = (&d.unit, &d.url) {
+            self.leave_out(kb, unit, url).await?;
+        }
         Ok(n)
     }
 
@@ -469,12 +490,13 @@ impl Kb {
         // Out of use at once; its rows go in the background (under an hour at 50,000 passages), and a restart resumes it.
         self.store.mark_kb_deleting(kb).await?;
         self.index.remove_kb(kb);
+        self.crawls.stop_kb(kb);
         self.foreign.lock().expect("embedder identity").remove(kb);
         let _ = tokio::fs::remove_dir_all(self.kb_dir(kb)).await;
         let (store, id) = (self.store.clone(), kb.to_string());
         tokio::spawn(async move {
             if let Err(e) = store.finish_delete_kb(&id).await {
-                tracing::warn!(kb = %id, error = %e, "deleting a knowledge base stopped; a restart resumes it");
+                tracing::warn!(kb = %id, error = %e, "deleting a knowledge pack stopped; a restart resumes it");
             }
         });
         Ok((base.documents, base.chunks))
@@ -525,68 +547,34 @@ impl Kb {
         let title = parsed
             .title
             .clone()
-            .filter(|t| t.chars().count() <= 200)
+            .filter(|t| t.chars().count() <= 200 && d.renamed != Some(true))
             .unwrap_or(d.title.clone());
-        // FR-K73: a re-read keeps the vector of every passage whose embedded text did not change.
-        let kept = if self.embedder.is_some() && title == d.title && d.n_embedded > 0 {
-            self.store.embedded_texts(&d.id).await.unwrap_or_default()
-        } else {
-            Vec::new()
-        };
-        self.store
+        // FR-P32 (and FR-K73 before it): a passage that did not change keeps its vector and its graph facts.
+        let synced = self
+            .store
             .store_chunks(&job.kb, &d.id, &title, parsed.pages, parse_ms, &chunks)
             .await?;
         // The base changed: a copy of its vectors made before no longer describes it.
         self.vcache.drop_kb(&job.kb);
-        let reused = self.reuse_vectors(&job.kb, &d.id, kept).await;
+        // The infobox rows and links of a web page (FR-P24), before the passages that are gone are pruned.
+        if let Err(e) = self.apply_page_facts(&job.kb, &d, &title).await {
+            tracing::warn!(doc = %d.id, error = %e, "page facts were not stored");
+        }
         self.index
             .refresh_doc(&self.store, &job.kb, &d.id, self.dims())
             .await;
-        // A re-read replaces the passages, so what the graph held about the old ones goes.
-        if self.store.prune_graph(&job.kb).await.is_ok() {
+        // What the graph held about passages that are gone goes. A document read for the first time removes none, so a
+        // crawl of hundreds of pages does not recompute the communities for each.
+        if synced.removed > 0 && self.store.prune_graph(&job.kb).await.is_ok() {
             let _ = self.recompute_communities(&job.kb).await;
         }
         // Ready by its words now; the vectors follow on the slow lane (the page shows "Words only" until then).
         self.store.set_status(&d.id, "ready", None).await?;
-        tracing::info!(doc = %d.id, kind = %d.kind, chunks = chunks.len(), reused, parse_ms, "knowledge document ready");
+        tracing::info!(doc = %d.id, kind = %d.kind, chunks = chunks.len(), kept = synced.kept, parse_ms, "knowledge document ready");
         if self.embedder.is_some() {
             self.enqueue(&job.kb, &d.id, JobKind::Vectors);
         }
         Ok(())
-    }
-
-    /// FR-K73: give the new passages of a re-read document the vectors their text already had. `kept` is what the
-    /// document held before: (embedded text, vector). Returns how many vectors were reused.
-    async fn reuse_vectors(&self, kb: &str, doc: &str, kept: Vec<(String, Vec<f32>)>) -> usize {
-        let Some(e) = &self.embedder else { return 0 };
-        if kept.is_empty() {
-            return 0;
-        }
-        let Ok(todo) = self.store.chunks_without_vectors(doc).await else {
-            return 0;
-        };
-        // Passages with the same text share a vector, so a lookup, not a removal.
-        let by_text: HashMap<String, Vec<f32>> = kept.into_iter().collect();
-        let rows: Vec<(String, Vec<f32>)> = todo
-            .iter()
-            .filter_map(|c| {
-                // The title is the same (checked by the caller) and a new passage has no context line yet.
-                let v = by_text.get(&format!("{}\u{1f}{}", c.heading, c.text))?;
-                (v.len() == e.cfg.dims).then(|| (c.id.clone(), v.clone()))
-            })
-            .collect();
-        for batch in rows.chunks(64) {
-            if self.store.set_vectors(batch).await.is_err() {
-                return 0;
-            }
-        }
-        if !rows.is_empty() {
-            let _ = self
-                .store
-                .finish_vectors(kb, doc, &e.cfg.model, e.cfg.dims)
-                .await;
-        }
-        rows.len()
     }
 
     fn dims(&self) -> usize {
@@ -642,7 +630,7 @@ impl Kb {
                 .iter()
                 .map(|c| embed::passage_text(title, &c.heading, &c.context, &c.text))
                 .collect();
-            let vecs = match e.embed(&texts, None).await {
+            let vecs = match e.embed_later(&texts).await {
                 Ok(v) => v,
                 Err(err) => {
                     let _ = self
@@ -713,7 +701,7 @@ impl Kb {
             let mut vecs = if flat.is_empty() {
                 Vec::new()
             } else {
-                match e.embed(&flat, None).await {
+                match e.embed_later(&flat).await {
                     Ok(v) => v,
                     Err(err) => {
                         tracing::warn!(doc, %err, "sentence windows not embedded");
@@ -745,7 +733,7 @@ impl Kb {
         }
     }
 
-    /// Queue every ready document (of one knowledge base, or all) whose passages are not all embedded.
+    /// Queue every ready document (of one knowledge pack, or all) whose passages are not all embedded.
     pub async fn reindex(&self, kb: Option<&str>) -> Result<usize, KbError> {
         self.reindex_fresh(kb, false).await
     }
@@ -785,7 +773,7 @@ impl Kb {
         Ok(docs.len())
     }
 
-    /// Queue every ready document of a knowledge base whose passages are not all read for the graph (FR-K30). This
+    /// Queue every ready document of a knowledge pack whose passages are not all read for the graph (FR-K30). This
     /// is a long job on the quick model (about 12-25 s per passage here), so it runs only when asked.
     pub async fn build_graph(&self, kb: &str, fresh: bool) -> Result<usize, KbError> {
         self.ready().await?;
@@ -797,6 +785,8 @@ impl Kb {
         if fresh {
             // Every passage is read again (after a change to the extraction, or to start over).
             self.store.reset_graph(kb).await?;
+            // What the pages state themselves needs no model and comes back at once (FR-P24).
+            self.apply_all_page_facts(kb).await?;
         }
         let docs = self.store.documents_missing_graph(kb).await?;
         for d in &docs {
@@ -1088,11 +1078,14 @@ impl Kb {
         kb: &str,
         query: &str,
         k: usize,
+        docs: Option<&std::collections::HashSet<String>>,
     ) -> Result<(Vec<Value>, SearchResult), KbError> {
         self.ready().await?;
-        let mut base = self
-            .search(kb, query, (k * 3).max(12), SearchMode::Hybrid)
-            .await?;
+        let deep = (k * 3).max(12);
+        let mut base = match docs {
+            Some(d) => self.find_scoped(kb, query, deep, Some(d.clone())).await?,
+            None => self.search(kb, query, deep, SearchMode::Hybrid).await?,
+        };
         let qv = self.question_vector(query).await.ok().map(|x| x.0);
         let found = self
             .store
@@ -1114,14 +1107,14 @@ impl Kb {
                 let mut params = self.cfg.index.params;
                 params.ppr = Some(params.ppr.unwrap_or_default());
                 let r = self
-                    .search_indexed(kb, ix, query, k, SearchMode::Hybrid, params, None)
+                    .search_indexed(kb, ix, query, k, SearchMode::Hybrid, params, docs.cloned())
                     .await;
                 return Ok((Vec::new(), r));
             }
             base.results.truncate(k);
             return Ok((Vec::new(), base));
         }
-        let facts = self.walk(kb, &seeds).await?;
+        let mut facts = self.walk(kb, &seeds).await?;
         let mentioning = self.store.chunks_mentioning(kb, &seeds).await?;
         // Every passage a fact cites joins the candidates when the search missed it, so the graph widens the pool.
         let mut cited: HashMap<String, f64> = HashMap::new();
@@ -1139,12 +1132,29 @@ impl Kb {
             .cloned()
             .collect();
         let mut hits = base.results;
-        hits.extend(self.store.hits_by_id(&extra).await?);
+        let mut more = self.store.hits_by_id(&extra).await?;
+        if let Some(d) = docs {
+            // Limited to chosen units (FR-P50): a fact counts only through a passage of theirs.
+            more.retain(|h| d.contains(&h.doc_id));
+            let here: std::collections::HashSet<&str> = hits
+                .iter()
+                .chain(&more)
+                .map(|h| h.chunk_id.as_str())
+                .collect();
+            facts.retain(|f| {
+                f["evidence"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .any(|e| e.as_str().is_some_and(|e| here.contains(e)))
+            });
+        }
+        hits.extend(more);
         base.results = fuse_graph(hits, &mentioning, &cited, k, self.cfg.graph_weight);
         Ok((facts, base))
     }
 
-    /// FR-K54: the ontology a knowledge base's graph is built under (the default when none was set).
+    /// FR-K54: the ontology a knowledge pack's graph is built under (the default when none was set).
     pub async fn ontology(&self, kb: &str) -> Result<(graph::Ontology, bool), KbError> {
         self.store.get_kb(kb).await?;
         Ok(match self.store.get_ontology(kb).await? {
@@ -1405,7 +1415,7 @@ impl Kb {
         }
     }
 
-    /// Search a knowledge base (FR-K07). Hybrid fuses BM25 and vector ranks (RRF, k = 60); a vector or hybrid search
+    /// Search a knowledge pack (FR-K07). Hybrid fuses BM25 and vector ranks (RRF, k = 60); a vector or hybrid search
     /// without vectors or without the embedding server falls back to words, and says so.
     pub async fn search(
         &self,
@@ -1436,6 +1446,7 @@ impl Kb {
             return Ok((hit.0.clone(), 0));
         }
         let t = Instant::now();
+        let _first = e.urgent();
         let v = e
             .embed(&[query.to_string()], Some(QUERY_INSTRUCTION))
             .await?
@@ -1507,16 +1518,58 @@ impl Kb {
         k: usize,
         docs: Option<std::collections::HashSet<String>>,
     ) -> Result<SearchResult, KbError> {
-        self.ready().await?;
-        match self.index.get(&self.store, kb, self.dims()).await? {
-            index::Lookup::Ready(base) => Ok(self
-                .search_indexed(kb, base, query, k, SearchMode::Hybrid, self.cfg.index.params, docs)
-                .await),
-            _ if docs.is_some() => Err(KbError::Unavailable(
-                "this base is too large for the in-process index, so it cannot be searched by document".into(),
-            )),
-            _ => self.search(kb, query, k, SearchMode::Hybrid).await,
+        match docs {
+            Some(d) => self.find_in(kb, query, k, SearchMode::Hybrid, d).await,
+            None => self.search(kb, query, k, SearchMode::Hybrid).await,
         }
+    }
+
+    /// A search that only sees the passages of `docs`.
+    pub async fn find_in(
+        &self,
+        kb: &str,
+        query: &str,
+        k: usize,
+        mode: SearchMode,
+        docs: std::collections::HashSet<String>,
+    ) -> Result<SearchResult, KbError> {
+        self.ready().await?;
+        let t0 = Instant::now();
+        match self.index.get(&self.store, kb, self.dims()).await? {
+            index::Lookup::Ready(base) => {
+                let mut r = self
+                    .search_indexed(kb, base, query, k.clamp(1, 100), mode, self.cfg.index.params, Some(docs))
+                    .await;
+                r.took_ms = t0.elapsed().as_millis() as u64;
+                Ok(r)
+            }
+            _ => Err(KbError::Unavailable(
+                "this pack is too large for the in-process index ([knowledge] index_memory_mb), so it cannot be searched by source".into(),
+            )),
+        }
+    }
+
+    /// Say for each passage which web page it is from and when that page was last read.
+    pub async fn add_sources(&self, hits: &mut [Hit]) -> Result<(), KbError> {
+        let docs: std::collections::HashSet<&str> =
+            hits.iter().map(|h| h.doc_id.as_str()).collect();
+        if docs.is_empty() {
+            return Ok(());
+        }
+        let r = self
+            .store
+            .query(
+                "SELECT record::id(id) AS id, url, <string> fetched_at AS at FROM $docs.map(|$d| type::record('document', $d)) WHERE url != NONE;",
+                json!({ "docs": docs }),
+            )
+            .await?;
+        for v in store::rows::<Value>(r.into_iter().next())? {
+            for h in hits.iter_mut().filter(|h| v["id"] == h.doc_id.as_str()) {
+                h.url = v["url"].as_str().map(str::to_string);
+                h.fetched_at = v["at"].as_str().map(str::to_string);
+            }
+        }
+        Ok(())
     }
 
     /// The analyzer the index uses (for layers).
@@ -1560,7 +1613,7 @@ impl Kb {
             fallback = Some("searching by meaning is turned off".to_string());
             None
         } else if base.vectors() == 0 {
-            fallback = Some("this knowledge base has no meaning index yet".to_string());
+            fallback = Some("this knowledge pack has no meaning index yet".to_string());
             None
         } else if let Some(other) = self.foreign_embedder(kb).await {
             fallback = Some(foreign_note(&other));
@@ -1644,7 +1697,7 @@ impl Kb {
         } else if let Some(e) = &self.embedder {
             let n = self.store.vector_count(kb).await?;
             if n == 0 {
-                fallback = Some("this knowledge base has no meaning index yet".to_string());
+                fallback = Some("this knowledge pack has no meaning index yet".to_string());
                 None
             } else if let Some(other) = self.foreign_embedder(kb).await {
                 fallback = Some(foreign_note(&other));
@@ -1902,7 +1955,7 @@ fn foreign_model(recorded: Option<String>, ours: &str) -> Option<String> {
 
 /// What a search says when a base's vectors were made by another model.
 fn foreign_note(model: &str) -> String {
-    format!("this knowledge base's meaning index was made by another embedding model ({model}); rebuild the meaning index to search by meaning again")
+    format!("this knowledge pack's meaning index was made by another embedding model ({model}); rebuild the meaning index to search by meaning again")
 }
 
 /// The relevance filter between a search and the prompt (FR-K20), here so the evaluation can run it without a server.
@@ -1974,6 +2027,8 @@ mod tests {
             rank,
             lexical_score: None,
             vector_score: None,
+            url: None,
+            fetched_at: None,
         }
     }
 
@@ -2071,6 +2126,8 @@ mod tests {
             rank: 0,
             lexical_score: Some(lex),
             vector_score: Some(sim),
+            url: None,
+            fetched_at: None,
         };
         let hits = || {
             vec![

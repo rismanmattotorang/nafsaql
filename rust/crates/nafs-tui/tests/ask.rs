@@ -283,7 +283,7 @@ async fn options_reach_the_gateway() {
     let o = nafs(&url, &["ask", "--kb", "nope", "q"], None).await;
     assert_eq!(o.status.code(), Some(1));
     assert!(
-        err(&o).contains("no knowledge base named \"nope\". Known: Papers."),
+        err(&o).contains("no knowledge pack named \"nope\". Known: Papers."),
         "{}",
         err(&o)
     );

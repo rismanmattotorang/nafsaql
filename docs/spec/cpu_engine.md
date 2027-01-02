@@ -1,7 +1,8 @@
 # Nafs-Aql CPU engine: technical specification and roadmap
 
-Phase 49, the release after 0.5.0. To be added to `SPECS.md` beside the knowledge-pack specification. Research:
-[assessment of Strata and LiteRT-LM](../research/strata_litert_lm_assessment.md). Every requirement below is open.
+Phase 49, the release after 0.5.0. It follows the knowledge-pack specification in [SPECS.md](../../SPECS.md). Research:
+[assessment of Strata and LiteRT-LM](../research/strata_litert_lm_assessment.md). Where each requirement stands:
+[section 7](#7-status).
 
 ## 1. Requirements
 
@@ -9,8 +10,9 @@ Phase 49, the release after 0.5.0. To be added to `SPECS.md` beside the knowledg
 
 - **FR-E01** aarch64 runs NEON kernels for Q4_K, Q6_K, Q5_0, Q8_0, activation quantising, the F16 cache, attention and the
   exponential; FEAT_DotProd is used when the CPU has it.
-- **FR-E02** x86 CPUs with AVX-512 (F, BW, VL, VNNI) run 512-bit Q4_K, Q6_K and Q8_0 kernels for batches; AVX-VNNI is used
-  where it is measured faster.
+- **FR-E02** x86 CPUs with AVX-512 (F, BW, VL, VNNI) run 512-bit Q4_K and Q6_K kernels where several rows read packed
+  activations (prompts), and VNNI for Q8_0. A single row, which is how tokens are written, keeps the AVX2 kernels: the
+  wider ones were measured three times as slow there.
 - **FR-E03** The tier is chosen once at start. `NAFS_ISA=scalar|avx2|avx512|neon|neon-dotprod` can lower it, never raise it.
 - **FR-E04** At start each kernel of the tier is checked against the scalar code on fixed data. A mismatch lowers the tier
   and is reported in the log, `/health` and the Speed page.
@@ -36,7 +38,9 @@ Phase 49, the release after 0.5.0. To be added to `SPECS.md` beside the knowledg
 
 - **FR-E30** `POST /v1/decide` on the engine and the gateway: one input, 1 to 64 questions, each yes/no, choice (2 to 26) or
   score (2 to 26 levels). The reply has a probability for each option.
-- **FR-E31** The input is read once. The questions' endings are read as rows of shared steps.
+- **FR-E31** The input is read once. Each question's ending is read after it on the same cache, which is then cut back to
+  the input. (Planned as rows of shared steps; that needs a copy of the cache for each question, which for a long input is
+  more memory to write than the endings are work to read.)
 - **FR-E32** No text is generated. Each label must be one token of the model's vocabulary, checked at load.
 - **FR-E33** The input is delimited as data. This lowers the risk of injected instructions and does not remove it.
 - **FR-E34** One temperature per model is fitted on held-out questions; the calibration error before and after is reported.
@@ -44,12 +48,13 @@ Phase 49, the release after 0.5.0. To be added to `SPECS.md` beside the knowledg
 
 **Conversations on disk**
 
-- **FR-E40** A cache pushed out of memory, and every cache at a clean stop, is written to `data/runtime/kv/` up to a limit
+- **FR-E40** A named conversation's cache that memory has no room for, and every one at a clean stop, is written to `data/runtime/kv/` up to a limit
   (default 2 GB, oldest removed first). A prompt that continues one reads it back.
 - **FR-E41** A file has a version, the model's identity (size, header hash, sampled tensor hash), cache precision, the
   tokens, and a checksum for each layer. Anything that does not match is ignored and deleted, never used.
 - **FR-E42** Written to a temporary name and renamed. Mode 0600. Deleting a chat, or "clear saved conversations", removes
-  its files. Private rooms and requests marked `store: false` are never written.
+  its files. Rooms, private chats, the Lab, requests marked `store: false` and requests that name no conversation are never
+  written: nobody could find them to delete them.
 - **FR-E43** Reading back must be faster than reading the prompt again; below 256 tokens nothing is written.
 
 **Calibration**
@@ -102,7 +107,8 @@ Decision:
 ```
 shared = chat prompt up to the end of the input;  read once, kept in the prefix store
 for each question: ending = question + labelled options + "reply with one letter" + assistant opening (no reasoning)
-read the endings as rows; take the logits after each;  p = softmax(logit[labels] / T)
+                                                                + "The best option is ("
+    read the ending; take the logits after it; cut the cache back to shared;  p = softmax(logit[labels] / T)
 ```
 
 ## 4. API additions
@@ -111,6 +117,7 @@ read the endings as rows; take the logits after each;  p = softmax(logit[labels]
 |---|---|
 | `POST /v1/decide` | decisions (engine and gateway) |
 | `GET /v1/system/speed` | CPU, tier, self-check, threads, speculation gate, saved conversations |
+| `POST /v1/system/speed` | guessing ahead on or off |
 | `POST /v1/system/speed/calibrate`, `/stop`; `GET` the same path | run, stop, and read a calibration |
 | `DELETE /v1/cache/disk` | clear saved conversations |
 | `POST /v1/chat/completions` on the engine | `response_format`, `guided_choice`, `guided_regex` |
@@ -141,3 +148,29 @@ read the endings as rows; take the logits after each;  p = softmax(logit[labels]
 | E9 | Web and Desktop | tour passes on both |
 | E10 | Merge 0.5.0, sweep, review, refactor, scale test | all suites pass |
 | E11 | Paper, README, site, installers, release | CI green; installers installed and opened |
+
+## 7. Status
+
+Built, with tests that run without a downloaded model (a small random one, `smiley-core/src/tiny.rs`):
+`smiley-core/tests/phase49.rs` for the engine, the server's unit tests, and `scripts/engine_live_check.py` for the two
+engines and the gateway as real processes.
+
+| Requirement | State |
+|---|---|
+| FR-E01 to E05 kernels | built |
+| FR-E10 to E14 replies held to a form | built: `nafs-smiley-server/src/constrain.rs`. Spaces between values are fixed, so a reply cannot pad |
+| FR-E20 to E22 gate | built: `smiley-core/src/gate.rs`, `serve.rs` |
+| FR-E23 default of speculation | on since the comparison of both models on a cloud machine: quick model 1.78 on code edits, 1.26 extraction, 1.15 answers from passages, 1.05 new text; careful model 1.04, 1.19, 1.15, 1.01; every reply the same (`benchmarks/engine_phase49`) |
+| FR-E30 to E33 decisions | built: `nafs-smiley-server/src/decide.rs`, gateway route, both apps |
+| FR-E34 fitted temperature | fitted on both models and shipped (`config/decide_calibration.json`), 128 questions in five held-out parts. Quick model: temperature 4.34, 92.2 % right, calibration error 0.071 before and 0.050 after. Careful model: 0.98, 98.4 % right, 0.014 before and after (`benchmarks/decide`) |
+| FR-E35 routing, reranking, support | studied on the quick model; none is used. Support: AUC 0.881 against 0.902 today for made-up answers. Routing: 0.639 against 0.517 before the draft and 0.824 against 0.809 after it, neither certain with 204 drafts (the mathematics part alone, 0.620 against 0.450, is; it was one look among several). Reranking: see FR-E61 |
+| FR-E40 to E42 conversations on disk | built: `smiley-core/src/store.rs`, `prefix.rs`; a chat's deletion is retried for a day if the engine is down |
+| FR-E43 faster than reading again | holds: 0.14, 0.05 and 0.02 of the time at 285, 835 and 2,435 tokens (cloud machine) |
+| FR-E50 to E53 calibration | built: `calibrate.rs`, `nafs-gateway/src/speed.rs` |
+| FR-E60 graph extraction | the schema is enforced on the default engine and stays on. On 24 documents the mean F1 is 0.550 with and without it: entities 0.687 against 0.713, relations 0.413 against 0.386, with 31 % more tokens (`benchmarks/ontology_phase49`) |
+| FR-E61 optional reranking | built, off by default. On 131 stored searches whose right passage was found, it puts that passage first in 89.3 % against 78.6 % (95 % interval of the difference 2.3 to 19.1 points) and raises MRR from 0.872 to 0.942. It takes a median of 7.4 s a question, above its budget of 3 s, so it stays off; `[knowledge] rerank_n` turns it on |
+| FR-E70, E71 Speed and Decide | built in Web and Desktop; both tours have the steps |
+| NFR-E01 to E03 | open on the reference machine. On a cloud machine with AVX-512: reading takes about 20 % less time than the engine of 0.4.0, writing the same (1.00 alone and with four users), and a constraint adds nothing measurable |
+
+On Windows an engine is ended rather than asked to stop when the desktop app quits, so its conversations are saved only
+when memory has no room for them.

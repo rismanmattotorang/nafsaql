@@ -1,0 +1,1270 @@
+[
+ {
+  "text": "I ordered the blender three weeks ago and it still has not arrived. Your support line hung up on me twice.",
+  "questions": [
+   {
+    "question": "Has the blender arrived?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Did the writer try to contact support?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "Is the text about music?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "complaint"
+   }
+  ]
+ },
+ {
+  "text": "The new trail shoes carried me through the whole marathon without a single blister. Best pair I have owned.",
+  "questions": [
+   {
+    "question": "Did the writer get blisters?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Is the writer satisfied?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "sport"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "praise"
+   }
+  ]
+ },
+ {
+  "text": "Does anyone know whether tomatoes can be planted outside in early April, or is the frost still a danger?",
+  "questions": [
+   {
+    "question": "Does the writer already know the answer?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Is frost mentioned?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "gardening"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "question"
+   }
+  ]
+ },
+ {
+  "text": "The library will be closed on Friday for repairs to the roof. Books due that day may be returned on Monday.",
+  "questions": [
+   {
+    "question": "Is the library open on Friday?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Can books due on Friday be returned later?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "Is the text about music?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "announcement"
+   }
+  ]
+ },
+ {
+  "text": "Simmer the lentils for twenty minutes, then stir in the cumin and the lemon juice. Salt them only at the end.",
+  "questions": [
+   {
+    "question": "Should the salt go in first?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Is lemon juice used?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "cooking"
+   },
+   {
+    "question": "Is the writer angry?",
+    "type": "yes_no",
+    "answer": "No"
+   }
+  ]
+ },
+ {
+  "text": "The central bank left its main interest rate unchanged at 4.5 percent, as most analysts had expected.",
+  "questions": [
+   {
+    "question": "Did the bank raise the rate?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Was the decision expected?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "money"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "announcement"
+   }
+  ]
+ },
+ {
+  "text": "My laptop has restarted by itself four times today, always while I was saving a file. I am losing work and patience.",
+  "questions": [
+   {
+    "question": "Did the laptop restart more than once?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "Is the writer calm about it?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "computers"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "complaint"
+   }
+  ]
+ },
+ {
+  "text": "The night train from Vienna reaches Venice at 8:25. Breakfast is served in the cabin an hour before arrival.",
+  "questions": [
+   {
+    "question": "Does the train arrive in the evening?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Is breakfast included on the train?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "travel"
+   },
+   {
+    "question": "Is the writer angry?",
+    "type": "yes_no",
+    "answer": "No"
+   }
+  ]
+ },
+ {
+  "text": "After six weeks of physiotherapy her knee bends fully again, and the doctor says she may run in spring.",
+  "questions": [
+   {
+    "question": "Has the knee improved?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "May she run today?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "health"
+   },
+   {
+    "question": "Is the writer angry?",
+    "type": "yes_no",
+    "answer": "No"
+   }
+  ]
+ },
+ {
+  "text": "The choir sang the whole requiem from memory. I have rarely heard a softer pianissimo. Bravo to all of them!",
+  "questions": [
+   {
+    "question": "Did the singers use sheet music?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Did the writer enjoy the concert?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "music"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "praise"
+   }
+  ]
+ },
+ {
+  "text": "Our flight was cancelled at midnight, and nobody at the desk could tell us where we would sleep. Never again.",
+  "questions": [
+   {
+    "question": "Did the flight leave?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Would the writer fly with them again?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "travel"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "complaint"
+   }
+  ]
+ },
+ {
+  "text": "From Monday the swimming pool opens at six in the morning instead of eight. Prices stay the same.",
+  "questions": [
+   {
+    "question": "Does the pool become more expensive?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Will the pool open earlier than before?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "sport"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "announcement"
+   }
+  ]
+ },
+ {
+  "text": "How do I undo the last commit in git without losing the changes in my files?",
+  "questions": [
+   {
+    "question": "Does the writer want to keep the changes?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "Is this about a printer?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "computers"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "question"
+   }
+  ]
+ },
+ {
+  "text": "Thank you for the wonderful roses. They survived the move, and the yellow one has already opened.",
+  "questions": [
+   {
+    "question": "Did the roses die?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Has one of them flowered?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "gardening"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "praise"
+   }
+  ]
+ },
+ {
+  "text": "You charged my card twice for the same invoice. I want the second payment refunded this week.",
+  "questions": [
+   {
+    "question": "Was the writer charged once?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Does the writer want money back?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "money"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "complaint"
+   }
+  ]
+ },
+ {
+  "text": "Is it safe to take ibuprofen together with a cold remedy, or should I wait a few hours between them?",
+  "questions": [
+   {
+    "question": "Does the writer ask about two medicines?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "Does the writer describe a broken leg?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "health"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "question"
+   }
+  ]
+ },
+ {
+  "text": "The soup was cold, the bread was stale, and we waited fifty minutes for the bill.",
+  "questions": [
+   {
+    "question": "Was the service fast?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Was the bread fresh?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "cooking"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "complaint"
+   }
+  ]
+ },
+ {
+  "text": "Our team won the cup on penalties after the goalkeeper saved two shots. The parade starts at noon tomorrow.",
+  "questions": [
+   {
+    "question": "Did the team lose?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Were there penalties?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "sport"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "announcement"
+   }
+  ]
+ },
+ {
+  "text": "The update makes the program start twice as fast, and it has not crashed since. Great work, everyone.",
+  "questions": [
+   {
+    "question": "Did the program become slower?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Has it crashed since the update?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "computers"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "praise"
+   }
+  ]
+ },
+ {
+  "text": "Which string gauge would you recommend for a beginner whose fingers hurt after ten minutes of guitar?",
+  "questions": [
+   {
+    "question": "Is the player a professional?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Is the guitar mentioned?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "music"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "question"
+   }
+  ]
+ },
+ {
+  "text": "Water the ferns twice a week and keep them out of the midday sun. They like a humid bathroom.",
+  "questions": [
+   {
+    "question": "Do the ferns want direct midday sun?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Do the ferns like humidity?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "gardening"
+   },
+   {
+    "question": "Is the writer angry?",
+    "type": "yes_no",
+    "answer": "No"
+   }
+  ]
+ },
+ {
+  "text": "The clinic offers free flu vaccinations on Saturday from nine to one. No appointment is needed.",
+  "questions": [
+   {
+    "question": "Do people have to pay?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Can people come without an appointment?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "health"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "announcement"
+   }
+  ]
+ },
+ {
+  "text": "Could you tell me how much luggage is allowed on the ferry to Lombok, and whether a surfboard costs extra?",
+  "questions": [
+   {
+    "question": "Does the writer plan to take a ferry?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "Does the writer ask about a train?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "travel"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "question"
+   }
+  ]
+ },
+ {
+  "text": "Your accountant found a deduction we had missed for three years. We are delighted and will stay with you.",
+  "questions": [
+   {
+    "question": "Will the customer leave?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Was something found that had been missed?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "money"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "praise"
+   }
+  ]
+ },
+ {
+  "text": "The violinist cancelled because of an injured hand. The concert will take place with a pianist instead.",
+  "questions": [
+   {
+    "question": "Is the concert cancelled?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Was the violinist injured?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "music"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "announcement"
+   }
+  ]
+ },
+ {
+  "text": "Why does my bread rise in the bowl and then collapse in the oven? I have changed the flour twice already.",
+  "questions": [
+   {
+    "question": "Does the bread collapse?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "Did the writer keep the same flour?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "cooking"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "question"
+   }
+  ]
+ },
+ {
+  "text": "The hotel gave us a room facing the sea at no extra cost, and the staff remembered our names all week.",
+  "questions": [
+   {
+    "question": "Did the room cost extra?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Were the staff friendly?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "travel"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "praise"
+   }
+  ]
+ },
+ {
+  "text": "The gym has raised its price again, and half of the machines have been broken since January.",
+  "questions": [
+   {
+    "question": "Did the price go down?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Do all the machines work?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "sport"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "complaint"
+   }
+  ]
+ },
+ {
+  "text": "This risotto recipe has never failed me. My guests asked for it twice, and I cook it every Sunday.",
+  "questions": [
+   {
+    "question": "Does the writer cook it often?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "Did the guests dislike it?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "cooking"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "praise"
+   }
+  ]
+ },
+ {
+  "text": "The pharmacy gave me the wrong dose, and when I went back they told me to read the label myself.",
+  "questions": [
+   {
+    "question": "Was the dose correct?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Did the writer return to the pharmacy?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "health"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "complaint"
+   }
+  ]
+ },
+ {
+  "text": "From July the bank will charge two euros for every withdrawal abroad. Withdrawals at home stay free.",
+  "questions": [
+   {
+    "question": "Do withdrawals at home cost money?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Will withdrawals abroad cost something?",
+    "type": "yes_no",
+    "answer": "Yes"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "money"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "announcement"
+   }
+  ]
+ },
+ {
+  "text": "What is the best way to learn to read music as an adult? I can sing but cannot follow a score.",
+  "questions": [
+   {
+    "question": "Can the writer read a score?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "Is the writer a child?",
+    "type": "yes_no",
+    "answer": "No"
+   },
+   {
+    "question": "What is the text about?",
+    "type": "choice",
+    "options": [
+     "cooking",
+     "travel",
+     "health",
+     "money",
+     "computers",
+     "sport",
+     "gardening",
+     "music"
+    ],
+    "answer": "music"
+   },
+   {
+    "question": "What kind of message is it?",
+    "type": "choice",
+    "options": [
+     "complaint",
+     "praise",
+     "question",
+     "announcement"
+    ],
+    "answer": "question"
+   }
+  ]
+ }
+]

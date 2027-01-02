@@ -12,7 +12,7 @@ use crate::orchestrator::delimit;
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 
 /// One passage handed to the model.
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, PartialEq)]
 pub struct Passage {
     pub chunk_id: String,
     pub doc_id: String,
@@ -24,6 +24,9 @@ pub struct Passage {
     pub score: f64,
     pub lexical_score: Option<f64>,
     pub vector_score: Option<f64>,
+    /// The web page the passage is from and when it was read; `None` for an uploaded file.
+    pub url: Option<String>,
+    pub fetched_at: Option<String>,
 }
 
 /// What a knowledge search returned for one question.
@@ -66,15 +69,66 @@ pub struct Fact {
     pub via: String,
 }
 
+/// FR-E61: how likely each passage answers `question`, by a yes/no decision of `model`, in the order given, until
+/// `budget` is spent. Shorter than `passages` when the time ran out or the engine failed.
+pub async fn judge_passages(
+    model: &crate::backend::Backend,
+    question: &str,
+    passages: &[Passage],
+    budget: std::time::Duration,
+) -> Vec<f64> {
+    let end = tokio::time::Instant::now() + budget;
+    let asked = format!(
+        "Does the text answer this question, or hold the fact it asks for? {}",
+        question.chars().take(2000).collect::<String>()
+    );
+    let mut out = Vec::with_capacity(passages.len());
+    for p in passages {
+        let body = serde_json::json!({
+            "input": format!("{}\n{}\n{}", p.doc_title, p.heading, p.text),
+            "questions": [{"question": asked, "type": "yes_no"}],
+        });
+        let yes = match tokio::time::timeout_at(end, model.decide(body)).await {
+            Ok(Ok(v)) => v["results"][0]["options"][0]["probability"].as_f64(),
+            Ok(Err(e)) => {
+                tracing::debug!(error = %e, "a passage could not be judged");
+                None
+            }
+            Err(_) => None,
+        };
+        match yes {
+            Some(y) => out.push(y),
+            None => break,
+        }
+    }
+    out
+}
+
+/// The judged passages first, the likeliest ahead and ties as they were; then those nothing was said about; at most `k`.
+pub fn reorder(passages: Vec<Passage>, yes: &[f64], k: usize) -> Vec<Passage> {
+    let mut at: Vec<usize> = (0..passages.len()).collect();
+    at.sort_by(|&a, &b| match (yes.get(a), yes.get(b)) {
+        (Some(x), Some(y)) => y.total_cmp(x),
+        _ => a.cmp(&b),
+    });
+    let mut all: Vec<Option<Passage>> = passages.into_iter().map(Some).collect();
+    at.into_iter()
+        .take(k)
+        .filter_map(|i| all[i].take())
+        .collect()
+}
+
 pub trait Knowledge: Send + Sync {
     /// The passages of knowledge base `kb` that best answer `query`, at most `k`, already filtered for relevance; in
-    /// `graph` mode also the facts around the question's entities.
+    /// `graph` mode also the facts around the question's entities. `units` limits the search to those units or
+    /// documents of the base; empty means all of it.
     fn retrieve<'a>(
         &'a self,
         kb: &'a str,
         query: &'a str,
         k: usize,
         mode: &'a str,
+        units: &'a [String],
     ) -> BoxFuture<'a, Result<Retrieved, String>>;
 
     /// FR-K24 (Phase 7): the mode `auto` becomes for this knowledge base, from what the base can serve (a trained
@@ -445,7 +499,7 @@ pub fn pack_units_opts(
 /// The system-prompt block for retrieved passages (FR-K21, FR-K25), packed to `max_chars` as whole sentences
 /// (FR-K52) chosen for `question`.
 pub fn prompt_block_for(r: &Retrieved, question: &str, max_chars: usize) -> String {
-    render_block(r, pack_units(r, question, max_chars), false)
+    render_block(r, pack_units(r, question, max_chars), false, question)
 }
 
 /// Phase 44: `prompt_block_for` with the repeat filter chosen (for measuring it against the default).
@@ -454,6 +508,7 @@ pub fn prompt_block_opts(r: &Retrieved, question: &str, max_chars: usize, dedup:
         r,
         pack_units_opts(r, question, max_chars, &[], dedup),
         false,
+        question,
     )
 }
 
@@ -473,7 +528,12 @@ fn source_cost(p: &Passage) -> usize {
 /// once. This is what chat uses: the budget is what the model reads.
 pub fn prompt_block_sized(r: &Retrieved, question: &str, max_chars: usize) -> String {
     let costs: Vec<usize> = r.passages.iter().map(source_cost).collect();
-    render_block(r, pack_units_sized(r, question, max_chars, &costs), true)
+    render_block(
+        r,
+        pack_units_sized(r, question, max_chars, &costs),
+        true,
+        question,
+    )
 }
 
 /// The units `prompt_block_sized` packs, for callers that need the text of each source as it reached the prompt.
@@ -487,7 +547,49 @@ pub fn prompt_block(r: &Retrieved, max_chars: usize) -> String {
     prompt_block_for(r, "", max_chars)
 }
 
-fn render_block(r: &Retrieved, packed: Vec<Packed>, compact: bool) -> String {
+/// Whether a message asks something, as far as its words show: "thanks!" with a pack chosen is not a question the pack
+/// fails to cover. Words of other languages are not listed, so a message of more than four words counts as asking.
+fn asks(message: &str) -> bool {
+    const WORDS: &[&str] = &[
+        "who",
+        "what",
+        "when",
+        "where",
+        "which",
+        "why",
+        "how",
+        "is",
+        "are",
+        "was",
+        "were",
+        "do",
+        "does",
+        "did",
+        "can",
+        "could",
+        "should",
+        "explain",
+        "describe",
+        "list",
+        "give",
+        "tell",
+        "compare",
+        "summarise",
+        "summarize",
+        "define",
+    ];
+    let m = message.trim().to_lowercase();
+    let first = m.split(|c: char| !c.is_alphanumeric()).next().unwrap_or("");
+    // "What is my cat called?" is about the person: the conversation or the memory answers it, not a pack.
+    if m.split(|c: char| !c.is_alphanumeric())
+        .any(|w| matches!(w, "my" | "mine" | "i"))
+    {
+        return false;
+    }
+    m.is_empty() || m.contains('?') || WORDS.contains(&first) || m.split_whitespace().count() > 4
+}
+
+fn render_block(r: &Retrieved, packed: Vec<Packed>, compact: bool, question: &str) -> String {
     let name = r.kb_name.replace(['"', '\n'], " ");
     let facts = facts_block(r);
     if r.passages.is_empty() && !facts.is_empty() {
@@ -496,10 +598,15 @@ fn render_block(r: &Retrieved, packed: Vec<Packed>, compact: bool) -> String {
              if they do not, say that the knowledge base does not cover it.\n{facts}"
         );
     }
+    if r.passages.is_empty() && !asks(question) {
+        return String::new();
+    }
     if r.passages.is_empty() {
         return format!(
-            "\n\nThe knowledge base \"{name}\" was searched and has no passage about this question. Say plainly that it \
-             does not cover the question; answer from general knowledge only if you are sure, and say that you did."
+            "\n\nThe knowledge base \"{name}\" was searched and has no passage about this question.\n- If the user told \
+             you the answer earlier in this conversation, or it is about the user or your last answer, answer from what \
+             was said.\n- Otherwise reply with exactly this and nothing else: \"{name} does not cover this question. Ask \
+             it without the pack for an answer from general knowledge.\""
         );
     }
     let mut out = format!(
@@ -577,6 +684,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn judged_passages_come_first_and_the_others_keep_their_place() {
+        let names = |v: Vec<Passage>| v.into_iter().map(|p| p.doc_title).collect::<Vec<_>>();
+        let all = || ["a", "b", "c", "d"].map(|t| passage(t, "", "x")).to_vec();
+        assert_eq!(names(reorder(all(), &[0.2, 0.9, 0.2], 3)), ["b", "a", "c"]);
+        assert_eq!(names(reorder(all(), &[], 2)), ["a", "b"]);
+        assert_eq!(
+            names(reorder(all(), &[0.1, 0.1, 0.1, 0.8], 9)),
+            ["d", "a", "b", "c"]
+        );
+    }
+
+    #[test]
     fn the_placeholder_is_taken_out_of_untrusted_text() {
         let ph = "<|fim_pad|>";
         assert_eq!(strip_placeholder("plain question", ph), "plain question");
@@ -600,6 +719,8 @@ mod tests {
             score: 0.03,
             lexical_score: None,
             vector_score: Some(0.6),
+            url: None,
+            fetched_at: None,
         }
     }
 
@@ -870,5 +991,8 @@ mod tests {
             1000,
         );
         assert!(b.contains("has no passage about this question"));
+        // Small talk with a pack chosen is answered as small talk.
+        assert!(!asks("Thanks, that helped!") && !asks("hello") && !asks("What is my cat called?"));
+        assert!(asks("Who won the cup") && asks("capital of Mongolia?") && asks(""));
     }
 }

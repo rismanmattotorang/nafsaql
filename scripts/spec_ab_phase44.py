@@ -145,7 +145,7 @@ def main():
 
     binary = os.path.join(ROOT, "rust/target/release/nafs-smiley-server")
     pa, pb = (int(x) for x in a.ports.split(","))
-    arms = {"A": (pa, []), "B": (pb, ["--speculate"])}
+    arms = {"A": (pa, ["--speculate=false"]), "B": (pb, ["--speculate=true"])}
     procs, logs = [], []
     started = time.strftime("%Y-%m-%d %H:%M")
     try:

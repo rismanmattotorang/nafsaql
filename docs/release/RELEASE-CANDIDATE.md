@@ -1,5 +1,33 @@
 # Release candidate status (no tag)
 
+## Gates on 2027-01-01
+
+Worked out by applying the rules in `gates.rs` to a read-only copy of the evaluation store on the reference machine, not
+read from `GET /v1/gates`. This replaces the November table below.
+
+| Gate | Status | What is stored | What closes it |
+|---|---|---|---|
+| G0 Phase-0 exit | pending | 647 quick-only and 155 careful-only scored items of 4,600 each | the rest of `core_set`, then `baseline_set` (below) |
+| G1 acceptance and latency | **fail** | 8 of 9 on 2026-12-25; first token 4.8 s against 2 s on a loaded machine | `make acceptance` on a quiet machine |
+| G2 calibrated gate | pending | calibration **met** (n 9,641, held-out ECE 0.007); routing **met** (73 % on 105); 133 of 700 pairs; 1 adopted of 45 wrong drafts, 200 needed | the remaining 1,273 `core_set` items |
+| G3 adapter and rollback | pending | no adapter, no registry | [decision 034](../decisions/034-first-adapter-pilot-data.md), then a GPU run |
+| G4 evaluation suite and load tests | pass | load tests from October, on the previous default engine | |
+| G5 security and deployment | pass | 0 open high-severity findings in the review record | |
+| G6 release | pending | regression baseline met; 133 of 6,200 pairs; no scholar's decision | G2's 3-point result, which the owner accepted on 2027-01-02 as the basis for release with the limitation documented (not stored yet, and the dashboard still asks for 6,200 pairs); and the [review packet](scholar_review_packet.md) |
+
+The label ledger has gone round its 3,363 tasks about three times. A refit on the first pass alone (3,160 drafts) gives
+a held-out ECE of 0.012, so the calibration result does not rest on repeats.
+
+**`baseline_set`** is GSM8K training rows 3,200 to 6,399, which no other set uses. `core_set` has 1,373 items and cannot
+reach 4,600; running items twice would raise the count without adding evidence. It is all maths, so it does not help
+with ER-001's "at least five domains", which the dashboard does not check. After the `core_set` run:
+
+```bash
+python3 -I scripts/build_item_set.py --no-fetch
+curl -s -X POST localhost:8080/v1/eval/runs -H 'Content-Type: application/json' \
+  -d '{"benchmark":"baseline_set","systems":["fast_only","slow_only"],"max_items":3200,"offset":0,"shuffle":false,"seed":2026}'
+```
+
 ## Release 0.1.0 (2026-11-11): a research preview, final for this machine
 
 Tagged `v0.1.0` from `main`; notes in [`RELEASE-0.1.0.md`](RELEASE-0.1.0.md). It is **not** the G6 release of the
@@ -146,5 +174,5 @@ curl -s -X POST localhost:8080/v1/eval/runs/<run_id>/resume
 
 ## Sign-off
 
-- Scholar review (SR-005): pending, no reviewer assigned; packet in `docs/release/scholar_review_packet.md`.
+- Scholar review (SR-005): pending, no reviewer assigned; packet in `docs/release/scholar_review_packet.md` (refreshed 2027-01-01).
 - Items for the owner: `docs/status/HUMAN-NEEDED.md`.

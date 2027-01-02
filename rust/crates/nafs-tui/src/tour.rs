@@ -447,7 +447,7 @@ pub fn scenes(theme: ThemeName) -> Vec<Scene> {
     app.update(Event::Net(Net::KnowledgeBases(Ok(sample_bases()))));
     add(
         "12-knowledge",
-        "Knowledge bases: use one for the chat, or search it.",
+        "Knowledge packs: use one for the chat, or search it.",
         app,
     );
 
@@ -461,7 +461,7 @@ pub fn scenes(theme: ThemeName) -> Vec<Scene> {
     ]))));
     add(
         "13-knowledge-search",
-        "Searching a knowledge base, with the passage that was found.",
+        "Searching a knowledge pack, with the passage that was found.",
         app,
     );
 
@@ -518,7 +518,7 @@ pub fn scenes(theme: ThemeName) -> Vec<Scene> {
         uri: "nafs://".into(),
         parent: None,
         items: vec![
-            dir("kb", "Knowledge bases and their documents"),
+            dir("kb", "Knowledge packs and their documents"),
             dir("memory", "What is remembered about you and earlier chats"),
             dir("sessions", "Chats, one folder each"),
         ],

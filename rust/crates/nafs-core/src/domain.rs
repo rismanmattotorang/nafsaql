@@ -48,9 +48,51 @@ pub fn classify(text: &str, hint: Option<Domain>, v: Option<&VerificationInputs>
     }
 }
 
+/// The kind of a question about a knowledge pack. "What does Rust call this?" over a book about Rust is a question
+/// about the book, not a request for a program, and "how many eggs does it lay?" is read, not worked out: only a
+/// question that asks for the program or the calculation itself keeps the instruction for one.
+pub fn of_documents(text: &str, d: Domain) -> Domain {
+    static ASKS: OnceLock<Regex> = OnceLock::new();
+    static SUM: OnceLock<Regex> = OnceLock::new();
+    let t = text.to_lowercase();
+    let asks = ASKS.get_or_init(|| Regex::new(r"```|\bdef \w+\(|\b(write|implement|fix|debug|refactor)\b|\b(as|in|into|to) (valid )?(json|yaml)\b").unwrap());
+    let sum = SUM.get_or_init(|| {
+        Regex::new(r"\d+\s*[-+*/x×^=]\s*\d+|\b(calculate|compute|solve)\b").unwrap()
+    });
+    match d {
+        Domain::Code | Domain::Structured if !asks.is_match(&t) => Domain::Open,
+        Domain::Math if !sum.is_match(&t) => Domain::Open,
+        d => d,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_question_about_a_pack_is_not_a_request_for_code() {
+        let of = |q: &str| of_documents(q, classify(q, None, None));
+        assert_eq!(
+            of("What does Rust call the action of creating a reference?"),
+            Domain::Open
+        );
+        assert_eq!(of("How many eggs does a barn owl lay?"), Domain::Open);
+        assert_eq!(of("What is a JSON schema used for here?"), Domain::Open);
+        assert_eq!(
+            of("Write a Python function that does what section 2 says"),
+            Domain::Code
+        );
+        assert_eq!(of("List the chapters as JSON"), Domain::Structured);
+        assert_eq!(
+            of("Calculate the total of the two amounts, 12 + 30"),
+            Domain::Math
+        );
+        assert_eq!(
+            of("When was Alan Turing born?"),
+            classify("When was Alan Turing born?", None, None)
+        );
+    }
+
     #[test]
     fn lean_tasks_are_mathematics() {
         let v = VerificationInputs {

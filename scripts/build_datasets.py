@@ -12,9 +12,9 @@ import json, os, sys, time, urllib.request, urllib.parse
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "bench")
 os.makedirs(OUT, exist_ok=True)
 
-def rows(dataset, config, split, total):
+def rows(dataset, config, split, total, start=0):
     out = []
-    for off in range(0, total, 100):
+    for off in range(start, start + total, 100):
         q = urllib.parse.urlencode({"dataset": dataset, "config": config, "split": split, "offset": off, "length": 100})
         for attempt in range(5):
             try:

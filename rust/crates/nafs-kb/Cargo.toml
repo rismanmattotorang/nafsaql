@@ -12,6 +12,8 @@ publish = false
 
 [dependencies]
 nafs-types = { path = "../nafs-types" }
+nafs-crawl = { path = "../nafs-crawl" }
+url = "2.5.9"
 serde = { workspace = true }
 serde_json = { workspace = true }
 reqwest = { workspace = true }
