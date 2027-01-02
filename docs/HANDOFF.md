@@ -12,7 +12,7 @@ These still need the owner's explicit yes:
 - publishing a release, or pushing a `v*` tag
 - merging or closing PR 3
 - paying for a GPU
-- accepting decision 034
+- signing off the promotion of an adapter
 - recording a scholar's decision
 - deleting branches or data, or cleaning up the owner's local folder
 
@@ -157,11 +157,11 @@ The full reasons are in the comment on the pull request.
 |---|---|---|
 | Gate runs G1, G2 and G0, in that order | [closing_the_gates.md](release/closing_the_gates.md) | the reference machine: one short run, about 113 h, about 134 h |
 | G3: the default engine, Smiley Core, does not read `config/models.registry.json`, so a promotion or rollback does not change the model it serves | same file, "Risks" | code only; on `claude/project-thread-vzeddo`, see the merge order |
-| G3: pilot data, training, promotion and rollback | same file | decision 034, the reference machine, a paid GPU |
+| G3: pilot data, training, promotion and rollback | same file | started: training on a CPU, see "Decided by the owner" |
 | G6: the scholar's decision | `docs/release/scholar_review_packet.md` | a person |
 | Budget curve P0-T05 and the rest of P7-T06 | `docs/roadmap/STATUS.md` | the reference machine |
 | Agent harness features of 0.4.0 that are off by default, never measured on a model | [RELEASE-0.4.0.md](release/RELEASE-0.4.0.md) | real models |
-| Memorilla pre-training and GPU scale-out (P5-T03) | [machine_bound_plan.md](roadmap/machine_bound_plan.md) | a paid GPU; deferred by the owner |
+| Memorilla pre-training and GPU scale-out (P5-T03) | [machine_bound_plan.md](roadmap/machine_bound_plan.md) | a GPU; neither is needed for a gate, see "Decided by the owner" |
 
 **G0 has a gap in its questions.** ER-001 asks for at least 4,600 tasks across at least five domains. The planned questions
 cover only maths and code, so the planned run cannot meet it, even though the dashboard does not check the domains.
@@ -191,7 +191,8 @@ are not gate evidence. The owner asked to see the finished plan before any run s
 | after PR 26 | R-8 |
 | after PR 26 and the G2 run | FR-R5, because it voids the stored calibration |
 | after PR 22 and the first 100 items of G2 | the replay test for PR 3 |
-| waiting for the owner | G3 training, Memorilla pre-training, GPU scale-out, the scholar's review |
+| started | G3's first adapter, trained without a GPU |
+| waiting for the owner | the scholar's review; whether Memorilla pre-training and GPU scale-out are dropped |
 
 Smaller deferred items, for after the open pull requests. "Conflicts" are the pull requests that change the same files,
 judged from the file lists on 1 January, not from a trial merge.
@@ -209,18 +210,30 @@ judged from the file lists on 1 January, not from a trial merge.
 
 Each specification also lists ideas it rejects or defers with a reason. Those are not open work unless the owner reopens them.
 
+## Decided by the owner on 2 January 2027
+
+- **G6, accuracy: yes** to releasing on G2's 3-point result with the limitation documented. This is not evidence: the result
+  needs the G2 run, which has not been done, and G6 stays pending until then.
+- **G3: go ahead, without a GPU**, because Nafs-Aql is designed for CPU serving only. This answers the question about
+  decision 034, the pilot on generated maths and code. What follows:
+  - **TR-005 says the opposite**: "Training MUST run on a GPU host (minimum 16 GB VRAM); the CPU machine MUST NOT be used
+    for training." It has to be changed in `data/requirements.csv` and the specification, with this decision recorded, before
+    an adapter trained on a CPU can count. The roadmap's exit criterion for Phase 3 says "trained on a GPU" as well.
+  - The training script uses Unsloth, which refuses to run without a GPU, so another trainer is needed.
+  - The promotion gate (TR-007) is unchanged: a gain of at least 2 points with a lower bound above 0, and a person's sign-off.
+- **The other GPU items.** GPU scale-out (P5-T03) is a "Could", and the roadmap says it may be dropped without affecting the
+  release. Memorilla pre-training is specified only as a recipe (FR-K43), which is delivered; running it on a CPU would take
+  months or more, and the `memory` and `hybrid` modes that need it are off by default. Neither blocks a gate.
+
 ## Decisions waiting for the owner
 
-1. **G6, accuracy:** release on G2's 3-point result with the limitation documented? Recommended. That result does not
-   exist yet: it needs the G2 run. The alternative is roughly 270 more machine-hours.
-2. **G3, first adapter:** accept [decision 034](https://github.com/rismanmattotorang/nafsaql/blob/claude/project-thread-znlhtj/docs/decisions/034-first-adapter-pilot-data.md),
-   a pilot on generated maths and code only? About 66 machine-hours, then a paid GPU run whose cost is not yet known.
-3. **G6, the name:** who reviews the text about the name? The packet is `docs/release/scholar_review_packet.md` in PR 24.
+1. **Memorilla pre-training and GPU scale-out:** mark both as out of scope, since the product serves on a CPU? Recommended.
+2. **G6, the name:** who reviews the text about the name? The packet is `docs/release/scholar_review_packet.md` in PR 24.
    Also decide whether the longer analogy in the slides, the specification and the lab results is trimmed or reviewed too.
-4. **PR 3:** merge or close it, once the test above is done. Nothing to decide before that.
-5. **Releases:** publish 0.4.0, now that PR 23 is merged, and later 0.5.0?
-6. **iMac time:** when may the reference machine stay quiet for the gate runs?
-7. **Faster gate runs:** may G2 and G0 be split over GitHub-hosted machines? The plan is being finished.
+3. **PR 3:** merge or close it, once the test above is done. Nothing to decide before that.
+4. **Releases:** publish 0.4.0, now that PR 23 is merged, and later 0.5.0?
+5. **iMac time:** when may the reference machine stay quiet for the gate runs?
+6. **Faster gate runs:** may G2 and G0 be split over GitHub-hosted machines? The plan is being finished.
 
 Evidence, commands and machine time for every gate: [closing_the_gates.md](release/closing_the_gates.md).
 
