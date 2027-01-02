@@ -1,10 +1,16 @@
 {
   "models": {
     "Qwen3-1.7B": {
-      "calibration_error_after": 0.0435,
-      "calibration_error_before": 0.0835,
+      "calibration_error_after": 0.05,
+      "calibration_error_before": 0.0714,
       "questions": 128,
-      "temperature": 4.6897
+      "temperature": 4.3401
+    },
+    "Qwen3-4B-Thinking-2507": {
+      "calibration_error_after": 0.0144,
+      "calibration_error_before": 0.0143,
+      "questions": 128,
+      "temperature": 0.9759
     }
   }
 }

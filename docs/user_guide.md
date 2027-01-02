@@ -120,6 +120,15 @@ quick answer slower on this kind of computer and is off unless you choose it. *K
 same* puts the sources and notes for a question next to the question, so both models can reuse what they read; it is on
 by default and changed no answers in testing.
 
+**This computer** shows which processor was found and can *calibrate* the engine: it tries a few settings in turns, shows
+the speed before and after, and keeps a change only when it is faster. *Guess ahead* reuses wording that is already in the
+conversation, which makes code edits and extraction faster without changing the reply; it pauses itself when it does not
+help. Saved conversations let a chat continue quickly after a restart; the same page shows their size and clears them.
+Private chats and rooms are never saved, and deleting a chat deletes its saved copy.
+
+**Decide** answers questions about a text with probabilities instead of a written reply: paste the text, add yes/no
+questions or questions with options, and read the bars.
+
 ## Files
 
 **Files** shows everything the assistant knows in one tree, each item with a one-line summary: your knowledge packs and

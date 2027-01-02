@@ -107,6 +107,7 @@ Decision:
 ```
 shared = chat prompt up to the end of the input;  read once, kept in the prefix store
 for each question: ending = question + labelled options + "reply with one letter" + assistant opening (no reasoning)
+                                                                + "The best option is ("
     read the ending; take the logits after it; cut the cache back to shared;  p = softmax(logit[labels] / T)
 ```
 
@@ -161,12 +162,12 @@ engines and the gateway as real processes.
 | FR-E20 to E22 gate | built: `smiley-core/src/gate.rs`, `serve.rs` |
 | FR-E23 default of speculation | on since the comparison of both models on a cloud machine: quick model 1.78 on code edits, 1.26 extraction, 1.15 answers from passages, 1.05 new text; careful model 1.04, 1.19, 1.15, 1.01; every reply the same (`benchmarks/engine_phase49`) |
 | FR-E30 to E33 decisions | built: `nafs-smiley-server/src/decide.rs`, gateway route, both apps |
-| FR-E34 fitted temperature | tool and question set built (`scripts/decide_calibrate.py`, `benchmarks/decide/`); needs a run on each model |
-| FR-E35 routing, reranking, support | reranking is built and off (`[knowledge] rerank_n`); all three need their studies on real models |
+| FR-E34 fitted temperature | fitted on both models and shipped (`config/decide_calibration.json`), 128 questions in five held-out parts. Quick model: temperature 4.34, 92.2 % right, calibration error 0.071 before and 0.050 after. Careful model: 0.98, 98.4 % right, 0.014 before and after (`benchmarks/decide`) |
+| FR-E35 routing, reranking, support | studied on the quick model; none is used. Support: AUC 0.881 against 0.902 today for made-up answers. Routing: 0.639 against 0.517 before the draft and 0.824 against 0.809 after it, neither certain with 204 drafts (the mathematics part alone, 0.620 against 0.450, is; it was one look among several). Reranking: see FR-E61 |
 | FR-E40 to E42 conversations on disk | built: `smiley-core/src/store.rs`, `prefix.rs`; a chat's deletion is retried for a day if the engine is down |
 | FR-E43 faster than reading again | holds: 0.14, 0.05 and 0.02 of the time at 285, 835 and 2,435 tokens (cloud machine) |
 | FR-E50 to E53 calibration | built: `calibrate.rs`, `nafs-gateway/src/speed.rs` |
-| FR-E60 graph extraction | the schema is enforced on the default engine; graph F1 needs a run on real models |
+| FR-E60 graph extraction | the schema is enforced on the default engine and stays on. On 24 documents the mean F1 is 0.550 with and without it: entities 0.687 against 0.713, relations 0.413 against 0.386, with 31 % more tokens (`benchmarks/ontology_phase49`) |
 | FR-E61 optional reranking | built, off by default |
 | FR-E70, E71 Speed and Decide | built in Web and Desktop; both tours have the steps |
 | NFR-E01 to E03 | open on the reference machine. On a cloud machine with AVX-512: reading takes about 20 % less time than the engine of 0.4.0, writing the same (1.00 alone and with four users), and a constraint adds nothing measurable |

@@ -453,7 +453,7 @@
     <p class="table-note">The default stays three threads to write and four to read; a fourth writing thread was not compared with three head to head after the change. FreeToken's own mechanisms are for Mixture-of-Experts models on a GPU. What was taken is the reasoning behind them. Source: <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/research/freetoken_assessment.md">FreeToken assessment</a> and <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/decisions/026-freetoken-engine-phase34.md">decision 026</a>.</p>
     <div class="callout warn" style="margin-top:28px">
       <h3>Where it stops</h3>
-      <p>Speculative decoding, 1-bit weights (0 of 12 exact-answer prompts against 9 for the dense model), cache-blocking and concurrent hedging were measured and are off. Warming the careful model while the quick one drafts made every quick answer 75&nbsp;% slower, so it is off unless you choose it.</p>
+      <p>Speculative decoding with a second model, 1-bit weights (0 of 12 exact-answer prompts against 9 for the dense model), cache-blocking and concurrent hedging were measured and are off. Warming the careful model while the quick one drafts made every quick answer 75&nbsp;% slower, so it is off unless you choose it.</p>
     </div>
   </div>
 </section>

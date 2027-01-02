@@ -41,6 +41,22 @@ reasoning span and continuing the turn. The engine's phase split puts 86 to
 to 0.3\,\% and attention 1 to 3\,\% at these context lengths. It runs within
 60 to 95\,\% of the machine's bandwidth.
 
+\textbf{Work saved inside the engine.} The engine holds a reply to a JSON
+Schema, a list of choices or a pattern token by token, with no measurable cost
+to a decode step. It keeps a conversation's cache on disk, so that after a
+restart a prompt of 285 to 2{,}435 tokens is ready in 14 to 2\,\% of the time
+it takes to read it. It drafts from text already in the conversation and
+compares the cost of a token with and without drafts, pausing when drafts do
+not pay: \Sone\ writes code edits 1.78$\times$ as fast, extractions
+1.26$\times$ and new text 1.05$\times$, and \Stwo\ between 1.01$\times$ and
+1.19$\times$, with the same 58 replies as without drafts. A question about a
+text can be answered by the probabilities of its option labels, without
+writing; with one fitted temperature a model these are right on 92\,\%
+(\Sone) and 98\,\% (\Stwo) of 128 held-out questions. Used instead of our
+routing and support signals, such decisions were not better, and they are not
+used there. These figures come from a four-core cloud Xeon with AVX-512, not
+from the reference machine.
+
 \textbf{A second engine, chosen per model.} Peregrine, RantAI's Rust CPU
 engine \cite{peregrine2026}, serves the same GGUF files behind the same
 contract. It batches every active request into one pass over the weights,
