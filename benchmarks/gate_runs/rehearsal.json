@@ -1,0 +1,32 @@
+{
+ "name": "rehearsal",
+ "benchmark": "core_set",
+ "dataset_sha256": "f1dc0bcce70ffe13e3f079f6c6dd7479cea0cbdfa901988d611ec48dcc765f05",
+ "systems": [
+  "fast_only",
+  "slow_only",
+  "nafs_aql"
+ ],
+ "seed": 2026,
+ "models": {
+  "system1": {
+   "repo": "unsloth/Qwen3-1.7B-GGUF",
+   "file": "Qwen3-1.7B-Q4_K_M.gguf",
+   "sha256": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897"
+  },
+  "system2": {
+   "repo": "unsloth/Qwen3-4B-Thinking-2507-GGUF",
+   "file": "Qwen3-4B-Thinking-2507-Q4_K_M.gguf",
+   "sha256": "ddd52e18200baab281c5c46f70d544ce4d4fe4846eab1608f2fff48a64554212"
+  }
+ },
+ "config": {
+  "labels.enabled": false,
+  "verifiers.sympy_python": "python3"
+ },
+ "max_hours": 5,
+ "purpose": "rehearsal",
+ "offset": 100,
+ "count": 6,
+ "slice_size": 3
+}
