@@ -16,7 +16,7 @@ All measurements after 14:00 are marked "shared machine" (ASSUMPTIONS A-027). Th
   - the load-test protocol at 1, 2 and 4 sessions with the NFR-007 verdict;
   - the G0–G4 gates dashboard;
   - CUSUM drift detection with a negative control.
-- **Phase 5:** P5-T01, P5-T02 and P5-T04 are done; P5-T03 (GPU scale-out) is deferred, as the user asked.
+- **Phase 5:** P5-T01, P5-T02 and P5-T04 are done; P5-T03 (GPU scale-out) was deferred, and dropped from scope on 2027-01-02 (decision 036).
   - Security review: 26/26 live security tests pass, with 0 open high-severity findings. One high-severity sandbox issue was found and fixed: sandboxed code could signal other processes.
   - TLS and secrets: a secure-by-default bind, tokens from a secret file, and TLS proxy configurations.
   - Packaging: binaries, configuration schema, model manifest and deployment recipes, with SHA-256 sums.
@@ -199,7 +199,7 @@ Gate G4 judges NFR-007 on the **median ratio over the five most recent eligible 
 |---|---|---|
 | P5-T01 security, TLS, secrets, packaging | Done | `scripts/security_tests.py` (live, 26 tests) writes `docs/security/security_review.json`. The gateway refuses non-loopback binds without tokens. `NAFS_AUTH_TOKENS_FILE` loads secrets; tokens must be at least 16 characters; secrets are redacted from logs. `deploy/tls/` holds Caddy and nginx configurations. `scripts/package_release.sh` builds the release with SHA256SUMS. `api/schemas/Config.schema.json` validates all three configurations |
 | P5-T02 deployment and monitoring | Done (Linux host run pending) | `deploy/docker/docker-compose.yml` (vLLM-CPU built from the pinned checkout, Caddy, Prometheus, file secrets); `deploy/systemd/`, `deploy/launchd/`; `deploy/monitoring/alerts.yml` (7 rules, passes promtool); Grafana dashboard; `/v1/alerts` with a drill; `scripts/verify_deploy.sh` writes `deploy/verified.json` |
-| P5-T03 GPU scale-out | Deferred by the user ("skip GPU for now") | none |
+| P5-T03 GPU scale-out | Dropped from scope by the owner on 2027-01-02: CPU only | decision 036 |
 | P5-T04 Profile C and retrieval | Done | `scripts/profile_c_compare.py` writes `benchmarks/profile_c_decision.json`. Retrieval memory (FR-061): BM25 over verified answers, quoted as data with provenance, opted-out conversations excluded, injection test |
 
 The security review found one high-severity issue. Sandboxed code could kill the gateway (`os.kill(os.getppid(), 9)`, probe ST-19), and any other process of the same user. On macOS, the sandbox now denies all signals except to the process itself. On Linux, a PID namespace (`unshare -p --fork --kill-child`) means no outside process can be addressed. A regression test covers it.

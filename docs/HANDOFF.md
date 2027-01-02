@@ -194,7 +194,6 @@ The full reasons are in the comment on the pull request.
 | G6: the scholar's decision | `docs/release/scholar_review_packet.md` | a person |
 | The rest of P7-T06, the efficiency frontier | `docs/roadmap/STATUS.md` | the reference machine |
 | Agent harness features of 0.4.0 that are off by default, never measured on a model | [RELEASE-0.4.0.md](release/RELEASE-0.4.0.md) | real models |
-| Memorilla pre-training and GPU scale-out (P5-T03) | [machine_bound_plan.md](roadmap/machine_bound_plan.md) | a GPU; neither is needed for a gate, see "Decided by the owner" |
 
 **G0 has a gap in its questions.** ER-001 asks for at least 4,600 tasks across at least five domains. The planned questions
 cover only maths and code, so the planned run cannot meet it, even though the dashboard does not check the domains.
@@ -232,7 +231,7 @@ Three things to keep in mind:
 | after PR 26 and the G2 run | FR-R5, because it voids the stored calibration |
 | after PR 22 and G2's first 100 questions | the replay test for PR 3 |
 | paused | G3's first adapter, trained without a GPU |
-| waiting for the owner | the scholar's review; whether Memorilla pre-training and GPU scale-out are dropped |
+| waiting for the owner | the scholar's review |
 
 Smaller deferred items, for after the open pull requests. "Conflicts" are the pull requests that change the same files,
 judged from the file lists on 1 January, not from a trial merge.
@@ -262,18 +261,17 @@ Each specification also lists ideas it rejects or defers with a reason. Those ar
   - The training script uses Unsloth, which refuses to run without a GPU, so another trainer is needed.
   - The promotion gate (TR-007) is unchanged: a gain of at least 2 points with a lower bound above 0, and a person's sign-off.
 - **The gate run plan: approved**, to run after the engine upgrade (PR 22).
-- **The other GPU items.** GPU scale-out (P5-T03) is a "Could", and the roadmap says it may be dropped without affecting the
-  release. Memorilla pre-training is specified only as a recipe (FR-K43), which is delivered; running it on a CPU would take
-  months or more, and the `memory` and `hybrid` modes that need it are off by default. Neither blocks a gate.
+- **GPU scale-out (P5-T03) and Memorilla pre-training are dropped from scope**, because Nafs-Aql is CPU only:
+  [decision 036](decisions/036-cpu-only-scope.md). Neither was needed for a gate. The PDFs of the roadmap and the specification still have the
+  old text until they are rebuilt.
 
 ## Decisions waiting for the owner
 
-1. **Memorilla pre-training and GPU scale-out:** mark both as out of scope, since the product serves on a CPU? Recommended.
-2. **G6, the name:** who reviews the text about the name? The packet is `docs/release/scholar_review_packet.md` in PR 24.
+1. **G6, the name:** who reviews the text about the name? The packet is `docs/release/scholar_review_packet.md` in PR 24.
    Also decide whether the longer analogy in the slides, the specification and the lab results is trimmed or reviewed too.
-3. **PR 3:** merge or close it, once the test above is done. Nothing to decide before that.
-4. **Releases:** publish 0.4.0, once the checks on `d098a1d` pass, and later 0.5.0?
-5. **iMac time:** when may the reference machine stay quiet for G1, one short run?
+2. **PR 3:** merge or close it, once the test above is done. Nothing to decide before that.
+3. **Releases:** publish 0.4.0, once the checks on `d098a1d` pass, and later 0.5.0?
+4. **iMac time:** when may the reference machine stay quiet for G1, one short run?
 
 Evidence, commands and machine time for every gate: [closing_the_gates.md](release/closing_the_gates.md).
 
@@ -305,7 +303,7 @@ Snapshots of work that had existed only on the owner's computer. Do not merge or
 - The checkout on the reference machine, only for work marked as needing it.
 - Only one session on each branch. Stop sessions from the earlier account first.
 
-Next free decision number: 036. 033 is reserved for knowledge packs, 034 is in PR 24 and 035 is on `claude/project-thread-un4iac`.
+Next free decision number: 037. 033 is reserved for knowledge packs, 034 is in PR 24 and 035 is on `claude/project-thread-un4iac`.
 
 ## Prompt to resume
 
