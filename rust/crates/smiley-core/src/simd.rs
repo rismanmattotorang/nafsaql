@@ -626,7 +626,7 @@ pub(crate) unsafe fn k_quant_rows<A: Acts + ?Sized, const CAP: usize>(
     out: &mut [f32],
 ) {
     debug_assert!(rows * n <= CAP && out.len() >= rows * n);
-    let wide = crate::isa::active() == crate::isa::Tier::Avx512;
+    let wide = rows > 1 && crate::isa::active() == crate::isa::Tier::Avx512;
     match (fmt, wide) {
         (Format::Q4_K, true) => crate::simd512::q4_k::<A, CAP>(w, rb, rows, acts, n, out),
         (Format::Q4_K, false) => wide_q4_k::<A, CAP>(w, rb, rows, acts, n, out),
@@ -834,20 +834,13 @@ pub unsafe fn dot_batch(fmt: Format, w: &[u8], acts: &[QuantAct], out: &mut [f32
             }
         }};
     }
-    // nafs-aql: the AVX-512 tier, with the same results (`simd512.rs`).
-    if crate::isa::active() == crate::isa::Tier::Avx512 && acts.len() <= MAX_WIDE {
+    // nafs-aql: the AVX-512 tier, with the same results (`simd512.rs`). The k-quants stay with the AVX2 kernels here:
+    // against a single row the wider decoding costs more than it saves, three times as much for one activation
+    // (Xeon with AVX-512 VNNI, `examples/kbench`), which made writing a token 1.8 times slower. Its kernels read packed
+    // prompts, where several rows share the activations (`k_quant_rows`).
+    if fmt == Format::Q8_0 && crate::isa::active() == crate::isa::Tier::Avx512 {
         use crate::simd512::q8_0;
-        let n = acts.len();
-        match fmt {
-            Format::Q4_K | Format::Q6_K if n <= TILE => {
-                return k_quant_rows::<_, TILE>(fmt, w, w.len(), 1, acts, n, out)
-            }
-            Format::Q4_K | Format::Q6_K => {
-                return k_quant_rows::<_, MAX_WIDE>(fmt, w, w.len(), 1, acts, n, out)
-            }
-            Format::Q8_0 => return run!(q8_0),
-            _ => {}
-        }
+        return run!(q8_0);
     }
     match fmt {
         Format::Q8_0 => run!(tile_q8_0),

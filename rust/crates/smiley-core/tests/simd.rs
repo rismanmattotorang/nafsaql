@@ -351,6 +351,15 @@ fn extreme_codes_and_activations_do_not_saturate() {
             }
             let mut out = vec![0.0f32; acts.len()];
             dot_batch(fmt, &w, &acts, &mut out);
+            // Two rows against packed activations take kernels of their own on AVX-512, with the same bits.
+            if smiley_core::panel::applies(fmt, n, acts.len()) {
+                let mut p = smiley_core::panel::Panel::default();
+                p.fill(&acts);
+                let mut packed = [0.0f32; smiley_core::panel::ROWS * smiley_core::panel::ACTS];
+                p.dot_rows(fmt, &w.repeat(2), w.len(), 0, &mut packed);
+                assert_eq!(packed[..6], out[..], "{} byte {byte:#x}", fmt.label());
+                assert_eq!(packed[6..12], out[..], "{} byte {byte:#x}", fmt.label());
+            }
             for (b, a) in acts.iter().enumerate() {
                 let want = dot_scalar(fmt, &w, a);
                 let one = dot(fmt, &w, a);

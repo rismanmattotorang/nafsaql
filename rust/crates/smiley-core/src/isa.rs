@@ -248,6 +248,18 @@ fn check(tier: Tier) -> Result<(), String> {
                     return Err(format!("{} with {nb} rows", fmt.label()));
                 }
             }
+            // Several rows against packed activations: on AVX-512 these are kernels of their own.
+            if crate::panel::applies(fmt, n, acts.len()) {
+                let rows = w.repeat(2);
+                let mut panel = crate::panel::Panel::default();
+                panel.fill(&acts);
+                let mut out = [f32::NAN; crate::panel::ROWS * crate::panel::ACTS];
+                panel.dot_rows(fmt, &rows, w.len(), 0, &mut out);
+                let want = want.iter().cycle().take(2 * acts.len());
+                if !out.iter().zip(want).all(|(g, w)| close(*g, *w)) {
+                    return Err(format!("{} packed", fmt.label()));
+                }
+            }
             if !close(dot(fmt, &w, &acts[5]), want[5]) {
                 return Err(format!("{} single row", fmt.label()));
             }
