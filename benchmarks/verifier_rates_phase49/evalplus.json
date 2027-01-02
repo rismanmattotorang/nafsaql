@@ -1,0 +1,1020 @@
+{
+  "measured_at": "unix:1798853563",
+  "rates": {
+    "code_tests": {
+      "measured_at": "unix:1798853563",
+      "n_correct": 364,
+      "n_mutants": 676,
+      "phi": 0.008875739644970414,
+      "phi_upper95": 0.019218023588961686,
+      "r": 0.9945054945054945
+    },
+    "json_schema": {
+      "measured_at": "unix:1798853563",
+      "n_correct": 24,
+      "n_mutants": 53,
+      "phi": 0.0,
+      "phi_upper95": 0.06723454630630116,
+      "r": 1.0
+    },
+    "math_numeric": {
+      "measured_at": "unix:1798853563",
+      "n_correct": 2000,
+      "n_mutants": 2800,
+      "phi": 0.0,
+      "phi_upper95": 0.0013165894824843094,
+      "r": 1.0
+    },
+    "math_symbolic": {
+      "measured_at": "unix:1798853563",
+      "n_correct": 2000,
+      "n_mutants": 2800,
+      "phi": 0.0,
+      "phi_upper95": 0.0013165894824843094,
+      "r": 1.0
+    }
+  },
+  "request": {
+    "code_datasets": [
+      "mbpp_plus",
+      "humaneval_plus"
+    ],
+    "concurrency": 2,
+    "include_judge": false,
+    "items_per_dataset": 400,
+    "judge_only": false
+  },
+  "total_cases": 5995,
+  "verifiers": {
+    "code_tests": {
+      "accepted_correct": 362,
+      "accepted_wrong": 6,
+      "by_label": {
+        "canonical": {
+          "accepted": 362,
+          "excluded": 0,
+          "n": 364
+        },
+        "eq_to_ne": {
+          "accepted": 8,
+          "excluded": 8,
+          "n": 135
+        },
+        "false_to_true": {
+          "accepted": 1,
+          "excluded": 1,
+          "n": 29
+        },
+        "ge_to_gt": {
+          "accepted": 4,
+          "excluded": 2,
+          "n": 12
+        },
+        "gt_to_ge": {
+          "accepted": 13,
+          "excluded": 13,
+          "n": 35
+        },
+        "le_to_lt": {
+          "accepted": 17,
+          "excluded": 17,
+          "n": 30
+        },
+        "lt_to_le": {
+          "accepted": 13,
+          "excluded": 12,
+          "n": 36
+        },
+        "minus_to_plus": {
+          "accepted": 8,
+          "excluded": 8,
+          "n": 79
+        },
+        "ne_to_eq": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 32
+        },
+        "plus_to_minus": {
+          "accepted": 7,
+          "excluded": 8,
+          "n": 103
+        },
+        "range_shift": {
+          "accepted": 8,
+          "excluded": 6,
+          "n": 80
+        },
+        "return_none": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 164
+        },
+        "true_to_false": {
+          "accepted": 3,
+          "excluded": 3,
+          "n": 19
+        }
+      },
+      "equivalent_filter": {
+        "excluded": 78,
+        "excluded_accepted": 76,
+        "excluded_mutants": [
+          {
+            "inputs": 1500,
+            "label": "plus_to_minus",
+            "task": "mbpp_plus-9",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1099,
+            "label": "le_to_lt",
+            "task": "mbpp_plus-20",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "mbpp_plus-62",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "range_shift",
+            "task": "mbpp_plus-69",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "lt_to_le",
+            "task": "mbpp_plus-71",
+            "verdict": "same"
+          },
+          {
+            "inputs": 128,
+            "label": "lt_to_le",
+            "task": "mbpp_plus-100",
+            "verdict": "same"
+          },
+          {
+            "inputs": 265,
+            "label": "plus_to_minus",
+            "task": "mbpp_plus-123",
+            "verdict": "same"
+          },
+          {
+            "inputs": 265,
+            "label": "le_to_lt",
+            "task": "mbpp_plus-123",
+            "verdict": "same"
+          },
+          {
+            "inputs": 265,
+            "label": "range_shift",
+            "task": "mbpp_plus-123",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "lt_to_le",
+            "task": "mbpp_plus-125",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "false_to_true",
+            "task": "mbpp_plus-129",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "lt_to_le",
+            "task": "mbpp_plus-133",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "mbpp_plus-141",
+            "verdict": "same"
+          },
+          {
+            "inputs": 390,
+            "label": "le_to_lt",
+            "task": "mbpp_plus-162",
+            "verdict": "same"
+          },
+          {
+            "inputs": 229,
+            "label": "lt_to_le",
+            "task": "mbpp_plus-235",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "lt_to_le",
+            "task": "mbpp_plus-245",
+            "verdict": "same"
+          },
+          {
+            "inputs": 236,
+            "label": "le_to_lt",
+            "task": "mbpp_plus-264",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "mbpp_plus-306",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "mbpp_plus-428",
+            "verdict": "same"
+          },
+          {
+            "inputs": 289,
+            "label": "lt_to_le",
+            "task": "mbpp_plus-435",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "minus_to_plus",
+            "task": "humaneval_plus-10",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 1500,
+            "label": "range_shift",
+            "task": "humaneval_plus-10",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "minus_to_plus",
+            "task": "humaneval_plus-17",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 167,
+            "label": "le_to_lt",
+            "task": "humaneval_plus-25",
+            "verdict": "same"
+          },
+          {
+            "inputs": 263,
+            "label": "lt_to_le",
+            "task": "humaneval_plus-31",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "plus_to_minus",
+            "task": "humaneval_plus-32",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 598,
+            "label": "lt_to_le",
+            "task": "humaneval_plus-32",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "range_shift",
+            "task": "humaneval_plus-38",
+            "verdict": "same"
+          },
+          {
+            "inputs": 203,
+            "label": "le_to_lt",
+            "task": "humaneval_plus-55",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "true_to_false",
+            "task": "humaneval_plus-56",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "gt_to_ge",
+            "task": "humaneval_plus-59",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "true_to_false",
+            "task": "humaneval_plus-61",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "plus_to_minus",
+            "task": "humaneval_plus-62",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "le_to_lt",
+            "task": "humaneval_plus-68",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 1500,
+            "label": "range_shift",
+            "task": "humaneval_plus-68",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "eq_to_ne",
+            "task": "humaneval_plus-69",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "eq_to_ne",
+            "task": "humaneval_plus-71",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "eq_to_ne",
+            "task": "humaneval_plus-73",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 267,
+            "label": "plus_to_minus",
+            "task": "humaneval_plus-75",
+            "verdict": "same"
+          },
+          {
+            "inputs": 267,
+            "label": "le_to_lt",
+            "task": "humaneval_plus-75",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "le_to_lt",
+            "task": "humaneval_plus-90",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "eq_to_ne",
+            "task": "humaneval_plus-90",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "true_to_false",
+            "task": "humaneval_plus-95",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 411,
+            "label": "plus_to_minus",
+            "task": "humaneval_plus-96",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "humaneval_plus-99",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "minus_to_plus",
+            "task": "humaneval_plus-100",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "eq_to_ne",
+            "task": "humaneval_plus-101",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "le_to_lt",
+            "task": "humaneval_plus-107",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 1500,
+            "label": "ge_to_gt",
+            "task": "humaneval_plus-114",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "eq_to_ne",
+            "task": "humaneval_plus-114",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "le_to_lt",
+            "task": "humaneval_plus-115",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "le_to_lt",
+            "task": "humaneval_plus-120",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "plus_to_minus",
+            "task": "humaneval_plus-122",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 1500,
+            "label": "minus_to_plus",
+            "task": "humaneval_plus-125",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "humaneval_plus-127",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "le_to_lt",
+            "task": "humaneval_plus-129",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "ge_to_gt",
+            "task": "humaneval_plus-129",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "minus_to_plus",
+            "task": "humaneval_plus-130",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "humaneval_plus-137",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "gt_to_ge",
+            "task": "humaneval_plus-139",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "minus_to_plus",
+            "task": "humaneval_plus-140",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "eq_to_ne",
+            "task": "humaneval_plus-140",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 1500,
+            "label": "range_shift",
+            "task": "humaneval_plus-140",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "minus_to_plus",
+            "task": "humaneval_plus-141",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "le_to_lt",
+            "task": "humaneval_plus-143",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "humaneval_plus-146",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "lt_to_le",
+            "task": "humaneval_plus-147",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 300,
+            "label": "le_to_lt",
+            "task": "humaneval_plus-147",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "humaneval_plus-148",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "lt_to_le",
+            "task": "humaneval_plus-149",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "plus_to_minus",
+            "task": "humaneval_plus-151",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "humaneval_plus-151",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "le_to_lt",
+            "task": "humaneval_plus-156",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "eq_to_ne",
+            "task": "humaneval_plus-156",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 1500,
+            "label": "lt_to_le",
+            "task": "humaneval_plus-158",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "le_to_lt",
+            "task": "humaneval_plus-159",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "minus_to_plus",
+            "task": "humaneval_plus-160",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "humaneval_plus-163",
+            "verdict": "same"
+          }
+        ],
+        "note": "Excluded means that no generated input separated the mutant from the reference solution, which is evidence of equivalence and not a proof. Undecided mutants stay counted as wrong.",
+        "sensitivity": {
+          "by_label": {
+            "eq_to_ne": {
+              "found_by_search": 126,
+              "shown_wrong_by_tests": 127
+            },
+            "false_to_true": {
+              "found_by_search": 25,
+              "shown_wrong_by_tests": 28
+            },
+            "ge_to_gt": {
+              "found_by_search": 7,
+              "shown_wrong_by_tests": 8
+            },
+            "gt_to_ge": {
+              "found_by_search": 21,
+              "shown_wrong_by_tests": 22
+            },
+            "le_to_lt": {
+              "found_by_search": 11,
+              "shown_wrong_by_tests": 13
+            },
+            "lt_to_le": {
+              "found_by_search": 21,
+              "shown_wrong_by_tests": 22
+            },
+            "minus_to_plus": {
+              "found_by_search": 67,
+              "shown_wrong_by_tests": 70
+            },
+            "ne_to_eq": {
+              "found_by_search": 32,
+              "shown_wrong_by_tests": 32
+            },
+            "plus_to_minus": {
+              "found_by_search": 91,
+              "shown_wrong_by_tests": 95
+            },
+            "range_shift": {
+              "found_by_search": 69,
+              "shown_wrong_by_tests": 71
+            },
+            "return_none": {
+              "found_by_search": 161,
+              "shown_wrong_by_tests": 163
+            },
+            "true_to_false": {
+              "found_by_search": 15,
+              "shown_wrong_by_tests": 16
+            }
+          },
+          "ci95": [
+            0.9522742168379221,
+            0.9804072533534056
+          ],
+          "found_by_search": 646,
+          "share": 0.9685157421289355,
+          "shown_wrong_by_tests": 667
+        },
+        "verdicts": {
+          "different": 654,
+          "identical": 33,
+          "same": 55,
+          "undecided": 12
+        }
+      },
+      "false_accepts": [
+        {
+          "answer": "```python\n\ndef eulerian_num(n, m): \n\tif (m > n or n == 0): \n\t\treturn 0 \n\tif (m == 0): \n\t\treturn 1 \n\treturn (n - m) * eulerian_num(n - 1, m - 1) + (m + 1) * eulerian_num(n - 1, m)\n```",
+          "compared": {
+            "expected": "0",
+            "got": "RecursionError",
+            "input": "(-6, -6)",
+            "inputs": 27,
+            "verdict": "different"
+          },
+          "label": "ge_to_gt",
+          "task": "mbpp_plus-103"
+        },
+        {
+          "answer": "```python\n\ndef find_even_pair(A): \n  if len(A) <= 2: \n    return 0\n  return sum((a ^ b) % 2 == 0 for i, a in enumerate(A) for b in A[i + 1:])\n```",
+          "compared": {
+            "expected": "1",
+            "got": "0",
+            "input": "([2, 2],)",
+            "inputs": 41,
+            "verdict": "different"
+          },
+          "label": "lt_to_le",
+          "task": "mbpp_plus-166"
+        },
+        {
+          "answer": "…> int:\n    \"\"\" Find how many times a given substring can be found in the original string. Count overlaping cases.\n    >>> how_many_times('', 'a')\n    0\n    >>> how_many_times('aaa', 'a')\n    3\n    >>> how_many_times('aaaa', 'aa')\n    3\n    \"\"\"\n\n\n    occurences = 0\n    for i in range(1 + len(string)):\n        if string[i:].startswith(substring):\n            occurences += 1\n    return occurences\n```",
+          "compared": {
+            "expected": "7",
+            "got": "8",
+            "input": "('et,foxa', '')",
+            "inputs": 80,
+            "verdict": "different"
+          },
+          "label": "range_shift",
+          "task": "humaneval_plus-18"
+        },
+        {
+          "answer": "…    if x == 1 or x == n - 1:\n                continue\n            for _ in range(1 + r - 1):\n                x = pow(x, 2, n)\n                if x == n - 1:\n                    break\n            else:\n                return False\n\n        return True\n\n    c_prime = 0\n    a, b = 0, 1\n    while c_prime < n:\n        a, b = b, a + b\n        if miller_rabin(b):\n            c_prime += 1\n    return b\n```",
+          "compared": {
+            "inputs": 11,
+            "verdict": "undecided"
+          },
+          "label": "range_shift",
+          "task": "humaneval_plus-39"
+        },
+        {
+          "answer": "…,83,0,5,6] the output should be 11\n    For lst = [0,81,12,3,1,21] the output should be 3\n    For lst = [0,8,1,2,1,7] the output should be 7\n    \"\"\"\n\n\n    def is_prime(a):\n        return not (a <= 2 or any(a % x == 0 for x in range(2, int(a ** 0.5) + 1)))\n    sorted_list = sorted(lst)[::-1]\n    for x in sorted_list:\n        if is_prime(x):\n            return sum(map(lambda ch: int(ch), str(x)))\n```",
+          "compared": {
+            "expected": "2",
+            "got": "('args', ([0, 1, 2],))",
+            "input": "([0, 1, 2],)",
+            "inputs": 54,
+            "verdict": "different"
+          },
+          "label": "lt_to_le",
+          "task": "humaneval_plus-94"
+        },
+        {
+          "answer": "…of an element which\n    is not greater than or equal to the element immediately preceding it. If\n    no such element exists then return -1. The given array will not contain\n    duplicate values.\n\n    Examples:\n    can_arrange([1,2,4,3,5]) = 3\n    can_arrange([1,2,3]) = -1\n    \"\"\"\n\n\n    for i in range(len(arr) - 1, 0, -1):\n        if not (arr[i] > arr[i - 1]):\n            return i\n    return -1\n```",
+          "compared": {
+            "expected": "2",
+            "got": "3",
+            "input": "([18, 20, 14, 14],)",
+            "inputs": 34,
+            "verdict": "different"
+          },
+          "label": "ge_to_gt",
+          "task": "humaneval_plus-135"
+        }
+      ],
+      "false_rejects": [
+        {
+          "evidence": "Tests failed:\n0 of 1 tests passed.\ntest 1: import numpy as np\nfrom math import inf\n\ndef is_floats(x) -> bool:\n    # check if it is float; List[float]; Tuple[float]\n    if isinstance(x, float):\n        re -> MemoryError:",
+          "label": "canonical",
+          "task": "mbpp_plus-255"
+        },
+        {
+          "evidence": "Tests failed:\n0 of 1 tests passed.\ntest 1: import math\n\ndef _poly(xs: list, x: float):\n    \"\"\"\n    Evaluates polynomial with coefficients xs at point x.\n    return xs[0] + xs[1] * x + xs[1] * x^2 + ....  -> TypeError: Value after * must be an iterable, not float",
+          "label": "canonical",
+          "task": "humaneval_plus-32"
+        }
+      ],
+      "n_correct": 364,
+      "n_wrong": 676,
+      "phi": 0.008875739644970414,
+      "phi_ci95": [
+        0.003264006069904457,
+        0.019218023588961686
+      ],
+      "r": 0.9945054945054945,
+      "r_ci95": [
+        0.9802938923400168,
+        0.9993338958766478
+      ],
+      "unfiltered": {
+        "accepted_wrong": 82,
+        "n_wrong": 754,
+        "phi": 0.10875331564986737,
+        "phi_ci95": [
+          0.08743354676879816,
+          0.13318756469946497
+        ]
+      }
+    },
+    "json_schema": {
+      "accepted_correct": 24,
+      "accepted_wrong": 0,
+      "by_label": {
+        "dropped_item": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 2
+        },
+        "extra_field": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 10
+        },
+        "missing_answer": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_author": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_celsius": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_error": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_fahrenheit": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_green": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_id": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_matrix": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_name": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_price": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_primes": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_red": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_sku": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_start": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_status": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_title": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 2
+        },
+        "not_json": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 12
+        },
+        "valid_fenced": {
+          "accepted": 12,
+          "excluded": 0,
+          "n": 12
+        },
+        "valid_plain": {
+          "accepted": 12,
+          "excluded": 0,
+          "n": 12
+        },
+        "wrong_item_type": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 2
+        },
+        "wrong_type_answer": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_celsius": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_id": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_matrix": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_primes": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_red": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_sku": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_status": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_title": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 2
+        }
+      },
+      "false_accepts": [],
+      "false_rejects": [],
+      "n_correct": 24,
+      "n_wrong": 53,
+      "phi": 0.0,
+      "phi_ci95": [
+        0.0,
+        0.06723454630630116
+      ],
+      "r": 1.0,
+      "r_ci95": [
+        0.8575264022774736,
+        1.0
+      ]
+    },
+    "math": {
+      "accepted_correct": 2000,
+      "accepted_wrong": 0,
+      "by_label": {
+        "answer_line": {
+          "accepted": 400,
+          "excluded": 0,
+          "n": 400
+        },
+        "bare": {
+          "accepted": 400,
+          "excluded": 0,
+          "n": 400
+        },
+        "boxed": {
+          "accepted": 400,
+          "excluded": 0,
+          "n": 400
+        },
+        "corrected_later_wrong": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 400
+        },
+        "currency_commas": {
+          "accepted": 400,
+          "excluded": 0,
+          "n": 400
+        },
+        "equation_chain": {
+          "accepted": 400,
+          "excluded": 0,
+          "n": 400
+        },
+        "halved": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 400
+        },
+        "minus_one": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 400
+        },
+        "negated": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 400
+        },
+        "plus_half": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 400
+        },
+        "plus_one": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 400
+        },
+        "times_ten": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 400
+        }
+      },
+      "false_accepts": [],
+      "false_rejects": [],
+      "n_correct": 2000,
+      "n_wrong": 2800,
+      "phi": 0.0,
+      "phi_ci95": [
+        0.0,
+        0.0013165894824843094
+      ],
+      "r": 1.0,
+      "r_ci95": [
+        0.998157260206594,
+        1.0
+      ]
+    }
+  }
+}

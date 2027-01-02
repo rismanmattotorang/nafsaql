@@ -102,63 +102,15 @@ impl QuantAct {
                 return;
             }
         }
+        #[cfg(target_arch = "aarch64")]
+        {
+            if crate::isa::active() >= crate::isa::Tier::Neon {
+                // SAFETY: NEON checked above.
+                unsafe { self.fill_neon(x) };
+                return;
+            }
+        }
         self.fill_scalar(x);
-    }
-
-    /// The vector `fill`: the same scales from the same scalar arithmetic, the codes
-    /// eight at a time. It runs four times per layer per token, serially, and was a
-    /// tenth of a SmolLM2 decode step on four threads (round 13).
-    #[cfg(target_arch = "x86_64")]
-    #[target_feature(enable = "avx2")]
-    unsafe fn fill_avx2(&mut self, x: &[f32]) {
-        assert_eq!(
-            x.len() % 32,
-            0,
-            "activation length {} is not a multiple of 32",
-            x.len()
-        );
-        self.n = x.len();
-        self.q.clear();
-        self.d.clear();
-        self.sums.clear();
-        self.sums16.clear();
-        self.lane_sums.clear();
-        self.qk.clear();
-        self.dk.clear();
-        self.bsums.clear();
-        let mut codes = [0i8; 32];
-        if x.len().is_multiple_of(256) {
-            for blk in x.chunks_exact(256) {
-                let amax = crate::simd::absmax(blk);
-                let d = if amax > 0.0 { amax / 127.0 } else { 0.0 };
-                let inv = if d > 0.0 { 1.0 / d } else { 0.0 };
-                for half in blk.chunks_exact(32) {
-                    crate::simd::quantize32(half.as_ptr(), inv, codes.as_mut_ptr());
-                    self.qk.extend_from_slice(&codes);
-                    for run in codes.chunks_exact(16) {
-                        self.bsums.push(run.iter().map(|&q| q as i16).sum());
-                    }
-                }
-                self.dk.push(d);
-            }
-        }
-        for blk in x.chunks_exact(32) {
-            let amax = crate::simd::absmax(blk);
-            let d = if amax > 0.0 { amax / 127.0 } else { 0.0 };
-            let inv = if d > 0.0 { 1.0 / d } else { 0.0 };
-            crate::simd::quantize32(blk.as_ptr(), inv, codes.as_mut_ptr());
-            self.q.extend_from_slice(&codes);
-            for j in 0..8 {
-                self.lane_sums
-                    .push(codes[4 * j..4 * j + 4].iter().map(|&v| v as i32).sum());
-            }
-            let s_lo: i32 = codes[..16].iter().map(|&v| v as i32).sum();
-            let s_hi: i32 = codes[16..].iter().map(|&v| v as i32).sum();
-            self.d.push(d);
-            self.sums16.push(s_lo);
-            self.sums16.push(s_hi);
-            self.sums.push(s_lo + s_hi);
-        }
     }
 
     /// The scalar specification of `fill`, which the vector form is tested against.
@@ -226,6 +178,73 @@ impl QuantAct {
         }
     }
 }
+
+// nafs-aql: the vector `fill`, one body for both instruction sets: the same scales from the same scalar arithmetic, the
+// codes eight (or four) at a time. It runs four times per layer per token, serially, and was a tenth of a SmolLM2
+// decode step on four threads (round 13).
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+macro_rules! vector_fill {
+    ($name:ident, $feat:literal, $isa:path) => {
+        use $isa as isa_kernels;
+        impl QuantAct {
+            #[target_feature(enable = $feat)]
+            unsafe fn $name(&mut self, x: &[f32]) {
+                assert_eq!(
+                    x.len() % 32,
+                    0,
+                    "activation length {} is not a multiple of 32",
+                    x.len()
+                );
+                self.n = x.len();
+                self.q.clear();
+                self.d.clear();
+                self.sums.clear();
+                self.sums16.clear();
+                self.lane_sums.clear();
+                self.qk.clear();
+                self.dk.clear();
+                self.bsums.clear();
+                let mut codes = [0i8; 32];
+                if x.len().is_multiple_of(256) {
+                    for blk in x.chunks_exact(256) {
+                        let amax = isa_kernels::absmax(blk);
+                        let d = if amax > 0.0 { amax / 127.0 } else { 0.0 };
+                        let inv = if d > 0.0 { 1.0 / d } else { 0.0 };
+                        for half in blk.chunks_exact(32) {
+                            isa_kernels::quantize32(half.as_ptr(), inv, codes.as_mut_ptr());
+                            self.qk.extend_from_slice(&codes);
+                            for run in codes.chunks_exact(16) {
+                                self.bsums.push(run.iter().map(|&q| q as i16).sum());
+                            }
+                        }
+                        self.dk.push(d);
+                    }
+                }
+                for blk in x.chunks_exact(32) {
+                    let amax = isa_kernels::absmax(blk);
+                    let d = if amax > 0.0 { amax / 127.0 } else { 0.0 };
+                    let inv = if d > 0.0 { 1.0 / d } else { 0.0 };
+                    isa_kernels::quantize32(blk.as_ptr(), inv, codes.as_mut_ptr());
+                    self.q.extend_from_slice(&codes);
+                    for j in 0..8 {
+                        self.lane_sums
+                            .push(codes[4 * j..4 * j + 4].iter().map(|&v| v as i32).sum());
+                    }
+                    let s_lo: i32 = codes[..16].iter().map(|&v| v as i32).sum();
+                    let s_hi: i32 = codes[16..].iter().map(|&v| v as i32).sum();
+                    self.d.push(d);
+                    self.sums16.push(s_lo);
+                    self.sums16.push(s_hi);
+                    self.sums.push(s_lo + s_hi);
+                }
+            }
+        }
+    };
+}
+#[cfg(target_arch = "x86_64")]
+vector_fill!(fill_avx2, "avx2", crate::simd);
+#[cfg(target_arch = "aarch64")]
+vector_fill!(fill_neon, "neon", crate::neon);
 
 /// `f32` → IEEE half, round-to-nearest-even, with overflow to infinity and gradual
 /// underflow — the inverse of `gguf::f16`, for writing block scales.
@@ -459,6 +478,33 @@ fn scale_min_k4(j: usize, q: &[u8]) -> (u8, u8) {
     }
 }
 
+/// All eight Q4_K scales and mins of a super-block at once: `get_scale_min_k4` for
+/// `j = 0..8`, done as four 32-bit word operations (ggml's `kmask` unpacking) instead
+/// of eight branchy byte extractions. Bytes 0..8 of the result are the scales, 8..16
+/// the mins.
+#[inline(always)]
+#[cfg_attr(
+    not(any(target_arch = "x86_64", target_arch = "aarch64")),
+    allow(dead_code)
+)]
+pub(crate) fn unpack_q4k_scales(q: &[u8]) -> [u8; 16] {
+    const KMASK1: u32 = 0x3f3f_3f3f;
+    const KMASK2: u32 = 0x0f0f_0f0f;
+    const KMASK3: u32 = 0x0303_0303;
+    let w = |i: usize| u32::from_le_bytes([q[i], q[i + 1], q[i + 2], q[i + 3]]);
+    let (u0, u1, u2) = (w(0), w(4), w(8));
+    let m_hi = ((u2 >> 4) & KMASK2) | (((u1 >> 6) & KMASK3) << 4);
+    let m_lo = u1 & KMASK1;
+    let s_hi = (u2 & KMASK2) | (((u0 >> 6) & KMASK3) << 4);
+    let s_lo = u0 & KMASK1;
+    let mut out = [0u8; 16];
+    out[0..4].copy_from_slice(&s_lo.to_le_bytes());
+    out[4..8].copy_from_slice(&s_hi.to_le_bytes());
+    out[8..12].copy_from_slice(&m_lo.to_le_bytes());
+    out[12..16].copy_from_slice(&m_hi.to_le_bytes());
+    out
+}
+
 #[inline(always)]
 fn h(b: &[u8], i: usize) -> f32 {
     f16(u16::from_le_bytes([b[i], b[i + 1]]))
@@ -596,6 +642,13 @@ pub fn dot(fmt: Format, w: &[u8], a: &QuantAct) -> f32 {
             return unsafe { crate::simd::dot(fmt, w, a) };
         }
     }
+    #[cfg(target_arch = "aarch64")]
+    {
+        let mut out = [0.0f32];
+        dot_batch(fmt, w, std::slice::from_ref(a), &mut out);
+        return out[0];
+    }
+    #[allow(unreachable_code)]
     dot_scalar(fmt, w, a)
 }
 
@@ -615,9 +668,23 @@ pub fn dot_batch(fmt: Format, w: &[u8], acts: &[QuantAct], out: &mut [f32]) {
             // the same ones `matmul` already guarantees for `dot`.
             return unsafe { crate::simd::dot_batch(fmt, w, acts, out) };
         }
+        for (b, a) in acts.iter().enumerate() {
+            out[b] = dot(fmt, w, a);
+        }
+        return;
     }
+    #[cfg(target_arch = "aarch64")]
+    {
+        use crate::isa::{active, Tier};
+        let tier = active();
+        if tier >= Tier::Neon {
+            // SAFETY: the tier says which features the CPU has; lengths as above.
+            return unsafe { crate::neon::dot_batch(tier == Tier::NeonDotprod, fmt, w, acts, out) };
+        }
+    }
+    #[allow(unreachable_code)]
     for (b, a) in acts.iter().enumerate() {
-        out[b] = dot(fmt, w, a);
+        out[b] = dot_scalar(fmt, w, a);
     }
 }
 

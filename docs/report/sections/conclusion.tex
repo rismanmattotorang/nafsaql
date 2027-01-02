@@ -12,7 +12,7 @@ does inside it.
 
 Three lessons recur across the measurements. First, on a CPU the gains are
 in not repeating work. Decode runs at the memory roofline, so more threads,
-speculation and hedging did not pay, while prefix reuse, shared prefill
+a second drafting model and hedging did not pay, while prefix reuse, shared prefill
 across candidates, one pass over the weights for several users and an
 in-process index did, by factors from 1.2 to three orders of magnitude.
 Second, what makes small models usable as agents is discipline imposed by
@@ -29,32 +29,37 @@ A client that states these explicitly makes the engines interchangeable per
 model, and the choice can then follow the measurement: Smiley Core for the
 reasoning model, Peregrine for several users at once and for indexing.
 
-\subsection*{Further research}
-\begin{itemize}
-\item \emph{Retrieval for reworded questions}, still the largest gap: a
-cross-encoder reranker (Peregrine serves BERT rerankers), questions written
-for each passage at indexing time with the batched quick model, and a public
-retrieval benchmark.
-\item \emph{Engine choice by measurement}, per request rather than per
-deployment: route by load and prompt length, since one engine reads faster and
-the other writes faster, and measure one process that serves both models in
-turns against two processes.
-\item \emph{Shared prefill for $n$ choices on a batching engine}, and lossy
-prompt modes (8-bit prompt weights) judged by the ledger's accuracy, not by
-speed alone.
-\item \emph{Graph quality}: which engine's graph answers better, community
-summaries, and relation confidence from the quote check.
-\item \emph{Calibration at scale}: a ledger large enough to promote the
-calibrated gate (2,900 labelled drafts), and certified risk bins on live
-traffic.
-\item \emph{Training on a GPU}: the first distillation cycle, memory-token
-pre-training with the corrected recipe, and a stronger embedder.
-\item \emph{Release-scale evaluation} on public benchmarks, and a
-filesystem-isolating sandbox on Linux.
-\end{itemize}
+\subsection*{Further research and development}
+We order the next steps by what they would settle.
+\begin{enumerate}
+\item \emph{Does the gate hold at scale?} Thousands of paired items on public
+benchmarks and a quiet machine, so that non-inferiority to always reasoning is
+tested and not only indicated. This decides every other claim.
+\item \emph{A gate that learns.} 2{,}900 labelled drafts to promote the
+calibrated rule, certified risk bins on live traffic, and a cost of waiting that
+follows the load of the machine.
+\item \emph{Reworded questions}, the largest gap in retrieval. Reranking by
+decisions puts the right passage first in 89.3\,\% of 131 searches against
+78.6\,\%, but takes a median of 7.4\,s; a cross-encoder, or questions written for
+each passage at indexing time, could bring that under a second.
+\item \emph{Verifiers for more kinds of answer.} Units and dimensions, dates,
+citations and database queries can be checked exactly; each new verifier moves a
+class of answers from agreement to evidence (Theorem~\ref{thm:precision}).
+\item \emph{One process for the duo.} Both models under one scheduler, sharing
+threads, memory bandwidth and idle time, against the two processes used now, and
+the choice of engine per request instead of per deployment.
+\item \emph{Other duos.} The same gate over other sizes, families and languages.
+Two families would make less correlated errors, which
+Proposition~\ref{prop:collision} says matters most where no verifier exists.
+\item \emph{Small adapters trained on a CPU}, from verified answers only, judged
+by the gate that guards every model change.
+\item \emph{Use in the field.} Triage where the network is unreliable, manuals on
+one small computer, and an exact checker for other agents are plausible uses.
+None has been tried with users, and each needs calibration on its own data and a
+person responsible for the outcome.
+\end{enumerate}
 
 The open work is stated in Section~\ref{sec:limits}: a ledger large enough to
 promote the calibrated gate, retrieval for reworded questions, evaluation at
-release scale and on public benchmarks, and the training steps that need a
-GPU. The system, its tests and every stored run behind the figures in this
+release scale and on public benchmarks, and training. The system, its tests and every stored run behind the figures in this
 paper are available with the source.

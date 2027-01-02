@@ -43,7 +43,7 @@ pub struct DumpRelation {
     pub evidence: Vec<String>,
 }
 
-/// One knowledge base's model graph, as exported.
+/// One knowledge pack's model graph, as exported.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct GraphDump {
     pub kb: String,
@@ -498,7 +498,7 @@ impl GraphDump {
             .collect();
         used.sort_unstable();
         used.dedup();
-        let mut m = format!("%% knowledge base {}\ngraph LR\n", self.kb);
+        let mut m = format!("%% knowledge pack {}\ngraph LR\n", self.kb);
         for e in self
             .entities
             .iter()

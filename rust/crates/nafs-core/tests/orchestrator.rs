@@ -1506,6 +1506,81 @@ async fn code_agent_runs_patches_and_stops_on_the_verifier() {
         .contains("flat file name"));
 }
 
+/// FR-H6: the record a watched run reports rebuilds the bytes the server received, for single requests, for the
+/// cascade's request of several choices and without a grammar. FR-H5: a long output is saved whole.
+#[tokio::test]
+async fn code_agent_requests_are_rebuilt_from_the_run_record() {
+    use nafs_core::harness::RunEvent;
+    use nafs_harness::session::SessionItem;
+    for (cascade, constrain, spill) in [
+        (false, true, true),
+        (true, true, false),
+        (false, false, false),
+    ] {
+        let (o, mock, _d) = setup_with(true, |c| {
+            c.harness.cascade = cascade;
+            c.harness.ext.spill = spill;
+        })
+        .await;
+        let req = CodeAgentRequest {
+            task: "AGENTTASK: fix sq(x) so that it returns x \"squared\" \u{2014} \u{e9}.".into(),
+            files: [(
+                "solution.py".to_string(),
+                "def sq(x):\n    return x + x\n\nif __name__ == '__main__':\n    for i in range(900):\n        print('row', i)\n".to_string(),
+            )]
+            .into_iter()
+            .collect(),
+            verification: VerificationInputs {
+                tests: Some(vec!["assert sq(3) == 9".into(), "assert sq(2) == 4".into()]),
+                ..Default::default()
+            },
+            edit_format: Some("any".into()),
+            constrain: Some(constrain),
+            ..Default::default()
+        };
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let r = o.run_code_agent_watched(req, Some(tx), None).await.unwrap();
+        assert!(r.passed, "{r:?}");
+        let mut lines = vec![SessionItem::Meta {
+            version: nafs_harness::session::FORMAT_VERSION,
+            task: "t".into(),
+            files: Default::default(),
+        }
+        .to_line()];
+        let mut saved = String::new();
+        while let Ok(e) = rx.try_recv() {
+            if let RunEvent::Record(item) = e {
+                lines.push(item.to_line());
+                if let SessionItem::Output { text, .. } = item {
+                    saved = text;
+                }
+            }
+        }
+        let sent: Vec<String> = mock
+            .calls
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|b| b.to_string())
+            .collect();
+        let back = nafs_harness::replay::replay(lines.iter().map(String::as_str)).unwrap();
+        assert!(back.iter().all(|r| r.exact));
+        let back: Vec<String> = back.into_iter().map(|r| r.body).collect();
+        assert!(!sent.is_empty());
+        assert_eq!(back, sent);
+        assert_eq!(back[0].contains("\"n\":"), cascade);
+        if spill {
+            assert!(
+                saved.contains("row 0\n")
+                    && saved.contains("row 450\n")
+                    && saved.contains("row 899")
+            );
+            assert!(r.steps[0].observation.contains("saved as out_1.txt"));
+        }
+        assert_eq!(saved.is_empty(), !spill);
+    }
+}
+
 /// Phase 14: the cascade. The first step goes to System 1 with four candidates in one request; the verifier judges
 /// each, and the run ends on the one that passes without a System 2 call.
 #[tokio::test]

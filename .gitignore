@@ -53,3 +53,6 @@ papers/
 
 # Phase 38: the reasoning cache (entries, build queue, compiled module) is runtime data
 data/arc/
+
+# Reference projects read for a design (docs/research/); never part of the repository.
+vendors/

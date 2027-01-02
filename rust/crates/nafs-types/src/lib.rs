@@ -218,6 +218,9 @@ pub struct KnowledgeRequest {
     /// Passages to use (default from `[knowledge] rag_k`).
     #[serde(default)]
     pub k: Option<usize>,
+    /// Units or documents of the pack the answer may use; all of them when empty (FR-P50).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub units: Vec<String>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -748,7 +751,8 @@ pub struct CodeAgentRequest {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodeAgentStep {
     pub step: u32,
-    /// patch, write, run, submit, none, rejected (an edit the compile check refused) or model_error.
+    /// patch, write, run, read (lines of a saved output), submit, none, rejected (an edit the compile check refused)
+    /// or model_error.
     pub action: String,
     /// What the model was shown after the action.
     pub observation: String,

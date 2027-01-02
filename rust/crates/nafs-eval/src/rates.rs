@@ -46,16 +46,11 @@ fn read_jsonl(path: &str) -> Vec<Value> {
         .collect()
 }
 
-pub async fn measure(
-    orch: Arc<Orchestrator>,
-    req: RatesRequest,
-    cancel: Arc<AtomicBool>,
-    mut progress: impl FnMut(&Value) + Send,
-) -> anyhow::Result<Value> {
-    let dir = orch.cfg.eval.datasets_dir.clone();
+/// The cases for the exact verifiers, from the datasets in `dir`.
+pub fn exact_cases(dir: &str, req: &RatesRequest) -> anyhow::Result<Vec<mutation::Case>> {
     let n = req.items_per_dataset.clamp(1, 2000);
     // Math: numeric references from GSM8K.
-    let refs: Vec<(String, f64)> = load_tasks(&dir, "gsm8k")?
+    let refs: Vec<(String, f64)> = load_tasks(dir, "gsm8k")?
         .into_iter()
         .filter_map(|t| {
             t.verification
@@ -88,7 +83,7 @@ pub async fn measure(
                 ))
             })
             .collect();
-        for t in load_tasks(&dir, ds)?
+        for t in load_tasks(dir, ds)?
             .into_iter()
             .filter(|t| sols.contains_key(&t.id))
             .take(per)
@@ -103,7 +98,7 @@ pub async fn measure(
         .into_iter()
         .filter_map(|v| Some((v["id"].as_str()?.to_string(), v["solution"].clone())))
         .collect();
-    let schema: Vec<(String, Value, Value)> = load_tasks(&dir, "schema_tasks")?
+    let schema: Vec<(String, Value, Value)> = load_tasks(dir, "schema_tasks")?
         .into_iter()
         .filter_map(|t| {
             Some((
@@ -116,15 +111,27 @@ pub async fn measure(
     if !req.judge_only {
         cases.extend(mutation::schema_cases(&schema));
     }
-    let total = cases.len();
+    Ok(cases)
+}
+
+pub async fn measure(
+    orch: Arc<Orchestrator>,
+    req: RatesRequest,
+    cancel: Arc<AtomicBool>,
+    mut progress: impl FnMut(&Value) + Send,
+) -> anyhow::Result<Value> {
+    let dir = orch.cfg.eval.datasets_dir.clone();
+    let cases = exact_cases(&dir, &req)?;
+    let mut total = cases.len();
     let started = nafs_types::now_utc();
-    let snap = |done: usize, stage: &str| json!({"status": "running", "stage": stage, "progress": {"done": done, "total": total}, "started_at": started.to_rfc3339(), "request": req});
-    progress(&snap(0, "exact verifiers"));
+    let snap = |done: usize, total: usize, stage: &str| json!({"status": "running", "stage": stage, "progress": {"done": done, "total": total}, "started_at": started.to_rfc3339(), "request": req});
+    progress(&snap(0, total, "exact verifiers"));
     let mut last = std::time::Instant::now();
-    let mut out = mutation::run(&orch.hub, cases, req.concurrency.clamp(1, 8), |d, _| {
+    let mut out = mutation::run(&orch.hub, cases, req.concurrency.clamp(1, 8), |d, t| {
+        total = t;
         if last.elapsed().as_secs() >= 2 {
             last = std::time::Instant::now();
-            progress(&snap(d, "exact verifiers"));
+            progress(&snap(d, t, "exact verifiers"));
         }
     })
     .await;

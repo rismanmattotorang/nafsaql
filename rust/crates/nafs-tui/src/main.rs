@@ -81,7 +81,7 @@ enum Cmd {
         /// Who answers
         #[arg(long, value_enum, default_value = "auto")]
         mode: ModeArg,
-        /// Answer from this knowledge base (name or id)
+        /// Answer from this knowledge pack (name or id)
         #[arg(long, value_name = "NAME")]
         kb: Option<String>,
         /// Continue this chat (its id)

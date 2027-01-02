@@ -290,6 +290,17 @@ fn terms(text: &str, stem: &Stemmer) -> Terms {
     Terms { words, numbers }
 }
 
+/// System 1 sometimes writes its citations as `[cite 2]` or `[source 2]`; the apps make `[2]` a link to the passage.
+pub fn tidy_citations(answer: &str) -> String {
+    static RE: std::sync::OnceLock<regex::Regex> = std::sync::OnceLock::new();
+    RE.get_or_init(|| {
+        regex::Regex::new(r"(?i)\[(?:cite|source|passage):?\s*(\d{1,2}(?:\s*,\s*\d{1,2})*)\]")
+            .expect("a fixed pattern")
+    })
+    .replace_all(answer, "[$1]")
+    .into_owned()
+}
+
 /// The answer without what is not prose: citation markers (`[1]`, `[2, 3]`), emphasis marks, list markers and
 /// heading marks at the start of a line.
 fn clean(answer: &str) -> String {
@@ -404,6 +415,15 @@ mod tests {
                       verifier visible, the gate matched deliberate-only accuracy at 36 % of its cost.";
     const P2: &str =
         "Passages are 1,200 characters long and overlap by 150. Search runs on four CPU cores.";
+
+    #[test]
+    fn citations_are_written_one_way() {
+        assert_eq!(
+            tidy_citations("Owls eat mice [cite 2]. See [Source 1, 3] and [4]."),
+            "Owls eat mice [2]. See [1, 3] and [4]."
+        );
+        assert_eq!(tidy_citations("a[cite] b [1]"), "a[cite] b [1]");
+    }
 
     #[test]
     fn a_sentence_restating_a_passage_is_supported_and_names_its_passage() {

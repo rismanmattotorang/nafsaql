@@ -114,8 +114,8 @@ rounds, median. Reproduce with `ROUNDS=5 benchmarks/headtohead/run.sh`; raw file
 | **G-D** | A stronger embedder for paraphrased questions | Qwen3-Embedding-4B vector-only R@1 0.25 → 0.45 | **Measured, not adopted** (decision 017) |
 | **G-E** | Practice labels invisible in the UI | Quality page lacked the label stream | **Closed**: "Practice while idle" row |
 | **G-F** | Signal breadth (~20 types) and model-based jailbreak/PII | Upstream source | Not adopted: needs a ≥ 0.3B classifier per request |
-| **G-G** | Event-sourced replay of a prompt | `dsh` `deriveMessages()` | Specified (FR-H6), see spec §4 |
-| **G-H** | Spill of long results to a file | `dsh` `maxInlineTokens` | Specified (FR-H5), deferred: the model sees ≤ 930 B of an observation, so a spill would not change what it sees without a tool to read it back |
+| **G-G** | Event-sourced replay of a prompt | `dsh` `deriveMessages()` | Implemented (FR-H6), see spec §3 |
+| **G-H** | Spill of long results to a file | `dsh` `maxInlineTokens` | Implemented with a `read` block and off (FR-H5). First deferred because the model sees ≤ 930 B of an observation, so a spill would not change what it sees without a tool to read it back |
 | **G-I** | Difficulty prior from prototype banks | Upstream `complexity` signal | Specified (FR-R5), waits on labels (the label stream is filling the ledger) |
 | **G-J** | Envoy `ext_proc` / Kubernetes | Upstream | Not adopted: this project is a single-binary assistant, not a mesh filter |
 

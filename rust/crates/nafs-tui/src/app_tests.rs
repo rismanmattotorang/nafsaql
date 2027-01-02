@@ -497,10 +497,10 @@ fn kb_command_picks_searches_and_clears() {
     send(&mut app, "/kb prod");
     assert_eq!(app.kb.as_ref().map(|k| k.0.as_str()), Some("product_notes"));
     send(&mut app, "/kb nothing-like-this");
-    assert!(notice(&app).contains("no knowledge base named"));
+    assert!(notice(&app).contains("no knowledge pack named"));
     send(&mut app, "/kb p");
     assert!(
-        notice(&app).contains("no knowledge base named"),
+        notice(&app).contains("no knowledge pack named"),
         "two names begin with p"
     );
     send(&mut app, "/kb off");

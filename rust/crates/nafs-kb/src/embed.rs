@@ -2,7 +2,9 @@
 //! /v1/embeddings`). Passages are embedded without an instruction; a search query gets the retrieval instruction, the
 //! model's query format.
 
-use std::time::Duration;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 
@@ -31,7 +33,22 @@ pub struct EmbedConfig {
 pub struct Embedder {
     http: reqwest::Client,
     pub cfg: EmbedConfig,
+    /// Callers something is waiting for: a question, or a crawl choosing its next page.
+    urgent: Arc<AtomicUsize>,
 }
+
+/// While one is held, indexing makes no new request (Phase 48). The server answers in order, so a question asked while
+/// a long document is indexed would otherwise wait behind its passages.
+pub struct Urgent(Arc<AtomicUsize>);
+
+impl Drop for Urgent {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
+/// The longest indexing steps aside for others.
+const YIELD: Duration = Duration::from_secs(60);
 
 impl Embedder {
     pub fn new(cfg: EmbedConfig) -> Embedder {
@@ -41,7 +58,25 @@ impl Embedder {
             .timeout(Duration::from_secs(600))
             .build()
             .expect("HTTP client");
-        Embedder { http, cfg }
+        Embedder {
+            http,
+            cfg,
+            urgent: Arc::default(),
+        }
+    }
+
+    pub fn urgent(&self) -> Urgent {
+        self.urgent.fetch_add(1, Ordering::Relaxed);
+        Urgent(self.urgent.clone())
+    }
+
+    /// Embed passages for the index: work nobody is waiting for, one request at a time between the others.
+    pub async fn embed_later(&self, texts: &[String]) -> Result<Vec<Vec<f32>>, KbError> {
+        let t = Instant::now();
+        while self.urgent.load(Ordering::Relaxed) > 0 && t.elapsed() < YIELD {
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        self.embed(texts, None).await
     }
 
     /// Embed texts (passages: `instruction = None`). Returns one unit vector per text, in order.

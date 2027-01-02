@@ -584,7 +584,7 @@ Idea & Measurement & Why \\
 \midrule
 Speculative decoding with a 0.6B draft model \cite{leviathan2023speculative} & 6.5 against 7.3 tokens/s & the draft model competes for the same cores and bandwidth \\
 EAGLE-3 speculative heads \cite{li2024eagle} & \Sone\ 1.04$\times$ greedy, 0.95$\times$ at production temperature; \Stwo\ 0.99$\times$; about half the drafted tokens accepted & verifying a draft costs real compute on a CPU \\
-n-gram self-speculation & at most 1.12$\times$ (code repair), down to 0.84$\times$ (JSON) & as above \\
+n-gram self-speculation (llama.cpp) & at most 1.12$\times$ (code repair), down to 0.84$\times$ (JSON) & as above; the engine's own gated version is on (Section~\ref{sec:engine}) \\
 Flash attention, 8-bit cache, micro-batch, polling flags & no consistent gain; per-round ratios swing 0.07$\times$ to 3.8$\times$ with the load & inconclusive on a shared host \\
 1-bit-class weights (LittleBit \cite{littlebit2025}), post-training conversion at 0.98 bits & 0 of 12 exact-answer prompts against 9 for the dense model; decode $+5\,\%$ & quality needs quantisation-aware training on a GPU \\
 Concurrent hedging on \Stwo & 4/8 and 4/7 verified against 4/8 and 3/8 sequential; $+44$ to $+87\,\%$ time on easy items & a batch at repair depth costs 2.2 to 3.4 single attempts (Proposition~\ref{prop:wide}) \\

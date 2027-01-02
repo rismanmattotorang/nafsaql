@@ -11,10 +11,10 @@
 <text x="292.0" y="91.0" font-size="13" font-weight="400" text-anchor="middle" fill="#57606a">headings, columns,</text>
 <text x="292.0" y="108.0" font-size="13" font-weight="400" text-anchor="middle" fill="#57606a">tables kept</text>
 <path d="M368 84 L402 84" fill="none" stroke="#7d8793" stroke-width="1.5" marker-end="url(#a)"/>
-<rect x="404" y="36" width="152" height="96" rx="10" fill="#eef0ff" stroke="#4f46e5" stroke-width="1.4"/>
-<text x="480.0" y="72.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#312e81">Search</text>
-<text x="480.0" y="91.0" font-size="13" font-weight="400" text-anchor="middle" fill="#4338ca">words + meaning,</text>
-<text x="480.0" y="108.0" font-size="13" font-weight="400" text-anchor="middle" fill="#4338ca">sentence by sentence</text>
+<rect x="404" y="36" width="152" height="96" rx="10" fill="#fdf0d5" stroke="#b87400" stroke-width="1.4"/>
+<text x="480.0" y="72.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#5c3a00">Search</text>
+<text x="480.0" y="91.0" font-size="13" font-weight="400" text-anchor="middle" fill="#834e00">words + meaning,</text>
+<text x="480.0" y="108.0" font-size="13" font-weight="400" text-anchor="middle" fill="#834e00">sentence by sentence</text>
 <path d="M556 84 L590 84" fill="none" stroke="#7d8793" stroke-width="1.5" marker-end="url(#a)"/>
 <rect x="592" y="36" width="152" height="96" rx="10" fill="#e6f6f4" stroke="#0f766e" stroke-width="1.4"/>
 <text x="668.0" y="72.0" font-size="15.5" font-weight="600" text-anchor="middle" fill="#0b4f4a">Cited answer</text>

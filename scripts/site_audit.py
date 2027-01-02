@@ -106,7 +106,7 @@ def start_chrome():
     port = free_port()
     profile = tempfile.mkdtemp(prefix="site-audit-")
     proc = subprocess.Popen(
-        [CHROME, "--headless=new", f"--remote-debugging-port={port}", f"--user-data-dir={profile}", "--no-first-run",
+        [CHROME, "--headless=new", *(["--no-sandbox"] if os.geteuid() == 0 else []), f"--remote-debugging-port={port}", f"--user-data-dir={profile}", "--no-first-run",
          "--no-default-browser-check", "--disable-extensions", "--hide-scrollbars", "--mute-audio",
          "--window-size=1366,900", "about:blank"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

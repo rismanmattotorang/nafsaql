@@ -1,0 +1,1895 @@
+{
+ "model": "Qwen3-1.7B",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "cores": 4,
+  "kernels": "avx512+vnni"
+ },
+ "skipped": {
+  "one passage": 17,
+  "right one not found": 108
+ },
+ "summary": {
+  "paper50": {
+   "questions": 48,
+   "gained": 3,
+   "lost": 2,
+   "seconds_median": 7.29,
+   "before": {
+    "right_first": 0.9167,
+    "mrr": 0.9583
+   },
+   "after": {
+    "right_first": 0.9375,
+    "mrr": 0.9688
+   }
+  },
+  "para": {
+   "questions": 26,
+   "gained": 10,
+   "lost": 3,
+   "seconds_median": 6.8100000000000005,
+   "before": {
+    "right_first": 0.5385,
+    "mrr": 0.7147
+   },
+   "after": {
+    "right_first": 0.8077,
+    "mrr": 0.8878
+   }
+  },
+  "quoted": {
+   "questions": 57,
+   "gained": 12,
+   "lost": 5,
+   "seconds_median": 7.73,
+   "before": {
+    "right_first": 0.7895,
+    "mrr": 0.8699
+   },
+   "after": {
+    "right_first": 0.8947,
+    "mrr": 0.943
+   }
+  },
+  "all": {
+   "questions": 131,
+   "gained": 25,
+   "lost": 10,
+   "seconds_median": 7.44,
+   "before": {
+    "right_first": 0.7863,
+    "mrr": 0.8715
+   },
+   "after": {
+    "right_first": 0.8931,
+    "mrr": 0.9415
+   }
+  }
+ },
+ "rows": [
+  {
+   "set": "quoted",
+   "question": "Which post-training converter turned Qwen3-1.7B into LittleBit factors at 1.0 bit per weight?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.9998,
+    0.9402
+   ],
+   "seconds": 23.62
+  },
+  {
+   "set": "quoted",
+   "question": "How many security probes passed in the re-validation on the final code of Phase 19?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.0004,
+    0.646
+   ],
+   "seconds": 15.66
+  },
+  {
+   "set": "quoted",
+   "question": "How many prefixes does the gateway's warm-first backend switch prime?",
+   "passages": 4,
+   "before": 3,
+   "after": 1,
+   "yes": [
+    0.3816,
+    0.9956,
+    1.0,
+    0.4699
+   ],
+   "seconds": 17.25
+  },
+  {
+   "set": "quoted",
+   "question": "Measuring on which larger test suites exposed three verifier defects?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.9999,
+    0.0015,
+    0.7603
+   ],
+   "seconds": 9.28
+  },
+  {
+   "set": "quoted",
+   "question": "In which SQLite file are runs, decisions and traces stored for reproducibility of the lab results?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0727,
+    0.8382,
+    1.0
+   ],
+   "seconds": 13.3
+  },
+  {
+   "set": "quoted",
+   "question": "With which namespaces only does Lean run on Linux (A-070)?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.9943,
+    0.91
+   ],
+   "seconds": 13.72
+  },
+  {
+   "set": "quoted",
+   "question": "What is required because test-based code verification can be gamed by overfitting to visible tests?",
+   "passages": 3,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.8849
+   ],
+   "seconds": 10.66
+  },
+  {
+   "set": "quoted",
+   "question": "How does the Verifier Hub reach SymPy for symbolic mathematics?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9967,
+    0.9998,
+    0.9692,
+    0.0002
+   ],
+   "seconds": 11.46
+  },
+  {
+   "set": "quoted",
+   "question": "With which embedding model is the Context Manager's retrieval index built?",
+   "passages": 4,
+   "before": 4,
+   "after": 1,
+   "yes": [
+    0.9638,
+    0.9991,
+    0.9984,
+    1.0
+   ],
+   "seconds": 12.63
+  },
+  {
+   "set": "quoted",
+   "question": "Which similarity must a passage reach for chat to keep it (rag_min_similarity)?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.9877,
+    1.0,
+    0.9864
+   ],
+   "seconds": 17.66
+  },
+  {
+   "set": "quoted",
+   "question": "Which error code does the knowledge API return with 503 when SurrealDB is down?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0004,
+    0.0009,
+    0.0057
+   ],
+   "seconds": 13.42
+  },
+  {
+   "set": "quoted",
+   "question": "Under which arXiv number is the Memorilla paper published?",
+   "passages": 4,
+   "before": 1,
+   "after": 4,
+   "yes": [
+    0.9998,
+    0.9998,
+    0.9999,
+    1.0
+   ],
+   "seconds": 14.59
+  },
+  {
+   "set": "quoted",
+   "question": "What share of the questions forms the validation split of a Memorilla dataset built from uploaded documents?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.0179,
+    0.0178,
+    0.012,
+    0.0055
+   ],
+   "seconds": 8.75
+  },
+  {
+   "set": "quoted",
+   "question": "How long does a personalisation fine-tune of Memorilla take according to the paper's curriculum?",
+   "passages": 4,
+   "before": 3,
+   "after": 2,
+   "yes": [
+    0.0051,
+    0.9959,
+    0.4752,
+    0.0003
+   ],
+   "seconds": 7.48
+  },
+  {
+   "set": "quoted",
+   "question": "Which crate does Candle 0.11.1 use on x86 without MKL?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.962,
+    0.0087,
+    0.0055
+   ],
+   "seconds": 7.35
+  },
+  {
+   "set": "quoted",
+   "question": "Which LoRA rank and alpha does TR-004 prescribe for Unsloth fine-tuning?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.7126,
+    0.9988,
+    0.3816
+   ],
+   "seconds": 7.46
+  },
+  {
+   "set": "quoted",
+   "question": "What is the default retention period under the privacy control SR-004?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.8321,
+    0.0015,
+    0.0258
+   ],
+   "seconds": 5.9
+  },
+  {
+   "set": "quoted",
+   "question": "How many resamples does the paired bootstrap of the experiment protocol use?",
+   "passages": 3,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0248,
+    0.0112
+   ],
+   "seconds": 4.51
+  },
+  {
+   "set": "quoted",
+   "question": "On which port does the SymPy sidecar listen in the single-node CPU baseline of the deployment figure?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9919,
+    0.1734,
+    0.0224,
+    0.6219
+   ],
+   "seconds": 5.67
+  },
+  {
+   "set": "quoted",
+   "question": "How long may a normalised room name be at most under FR-090?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0001,
+    0.0002,
+    0.0425
+   ],
+   "seconds": 5.55
+  },
+  {
+   "set": "quoted",
+   "question": "How many times at most may a backend call be retried under the retry policy of the interface requirements?",
+   "passages": 4,
+   "before": 2,
+   "after": 1,
+   "yes": [
+    0.0004,
+    1.0,
+    1.0,
+    0.9999
+   ],
+   "seconds": 7.07
+  },
+  {
+   "set": "quoted",
+   "question": "Which Unsloth version does the training skeleton target according to the open issues?",
+   "passages": 4,
+   "before": 3,
+   "after": 1,
+   "yes": [
+    0.9861,
+    0.9878,
+    1.0,
+    0.0332
+   ],
+   "seconds": 5.1
+  },
+  {
+   "set": "quoted",
+   "question": "At what share of the training set are synthetic examples capped?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0779,
+    0.0004,
+    0.002
+   ],
+   "seconds": 7.58
+  },
+  {
+   "set": "quoted",
+   "question": "How many tasks must the Phase-0 measurement run include under ER-001?",
+   "passages": 4,
+   "before": 1,
+   "after": 2,
+   "yes": [
+    0.9889,
+    0.1909,
+    0.9335,
+    0.9934
+   ],
+   "seconds": 6.68
+  },
+  {
+   "set": "quoted",
+   "question": "Which pattern of environment variables overrides the single TOML configuration file?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.9838,
+    0.9997,
+    0.967
+   ],
+   "seconds": 6.59
+  },
+  {
+   "set": "quoted",
+   "question": "How many cached tokens were measured on llama-server when the Context Manager kept the prompt prefix identical between turns?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.9881,
+    0.0346,
+    0.0023
+   ],
+   "seconds": 10.15
+  },
+  {
+   "set": "quoted",
+   "question": "What is the default CPU limit of the code_tests verifier's subprocess?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9998,
+    0.8976,
+    0.0016,
+    0.0
+   ],
+   "seconds": 5.04
+  },
+  {
+   "set": "quoted",
+   "question": "How many entries does the requirement catalogue of the specification have?",
+   "passages": 4,
+   "before": 2,
+   "after": 1,
+   "yes": [
+    0.0807,
+    1.0,
+    0.0001,
+    0.1382
+   ],
+   "seconds": 6.42
+  },
+  {
+   "set": "quoted",
+   "question": "How many documented endpoints does the gateway serve in the system as built?",
+   "passages": 4,
+   "before": 3,
+   "after": 1,
+   "yes": [
+    0.0057,
+    0.0026,
+    1.0,
+    0.0
+   ],
+   "seconds": 5.81
+  },
+  {
+   "set": "quoted",
+   "question": "Which effective bandwidth does the Qwen3-1.7B decode rate against a 1.26 GiB weight file imply?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.6223,
+    0.997,
+    0.994
+   ],
+   "seconds": 6.77
+  },
+  {
+   "set": "quoted",
+   "question": "Which release of llama-server is the mandated fallback and primary engine on the reference machine?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.6463,
+    0.8886,
+    0.0532
+   ],
+   "seconds": 9.38
+  },
+  {
+   "set": "quoted",
+   "question": "Why is Ollama not a supported backend?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0003,
+    0.0001,
+    0.0012
+   ],
+   "seconds": 2.98
+  },
+  {
+   "set": "quoted",
+   "question": "Which Unsloth release does the implementation stack cite for LoRA and QLoRA training?",
+   "passages": 4,
+   "before": 1,
+   "after": 2,
+   "yes": [
+    0.9999,
+    1.0,
+    0.9985,
+    0.99
+   ],
+   "seconds": 10.17
+  },
+  {
+   "set": "quoted",
+   "question": "How many of the 150 GSM8K drafts in the confidence-signal study are wrong?",
+   "passages": 4,
+   "before": 1,
+   "after": 2,
+   "yes": [
+    1.0,
+    1.0,
+    0.9998,
+    0.0188
+   ],
+   "seconds": 5.04
+  },
+  {
+   "set": "quoted",
+   "question": "Which AUROC did agreement with the cheap samples reach on the first 60 drafts?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.2935,
+    0.9975,
+    0.9982
+   ],
+   "seconds": 6.69
+  },
+  {
+   "set": "quoted",
+   "question": "Which Lab run compared the consistency rule with the posterior rule on six factual prompts?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.0039,
+    0.0298
+   ],
+   "seconds": 9.72
+  },
+  {
+   "set": "quoted",
+   "question": "How many unit tests does the crate nafs-harness have?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0004,
+    0.0001,
+    0.0143
+   ],
+   "seconds": 7.73
+  },
+  {
+   "set": "quoted",
+   "question": "What is the default of compact_at_tokens in the code agent's append-only transcript?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.7027,
+    0.8567,
+    0.1711
+   ],
+   "seconds": 5.88
+  },
+  {
+   "set": "quoted",
+   "question": "Up to how many lines of solution.py does edit_format = \"auto\" offer only the whole file?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.2381,
+    0.8572,
+    0.9014
+   ],
+   "seconds": 6.3
+  },
+  {
+   "set": "quoted",
+   "question": "What is the default value of first_step_thinking_budget?",
+   "passages": 4,
+   "before": 2,
+   "after": 1,
+   "yes": [
+    0.0041,
+    1.0,
+    0.9998,
+    0.2246
+   ],
+   "seconds": 5.46
+  },
+  {
+   "set": "quoted",
+   "question": "How many checks has the deterministic part of scripts/harness_sweep.py?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.7301,
+    0.2085,
+    0.0058
+   ],
+   "seconds": 7.95
+  },
+  {
+   "set": "quoted",
+   "question": "After how many seconds did Qwen3-4B-Thinking abstain on the theorem that rfl proves?",
+   "passages": 4,
+   "before": 2,
+   "after": 1,
+   "yes": [
+    0.0011,
+    0.9999,
+    0.0536,
+    0.0002
+   ],
+   "seconds": 4.97
+  },
+  {
+   "set": "quoted",
+   "question": "How many tokens of context does System 2 have with four slots after Phase 13?",
+   "passages": 4,
+   "before": 4,
+   "after": 1,
+   "yes": [
+    0.4389,
+    0.9999,
+    0.0001,
+    1.0
+   ],
+   "seconds": 8.76
+  },
+  {
+   "set": "quoted",
+   "question": "What is the break-even of the System 1 rescue per avoided escalation?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.5827,
+    0.9972
+   ],
+   "seconds": 6.12
+  },
+  {
+   "set": "quoted",
+   "question": "What is the default of harness.stuck_after, the stall guard?",
+   "passages": 4,
+   "before": 1,
+   "after": 2,
+   "yes": [
+    0.9986,
+    0.9998,
+    0.0607,
+    0.0177
+   ],
+   "seconds": 9.39
+  },
+  {
+   "set": "quoted",
+   "question": "How many lines of Rust is the Smiley Core library?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0012,
+    0.0002,
+    0.0001
+   ],
+   "seconds": 8.06
+  },
+  {
+   "set": "quoted",
+   "question": "Which decode speed did Smiley Core reach on System 1 with the engines alone?",
+   "passages": 4,
+   "before": 4,
+   "after": 1,
+   "yes": [
+    0.9999,
+    0.388,
+    0.9983,
+    1.0
+   ],
+   "seconds": 7.97
+  },
+  {
+   "set": "quoted",
+   "question": "Near how many rows does the roofline ridge sit in Phase 18?",
+   "passages": 3,
+   "before": 2,
+   "after": 1,
+   "yes": [
+    0.0031,
+    0.9999,
+    0.2383
+   ],
+   "seconds": 4.66
+  },
+  {
+   "set": "quoted",
+   "question": "What decode throughput did Smiley Core reach with one, two and four users in Table XXXI?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.344,
+    0.2368,
+    0.9961
+   ],
+   "seconds": 7.53
+  },
+  {
+   "set": "quoted",
+   "question": "How many tokens is Wald's bound on the 40 open-ended drafts of the early-escalation study?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9997,
+    0.9323,
+    0.6735,
+    0.0758
+   ],
+   "seconds": 7.38
+  },
+  {
+   "set": "quoted",
+   "question": "Which weeks does Phase 1, the CPU MVP, cover in the roadmap?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0678,
+    0.9999,
+    0.0018
+   ],
+   "seconds": 6.5
+  },
+  {
+   "set": "quoted",
+   "question": "From whose name, a scholar who died in 857, does the vocabulary of muhasaba derive?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.9964,
+    0.098,
+    0.6939
+   ],
+   "seconds": 7.76
+  },
+  {
+   "set": "quoted",
+   "question": "Which book of the Ihya' is \"The Marvels of the Heart\"?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.9996,
+    1.0
+   ],
+   "seconds": 7.91
+  },
+  {
+   "set": "quoted",
+   "question": "From which word, meaning fluctuation, does Ibn Arabi name the heart?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.9764,
+    0.946,
+    0.8585
+   ],
+   "seconds": 8.27
+  },
+  {
+   "set": "quoted",
+   "question": "What time to first token did a cold first request have before prompt-cache warm-up at start-up?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.6182,
+    0.0,
+    0.0
+   ],
+   "seconds": 8.73
+  },
+  {
+   "set": "quoted",
+   "question": "How much does a probe of the adaptive reasoning exit cost?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0001,
+    0.0013,
+    0.0034
+   ],
+   "seconds": 8.31
+  },
+  {
+   "set": "quoted",
+   "question": "How many GB of weights does Qwen3-1.7B need in FP32 on the vLLM backend?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0,
+    0.9434,
+    0.0151
+   ],
+   "seconds": 8.79
+  },
+  {
+   "set": "para",
+   "question": "Besides each reply and the health probe, where can an operator see which kind of weights a running network uses?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9999,
+    0.9998,
+    0.9949,
+    0.0577
+   ],
+   "seconds": 9.78
+  },
+  {
+   "set": "para",
+   "question": "Why does a computer used by other people generate text better with one fewer worker?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9987,
+    0.9994,
+    0.9982,
+    0.7554
+   ],
+   "seconds": 7.38
+  },
+  {
+   "set": "para",
+   "question": "What happens to speed when idle helper threads sleep rather than busy-wait?",
+   "passages": 4,
+   "before": 1,
+   "after": 3,
+   "yes": [
+    0.0001,
+    0.0015,
+    0.9989,
+    0.0
+   ],
+   "seconds": 5.51
+  },
+  {
+   "set": "para",
+   "question": "How are people who put questions of faith to the assistant answered?",
+   "passages": 4,
+   "before": 4,
+   "after": 1,
+   "yes": [
+    0.2372,
+    0.0058,
+    0.0152,
+    0.9312
+   ],
+   "seconds": 8.02
+  },
+  {
+   "set": "para",
+   "question": "Into how many parallel units is each attention layer of the learned reader split?",
+   "passages": 4,
+   "before": 2,
+   "after": 1,
+   "yes": [
+    0.0,
+    0.0028,
+    0.0022,
+    0.0001
+   ],
+   "seconds": 9.95
+  },
+  {
+   "set": "para",
+   "question": "Roughly how long are the encyclopedia snippets of the opening pretraining stage?",
+   "passages": 4,
+   "before": 1,
+   "after": 4,
+   "yes": [
+    0.0002,
+    0.0104,
+    0.0019,
+    0.9459
+   ],
+   "seconds": 8.82
+  },
+  {
+   "set": "para",
+   "question": "How long does the sixteen-row multiplication take once the operating-system vendor's linear-algebra library is switched on?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9713,
+    0.0281,
+    0.0001,
+    0.002
+   ],
+   "seconds": 5.56
+  },
+  {
+   "set": "para",
+   "question": "What bug in the scoring caused several right replies to be rejected whatever retrieval setting was on?",
+   "passages": 2,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9999,
+    0.82
+   ],
+   "seconds": 2.5
+  },
+  {
+   "set": "para",
+   "question": "How soon should a short answer of 150 output units from the quick network be complete at the 95th percentile?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.7485,
+    0.1418
+   ],
+   "seconds": 6.35
+  },
+  {
+   "set": "para",
+   "question": "Who has to check the wording that borrows spiritual terminology before the product ships?",
+   "passages": 4,
+   "before": 2,
+   "after": 2,
+   "yes": [
+    1.0,
+    0.9999,
+    0.9763,
+    0.437
+   ],
+   "seconds": 8.93
+  },
+  {
+   "set": "para",
+   "question": "Which kinds of attack does the security analysis deliberately leave aside?",
+   "passages": 2,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9996,
+    0.9919
+   ],
+   "seconds": 5.21
+  },
+  {
+   "set": "para",
+   "question": "Under which licence is the crowd-sourced collection of basic Python problems distributed?",
+   "passages": 2,
+   "before": 2,
+   "after": 1,
+   "yes": [
+    0.3745,
+    0.9631
+   ],
+   "seconds": 3.26
+  },
+  {
+   "set": "para",
+   "question": "Which scriptural reference justifies not representing the breath of life as any software part?",
+   "passages": 4,
+   "before": 4,
+   "after": 1,
+   "yes": [
+    0.9969,
+    0.9994,
+    0.999,
+    1.0
+   ],
+   "seconds": 5.94
+  },
+  {
+   "set": "para",
+   "question": "Which imagined scenario is used to argue that knowing oneself needs no physical senses?",
+   "passages": 4,
+   "before": 2,
+   "after": 1,
+   "yes": [
+    0.9996,
+    1.0,
+    0.9839,
+    0.9914
+   ],
+   "seconds": 6.32
+  },
+  {
+   "set": "para",
+   "question": "Whose account treats the spending of mental effort as a weighing of gains against costs?",
+   "passages": 4,
+   "before": 3,
+   "after": 1,
+   "yes": [
+    0.9998,
+    0.9992,
+    1.0,
+    0.9999
+   ],
+   "seconds": 9.17
+  },
+  {
+   "set": "para",
+   "question": "How long did a quartet of very short parallel completions take on the local server?",
+   "passages": 4,
+   "before": 1,
+   "after": 2,
+   "yes": [
+    0.9975,
+    0.0003,
+    1.0,
+    0.3015
+   ],
+   "seconds": 7.38
+  },
+  {
+   "set": "para",
+   "question": "What mark does the proof-search component give a finished attempt that the checker turns down?",
+   "passages": 4,
+   "before": 2,
+   "after": 2,
+   "yes": [
+    0.9801,
+    0.9803,
+    0.9994,
+    0.2011
+   ],
+   "seconds": 10.4
+  },
+  {
+   "set": "para",
+   "question": "How many follow-up attempts may branch from one candidate in the repair search unless configured otherwise?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.9885,
+    0.8097,
+    0.2158
+   ],
+   "seconds": 6.49
+  },
+  {
+   "set": "para",
+   "question": "How long does the initial check of a new theorem take before caching helps?",
+   "passages": 4,
+   "before": 4,
+   "after": 1,
+   "yes": [
+    0.9932,
+    0.9729,
+    0.9999,
+    1.0
+   ],
+   "seconds": 6.46
+  },
+  {
+   "set": "para",
+   "question": "What were the total durations when the thinking allowance was halved on every turn versus kept full?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0392,
+    0.0015,
+    0.0003
+   ],
+   "seconds": 8.6
+  },
+  {
+   "set": "para",
+   "question": "What missing dependency did generated proofs keep pulling in until the instructions were changed?",
+   "passages": 4,
+   "before": 4,
+   "after": 1,
+   "yes": [
+    0.04,
+    0.4279,
+    0.3738,
+    0.9693
+   ],
+   "seconds": 4.91
+  },
+  {
+   "set": "para",
+   "question": "Why did formal-proof requests originally get just one try with a small thinking allowance?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9995,
+    0.9547,
+    0.5302,
+    0.9957
+   ],
+   "seconds": 5.76
+  },
+  {
+   "set": "para",
+   "question": "What evidence shows that successive tries at a hard programming item are not independent?",
+   "passages": 3,
+   "before": 2,
+   "after": 1,
+   "yes": [
+    0.9675,
+    0.9999,
+    0.892
+   ],
+   "seconds": 5.28
+  },
+  {
+   "set": "para",
+   "question": "What issue-fixing success did a well-known research agent reach when edits were syntax-checked?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.9918,
+    0.1118,
+    0.9999
+   ],
+   "seconds": 8.59
+  },
+  {
+   "set": "para",
+   "question": "Is the multi-person engine said to match the well-known high-throughput server?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.7377,
+    0.0021,
+    0.6567,
+    0.4368
+   ],
+   "seconds": 7.13
+  },
+  {
+   "set": "para",
+   "question": "What lesson about agent frameworks for little networks does the closing section draw?",
+   "passages": 4,
+   "before": 4,
+   "after": 1,
+   "yes": [
+    0.8143,
+    0.0098,
+    0.9816,
+    1.0
+   ],
+   "seconds": 7.44
+  },
+  {
+   "set": "paper50",
+   "question": "How much memory does the engine's prefix store keep per model?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.0001,
+    0.0022
+   ],
+   "seconds": 7.94
+  },
+  {
+   "set": "paper50",
+   "question": "How many decode threads beat four in all six interleaved pairs?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    1.0,
+    0.9991
+   ],
+   "seconds": 8.78
+  },
+  {
+   "set": "paper50",
+   "question": "What bandwidth did the streaming read reach with one thread?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9979,
+    1.0,
+    0.1564,
+    0.0821
+   ],
+   "seconds": 3.7
+  },
+  {
+   "set": "paper50",
+   "question": "Which revision of the vendored Smiley Core did Phase 19 replace?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.0921,
+    0.0692
+   ],
+   "seconds": 5.34
+  },
+  {
+   "set": "paper50",
+   "question": "Which revision is the new Smiley Core that Phase 19 merged?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9995,
+    1.0,
+    0.9593,
+    0.4169
+   ],
+   "seconds": 2.95
+  },
+  {
+   "set": "paper50",
+   "question": "How many nanoseconds per row did the small-batch Q4_K kernel take in the slow build?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.0088,
+    0.0125
+   ],
+   "seconds": 8.61
+  },
+  {
+   "set": "paper50",
+   "question": "How many tests of the workspace passed after the Phase 19 merge?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.1155,
+    1.0,
+    0.9999
+   ],
+   "seconds": 5.08
+  },
+  {
+   "set": "paper50",
+   "question": "What does LittleBit approximate a weight matrix as?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.9775,
+    0.9022,
+    1.0
+   ],
+   "seconds": 13.43
+  },
+  {
+   "set": "paper50",
+   "question": "Which version of core Lean does the verifier run against?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9999,
+    1.0,
+    1.0,
+    0.9175
+   ],
+   "seconds": 23.17
+  },
+  {
+   "set": "paper50",
+   "question": "What was the median time from the gate's decision to System 2's first reasoning token?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    1.0,
+    0.9996
+   ],
+   "seconds": 19.5
+  },
+  {
+   "set": "paper50",
+   "question": "How long did the gate's own time take when escalating?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0007,
+    1.0,
+    1.0
+   ],
+   "seconds": 7.66
+  },
+  {
+   "set": "paper50",
+   "question": "What median did llama.cpp take for the System 1 to System 2 switch in Phase 14?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9997,
+    0.9365,
+    0.0003,
+    0.0
+   ],
+   "seconds": 12.49
+  },
+  {
+   "set": "paper50",
+   "question": "By how much is cold prefill slower at three threads?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.1554,
+    0.0142
+   ],
+   "seconds": 10.8
+  },
+  {
+   "set": "paper50",
+   "question": "Which transform is the int8 key-value cache rotated by?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.3517,
+    0.4196
+   ],
+   "seconds": 4.03
+  },
+  {
+   "set": "paper50",
+   "question": "Which model abstained on the proof of n plus zero equals n?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    1.0,
+    0.0212
+   ],
+   "seconds": 9.98
+  },
+  {
+   "set": "paper50",
+   "question": "How many megabytes per token does System 1 read at decode?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.8795,
+    1.0,
+    0.0001
+   ],
+   "seconds": 9.0
+  },
+  {
+   "set": "paper50",
+   "question": "What share of decode time goes to the matmuls and the output head?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.0002,
+    0.1446
+   ],
+   "seconds": 3.26
+  },
+  {
+   "set": "paper50",
+   "question": "What did the prefix store bring a switch of request kind down to?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.7692,
+    0.1691,
+    1.0,
+    0.9999
+   ],
+   "seconds": 7.85
+  },
+  {
+   "set": "paper50",
+   "question": "Which version of SurrealDB stores the knowledge base?",
+   "passages": 4,
+   "before": 1,
+   "after": 2,
+   "yes": [
+    0.9916,
+    0.3378,
+    0.0767,
+    0.9997
+   ],
+   "seconds": 5.75
+  },
+  {
+   "set": "paper50",
+   "question": "How many bits per weight did the LittleBit conversion of Qwen3-1.7B reach?",
+   "passages": 4,
+   "before": 1,
+   "after": 2,
+   "yes": [
+    0.9999,
+    0.9999,
+    1.0,
+    0.0197
+   ],
+   "seconds": 19.76
+  },
+  {
+   "set": "paper50",
+   "question": "How many projections were converted to LittleBit factors?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9985,
+    0.9884,
+    0.0001,
+    0.0008
+   ],
+   "seconds": 4.38
+  },
+  {
+   "set": "paper50",
+   "question": "How long did the LittleBit conversion take on four cores?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9999,
+    0.0,
+    0.9996,
+    0.0005
+   ],
+   "seconds": 2.8
+  },
+  {
+   "set": "paper50",
+   "question": "What was the mean relative reconstruction error of the LittleBit weights?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.3955,
+    0.0093,
+    0.0,
+    0.0
+   ],
+   "seconds": 3.23
+  },
+  {
+   "set": "paper50",
+   "question": "How many of the twelve exact-answer prompts did the dense model answer correctly?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ],
+   "seconds": 3.7
+  },
+  {
+   "set": "paper50",
+   "question": "What decode speed did the model with a LittleBit sidecar reach?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.9994,
+    0.4714,
+    0.0048
+   ],
+   "seconds": 2.54
+  },
+  {
+   "set": "paper50",
+   "question": "Which function call inside the kernel made the slow build slow?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.5204,
+    0.0182
+   ],
+   "seconds": 8.05
+  },
+  {
+   "set": "paper50",
+   "question": "What benchmark guards the kernel's speed against optimiser decisions elsewhere?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.9267,
+    0.9505
+   ],
+   "seconds": 11.68
+  },
+  {
+   "set": "paper50",
+   "question": "How many of the 44 textual merge conflicts remained after normalising the formatting?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0136,
+    0.0011,
+    1.0
+   ],
+   "seconds": 21.14
+  },
+  {
+   "set": "paper50",
+   "question": "How many characters of overlap do consecutive passages share?",
+   "passages": 3,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9997,
+    0.9988,
+    0.0017
+   ],
+   "seconds": 12.1
+  },
+  {
+   "set": "paper50",
+   "question": "On which port does SurrealDB listen?",
+   "passages": 4,
+   "before": 2,
+   "after": 1,
+   "yes": [
+    0.0004,
+    0.9999,
+    0.0004,
+    0.0001
+   ],
+   "seconds": 8.73
+  },
+  {
+   "set": "paper50",
+   "question": "Which licence is SurrealDB released under?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9897,
+    0.0007,
+    0.0103,
+    0.0011
+   ],
+   "seconds": 4.34
+  },
+  {
+   "set": "paper50",
+   "question": "How many query-dependent soft tokens does Memorilla hand the frozen model?",
+   "passages": 4,
+   "before": 2,
+   "after": 2,
+   "yes": [
+    1.0,
+    0.9909,
+    0.0021,
+    0.0003
+   ],
+   "seconds": 10.2
+  },
+  {
+   "set": "paper50",
+   "question": "How many pre-training rows would the two Memorilla stages need?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9982,
+    0.9983,
+    0.0187,
+    0.0002
+   ],
+   "seconds": 9.13
+  },
+  {
+   "set": "paper50",
+   "question": "How many TFLOP per example does fine-tuning through Qwen3-1.7B cost?",
+   "passages": 4,
+   "before": 2,
+   "after": 1,
+   "yes": [
+    0.0002,
+    1.0,
+    1.0,
+    0.0029
+   ],
+   "seconds": 4.97
+  },
+  {
+   "set": "paper50",
+   "question": "At what cosine do Smiley Core's Q8_0 embeddings agree with the Candle reference?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    1.0,
+    0.9981
+   ],
+   "seconds": 6.45
+  },
+  {
+   "set": "paper50",
+   "question": "How many entities did the twenty fixture passages give in the graph?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.8902,
+    0.0583
+   ],
+   "seconds": 7.28
+  },
+  {
+   "set": "paper50",
+   "question": "Which wire format does the client use to talk to SurrealDB?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.0105,
+    0.9569,
+    0.078
+   ],
+   "seconds": 5.09
+  },
+  {
+   "set": "paper50",
+   "question": "Which core Lean version does the verifier run against?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    1.0,
+    0.228
+   ],
+   "seconds": 8.56
+  },
+  {
+   "set": "paper50",
+   "question": "What did the dense model get on the time-of-day sum that was first thought a regression?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.8624,
+    0.7201
+   ],
+   "seconds": 6.29
+  },
+  {
+   "set": "paper50",
+   "question": "How many bytes per token does System 2 read at decode?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.6762,
+    0.3381
+   ],
+   "seconds": 7.3
+  },
+  {
+   "set": "paper50",
+   "question": "How fast is the streaming read with four threads?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.9985,
+    0.983
+   ],
+   "seconds": 4.21
+  },
+  {
+   "set": "paper50",
+   "question": "How much of decode time goes to the matmuls and the output head at most?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.8409,
+    0.0001
+   ],
+   "seconds": 3.29
+  },
+  {
+   "set": "paper50",
+   "question": "How much cold prefill does the prefix store save on System 2 when alternating request kinds?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.2487,
+    0.9876,
+    0.3572,
+    0.7034
+   ],
+   "seconds": 9.92
+  },
+  {
+   "set": "paper50",
+   "question": "How many kilobytes per position does a prefix-store snapshot take?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    0.0002,
+    0.0029
+   ],
+   "seconds": 4.96
+  },
+  {
+   "set": "paper50",
+   "question": "How long did the gate's decision to System 2's first reasoning token take at the median?",
+   "passages": 4,
+   "before": 2,
+   "after": 1,
+   "yes": [
+    1.0,
+    1.0,
+    1.0,
+    0.0579
+   ],
+   "seconds": 8.2
+  },
+  {
+   "set": "paper50",
+   "question": "How many gate decisions of requests were escalated in the six-request timing?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.1089,
+    1.0,
+    0.0013
+   ],
+   "seconds": 4.33
+  },
+  {
+   "set": "paper50",
+   "question": "Which version of SurrealDB was chosen rather than 4.0.0?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    1.0,
+    0.9983,
+    0.4084,
+    0.3055
+   ],
+   "seconds": 6.89
+  },
+  {
+   "set": "paper50",
+   "question": "How many tokens did the continuation prefill with the exact prefix, instead of 108?",
+   "passages": 4,
+   "before": 1,
+   "after": 1,
+   "yes": [
+    0.9999,
+    1.0,
+    0.0029,
+    0.0062
+   ],
+   "seconds": 3.94
+  }
+ ]
+}

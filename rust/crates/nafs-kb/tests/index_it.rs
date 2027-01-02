@@ -45,6 +45,7 @@ fn config(db: &str, dir: &std::path::Path) -> Option<KbConfig> {
         graph_decay: 0.6,
         index: Default::default(),
         limits: nafs_kb::Limits::default(),
+        crawl: None,
     })
 }
 
@@ -169,6 +170,18 @@ async fn the_index_follows_the_store() {
         );
         let again = settled(&kb, &base.id, &d1.id).await;
         assert_eq!(again.n_embedded, d1.n_embedded);
+    }
+
+    // Writes that touch the same record at the same time all succeed: the store refuses one of two that collide, and
+    // the refused one is tried again.
+    let title = |i: usize| format!("Title {i}");
+    let many = futures::future::join_all((0..8).map(|i| {
+        let (store, id) = (store.clone(), base.id.clone());
+        tokio::spawn(async move { store.update_kb(&id, None, Some(&title(i))).await })
+    }))
+    .await;
+    for r in many {
+        r.unwrap().unwrap();
     }
 
     // A deleted document leaves the index at once.

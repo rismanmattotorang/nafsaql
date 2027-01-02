@@ -12,12 +12,23 @@ use nafs_harness::agent::{
     self, AgentConfig, AgentEnv, ContextMode, EditFormat, Reply, Stage, Turn, Usage, Verdict,
 };
 use nafs_harness::patch::Workspace;
+use nafs_harness::replay::Recorder;
+use nafs_harness::session::SessionItem;
 use nafs_harness::truncate::format_exec_output;
 use nafs_types::*;
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use uuid::Uuid;
+
+/// What a run reports while it is going, in the order it happened.
+#[derive(Debug, Clone)]
+pub enum RunEvent {
+    Step(Box<CodeAgentStep>),
+    /// A line for the run's record that its steps do not hold: a model request about to be sent (FR-H6), or an output
+    /// kept whole (FR-H5).
+    Record(SessionItem),
+}
 
 struct Env<'a> {
     orch: &'a Orchestrator,
@@ -37,7 +48,12 @@ struct Env<'a> {
     cut: bool,
     /// Phase 35: where each finished step goes while the run is still going, and the flag that stops the run
     /// (it also ends a model call in progress).
-    progress: Option<tokio::sync::mpsc::UnboundedSender<CodeAgentStep>>,
+    progress: Option<tokio::sync::mpsc::UnboundedSender<RunEvent>>,
+    /// FR-H6: writes each request as its difference from the one before.
+    recorder: Recorder,
+    /// FR-H5: a run's output reaches the loop whole, up to `run_bytes`, instead of cut to 1,800 bytes.
+    spill: bool,
+    run_bytes: usize,
     stop: Option<Arc<std::sync::atomic::AtomicBool>>,
     /// The run's model, by name, for the step records.
     model_name: String,
@@ -75,6 +91,18 @@ fn step_reply(s: agent::Step, model: &str) -> CodeAgentStep {
 }
 
 impl Env<'_> {
+    /// Record the bodies about to be sent, when somebody keeps the run's record.
+    fn note_request(&mut self, model: &Backend, req: &GenRequest, turn: &Turn, n: usize) {
+        if let Some(tx) = &self.progress {
+            for body in model.stream_bodies(req, n) {
+                let item = self
+                    .recorder
+                    .note(turn.step, turn.pruned, turn.compacted, &body);
+                let _ = tx.send(RunEvent::Record(item));
+            }
+        }
+    }
+
     /// The request for `turn`: System 1 without reasoning on a cheap step, the run's model otherwise.
     fn request(
         &mut self,
@@ -104,6 +132,7 @@ impl Env<'_> {
         let req = GenRequest {
             memory_embeds: None,
             memory_placeholder: None,
+            conversation: None,
             idle_timeout_ms: None,
             messages: messages
                 .into_iter()
@@ -126,8 +155,11 @@ impl Env<'_> {
             // Codex dispatches a tool call when its item is done, not when the response ends; here the
             // stream ends there. Under the grammar the server already stops at the end of the action, and
             // a cut would lose the final chunk that carries its timings.
-            stop_after: (self.cut && grammar.is_none())
-                .then_some(agent::action_end as fn(&str) -> Option<usize>),
+            stop_after: (self.cut && grammar.is_none()).then_some(if self.spill {
+                agent::action_end_or_read as fn(&str) -> Option<usize>
+            } else {
+                agent::action_end
+            }),
             grammar,
         };
         (model, req, constrained)
@@ -191,7 +223,15 @@ else:
 impl AgentEnv for Env<'_> {
     fn step_done(&mut self, step: &agent::Step) {
         if let Some(tx) = &self.progress {
-            let _ = tx.send(step_reply(step.clone(), &self.model_name));
+            let step = step_reply(step.clone(), &self.model_name);
+            let _ = tx.send(RunEvent::Step(Box::new(step)));
+        }
+    }
+
+    fn record(&mut self, item: &SessionItem) {
+        // The gateway writes the other lines itself, from the request and the steps.
+        if let (Some(tx), SessionItem::Output { .. }) = (&self.progress, item) {
+            let _ = tx.send(RunEvent::Record(item.clone()));
         }
     }
 
@@ -201,6 +241,7 @@ impl AgentEnv for Env<'_> {
         turn: &Turn,
     ) -> BoxFuture<'_, std::result::Result<Reply, String>> {
         let (model, req, constrained) = self.request(messages, turn);
+        self.note_request(&model, &req, turn, 1);
         let deadline = turn.deadline;
         Box::pin(async move {
             let mut sink = |_: &str, _: bool| {};
@@ -223,9 +264,11 @@ impl AgentEnv for Env<'_> {
             return Box::pin(async move { Ok(vec![one.await?]) });
         }
         let (model, req, constrained) = self.request(messages, turn);
-        let deadline = turn.deadline;
+        let turn = turn.clone();
         Box::pin(async move {
+            let deadline = turn.deadline;
             let n = n.min(model.free_slots()).max(1);
+            self.note_request(&model, &req, &turn, n);
             if n == 1 {
                 let mut sink = |_: &str, _: bool| {};
                 let out = capped(deadline, model.stream(&req, &mut sink)).await?;
@@ -259,7 +302,13 @@ impl AgentEnv for Env<'_> {
     fn run(&mut self, ws: &Workspace, file: &str) -> BoxFuture<'_, String> {
         let files: Vec<(String, String)> = ws.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
         let file = file.to_string();
-        let limits = self.orch.hub.limits.clone();
+        let mut limits = self.orch.hub.limits.clone();
+        let (shown, kept) = if self.spill {
+            limits.max_output_bytes = limits.max_output_bytes.max(self.run_bytes);
+            (self.run_bytes, self.run_bytes)
+        } else {
+            (1800, 4000)
+        };
         Box::pin(async move {
             if let Some((bad, _)) = files.iter().find(|(k, _)| k.contains('/')) {
                 return format!("Exit code: 1\nOutput:\nfiles in subdirectories cannot be run here ({bad}); keep the workspace flat");
@@ -282,7 +331,7 @@ impl AgentEnv for Env<'_> {
                     } else {
                         1
                     };
-                    format_exec_output(code, t.elapsed(), &o.excerpt(4000), timed_out, 1800)
+                    format_exec_output(code, t.elapsed(), &o.excerpt(kept), timed_out, shown)
                 }
                 Err(e) => format!("Exit code: 1\nOutput:\nthe sandbox could not run {file}: {e}"),
             }
@@ -434,12 +483,12 @@ impl Orchestrator {
         self.run_code_agent_watched(req, None, None).await
     }
 
-    /// `run_code_agent`, with each step sent to `progress` as it ends and a flag that stops the run (Phase 35: the
+    /// `run_code_agent`, with each step and each line for the run's record sent to `progress` as it ends and a flag that stops the run (Phase 35: the
     /// app shows a run while it is going and can stop it).
     pub async fn run_code_agent_watched(
         &self,
         req: CodeAgentRequest,
-        progress: Option<tokio::sync::mpsc::UnboundedSender<CodeAgentStep>>,
+        progress: Option<tokio::sync::mpsc::UnboundedSender<RunEvent>>,
         stop: Option<Arc<std::sync::atomic::AtomicBool>>,
     ) -> std::result::Result<CodeAgentReply, String> {
         self.validate_code_agent(&req)?;
@@ -494,6 +543,9 @@ impl Orchestrator {
             calls: 0,
             cut: req.stream_cut.unwrap_or(h.stream_cut),
             progress,
+            recorder: Recorder::default(),
+            run_bytes: h.ext.spill_max_bytes,
+            spill: h.ext.spill && context == ContextMode::Append,
             stop: stop.clone(),
             model_name: model.clone(),
         };

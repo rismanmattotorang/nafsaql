@@ -1,0 +1,112 @@
+{
+ "model": "Qwen3-1.7B",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "cores": 4,
+  "kernels": "avx512+vnni"
+ },
+ "set": "benchmarks/decide/questions.json",
+ "questions": 128,
+ "texts": 32,
+ "seconds": 101.3,
+ "tokens_read": 8356,
+ "temperature": 4.3401,
+ "held_out": {
+  "folds": 5,
+  "temperatures": [
+   4.499,
+   4.05,
+   4.495,
+   4.442,
+   4.176
+  ],
+  "before": {
+   "n": 128,
+   "accuracy": 0.9219,
+   "log_loss": 0.7708,
+   "calibration_error": 0.0714
+  },
+  "after": {
+   "n": 128,
+   "accuracy": 0.9219,
+   "log_loss": 0.2717,
+   "calibration_error": 0.05
+  }
+ },
+ "by_type_before": {
+  "choice": {
+   "n": 58,
+   "accuracy": 0.931,
+   "log_loss": 0.6517,
+   "calibration_error": 0.0577
+  },
+  "yes_no": {
+   "n": 70,
+   "accuracy": 0.9143,
+   "log_loss": 0.8694,
+   "calibration_error": 0.0827
+  }
+ },
+ "wrong": [
+  {
+   "text": 1,
+   "question": "What is the text about?",
+   "right": "sport",
+   "said": "travel"
+  },
+  {
+   "text": 6,
+   "question": "Is the writer calm about it?",
+   "right": "No",
+   "said": "Yes"
+  },
+  {
+   "text": 7,
+   "question": "Does the train arrive in the evening?",
+   "right": "No",
+   "said": "Yes"
+  },
+  {
+   "text": 10,
+   "question": "Did the flight leave?",
+   "right": "No",
+   "said": "Yes"
+  },
+  {
+   "text": 11,
+   "question": "What is the text about?",
+   "right": "sport",
+   "said": "health"
+  },
+  {
+   "text": 14,
+   "question": "Was the writer charged once?",
+   "right": "No",
+   "said": "Yes"
+  },
+  {
+   "text": 16,
+   "question": "What is the text about?",
+   "right": "cooking",
+   "said": "money"
+  },
+  {
+   "text": 23,
+   "question": "Will the customer leave?",
+   "right": "No",
+   "said": "Yes"
+  },
+  {
+   "text": 24,
+   "question": "Is the concert cancelled?",
+   "right": "No",
+   "said": "Yes"
+  },
+  {
+   "text": 27,
+   "question": "What is the text about?",
+   "right": "sport",
+   "said": "health"
+  }
+ ]
+}

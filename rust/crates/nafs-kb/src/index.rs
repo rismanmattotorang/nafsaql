@@ -1035,6 +1035,8 @@ impl Base {
             rank,
             lexical_score: lex.filter(|s| *s > 0.0).map(|s| s as f64),
             vector_score: vec.filter(|s| s.is_finite()).map(|s| s as f64),
+            url: None,
+            fetched_at: None,
         }
     }
 

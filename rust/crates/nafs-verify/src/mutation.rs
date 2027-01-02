@@ -1,6 +1,8 @@
 //! Mutation testing of the exact verifiers (FR-032, ER-003): known-correct answers measure the
 //! true-accept rate r; deliberately wrong mutants measure the false-accept rate phi (Theorem 1).
-//! Wrongness of every mutant is established by construction, never by the verifier under test.
+//! Math and schema mutants are wrong by construction. Code mutants need not be: one that behaves like the
+//! reference solution is a right answer, so the equivalence filter removes it from phi (A-030).
+use crate::equivalence::{Comparison, Job, Verdict};
 use crate::VerifierHub;
 use nafs_types::{Rates, VerificationInputs};
 use serde::Serialize;
@@ -16,6 +18,9 @@ pub struct Case {
     pub answer: String,
     #[serde(skip)]
     pub inputs: VerificationInputs,
+    /// The program of a code case and the function its tests call, where known, for the equivalence filter.
+    #[serde(skip)]
+    pub code: Option<(String, Option<String>)>,
 }
 
 fn fmt_num(v: f64) -> String {
@@ -58,6 +63,7 @@ pub fn math_cases(refs: &[(String, f64)]) -> Vec<Case> {
             correct,
             answer,
             inputs: inputs.clone(),
+            code: None,
         };
         let s = fmt_num(*v);
         out.push(mk(
@@ -167,6 +173,13 @@ pub fn code_cases(items: &[(String, VerificationInputs, String)]) -> Vec<Case> {
                 .and_then(|t| t.iter().find_map(|s| crate::target_name(s)))
         });
         let wrap = |code: &str| format!("```python\n{}\n```", code.trim_end());
+        let program = |code: &str| {
+            let code = match inputs.code_prefix.as_deref() {
+                Some(p) => crate::with_prefix(p, code),
+                None => code.to_string(),
+            };
+            Some((code, entry.clone()))
+        };
         out.push(Case {
             verifier: "code_tests".into(),
             task: id.clone(),
@@ -174,6 +187,7 @@ pub fn code_cases(items: &[(String, VerificationInputs, String)]) -> Vec<Case> {
             correct: true,
             answer: wrap(sol),
             inputs: inputs.clone(),
+            code: program(sol),
         });
         for (label, s) in mutate_code(sol, entry.as_deref()) {
             out.push(Case {
@@ -183,6 +197,7 @@ pub fn code_cases(items: &[(String, VerificationInputs, String)]) -> Vec<Case> {
                 correct: false,
                 answer: wrap(&s),
                 inputs: inputs.clone(),
+                code: program(&s),
             });
         }
     }
@@ -211,6 +226,7 @@ pub fn schema_cases(items: &[(String, Value, Value)]) -> Vec<Case> {
                 v.to_string()
             },
             inputs: inputs.clone(),
+            code: None,
         };
         out.push(mk("valid_fenced", true, valid, true));
         out.push(mk("valid_plain", true, valid, false));
@@ -337,7 +353,118 @@ pub fn clopper_pearson(k: u64, n: u64) -> (f64, f64) {
     (lower, upper)
 }
 
-/// Run cases with bounded concurrency; returns per-verifier rates and the raw outcomes.
+struct Outcome {
+    case: Case,
+    accepted: bool,
+    evidence: Option<String>,
+    /// Code mutants only: how the mutant compares with the reference solution.
+    compared: Option<Comparison>,
+    /// Taken out of phi as equivalent to the reference.
+    excluded: bool,
+}
+
+/// Compares the code mutants with their reference solutions and marks the equivalent ones. A mutant leaves phi
+/// when its code is unchanged, or when no input separates it from the reference and the tests did not either.
+/// Everything else, undecided ones included, stays counted as wrong.
+async fn filter_equivalent(
+    hub: &VerifierHub,
+    outcomes: &mut [Outcome],
+    concurrency: usize,
+    mut progress: impl FnMut(usize),
+) {
+    let mut groups: BTreeMap<String, (Option<usize>, Vec<usize>)> = BTreeMap::new();
+    for (i, o) in outcomes.iter().enumerate() {
+        if o.case.code.is_some() {
+            let g = groups.entry(o.case.task.clone()).or_default();
+            if o.case.correct {
+                g.0 = Some(i);
+            } else {
+                g.1.push(i);
+            }
+        }
+    }
+    let jobs: Vec<(usize, Vec<usize>, Job)> = groups
+        .into_iter()
+        .filter_map(|(task, (reference, mutants))| {
+            let r = reference?;
+            let code = |i: usize| outcomes[i].case.code.clone().unwrap_or_default();
+            let (program, entry) = code(r);
+            let job = Job {
+                task,
+                entry,
+                reference: program,
+                tests: crate::test_sources(&outcomes[r].case.inputs),
+                mutants: mutants.iter().map(|&i| code(i).0).collect(),
+            };
+            (!mutants.is_empty()).then_some((r, mutants, job))
+        })
+        .collect();
+    let mut done = 0;
+    for chunk in jobs.chunks(concurrency.max(1)) {
+        let compared =
+            futures::future::join_all(chunk.iter().map(|(_, _, job)| hub.compare_mutants(job)))
+                .await;
+        for ((r, mutants, _), results) in chunk.iter().zip(compared) {
+            let reference_passes = outcomes[*r].accepted;
+            for (&i, c) in mutants.iter().zip(results) {
+                let o = &mut outcomes[i];
+                let shown_wrong = reference_passes && !o.accepted;
+                o.excluded =
+                    c.verdict == Verdict::Identical || (c.verdict == Verdict::Same && !shown_wrong);
+                o.compared = Some(c);
+            }
+        }
+        done += chunk.iter().map(|(_, m, _)| m.len()).sum::<usize>();
+        progress(done);
+    }
+}
+
+/// What the filter did, and how good its search is: of the mutants the tests show to be wrong, the share for
+/// which it also finds a separating input, none of which the tests use.
+fn filter_report(rs: &[&Outcome]) -> Option<Value> {
+    let wrong: Vec<(&Outcome, &Comparison)> = rs
+        .iter()
+        .filter_map(|o| Some((*o, o.compared.as_ref()?)))
+        .collect();
+    if wrong.is_empty() {
+        return None;
+    }
+    let references: BTreeMap<&str, bool> = rs
+        .iter()
+        .filter(|o| o.case.correct)
+        .map(|o| (o.case.task.as_str(), o.accepted))
+        .collect();
+    let count = |v: Verdict| wrong.iter().filter(|(_, c)| c.verdict == v).count();
+    let mut by_label: BTreeMap<&str, (u64, u64)> = BTreeMap::new();
+    let (mut shown, mut found) = (0u64, 0u64);
+    for (o, c) in &wrong {
+        let reference_passes = references.get(o.case.task.as_str()) == Some(&true);
+        if o.accepted || !reference_passes || c.verdict == Verdict::Identical {
+            continue;
+        }
+        let hit = (c.verdict == Verdict::Different) as u64;
+        let e = by_label.entry(&o.case.label).or_default();
+        *e = (e.0 + 1, e.1 + hit);
+        shown += 1;
+        found += hit;
+    }
+    let excluded: Vec<_> = wrong.iter().filter(|(o, _)| o.excluded).collect();
+    Some(json!({
+        "excluded": excluded.len(),
+        "excluded_accepted": excluded.iter().filter(|(o, _)| o.accepted).count(),
+        "verdicts": {"identical": count(Verdict::Identical), "different": count(Verdict::Different),
+            "same": count(Verdict::Same), "undecided": count(Verdict::Undecided)},
+        "sensitivity": {"shown_wrong_by_tests": shown, "found_by_search": found,
+            "share": if shown > 0 { json!(found as f64 / shown as f64) } else { Value::Null },
+            "ci95": clopper_pearson(found, shown),
+            "by_label": by_label.iter().map(|(k, (n, f))| (k.to_string(), json!({"shown_wrong_by_tests": n, "found_by_search": f}))).collect::<BTreeMap<_, _>>()},
+        "excluded_mutants": excluded.iter().map(|(o, c)| json!({"task": o.case.task, "label": o.case.label, "verdict": c.verdict, "inputs": c.inputs})).collect::<Vec<_>>(),
+        "note": "Excluded means that no generated input separated the mutant from the reference solution, which is evidence of equivalence and not a proof. Undecided mutants stay counted as wrong.",
+    }))
+}
+
+/// Run cases with bounded concurrency; returns per-verifier rates and the raw outcomes. The rates leave out
+/// equivalent code mutants; `unfiltered` keeps the figures with them.
 pub async fn run(
     hub: &VerifierHub,
     cases: Vec<Case>,
@@ -345,17 +472,23 @@ pub async fn run(
     mut progress: impl FnMut(usize, usize),
 ) -> Value {
     use futures::future::join_all;
-    let total = cases.len();
-    let mut outcomes: Vec<(Case, bool, Option<String>)> = Vec::with_capacity(total);
+    let to_compare = cases
+        .iter()
+        .filter(|c| !c.correct && c.code.is_some())
+        .count();
+    let (n_cases, total) = (cases.len(), cases.len() + to_compare);
+    let mut outcomes: Vec<Outcome> = Vec::with_capacity(n_cases);
     let mut done = 0usize;
     for chunk in cases.chunks(concurrency.max(1)) {
         let futs = chunk.iter().map(|c| async move {
             let v = hub.verify(&c.answer, &c.inputs).await;
-            (
-                c.clone(),
-                v.as_ref().map(|r| r.passed).unwrap_or(false),
-                v.and_then(|r| r.evidence),
-            )
+            Outcome {
+                case: c.clone(),
+                accepted: v.as_ref().map(|r| r.passed).unwrap_or(false),
+                evidence: v.and_then(|r| r.evidence),
+                compared: None,
+                excluded: false,
+            }
         });
         for o in join_all(futs).await {
             outcomes.push(o);
@@ -363,36 +496,49 @@ pub async fn run(
         done += chunk.len();
         progress(done, total);
     }
+    filter_equivalent(hub, &mut outcomes, concurrency, |d| {
+        progress(n_cases + d, total)
+    })
+    .await;
     let mut per: BTreeMap<String, Value> = BTreeMap::new();
     let now = chrono_now();
     let mut rates: BTreeMap<String, Rates> = BTreeMap::new();
     for verifier in ["math", "code_tests", "json_schema"] {
-        let rs: Vec<&(Case, bool, Option<String>)> = outcomes
+        let rs: Vec<&Outcome> = outcomes
             .iter()
-            .filter(|o| o.0.verifier == verifier)
+            .filter(|o| o.case.verifier == verifier)
             .collect();
         if rs.is_empty() {
             continue;
         }
-        let nc = rs.iter().filter(|o| o.0.correct).count() as u64;
-        let ac = rs.iter().filter(|o| o.0.correct && o.1).count() as u64;
-        let nw = rs.iter().filter(|o| !o.0.correct).count() as u64;
-        let aw = rs.iter().filter(|o| !o.0.correct && o.1).count() as u64;
+        let count = |f: &dyn Fn(&Outcome) -> bool| rs.iter().filter(|o| f(o)).count() as u64;
+        let nc = count(&|o| o.case.correct);
+        let ac = count(&|o| o.case.correct && o.accepted);
+        let nw = count(&|o| !o.case.correct && !o.excluded);
+        let aw = count(&|o| !o.case.correct && !o.excluded && o.accepted);
         let (r_lo, r_hi) = clopper_pearson(ac, nc);
         let (p_lo, p_hi) = clopper_pearson(aw, nw);
-        let r = if nc > 0 { ac as f64 / nc as f64 } else { 0.0 };
-        let phi = if nw > 0 { aw as f64 / nw as f64 } else { 0.0 };
-        let mut by_label: BTreeMap<String, (u64, u64)> = BTreeMap::new();
+        let share = |k: u64, n: u64| if n > 0 { k as f64 / n as f64 } else { 0.0 };
+        let (r, phi) = (share(ac, nc), share(aw, nw));
+        let mut by_label: BTreeMap<String, (u64, u64, u64)> = BTreeMap::new();
         for o in &rs {
-            let e = by_label.entry(o.0.label.clone()).or_default();
+            let e = by_label.entry(o.case.label.clone()).or_default();
             e.0 += 1;
-            e.1 += o.1 as u64;
+            e.1 += o.accepted as u64;
+            e.2 += o.excluded as u64;
         }
-        per.insert(verifier.into(), json!({"n_correct": nc, "accepted_correct": ac, "n_wrong": nw, "accepted_wrong": aw, "r": r, "phi": phi,
+        let mut entry = json!({"n_correct": nc, "accepted_correct": ac, "n_wrong": nw, "accepted_wrong": aw, "r": r, "phi": phi,
             "r_ci95": [r_lo, r_hi], "phi_ci95": [p_lo, p_hi],
-            "by_label": by_label.iter().map(|(k, (n, a))| (k.clone(), json!({"n": n, "accepted": a}))).collect::<BTreeMap<_, _>>(),
-            "false_accepts": rs.iter().filter(|o| !o.0.correct && o.1).take(15).map(|o| json!({"task": o.0.task, "label": o.0.label, "answer": crate::tail_chars(&o.0.answer, 400)})).collect::<Vec<_>>(),
-            "false_rejects": rs.iter().filter(|o| o.0.correct && !o.1).take(15).map(|o| json!({"task": o.0.task, "label": o.0.label, "evidence": o.2.as_deref().map(|e| crate::tail_chars(e, 400))})).collect::<Vec<_>>()}));
+            "by_label": by_label.iter().map(|(k, (n, a, x))| (k.clone(), json!({"n": n, "accepted": a, "excluded": x}))).collect::<BTreeMap<_, _>>(),
+            "false_accepts": rs.iter().filter(|o| !o.case.correct && !o.excluded && o.accepted).take(15).map(|o| json!({"task": o.case.task, "label": o.case.label, "answer": crate::tail_chars(&o.case.answer, 400), "compared": o.compared})).collect::<Vec<_>>(),
+            "false_rejects": rs.iter().filter(|o| o.case.correct && !o.accepted).take(15).map(|o| json!({"task": o.case.task, "label": o.case.label, "evidence": o.evidence.as_deref().map(|e| crate::tail_chars(e, 400))})).collect::<Vec<_>>()});
+        if let Some(f) = filter_report(&rs) {
+            let all_w = count(&|o| !o.case.correct);
+            let all_aw = count(&|o| !o.case.correct && o.accepted);
+            entry["unfiltered"] = json!({"n_wrong": all_w, "accepted_wrong": all_aw, "phi": share(all_aw, all_w), "phi_ci95": clopper_pearson(all_aw, all_w)});
+            entry["equivalent_filter"] = f;
+        }
+        per.insert(verifier.into(), entry);
         let rec = Rates {
             r,
             phi,
@@ -409,7 +555,7 @@ pub async fn run(
             rates.insert(verifier.into(), rec);
         }
     }
-    json!({"verifiers": per, "rates": rates, "total_cases": total, "measured_at": now})
+    json!({"verifiers": per, "rates": rates, "total_cases": n_cases, "measured_at": now})
 }
 
 fn chrono_now() -> String {

@@ -96,6 +96,8 @@ pub struct Tokenizer {
     ranks: HashMap<(String, String), u32>,
     /// Literal text → id for tokens matched atomically, longest first.
     specials: Vec<(String, u32)>,
+    /// nafs-aql (Phase 49): GGUF token types, so that a grammar never allows a control, user-defined or unused entry.
+    types: Vec<i32>,
     byte_enc: [char; 256],
     byte_dec: HashMap<char, u8>,
     pub bos: u32,
@@ -109,7 +111,7 @@ pub struct Tokenizer {
 
 /// The GPT-2 byte alphabet: every byte maps to a printable code point so that BPE
 /// can operate on text while remaining byte-exact and total over arbitrary input.
-fn byte_alphabet() -> ([char; 256], HashMap<char, u8>) {
+pub(crate) fn byte_alphabet() -> ([char; 256], HashMap<char, u8>) {
     let mut enc = ['\0'; 256];
     let mut taken = [false; 256];
     for (a, b) in [(0x21u32, 0x7Eu32), (0xA1, 0xAC), (0xAE, 0xFF)] {
@@ -192,6 +194,7 @@ impl Tokenizer {
             ids,
             ranks,
             specials,
+            types: types.to_vec(),
             byte_enc,
             byte_dec,
             bos: g.u32("tokenizer.ggml.bos_token_id").unwrap_or(1),
@@ -211,6 +214,19 @@ impl Tokenizer {
         let mut out = Vec::new();
         self.encode_into(text, &mut out);
         out
+    }
+
+    // nafs-aql (Phase 49): text from outside as plain text, also where it spells a control token.
+    pub fn encode_literal(&self, text: &str) -> Vec<u32> {
+        let mut out = Vec::new();
+        self.encode_plain(text, &mut out);
+        out
+    }
+
+    /// An entry that stands for bytes of text.
+    pub fn is_text(&self, id: u32) -> bool {
+        // Normal and byte tokens; the rest are control, user-defined, unknown and unused entries.
+        matches!(self.types.get(id as usize), Some(1 | 6))
     }
 
     pub fn encode_into(&self, text: &str, out: &mut Vec<u32>) {

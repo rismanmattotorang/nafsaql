@@ -1,11 +1,12 @@
 # Nafs-Aql delivery status
 
-Updated 2026-12-25 (Phase 47: release 0.4.0); 2026-12-20 (Phases 42 to 46: release 0.3.0); 2026-12-13 (Phase 41 added); 2026-11-29 (Phase 40 added); 2026-11-22 (Phases 34 to 37 added; release 0.2.0); 2026-11-11 (Phases 26 and 27 added; release 0.1.0); 2026-11-10 (Phase 25); 2026-11-08 (Phases 21, 22 and 23 and knowledge Phase 8 added; Phase 20, Knowledge Base: Phase 7 added); 2026-11-07 (Phases 0–6); 2026-11-05 (Phase 19 added; Phases 14 and 15 added 2026-11-01; Phase 13 on 2026-10-31; Phase 11 on 2026-10-26; Phase 10 on 2026-10-24; earlier sections as of 2026-10-18 night). Tracks roadmap Phases 0–7 (task IDs from `data/tasks.csv`) on the reference machine: Intel Core i3-8100, 4 cores, AVX2, 32 GB, macOS 15.4.1. Numbers are measurements unless marked otherwise.
+Updated 2027-01-02 (Phase 48: knowledge packs, version 0.5.0); 2026-12-25 (Phase 47: release 0.4.0); 2026-12-20 (Phases 42 to 46: release 0.3.0); 2026-12-13 (Phase 41 added); 2026-11-29 (Phase 40 added); 2026-11-22 (Phases 34 to 37 added; release 0.2.0); 2026-11-11 (Phases 26 and 27 added; release 0.1.0); 2026-11-10 (Phase 25); 2026-11-08 (Phases 21, 22 and 23 and knowledge Phase 8 added; Phase 20, Knowledge Base: Phase 7 added); 2026-11-07 (Phases 0–6); 2026-11-05 (Phase 19 added; Phases 14 and 15 added 2026-11-01; Phase 13 on 2026-10-31; Phase 11 on 2026-10-26; Phase 10 on 2026-10-24; earlier sections as of 2026-10-18 night). Tracks roadmap Phases 0–7 (task IDs from `data/tasks.csv`) on the reference machine: Intel Core i3-8100, 4 cores, AVX2, 32 GB, macOS 15.4.1. Numbers are measurements unless marked otherwise.
 
 All measurements after 14:00 are marked "shared machine" (ASSUMPTIONS A-027). They ran while the owner's other workloads were busy: an Ollama server, mistral.rs, and a second llama-server from another project at about 210% CPU, with load averages of 10–15 on 4 cores. Absolute speeds from that period are lower bounds.
 
 ## Summary
 
+- **Phase 48 (added 2027-01-02, version 0.5.0):** web addresses and files become a pack that can be questioned, studied and kept up to date (`SPECS.md`, decision 033, `benchmarks/packs_phase48/`). New: the crawler `nafs-crawl`; sources with a preview, rules, schedules and updates passage by passage; questions limited to chosen sources; disagreements between sources; `.ppt` and `.epub`; three MCP tools; a check for newer model files; Linux packages; Mac and Linux installers with the knowledge store. Measured on 22 real pages: the right passage in the first four for 30 of 36 questions, 31 of 36 answered correctly by System 1, 4 of 4 uncovered questions declined. What was checked and what was not: `docs/release/RELEASE-0.5.0.md`.
 - **Phase 47 (added 2026-12-25, release 0.4.0):** terminal client, MCP server, harness and memory mechanisms after Codex CLI and OpenCode, gateway hardening, retrieval work (four optional search steps built and left off), Web and desktop fixes, a new website and README. Live sweeps and their two misses are in `docs/release/RELEASE-0.4.0.md`. **Not done:** the screen tours of the Web and desktop apps were not rerun, and the introductory video was not re-rendered.
 - **Phase 0:** done except the full-scale baseline (P0-T04) and budget curve (P0-T05). Each needs about 190 machine-hours on this CPU. The harness runs them, and the Lab page derives gate parameters from the results.
 - **Phase 1:** done. All 31 review findings are fixed (`docs/research/code_review_phase1.md`). MVP acceptance: 8/9 on the latest run (21:26, load average 9–12). A3 returned a verified deliberate answer, but in 354 s against the 240 s target (NFR-004); it passed in 161 s under lighter load earlier in the day. Gate G1 therefore shows "fail" (see Known issues).
@@ -16,7 +17,7 @@ All measurements after 14:00 are marked "shared machine" (ASSUMPTIONS A-027). Th
   - the load-test protocol at 1, 2 and 4 sessions with the NFR-007 verdict;
   - the G0–G4 gates dashboard;
   - CUSUM drift detection with a negative control.
-- **Phase 5:** P5-T01, P5-T02 and P5-T04 are done; P5-T03 (GPU scale-out) is deferred, as the user asked.
+- **Phase 5:** P5-T01, P5-T02 and P5-T04 are done; P5-T03 (GPU scale-out) was deferred, and dropped from scope on 2027-01-02 (decision 036).
   - Security review: 26/26 live security tests pass, with 0 open high-severity findings. One high-severity sandbox issue was found and fixed: sandboxed code could signal other processes.
   - TLS and secrets: a secure-by-default bind, tokens from a secret file, and TLS proxy configurations.
   - Packaging: binaries, configuration schema, model manifest and deployment recipes, with SHA-256 sums.
@@ -107,14 +108,14 @@ All measurements after 14:00 are marked "shared machine" (ASSUMPTIONS A-027). Th
 |---|---|---|---|---|---|
 | Math (numeric + SymPy) | 2,000 | 1.000 | 2,800 | 0.000 | 0.0013 |
 | JSON Schema | 24 | 1.000 | 53 | 0.000 | 0.067 |
-| Code, EvalPlus tests (MBPP+, HumanEval+) | 364 | 0.995 | 754 | 0.109 | 0.133 |
-| Code, original tests (MBPP, HumanEval) | 210 | 1.000 | 540 | 0.107 | 0.137 |
+| Code, EvalPlus tests (MBPP+, HumanEval+) | 364 | 0.995 | 676 | 0.009 | 0.019 |
+| Code, original tests (MBPP, HumanEval) | 210 | 1.000 | 512 | 0.059 | 0.083 |
 | Judge (rubric, JSON-constrained) | 23 | 1.000 | 22 | 0.045 | 0.23 |
 
 Notes on the table:
 
 - **Math** meets the ER-003 target (φ upper bound ≤ 0.01).
-- **Code φ is an upper bound** inflated by equivalent mutants (A-030). The surviving mutants are boundary flips that also pass EvalPlus's far larger test sets.
+- **Code φ leaves out mutants that behave like the reference solution** (A-030; `benchmarks/verifier_rates_phase49/`, measured in a cloud container on 2 January 2027): 78 of 754 and 28 of 540. Two of the 78 are really wrong; counting them gives 0.012 (upper bound 0.023). Without the filter φ was 0.109 and 0.107. The ≤ 0.01 target is not shown to be met, because the upper bound is above it.
 - **Three verifier defects were found and fixed** by measuring on EvalPlus:
   - Python 3.10 rejected long lines with multi-byte text (tests are now compiled from bytes);
   - the sandbox memory limit was too low for some MBPP+ tests;
@@ -199,7 +200,7 @@ Gate G4 judges NFR-007 on the **median ratio over the five most recent eligible 
 |---|---|---|
 | P5-T01 security, TLS, secrets, packaging | Done | `scripts/security_tests.py` (live, 26 tests) writes `docs/security/security_review.json`. The gateway refuses non-loopback binds without tokens. `NAFS_AUTH_TOKENS_FILE` loads secrets; tokens must be at least 16 characters; secrets are redacted from logs. `deploy/tls/` holds Caddy and nginx configurations. `scripts/package_release.sh` builds the release with SHA256SUMS. `api/schemas/Config.schema.json` validates all three configurations |
 | P5-T02 deployment and monitoring | Done (Linux host run pending) | `deploy/docker/docker-compose.yml` (vLLM-CPU built from the pinned checkout, Caddy, Prometheus, file secrets); `deploy/systemd/`, `deploy/launchd/`; `deploy/monitoring/alerts.yml` (7 rules, passes promtool); Grafana dashboard; `/v1/alerts` with a drill; `scripts/verify_deploy.sh` writes `deploy/verified.json` |
-| P5-T03 GPU scale-out | Deferred by the user ("skip GPU for now") | none |
+| P5-T03 GPU scale-out | Dropped from scope by the owner on 2027-01-02: CPU only | decision 036 |
 | P5-T04 Profile C and retrieval | Done | `scripts/profile_c_compare.py` writes `benchmarks/profile_c_decision.json`. Retrieval memory (FR-061): BM25 over verified answers, quoted as data with provenance, opted-out conversations excluded, injection test |
 
 The security review found one high-severity issue. Sandboxed code could kill the gateway (`os.kill(os.getppid(), 9)`, probe ST-19), and any other process of the same user. On macOS, the sandbox now denies all signals except to the process itself. On Linux, a PID namespace (`unshare -p --fork --kill-child`) means no outside process can be addressed. A regression test covers it.
@@ -368,6 +369,6 @@ Flash attention, a q8_0 KV cache and 3 instead of 4 threads showed no consistent
 
 1. **Release-scale runs.** The 4,600-task baseline, G2 (700 pairs) and calibration (2,900 samples) need a faster host or nightly slices. Until then the fixed gate rule stays in force.
 2. **Phase-3 training** needs about 5,000 verified traces (or synthetic examples), operator-supplied replay data (A-031) and a GPU host.
-3. **Code φ** needs an equivalent-mutant filter before it can be compared with the ≤ 0.01 target (A-030).
+3. **Code φ** is 0.009 with the equivalent-mutant filter, with an upper bound of 0.019. Showing ≤ 0.01 needs more mutants or stronger tests (A-030).
 4. **Shared machine.** Re-run the tuning and speculative-decoding studies when the host is idle.
 5. **Judge cost** is 20–45 s per answer on this CPU (longer under load). No judge runs on the fast path (SR-003's lightweight check).

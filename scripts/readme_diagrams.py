@@ -15,17 +15,17 @@ THEMES = {
         "bg": "#ffffff", "frame": "#d8dee4", "line": "#7d8793", "note": "#57606a",
         "plain": ("#f6f8fa", "#c9d1d9", "#1f2328", "#57606a"),
         "quick": ("#e6f6f4", "#0f766e", "#0b4f4a", "#0f6b63"),
-        "deep": ("#eef0ff", "#4f46e5", "#312e81", "#4338ca"),
+        "deep": ("#fdf0d5", "#b87400", "#5c3a00", "#834e00"),
         "ok": ("#e9f7ec", "#1a7f37", "#0f5323", "#1a7f37"),
-        "warn": ("#fff6e0", "#bf8700", "#6b4a00", "#8a6100"),
+        "warn": ("#fdecee", "#b4384d", "#6d1426", "#9c1f35"),
     },
     "dark": {
         "bg": "#0d1117", "frame": "#30363d", "line": "#8b949e", "note": "#9da7b3",
         "plain": ("#161b22", "#3d444d", "#e6edf3", "#9da7b3"),
         "quick": ("#0c2d2a", "#2dd4bf", "#ccfbf1", "#7ee7d8"),
-        "deep": ("#1c1c3f", "#8b8cf8", "#e0e7ff", "#b4b8fb"),
+        "deep": ("#33260c", "#f2b544", "#fdeccb", "#f0c674"),
         "ok": ("#0f2a17", "#3fb950", "#d2f4da", "#7ee191"),
-        "warn": ("#2e2408", "#d29922", "#fbeec1", "#e8c36a"),
+        "warn": ("#341820", "#f5909f", "#fde0e4", "#f5a9b4"),
     },
 }
 
@@ -71,7 +71,7 @@ class Svg:
 def answer(t):
     s = Svg(t, 960, 400, "A small model drafts every question. A checker or the gate decides whether a reasoning "
                          "model is worth the wait. The answer is labelled, or the assistant says it is not sure.")
-    s.box(28, 120, 138, 76, "Your question", "+ documents, memory")
+    s.box(28, 120, 138, 76, "Your question", "and your files")
     s.box(208, 120, 168, 76, "System 1", ["small model", "answers at once"], "quick")
     s.box(424, 120, 160, 76, "Checker + gate", ["is it good enough?", "worth the wait?"])
     s.box(640, 40, 292, 68, "Answer, labelled", "Checked · Cross-checked · Not checked", "ok")
@@ -97,7 +97,7 @@ def answer(t):
 def architecture(t):
     s = Svg(t, 960, 470, "Web app, desktop app, terminal client and MCP clients talk to one gateway on your machine, "
                          "which runs two models, exact checkers, a knowledge base and memory.")
-    for i, (title, sub) in enumerate([("Web app", "browser"), ("Desktop app", "macOS · Windows"),
+    for i, (title, sub) in enumerate([("Web app", "browser"), ("Desktop app", "macOS · Windows · Linux"),
                                       ("Terminal", "nafs"), ("MCP clients", "Claude, Codex, …")]):
         s.box(28 + i * 232, 24, 208, 62, title, sub)
         s.arrow([(132 + i * 232, 86), (132 + i * 232, 122)])

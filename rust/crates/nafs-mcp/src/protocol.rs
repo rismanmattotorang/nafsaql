@@ -50,7 +50,8 @@ impl Era {
 pub struct RpcError {
     pub code: i64,
     pub message: String,
-    pub data: Option<Value>,
+    /// Boxed to keep the error small: a `Value` is 72 bytes once a dependency turns on serde_json's `preserve_order`.
+    pub data: Option<Box<Value>>,
     pub http_status: u16,
 }
 
@@ -68,7 +69,7 @@ impl RpcError {
         self
     }
     pub fn data(mut self, data: Value) -> Self {
-        self.data = Some(data);
+        self.data = Some(Box::new(data));
         self
     }
     pub fn invalid_params(message: impl Into<String>) -> Self {
@@ -95,7 +96,7 @@ impl RpcError {
         err.insert("code".into(), json!(self.code));
         err.insert("message".into(), json!(self.message));
         if let Some(d) = &self.data {
-            err.insert("data".into(), d.clone());
+            err.insert("data".into(), (**d).clone());
         }
         let mut m = Map::new();
         m.insert("jsonrpc".into(), json!("2.0"));

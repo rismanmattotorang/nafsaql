@@ -2,6 +2,38 @@
 
 Nafs-Aql answers in two ways. A quick model answers at once. A thorough model thinks a question through before answering, when it needs it. In **Auto** mode Nafs-Aql decides which to use, and answers that can be checked exactly are marked **Checked**.
 
+**On this page:** [Start here](#start-here) · [Chatting](#chatting) · [Reading an answer](#reading-an-answer) · [Your documents](#your-documents) · [Code](#code) · [Speed](#speed) · [Decide](#decide) · [Files](#files) · [What it remembers](#what-it-remembers) · [Rooms](#rooms) · [Terminal and other tools](#from-the-terminal-and-from-other-tools) · [Privacy](#privacy) · [When something is wrong](#when-something-is-wrong)
+
+## Start here
+
+### 1. Install
+
+| Your computer | What to do |
+|---|---|
+| **Mac** | Open the `.dmg` for your processor (*Apple menu > About This Mac* says which), drag Nafs-Aql to Applications and open it. The app is not notarised by Apple, so the first time choose **System Settings > Privacy & Security > Open Anyway** |
+| **Ubuntu, Debian, Mint** | `sudo apt install ./nafs-aql_0.5.0_amd64.deb`, then open Nafs-Aql from the menu |
+| **Other Linux** | Unpack the `.tar.gz` and run `./nafs-aql` in it |
+| **Windows** | Run the setup file. It is not signed, so choose **More info > Run anyway**. This is the app only: give it the address of a gateway on a Mac, on Linux or in Docker in **Settings > Connection** |
+| **From source** | `make models`, then `make up`, then open `http://127.0.0.1:8080`. See the [README](../README.md#build-from-source) |
+
+The files are on the [release page](https://github.com/rismanmattotorang/nafsaql/releases). Each has a `.sha256` beside it to compare with.
+
+### 2. Get the models
+
+The models are not in the installers. Open **Settings > Models** and download the quick and the careful model, about 3.8 GB together, then quit the app and open it again. A computer with 8 GB of memory is the least to plan for: with both models and the search model running, the engines used 5.4 GB on our test machine.
+
+<p align="center"><img src="shared/screenshots/web_models.png" alt="The Models page of Settings, with a model in use and others to download" width="820"><br><sub>Settings > Models. You can also search Hugging Face and choose another model.</sub></p>
+
+### 3. Ask something
+
+Type a question and press Enter. Then try the three things that make Nafs-Aql different:
+
+1. **Ask something that can be checked.** Press *Add a check*, type `391` as the expected answer, and ask *What is 17 times 23?* The answer carries the label **Checked**.
+2. **Ask something hard.** Choose *Thorough*, and read how it reasoned. On four cores this takes a minute or two.
+3. **Ask a web page.** Open **Knowledge**, make a pack, paste an address, and ask about it with numbered sources.
+
+<p align="center"><img src="shared/screenshots/chat.png" alt="A conversation with an answer marked Checked" width="820"><br><sub>An answer, its label, and how it was made.</sub></p>
+
 ## Chatting
 
 - **Ask anything.** Press Enter to send and Shift+Enter for a new line. Press `?` on any page for keyboard shortcuts.
@@ -44,6 +76,8 @@ Press **Ctrl/Cmd + K** on any page to jump to a page or do something (new chat, 
 
 ## Tables, formulas, diagrams and code
 
+<p align="center"><img src="shared/screenshots/rich_answer.png" alt="An answer with a table, a flowchart and formulas" width="820"><br><sub>Drawn from a fixed sample, to show every kind at once.</sub></p>
+
 Answers are drawn the way you would read them.
 
 - **A table** sorts by a column when you click its heading (again to reverse, a third time to put the rows back); numbers sort as numbers. Above it: *Copy table* (pastes into a spreadsheet), *Copy Markdown* and *Save CSV*.
@@ -64,6 +98,8 @@ Turn on *Show Insights pages and technical details* in **Settings** (the *Advanc
 
 ## Rooms
 
+<p align="center"><img src="shared/screenshots/rooms.png" alt="A room with three people and the assistant" width="820"><br><sub>Several people, one assistant, in turns.</sub></p>
+
 A room is a shared chat. Everyone connected sees each question and the assistant's answer as it is written, and the transcript is kept until the room is deleted. Open **Rooms** in the left bar.
 
 - **Create** a room with *New room*. Names are unique without regard to case; spaces are tidied and the name is cut to 80 characters.
@@ -83,18 +119,39 @@ Rooms are not removed by the 90-day retention purge: they stay until someone del
 
 Open **Knowledge** in the left bar to give the assistant documents of your own. Everything stays on this machine.
 
-- **Create a knowledge base** with *New*, then drop files anywhere on the page or choose them: PDF, Word, PowerPoint, Excel, CSV, LaTeX, web pages, Markdown and text, up to 50 MB each. A spreadsheet becomes one table per sheet under the sheet's name, with the column headings repeated so a passage from the middle of a long sheet still says what its columns are; a formula is read as its last value. A scanned PDF or a picture cannot be read. Each file gets its own row with its stage, a *Cancel*, and, if it is refused, the reason and a *Try again*. A document is *Ready* within seconds and searchable by its words at once; its meaning index follows in the background (the row says *Words only* until then), and a bigger upload never holds a smaller one up. PDFs are read by their layout: columns in reading order, section titles as headings, tables as rows, running headers and page numbers left out. A scanned PDF with no text layer cannot be read. Each passage is also searched sentence by sentence; a document stored before this version gets both the new reading and the sentence search when it is read again (the circular arrow under *Passages*).
-- **Search** the base by *Meaning and words* (the default), *Meaning* alone, or *Words* alone. Results appear as you type. Each hit shows its document, heading and page, with your words highlighted; click it to open the passage where it sits in the document, or *Ask about this* to start a chat on it. Search runs in memory, so it stays fast while the machine is busy.
+- **A knowledge pack** is a set of sources you can ask about. Create one with *New pack*. Each source in it, a web page, a site, a book or a file, is a **knowledge unit** you can ask, study, update or delete on its own.
+- **Add a web page** by pasting its address. The assistant reads the page and shows what it found: what kind of page it is, its outline, the facts in its side table, and which further pages it proposes to read. Choose *This page only*, *Pages it links to*, *Pages under this address* (a book or a manual, in reading order) or *The whole site*, and how many pages at most. The proposal from the rules appears in about a second; with *Let the quick model help* it takes longer, up to half a minute on a busy computer. Only text is taken: menus, adverts and footers are left out, tables stay tables. A site's own rules for robots are followed, and addresses inside your own network are refused. A page that shows its text only through scripts cannot be read; save it as a PDF and upload that.
+
+<p align="center"><img src="shared/screenshots/pack_preview.png" alt="A web page looked at before it is added" width="820"><br><sub>Look first: what the page is, its outline, and what to take.</sub></p>
+
+- **Say what belongs in a pack** with *What belongs here*: what it is about and how close a page must be to that, words a page must have or must not have, the fewest words, and the language. Pages that do not fit are left out, and the list of skipped pages says why.
+- **Keep it up to date.** *Check for changes* asks each page again; passages that did not change keep their meaning index, so only new text costs time. Or choose *Every day*, *Every week* or *Every month*; a check missed while the computer was off is made once when it is on again. A page that disappeared from its site is kept and marked. A page you remove does not come back.
+- **Study a source** to learn from it: its key terms, its outline, its facts, and questions written from its passages, each with the passage that holds the answer.
+
+<p align="center"><img src="shared/screenshots/pack_study.png" alt="Key terms, an outline and questions from a source" width="820"><br><sub>Study a source: every answer quotes the text word for word.</sub></p>
+
+- **Facts that disagree** between two sources of a pack (two dates for one event, for example) are listed with both pages, so you can judge.
+- **Ask one source** with *Ask about this source*, or choose sources beside the pack in Chat. The answer then uses only those, and its numbers open the web page or the passage.
+- **Add files** by dropping them anywhere on the page or choosing them: PDF, Word, PowerPoint, Excel, CSV, LaTeX, web pages, Markdown and text, up to 50 MB each. A spreadsheet becomes one table per sheet under the sheet's name, with the column headings repeated so a passage from the middle of a long sheet still says what its columns are; a formula is read as its last value. A scanned PDF or a picture cannot be read. Each file gets its own row with its stage, a *Cancel*, and, if it is refused, the reason and a *Try again*. A document is *Ready* within seconds and searchable by its words at once; its meaning index follows in the background (the row says *Words only* until then), and a bigger upload never holds a smaller one up. PDFs are read by their layout: columns in reading order, section titles as headings, tables as rows, running headers and page numbers left out. A scanned PDF with no text layer cannot be read. Each passage is also searched sentence by sentence; a document stored before this version gets both the new reading and the sentence search when it is read again (the circular arrow under *Passages*).
+- **Search** the pack by *Meaning and words* (the default), *Meaning* alone, or *Words* alone. Results appear as you type. Each hit shows its document, heading and page, with your words highlighted; click it to open the passage where it sits in the document, or *Ask about this* to start a chat on it. Search runs in memory, so it stays fast while the machine is busy.
 - **Passages** opens a document's passages, each with the heading it sits under; the circular arrow reads a document again (after a parser or chunking change; passages that did not change keep their meaning index), and the cross removes it with its passages.
-- **The knowledge graph** card shows a map of your documents as soon as they are read: the names, acronyms and identifiers they share, linked when passages mention both (drawn from the text, no waiting). Scroll to zoom, drag to move, click a legend entry to show one group or a kind (person, method, system) to show one kind. *Fit* brings everything into view; with the keyboard, the arrow keys move the view, + and − zoom and 0 fits. *Save SVG* and *Save PNG* keep the picture. For relations with the sentence that states each, build the full graph with *Build the graph* (it reads every passage with the quick model, so it takes about a minute per passage on a 4-core CPU and runs in the background). Pick a thing to see its relations, each with the sentence that states it; a relation is kept only when that sentence (or the sentence around it) really names both things in the passage, and the panel says how each fact was checked. *Kinds of things* sets what the graph is read under: the kinds of things your documents talk about and, if you like, the kinds of relations between them (for example *supplier ships product*), from one of four templates or your own; the base keeps its own kinds, and relations of a declared kind are checked for direction. *Held back (n)* lists what the model proposed and the checks did not accept, each with the reason. Tables whose header names a kind are read row by row without the model. *Export* saves the graph as JSON, Turtle, JSON-LD, GraphML, Mermaid or Neo4j CSV. The same is available through the API (`PUT /v1/kb/{kb}/ontology`, `/graph/held`, `/graph/export`).
-- **Ask about a base** from Chat: pick it in the box under the composer, then choose *Passages* (the answer cites numbered passages), *Passages and graph* (relations are shown above the passages, and a question that needs two steps follows the chain), or *Choose for me*. Every answer says which searches ran and why any was skipped, and lists the passages it used, so a claim can be checked against its source: click a number such as [2] in the answer to read that passage. If nothing in the base matches the question well, the answer says *No strong match*. You can leave the Chat page while an answer is being written; it keeps going and is there when you return.
+- **The knowledge graph** card shows a map of your documents as soon as they are read: the names, acronyms and identifiers they share, linked when passages mention both (drawn from the text, no waiting). Scroll to zoom, drag to move, click a legend entry to show one group or a kind (person, method, system) to show one kind. *Fit* brings everything into view; with the keyboard, the arrow keys move the view, + and − zoom and 0 fits. *Save SVG* and *Save PNG* keep the picture. For relations with the sentence that states each, build the full graph with *Build the graph* (it reads every passage with the quick model, so it takes about a minute per passage on a 4-core CPU and runs in the background). Pick a thing to see its relations, each with the sentence that states it; a relation is kept only when that sentence (or the sentence around it) really names both things in the passage, and the panel says how each fact was checked. *Kinds of things* sets what the graph is read under: the kinds of things your documents talk about and, if you like, the kinds of relations between them (for example *supplier ships product*), from one of four templates or your own; the pack keeps its own kinds, and relations of a declared kind are checked for direction. *Held back (n)* lists what the model proposed and the checks did not accept, each with the reason. Tables whose header names a kind are read row by row without the model. *Export* saves the graph as JSON, Turtle, JSON-LD, GraphML, Mermaid or Neo4j CSV. The same is available through the API (`PUT /v1/kb/{kb}/ontology`, `/graph/held`, `/graph/export`).
+
+<p align="center"><img src="shared/screenshots/knowledge_graph.png" alt="The map of a pack" width="820"><br><sub>The map of a pack. Pick a thing to read the sentences that connect it.</sub></p>
+
+- **Ask about a pack** from Chat: pick it in the box under the composer, then choose *Passages* (the answer cites numbered passages), *Passages and graph* (relations are shown above the passages, and a question that needs two steps follows the chain), or *Choose for me*. Every answer says which searches ran and why any was skipped, and lists the passages it used, so a claim can be checked against its source: click a number such as [2] in the answer to read that passage. If nothing in the pack matches the question well, the answer says *No strong match*. You can leave the Chat page while an answer is being written; it keeps going and is there when you return.
+
+<p align="center"><img src="shared/screenshots/knowledge_chat.png" alt="An answer with numbered sources" width="820"><br><sub>Click a number to read the passage it came from.</sub></p>
+
 - **Is the answer in the documents?** Under an answer from documents you see either *Every sentence of this answer is in the passages* or how many are not, with those sentences listed. The comparison is by words and numbers, with no model: it catches a number or a claim the passages do not contain; it does not prove an answer right.
 - **Follow-up questions** such as "And how fast is it?" are searched together with your previous question, and the answer says so.
 - **Typing slips** in a question ("converetr") are matched to the nearest word your documents contain.
-- **Memory** modes (experimental, *Advanced* only) use a module trained on the base's documents; they appear once a module has been trained and activated from the *Memory* card. A module that gives the same memory whatever is asked is recognised and not used; the answer then comes from passages and says why.
+- **Memory** modes (experimental, *Advanced* only) use a module trained on the pack's documents; they appear once a module has been trained and activated from the *Memory* card. A module that gives the same memory whatever is asked is recognised and not used; the answer then comes from passages and says why.
 
 
 ## Code
+
+<p align="center"><img src="shared/screenshots/code.png" alt="The Code page with a finished run" width="820"><br><sub>A function, its tests, and every step that was tried.</sub></p>
 
 **Code** in the left bar has a small program written and checked for you. Say what the function should do and give the tests it must pass, one Python `assert` per line. The program is written to `solution.py`, run against your tests in a sandbox that has no network access, and tried again from what failed until the tests pass or the attempts are used up.
 
@@ -105,6 +162,8 @@ Open **Knowledge** in the left bar to give the assistant documents of your own. 
 
 ## Speed
 
+<p align="center"><img src="shared/screenshots/speed.png" alt="The Speed page" width="820"><br><sub>What was found on this computer, calibration, and saved conversations.</sub></p>
+
 **Settings → Speed.** *Get the careful model ready while you read*: after each answer, while you read, the careful
 (reasoning) model reads the conversation, so if your next question needs it, it starts in a couple of seconds instead of
 half a minute; anything you send stops it at once. The model that just answered reads the conversation too, so your
@@ -113,15 +172,35 @@ quick answer slower on this kind of computer and is off unless you choose it. *K
 same* puts the sources and notes for a question next to the question, so both models can reuse what they read; it is on
 by default and changed no answers in testing.
 
+**This computer** shows which processor was found and can *calibrate* the engine: it tries a few settings in turns, shows
+the speed before and after, and keeps a change only when it is faster. *Guess ahead* reuses wording that is already in the
+conversation, which makes code edits and extraction faster without changing the reply; it pauses itself when it does not
+help. Saved conversations let a chat continue quickly after a restart; the same page shows their size and clears them.
+Private chats and rooms are never saved, and deleting a chat deletes its saved copy.
+
+## Decide
+
+Sometimes you want a number, not a paragraph. **Decide** reads a text once and answers up to 64 questions about it with probabilities. Nothing is written by the model.
+
+<p align="center"><img src="shared/screenshots/decide.png" alt="The Decide page with questions and probability bars" width="820"><br><sub>Three kinds of question about one text.</sub></p>
+
+1. Open **Decide** and paste the text: a letter, a ticket, a paragraph.
+2. Add questions. *Yes or no*: "Does the writer ask for a refund?" *Choice*: "Which department?", with 2 to 26 options. *Score*: 2 to 26 levels, for example from calm to angry.
+3. Read the bars. A probability near the middle means: let a person look.
+
+The probabilities were calibrated on 128 questions. The quick model was right on 92.2 % of them and the careful model on 98.4 %. Your own texts may differ, so try twenty of them before you rely on it. Text in the input can try to steer the answer; do not let a decision act without a person where that matters.
+
 ## Files
 
-**Files** shows everything the assistant knows in one tree, each item with a one-line summary: your knowledge bases and
+<p align="center"><img src="shared/screenshots/files.png" alt="A document overview on the Files page" width="820"><br><sub>Every document, memory and chat has an address and a summary.</sub></p>
+
+**Files** shows everything the assistant knows in one tree, each item with a one-line summary: your knowledge packs and
 their documents and passages, your memory, your skills and the chats you saved as files. Every item has an address
 such as `nafs://memory/preferences/answer-language`.
 
 - **Summary, Overview, Full**: an item opens at its overview (for a document: its first paragraph, its sections, its
   tables and figures and its key terms); *Summary* is one line, *Full* is the whole text.
-- **Search here** searches only the folder you are in (a knowledge base, one document, your memory); *Everywhere* lets
+- **Search here** searches only the folder you are in (a knowledge pack, one document, your memory); *Everywhere* lets
   the assistant choose where to look.
 - **Memory** holds files you can read, edit, add (*New*) and delete: who you are, how you like things done, people and
   things in your life, events, and notes. Your profile and preferences are used in every chat. *Recent changes* lists
@@ -129,9 +208,11 @@ such as `nafs://memory/preferences/answer-language`.
 - **Sessions → Save as file** writes a chat out in full and keeps what you said about yourself ("call me …", "I prefer
   …", "my manager is …", "remember that …") as memory files.
 - **Skills** are instructions for tasks, written in Markdown; the assistant finds one by its description.
-- A knowledge base can be **compiled** into a wiki, a map of its terms or one report, downloaded as Markdown.
+- A knowledge pack can be **compiled** into a wiki, a map of its terms or one report, downloaded as Markdown.
 
 ## What it remembers
+
+<p align="center"><img src="shared/screenshots/files_memory.png" alt="Memory files and their change log" width="820"><br><sub>Each memory is a file you can read, edit and undo.</sub></p>
 
 The assistant keeps a short note of each finished turn of your saved chats, so that something you told it in one chat can be found in another. Nothing is sent anywhere; the notes are in the same local database as your chats.
 
@@ -154,6 +235,28 @@ Once six notes are remembered, the assistant writes a small set of rules for you
 - An answer that used the rules says so under it (*Your memory was read for this question*, or *Your memory was not needed for this question*), with the short reminder it was given.
 
 The rules only ever quote what you said: a rule whose words are not in your own history is refused. Turn them off with `[persona] enabled = false`; the memory then works as described above. `[persona] constructor = "model"` lets the reasoning model improve the rules while the machine is idle (minutes per build; checked the same way before use).
+
+## From the terminal and from other tools
+
+**Terminal.** `nafs` is the same chat from the keyboard, and `nafs ask "What is 17 * 23?"` prints one answer, for scripts. Build it with `cargo build --release -p nafs-tui` in `rust/`. [Terminal guide](operations/tui.md)
+
+**Other AI tools.** `nafs-mcp` lets an MCP client ask Nafs-Aql, search your packs and run its exact checks. With Claude Code: `claude mcp add nafs-aql -- /path/to/nafs-mcp --stdio`. It is read-only unless you start it with `--allow-write`. [MCP guide](operations/mcp.md)
+
+**Your own program.** Every feature is an HTTP call on `127.0.0.1:8080`. [API reference](api/api_reference.md)
+
+## When something is wrong
+
+| What you see | What to do |
+|---|---|
+| *No model is ready* | Press *Choose or download models*. After a download, quit and open the app again |
+| A bar says the service cannot be reached | The app reconnects by itself. From source, run `make up`; `scripts/gateway.sh logs` shows why it stopped |
+| Thorough answers take many minutes | Close other heavy programs, then **Settings > Speed > Calibrate**. Lower *Thinking time* if you need answers sooner |
+| *No strong match* on a question you know is covered | Use the words of the document. A question worded differently often misses its passage; this is a known limit |
+| A web page adds no text | It shows its text only through scripts. Save it as a PDF and add that |
+| A PDF is refused or empty | It is a scan. Nafs-Aql cannot read pictures |
+| **Code** or code checks fail on Ubuntu 24.04 | The sandbox needs unprivileged user namespaces, which Ubuntu turns off. [How to allow them](serving_and_operations.md), under *Platform notes* |
+| An answer is *Not sure* | Nothing passed its check in time. Give it more thinking time, or ask for one step at a time |
+| The app on Windows finds nothing to talk to | Set the address of your gateway in **Settings > Connection** |
 
 ## Privacy
 

@@ -114,7 +114,7 @@ def main():
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     dport, profile = free_port(), tempfile.mkdtemp(prefix="intro-video-")
     proc = subprocess.Popen(
-        [CHROME, "--headless=new", f"--remote-debugging-port={dport}", f"--user-data-dir={profile}", "--no-first-run",
+        [CHROME, "--headless=new", *(["--no-sandbox"] if os.geteuid() == 0 else []), f"--remote-debugging-port={dport}", f"--user-data-dir={profile}", "--no-first-run",
          "--no-default-browser-check", "--disable-extensions", "--hide-scrollbars", "--mute-audio",
          "--force-color-profile=srgb", "--force-device-scale-factor=1", f"--window-size={W},{H}", "about:blank"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

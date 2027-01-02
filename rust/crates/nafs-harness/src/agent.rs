@@ -30,8 +30,9 @@ use crate::loopguard::{self, CycleGuard};
 use crate::patch::{self, Workspace};
 use crate::permission::{self, Effect};
 use crate::plan::{self, Plan};
-use crate::session::SessionItem;
+use crate::session::{FORMAT_VERSION, SessionItem};
 use crate::snapshot::{self, Checkpoint, Checkpoints};
+use crate::spill::{self, ReadRange, Scratch};
 use crate::truncate::truncate_middle;
 use futures::future::BoxFuture;
 use serde::{Deserialize, Serialize};
@@ -126,6 +127,11 @@ pub struct Turn {
     pub stage: Stage,
     /// Candidates asked for in one request (1 outside a cascade step).
     pub samples: usize,
+    /// FR-H5: saved outputs a `read` block may name (empty: no `read` is offered).
+    pub readable: Vec<String>,
+    /// What was done to the transcript before this turn, for the run's record (FR-H6).
+    pub pruned: bool,
+    pub compacted: bool,
 }
 
 impl Turn {
@@ -136,12 +142,14 @@ impl Turn {
         }
         let existing: Vec<&str> = self.existing.iter().map(String::as_str).collect();
         let runnable: Vec<&str> = self.runnable.iter().map(String::as_str).collect();
+        let readable: Vec<&str> = self.readable.iter().map(String::as_str).collect();
         Some(grammar::action_grammar(
             thinking,
             self.allowed,
             &existing,
             &runnable,
             if thinking { 0 } else { self.notes },
+            &readable,
         ))
     }
 }
@@ -314,6 +322,8 @@ pub enum Action {
     Patch(String),
     WholeFile(String),
     Run(String),
+    /// FR-H5: lines of a saved output.
+    Read(ReadRange),
     Submit,
     None,
     /// A reply that parses, but to an action this turn does not offer; the model is told why (the text).
@@ -340,6 +350,20 @@ fn parse_allowed(reply: &Reply, allowed: &Allowed) -> Action {
         }
         action => action,
     }
+}
+
+/// [`parse_allowed`] for a turn that may offer saved outputs (FR-H5): a `read` block counts only when the reply
+/// holds no other action, and only then is a reply read any differently than without spilling.
+fn parse_turn(reply: &Reply, turn: &Turn) -> Action {
+    let action = parse_allowed(reply, &turn.allowed);
+    if turn.readable.is_empty() || action != Action::None {
+        return action;
+    }
+    fenced_blocks(&reply.text)
+        .iter()
+        .find(|b| tag(&b.info) == "read")
+        .and_then(|b| spill::parse_read(&b.body))
+        .map_or(action, Action::Read)
 }
 
 /// The note added to an observation when the same action text has been sent `n` times: gentle at the third,
@@ -419,6 +443,15 @@ pub fn action_end(text: &str) -> Option<usize> {
         ends.push(b.end);
     }
     ends.into_iter().min()
+}
+
+/// [`action_end`] for a run that may read saved outputs (FR-H5): a complete `read` block ends the reply too.
+pub fn action_end_or_read(text: &str) -> Option<usize> {
+    let read = fenced_blocks_of(text, false)
+        .into_iter()
+        .find(|b| tag(&b.info) == "read")
+        .map(|b| b.end);
+    action_end(text).into_iter().chain(read).min()
 }
 
 /// Offset of the line that opens a patch (the envelope's first line, or the first file section when a model
@@ -635,6 +668,8 @@ pub struct AgentOutcome {
     pub checkpoints_incomplete: bool,
     /// Phase 47 (FR-472): the plan the model last wrote, when plans are on.
     pub plan: Option<Plan>,
+    /// FR-H5: the outputs that were too long to show, whole, by the name the model was given.
+    pub saved_outputs: Workspace,
 }
 
 fn workspace_hash(ws: &Workspace) -> u64 {
@@ -714,7 +749,9 @@ pub async fn run_agent_with(
     let mut checkpoints = Checkpoints::new(cfg.ext.checkpoint_max_bytes);
     let mut plan: Option<Plan> = None;
     let mut cycles = CycleGuard::default();
+    let mut scratch = cfg.ext.spill.then(|| Scratch::new(cfg.ext.spill_max_bytes));
     env.record(&SessionItem::Meta {
+        version: FORMAT_VERSION,
         task: task.to_string(),
         files: start.clone(),
     });
@@ -751,6 +788,7 @@ pub async fn run_agent_with(
                 checkpoints: vec![],
                 checkpoints_incomplete: false,
                 plan: None,
+                saved_outputs: Workspace::new(),
             }
         };
     // A workspace that already passes needs no model call.
@@ -765,7 +803,7 @@ pub async fn run_agent_with(
         best = Some((ws.clone(), v.clone()));
         last = Some(v);
     }
-    let first = task_message_plan(task, &ws, &last, &attempts, cfg, None);
+    let first = task_message_plan(task, &ws, &last, &attempts, cfg, None, "");
     let mut transcript = Transcript::new(
         if append {
             SYSTEM_PROMPT
@@ -812,6 +850,7 @@ pub async fn run_agent_with(
                     &attempts,
                     cfg,
                     plan.as_ref(),
+                    &scratch.as_ref().map(Scratch::listing).unwrap_or_default(),
                 ));
                 compacted = true;
                 compact_next = false;
@@ -846,6 +885,14 @@ pub async fn run_agent_with(
             deadline: cfg.deadline,
             stage: if cascade { Stage::Cheap } else { Stage::Main },
             samples: if cascade { cfg.cascade_samples } else { 1 },
+            // Reading on the last step cannot change the outcome, like a run.
+            readable: scratch
+                .as_ref()
+                .filter(|_| append && steps_left > 0)
+                .map(|s| s.files().keys().cloned().collect())
+                .unwrap_or_default(),
+            pruned,
+            compacted,
         };
         // One request per attempt; a failure that is not the run's cap is retried with backoff.
         let mut retries = 0u32;
@@ -919,9 +966,9 @@ pub async fn run_agent_with(
             let mut cands = vec![];
             let mut passed = 0u32;
             for r in &replies {
-                let action = parse_allowed(r, &turn.allowed);
+                let action = parse_turn(r, &turn);
                 let mut w = ws.clone();
-                let applied = apply_action(env, &action, &mut w, cfg, append, false).await;
+                let applied = apply_action(env, &action, &mut w, cfg, append, false, None).await;
                 lint_rejections.fetch_add(u32::from(applied.rejected), Ordering::Relaxed);
                 let Applied {
                     kind,
@@ -972,9 +1019,10 @@ pub async fn run_agent_with(
             (reply, w, kind, obs, changed, files)
         } else {
             let reply = replies.into_iter().next().expect("one reply");
-            let action = parse_allowed(&reply, &turn.allowed);
+            let action = parse_turn(&reply, &turn);
             let mut w = std::mem::take(&mut ws);
-            let applied = apply_action(env, &action, &mut w, cfg, append, true).await;
+            let applied =
+                apply_action(env, &action, &mut w, cfg, append, true, scratch.as_ref()).await;
             lint_rejections.fetch_add(u32::from(applied.rejected), Ordering::Relaxed);
             (
                 reply,
@@ -986,7 +1034,19 @@ pub async fn run_agent_with(
             )
         };
         std::mem::swap(&mut ws, &mut ws_next);
-        observation = truncate_middle(&observation, cfg.max_observation_bytes);
+        // FR-H5: an output over the limit is kept whole and shown by its two ends (a `read` is already within it).
+        if kind != "read" {
+            let (shown, kept) = spill::shorten(
+                scratch.as_mut().filter(|_| append),
+                step,
+                "out",
+                &observation,
+                &ws,
+                cfg.max_observation_bytes,
+            );
+            record_output(env, step, kept, &observation);
+            observation = shown;
+        }
         // The same action sent again (after DeepSeek Harness's repeat-tool reminder): counted whatever came of
         // it, and named at the third and fifth time so the model sees what it keeps sending. The stall guard
         // below reacts to the same *result*; this reacts to the same *attempt*.
@@ -1072,9 +1132,17 @@ pub async fn run_agent_with(
             if let Some(e) = verdict.as_ref().and_then(|v| v.evidence.as_deref())
                 && failed
             {
+                let (shown, kept) = spill::shorten(
+                    scratch.as_mut(),
+                    step,
+                    "tests",
+                    e,
+                    &ws,
+                    cfg.max_observation_bytes,
+                );
+                record_output(env, step, kept, e);
                 observation.push_str(&format!(
-                    "\n<verifier_evidence>\n{}\n</verifier_evidence>",
-                    truncate_middle(e, cfg.max_observation_bytes)
+                    "\n<verifier_evidence>\n{shown}\n</verifier_evidence>"
                 ));
             }
             for f in changed_files.iter().filter(|f| ws.contains_key(*f)) {
@@ -1166,6 +1234,7 @@ pub async fn run_agent_with(
             out.checkpoints_incomplete = checkpoints.incomplete;
             out.checkpoints = checkpoints.into_items();
             out.plan = plan;
+            out.saved_outputs = scratch.map(|s| s.files().clone()).unwrap_or_default();
             return out;
         }
         if stuck {
@@ -1198,7 +1267,19 @@ pub async fn run_agent_with(
     out.checkpoints_incomplete = checkpoints.incomplete;
     out.checkpoints = checkpoints.into_items();
     out.plan = plan;
+    out.saved_outputs = scratch.map(|s| s.files().clone()).unwrap_or_default();
     out
+}
+
+/// A kept output goes into the run's record under its name.
+fn record_output(env: &mut dyn AgentEnv, step: u32, kept: Option<String>, text: &str) {
+    if let Some(file) = kept {
+        env.record(&SessionItem::Output {
+            step,
+            file,
+            text: text.to_string(),
+        });
+    }
 }
 
 /// A status as the API and the run's record spell it.
@@ -1215,7 +1296,7 @@ pub fn status_name(s: &Status) -> &'static str {
 
 /// What applying one action did.
 struct Applied {
-    /// "patch", "write", "run", "submit", "none", or "rejected" (an edit the compile check refused).
+    /// "patch", "write", "run", "read", "submit", "none", or "rejected" (an edit the compile check refused).
     kind: &'static str,
     /// What the model is shown.
     observation: String,
@@ -1262,6 +1343,7 @@ async fn apply_action(
     cfg: &AgentConfig,
     append: bool,
     execute_run: bool,
+    scratch: Option<&Scratch>,
 ) -> Applied {
     let rules = &cfg.ext.permissions;
     let before = ((cfg.lint || !rules.is_empty())
@@ -1321,7 +1403,12 @@ async fn apply_action(
             } else if refused(rules, "run", file) {
                 Applied::new("denied", not_permitted("run", file), false)
             } else if ws.contains_key(file) {
-                Applied::new("run", env.run(ws, file).await, false)
+                let out = match scratch.filter(|s| !s.files().is_empty()) {
+                    // FR-H5: a script of the model's can open the saved outputs by name.
+                    Some(s) => env.run(&s.beside(ws), file).await,
+                    None => env.run(ws, file).await,
+                };
+                Applied::new("run", out, false)
             } else {
                 let have = ws.keys().cloned().collect::<Vec<_>>().join(", ");
                 Applied::new(
@@ -1331,6 +1418,11 @@ async fn apply_action(
                 )
             }
         }
+        Action::Read(range) => Applied::new(
+            "read",
+            scratch.map_or_else(String::new, |s| s.read(range, cfg.max_observation_bytes)),
+            false,
+        ),
         Action::Submit => Applied::new("submit", String::new(), !append),
         Action::Disallowed(why) => Applied::new("none", *why, false),
         Action::None => Applied::new(
@@ -1454,7 +1546,7 @@ fn task_message(
     attempts: &[Attempt],
     cfg: &AgentConfig,
 ) -> String {
-    task_message_plan(task, ws, last, attempts, cfg, None)
+    task_message_plan(task, ws, last, attempts, cfg, None, "")
 }
 
 fn task_message_plan(
@@ -1464,6 +1556,7 @@ fn task_message_plan(
     attempts: &[Attempt],
     cfg: &AgentConfig,
     plan: Option<&Plan>,
+    saved: &str,
 ) -> String {
     // FR-471: an instruction file is shown once, as guidance, not again among the files.
     let hidden: Option<Workspace> = (cfg.ext.project_doc
@@ -1520,7 +1613,7 @@ fn task_message_plan(
         Some(p) if !p.is_empty() => format!("Your plan so far:\n{}\n", p.render()),
         _ => format!("{}\n\n", plan::PLAN_HINT),
     };
-    format!("{head}{guidance}{plan}{ask}")
+    format!("{head}{guidance}{plan}{saved}{ask}")
 }
 
 /// The Phase 10 per-step message (Reset mode), unchanged.
@@ -1602,8 +1695,14 @@ mod tests {
         /// Model calls that fail with a transient error before the first reply.
         fail_first: u32,
         backoffs: Vec<u32>,
-        /// The run's record, as [`AgentEnv::record`] received it.
+        /// The run's record, as [`AgentEnv::record`] received it, with a `request` line per model call.
         records: Vec<String>,
+        recorder: crate::replay::Recorder,
+        /// Each request body, as a host would send it.
+        sent: Vec<String>,
+        /// What running a file prints (None: a short line).
+        prints: Option<String>,
+        ran_with: Vec<Workspace>,
     }
 
     impl Script {
@@ -1616,6 +1715,10 @@ mod tests {
                 fail_first: 0,
                 backoffs: vec![],
                 records: vec![],
+                recorder: Default::default(),
+                sent: vec![],
+                prints: None,
+                ran_with: vec![],
             }
         }
     }
@@ -1626,6 +1729,18 @@ mod tests {
             m: Vec<(String, String)>,
             turn: &Turn,
         ) -> BoxFuture<'_, Result<Reply, String>> {
+            let messages: Vec<_> = m
+                .iter()
+                .map(|(r, c)| serde_json::json!({"role": r, "content": c}))
+                .collect();
+            let body = serde_json::json!({
+                "messages": messages, "seed": self.sent.len(), "temperature": 0.6f32, "grammar": turn.grammar(true),
+            });
+            self.sent.push(body.to_string());
+            let item = self
+                .recorder
+                .note(turn.step, turn.pruned, turn.compacted, &body);
+            self.records.push(item.to_line());
             self.seen.push(m);
             self.turns.push(turn.clone());
             if self.fail_first > 0 {
@@ -1647,7 +1762,11 @@ mod tests {
             self.records.push(item.to_line());
         }
         fn run(&mut self, ws: &Workspace, file: &str) -> BoxFuture<'_, String> {
-            let out = format!("ran {file} ({} files)", ws.len());
+            self.ran_with.push(ws.clone());
+            let out = self
+                .prints
+                .clone()
+                .unwrap_or_else(|| format!("ran {file} ({} files)", ws.len()));
             Box::pin(async move { out })
         }
         fn lint(&mut self, ws: &Workspace, file: &str) -> BoxFuture<'_, Option<String>> {
@@ -2400,6 +2519,9 @@ mod tests {
             repeats: 0,
             stage: Stage::Main,
             samples: 1,
+            readable: vec![],
+            pruned: false,
+            compacted: false,
         };
         let g = t.grammar(true).unwrap();
         assert!(
@@ -2782,5 +2904,154 @@ mod tests {
         );
         // The newest exchange is whole.
         assert!(last[last.len() - 2].1.contains(&"x".repeat(700)));
+    }
+
+    /// FR-H6: twenty runs that between them append, prune, shorten by the ladder, compact, roll back, retry, rebuild
+    /// every step and fan out. Every request of every run is rebuilt from the record, byte for byte.
+    #[tokio::test]
+    async fn every_request_of_twenty_runs_is_rebuilt_from_the_record() {
+        let (mut pruned, mut compacted, mut requests) = (0, 0, 0);
+        for i in 0..20u32 {
+            let replies: Vec<String> = (0..8)
+                .map(|n| match (n + i) % 4 {
+                    0 => format!("```python\ndef add(a, b):\n    return a - {n}  # é \"{i}\"\n```"),
+                    1 => "```run\npython solution.py\n```".into(),
+                    2 => "no action here".into(),
+                    _ => "```python\ndef add(a, b):\n    return a\n```".into(),
+                })
+                .collect();
+            let replies: Vec<&str> = replies.iter().map(String::as_str).collect();
+            let mut env = Script::new(&replies);
+            env.fail_first = u32::from(i % 5 == 0);
+            env.prints = Some(format!("é{}", "0123456789\n".repeat(150)));
+            let cfg = AgentConfig {
+                context: if i % 7 == 6 {
+                    ContextMode::Reset
+                } else {
+                    ContextMode::Append
+                },
+                keep_exchanges: 1,
+                compact_at_tokens: [700, 1200, 1800, 2600][i as usize % 4],
+                prune_over: 600,
+                stuck_after: 0,
+                cascade_samples: if i % 6 == 5 { 2 } else { 0 },
+                ext: ExtConfig {
+                    prune_ladder: i % 2 == 1,
+                    spill: i % 3 == 0,
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            let out = run_agent(&mut env, "add(a, b)", ws(), &cfg).await;
+            let back = crate::replay::replay(env.records.iter().map(String::as_str)).unwrap();
+            assert_eq!(back.len(), env.sent.len());
+            for (r, sent) in back.iter().zip(&env.sent) {
+                assert!(r.exact && r.body == *sent, "run {i}, call {}", r.call);
+            }
+            assert!(env.records.iter().all(|l| !l.contains("\"raw\"")));
+            pruned += back.iter().filter(|r| r.pruned).count();
+            compacted += back.iter().filter(|r| r.compacted).count();
+            requests += back.len();
+            // The record still gives a continued run what it needs.
+            let lines = env.records.iter().map(String::as_str);
+            let again = crate::session::reconstruct(lines).unwrap();
+            assert_eq!(
+                (again.bad_lines, again.attempts.len()),
+                (0, out.steps.len())
+            );
+        }
+        assert!(
+            pruned > 5 && compacted > 5 && requests > 100,
+            "{pruned} {compacted} {requests}"
+        );
+    }
+
+    /// FR-H5: a long output is shown by its ends, read back by lines, and opened by the model's own script; it is
+    /// never part of the result.
+    #[tokio::test]
+    async fn a_long_output_is_saved_read_back_and_kept_out_of_the_result() {
+        let long: String = (1..=900).map(|n| format!("row {n}\n")).collect();
+        let script = [
+            "```run\npython solution.py\n```",
+            "```read\nout_1.txt 400-402\n```",
+            "```run\npython solution.py\n```",
+            "```python\ndef add(a, b):\n    return a + b\n```",
+        ];
+        let cfg = |spill| AgentConfig {
+            max_observation_bytes: 400,
+            ext: ExtConfig {
+                spill,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let mut env = Script::new(&script);
+        env.prints = Some(long.clone());
+        let out = run_agent(&mut env, "add(a, b)", ws(), &cfg(true)).await;
+        assert_eq!(out.status, Status::Verified);
+        let first = &out.steps[0].observation;
+        assert!(
+            first.contains("saved as out_1.txt") && first.contains("row 900"),
+            "{first}"
+        );
+        assert_eq!(out.steps[1].action, "read");
+        assert!(
+            out.steps[1]
+                .observation
+                .starts_with("out_1.txt, lines 400-402 of 900:\nrow 400\nrow 401\nrow 402\n")
+        );
+        assert!(!env.ran_with[0].contains_key("out_1.txt"));
+        assert_eq!(env.ran_with[1]["out_1.txt"], long);
+        assert_eq!(out.saved_outputs["out_1.txt"], long);
+        assert_eq!(out.workspace.keys().collect::<Vec<_>>(), ["solution.py"]);
+        assert!(env.turns[0].readable.is_empty() && env.turns[1].readable == ["out_1.txt"]);
+        assert!(env.turns[1].grammar(false).unwrap().contains("read ::= "));
+        assert!(
+            env.records
+                .iter()
+                .any(|l| l.contains("\"type\":\"output\""))
+        );
+
+        // Off, the middle is gone, a `read` block is no action, and nothing is saved.
+        let mut env = Script::new(&script);
+        env.prints = Some(long);
+        let out = run_agent(&mut env, "add(a, b)", ws(), &cfg(false)).await;
+        assert!(out.steps[0].observation.contains("chars truncated"));
+        assert_eq!(out.steps[1].action, "none");
+        assert!(out.saved_outputs.is_empty());
+        assert!(!env.turns[1].grammar(false).unwrap().contains("read"));
+    }
+
+    #[tokio::test]
+    async fn saved_outputs_are_listed_after_a_compaction() {
+        let run = "```run\npython solution.py\n```";
+        let mut env = Script::new(&[run, "nothing", "nothing at all", run]);
+        env.prints = Some("row\n".repeat(900));
+        let cfg = AgentConfig {
+            compact_at_tokens: 500,
+            prune: false,
+            max_steps: 3,
+            ext: ExtConfig {
+                spill: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        run_agent(&mut env, "add(a, b)", ws(), &cfg).await;
+        assert!(env.turns[1].compacted);
+        assert!(
+            env.seen[1][1]
+                .1
+                .contains("Saved outputs: out_1.txt (900 lines). ")
+        );
+    }
+
+    #[test]
+    fn a_read_block_ends_the_stream_only_where_it_is_offered() {
+        let r = "```read\nout_1.txt 1-9\n```";
+        let text = format!("{r}\nThen I will fix it.");
+        assert_eq!(action_end_or_read(&text), Some(r.len()));
+        assert_eq!(action_end(&text), None);
+        assert_eq!(action_end_or_read("```read\nout_1.txt 1-"), None);
     }
 }

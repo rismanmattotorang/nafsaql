@@ -33,9 +33,11 @@
     <nav class="site-nav" id="site-nav" aria-label="Main">
       <ul>
         <li><a href="index.html" aria-current="page">Product</a></li>
+        <li><a href="serving.html">Serving</a></li>
         <li><a href="how-it-works.html">How it works</a></li>
         <li><a href="use-cases.html">Use cases</a></li>
         <li><a href="evidence.html">Evidence</a></li>
+        <li><a href="research.html">Research</a></li>
         <li><a href="docs.html">Docs</a></li>
         <li><a class="nav-gh" href="https://github.com/rismanmattotorang/nafsaql">GitHub</a></li>
       </ul>
@@ -54,7 +56,7 @@
     <div class="hero-grid">
       <div>
         <p class="hero-meta">
-          <span class="tag tag-accent">Version 0.4.0</span>
+          <span class="tag tag-accent">Version 0.5.0</span>
           <span class="tag">Open source</span>
           <span class="tag">Apache-2.0</span>
           <span class="tag">Research preview</span>
@@ -114,9 +116,9 @@
         <li><strong>System 2 takes over.</strong> The careful model reasons: 3:40 to 5:40 is 120 minutes, 5:40 to 6:05 is 25 more, 145 in all. The answer is checked before it is shown, and labelled Checked.</li>
         <li><strong>One number.</strong> The gate with an exact checker cost 36 % of always using System 2, at the same accuracy: 6 mixed tasks, 6 of 6 right each way. A small sample; it shows direction.</li>
         <li><strong>Where it runs.</strong> Four CPU cores. No GPU. No API key. Nothing leaves the machine. The reference machine is one shared 4-core Intel i3-8100 with 32 GB of memory.</li>
-        <li><strong>Four ways in.</strong> The Web app; the desktop app for macOS and Windows (two scripted tours pass 37 of 37 steps on both apps); the terminal client; and an MCP server with 23 tools, read-only unless you allow writes.</li>
+        <li><strong>Four ways in.</strong> The Web app; the desktop app for macOS and Windows (two scripted tours pass 37 of 37 steps on both apps); the terminal client; and an MCP server with 26 tools, read-only unless you allow writes.</li>
         <li><strong>Knowledge.</strong> Answers from your own documents with numbered sources: 18 of 20 held-out questions answered with passages, against 2 of 20 without. A graph of what the documents name, kept under an ontology: facts not supported by the document fell from 7.6 % to 1.5 % on 30 documents.</li>
-        <li><strong>Open source.</strong> Apache-2.0, at github.com/rismanmattotorang/nafsaql. Version 0.4.0, a research preview by the Dirac R&amp;D Team.</li>
+        <li><strong>Open source.</strong> Apache-2.0, at github.com/rismanmattotorang/nafsaql. Version 0.5.0, a research preview by the Dirac R&amp;D Team.</li>
       </ol>
     </details>
   </div>
@@ -336,8 +338,8 @@
         <h3 id="mcp-title">From other AI tools, over MCP</h3>
         <p><code>nafs-mcp</code> is a Model Context Protocol server. An MCP client such as Claude Code, Claude Desktop, Codex, OpenCode or Cursor can ask the assistant, search your knowledge bases, browse the context files, read memory and run the exact checks on an answer it already has.</p>
         <ul class="plain">
-          <li><strong>23 tools,</strong> over stdio or Streamable HTTP, for protocol revisions 2024-11-05 to 2026-07-28.</li>
-          <li><strong>Read-only by default.</strong> The five tools that change data are offered only with <code>--allow-write</code>. No tool deletes documents or conversations, or changes settings.</li>
+          <li><strong>26 tools,</strong> over stdio or Streamable HTTP, for protocol revisions 2024-11-05 to 2026-07-28.</li>
+          <li><strong>Read-only by default.</strong> The seven tools that change data are offered only with <code>--allow-write</code>. No tool deletes documents or conversations, or changes settings.</li>
           <li><strong>Tested without a model:</strong> 47 unit tests and 43 conformance checks against a stand-in service. One real question is checked only when a live service is given.</li>
         </ul>
       </div>
@@ -374,9 +376,9 @@
         <figure class="shot">
           <div class="frame">
             <div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:8080</span></div>
-            <img src="assets/img/knowledge_chat.png" width="1440" height="900" loading="lazy" decoding="async" alt="An answer from a library of documents: a line says it was searched by words, meaning and the knowledge graph, and four numbered passages are listed with how well each matched. A side panel shows how the question was routed.">
+            <img src="assets/img/knowledge_chat.png" width="1440" height="900" loading="lazy" decoding="async" alt="An answer from a knowledge pack: two facts about barn owls, a line that says how many of its sentences are in the passages, and the four numbered passages with one opened, showing its text, a link to the web page and the day it was read.">
           </div>
-          <figcaption>With Advanced mode on, a side panel shows how each question was routed.</figcaption>
+          <figcaption>A source opens under the answer, with a link to its page and the day it was read.</figcaption>
         </figure>
       </div>
       <div class="split split-rev reveal">
@@ -405,17 +407,18 @@
 <section class="section" id="new" aria-labelledby="new-title">
   <div class="wrap">
     <div class="section-head reveal">
-      <p class="eyebrow"><b>06</b> New in 0.4.0</p>
-      <h2 id="new-title">A terminal, an MCP server, and a service that holds under load.</h2>
-      <p>Released 2026-12-25. The machine was busy with other work while this release was made, so nothing here claims a speed gain: these are features, limits and tests.</p>
+      <p class="eyebrow"><b>06</b> New in 0.5.0</p>
+      <h2 id="new-title">Paste a web address. Ask what it says.</h2>
+      <p>Version 0.5.0 reads web pages, web books and files into a <strong>knowledge pack</strong> that you own, question and keep up to date. Every model runs on your computer.</p>
     </div>
     <div class="ruled g2 grid reveal">
-      <div><span class="num">01 · TERMINAL</span><h3>The <code>nafs</code> client</h3><p>Full-screen chat, chats list, knowledge, memory, context files, status and models, with a one-line mode for scripts. 79 tests. <a href="#terminal">See a screen</a>.</p></div>
-      <div><span class="num">02 · MCP</span><h3>The <code>nafs-mcp</code> server</h3><p>23 tools, 4 prompts and the <code>nafs://</code> tree as resources, over stdio and Streamable HTTP. Read-only unless started with <code>--allow-write</code>. <a href="#mcp">How to add it</a>.</p></div>
-      <div><span class="num">03 · CODE AGENT AND MEMORY</span><h3>Ideas from Codex CLI and OpenCode</h3><p>Project instruction files, checkpoints with undo, permission rules, a run record that can be resumed, and secrets kept out of memory are on. Four more (a carried plan, a shortening ladder, a cycle guard, a hint after a missed patch) are built and <strong>off by default</strong>: they change what the model is shown and have not yet been measured on a live model.</p></div>
-      <div><span class="num">04 · HARDENING</span><h3>Refuse early, stop cleanly</h3><p>The service now refuses at the door when every slot is busy, limits request rates per caller, and finishes or ends requests within a fixed time when asked to stop. In a test with no model, 196 of a burst of 200 requests against a cap of 4 were refused, the slowest after 50 ms. That shows the limit works; it is not a throughput figure.</p></div>
+      <div><span class="num">01 · LOOK FIRST</span><h3>See the page before it is added</h3><p>What kind of page it is, its outline, the facts in its side table, and which further pages are worth reading. Choose this page, the pages it links to, a whole web book or the site, and how many at most.</p></div>
+      <div><span class="num">02 · KEEP CURRENT</span><h3>Only new text costs time</h3><p>Check a source by hand, or every day, week or month. Passages that did not change keep their index. A page that disappeared is kept and marked.</p></div>
+      <div><span class="num">03 · ASK AND STUDY</span><h3>One source, a few, or the whole pack</h3><p>A cited passage shows its page and the date it was read. Study a source with its key terms, its outline, and questions whose answers must quote the text word for word.</p></div>
+      <div><span class="num">04 · SAFE BY DEFAULT</span><h3>A careful reader</h3><p>It obeys robots.txt, waits between requests, refuses addresses on private networks even after a redirect, runs no scripts and keeps no cookies. Every page left out is listed with the reason.</p></div>
     </div>
-    <p class="small muted reveal" style="margin-top:22px">Earlier releases: 0.3.0 brought the desktop app, the Learn course and models from Hugging Face; 0.2.0 the faster engine and documents in and out. Their measurements are on the <a href="evidence.html">evidence page</a>.</p>
+    <p class="small muted reveal" style="margin-top:22px">Measured on 22 real web pages with 36 questions: the right passage is among the first four results for 30, and the quick model alone answers 31 correctly. Four questions the pages do not cover were all declined. <a href="evidence.html#packs-050">How it was measured</a>.</p>
+    <p class="small muted reveal" style="margin-top:22px">Earlier versions: 0.4.0 brought the <a href="#terminal">terminal client</a>, the <a href="#mcp">MCP server</a> and limits that hold under load; 0.3.0 the desktop app, the Learn course and models from Hugging Face; 0.2.0 the faster engine and documents in and out. Their measurements are on the <a href="evidence.html">evidence page</a>.</p>
   </div>
 </section>
 
@@ -518,15 +521,17 @@
     <div class="footer-grid">
       <div class="footer-brand">
         <a class="brand" href="index.html"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
-        <p>An AI assistant on four CPU cores: a quick model, a careful model, and a checker that decides where one exists.</p>
+        <p>Semantic Duo LLM serving on the CPU: a quick model, a careful model, and a checker that decides where one exists.</p>
       </div>
       <div>
         <h2>Site</h2>
         <ul>
           <li><a href="index.html">Product</a></li>
+          <li><a href="serving.html">Serving</a></li>
           <li><a href="how-it-works.html">How it works</a></li>
           <li><a href="use-cases.html">Use cases</a></li>
           <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="research.html">Research</a></li>
           <li><a href="docs.html">Docs</a></li>
         </ul>
       </div>
@@ -550,7 +555,7 @@
       </div>
     </div>
     <div class="footer-legal">
-      <p>Nafs-Aql version 0.4.0 (2026-12-25), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
+      <p>Nafs-Aql version 0.5.0 (2027-01-02), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
       <p>This site sets no cookies and loads nothing from third parties. It is hosted on GitHub Pages, which logs visitors' IP addresses.</p>
     </div>
   </div>

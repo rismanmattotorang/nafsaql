@@ -150,7 +150,13 @@ pub fn entity_key(name: &str) -> String {
         .filter(|w| !w.is_empty())
         .collect();
     let start = usize::from(words.len() > 1 && matches!(words[0].as_str(), "the" | "a" | "an"));
-    words[start..].join(" ")
+    // FR-P41: "Acme Ltd." and "Acme" are one company.
+    let legal = words.len() > start + 1
+        && matches!(
+            words[words.len() - 1].as_str(),
+            "inc" | "incorporated" | "corp" | "ltd" | "llc" | "llp" | "plc" | "gmbh" | "tbk"
+        );
+    words[start..words.len() - usize::from(legal)].join(" ")
 }
 
 fn clean_name(s: &str) -> String {
@@ -787,6 +793,48 @@ impl Extractor {
         &self.ontology
     }
 
+    /// Phase 48: one greedy JSON answer of the quick model (a plan, study questions). The schema is enforced only by an
+    /// engine with constrained decoding, so the caller checks every part of the reply.
+    pub async fn ask_json(
+        &self,
+        system: &str,
+        user: &str,
+        schema: Value,
+        max_tokens: usize,
+    ) -> Result<String, KbError> {
+        let mut body = json!({
+            "model": self.cfg.model,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "temperature": 0, "max_tokens": max_tokens,
+            "chat_template_kwargs": {"enable_thinking": false},
+        });
+        if self.cfg.constrain {
+            body["response_format"] =
+                json!({"type": "json_schema", "json_schema": {"name": "reply", "schema": schema}});
+        }
+        let down =
+            |e: String| KbError::Unavailable(format!("the quick model is not available: {e}"));
+        let resp = self
+            .http
+            .post(format!(
+                "{}/chat/completions",
+                self.cfg.llm_url.trim_end_matches('/')
+            ))
+            .timeout(Duration::from_secs(180))
+            .json(&body)
+            .send()
+            .await
+            .map_err(|e| down(e.to_string()))?;
+        if !resp.status().is_success() {
+            return Err(down(format!("it answered {}", resp.status())));
+        }
+        let v: Value = resp.json().await.map_err(|e| down(e.to_string()))?;
+        Ok(v.pointer("/choices/0/message/content")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string())
+    }
+
     /// Extract one passage (greedy, thinking off) under the ontology this extractor was built with. Network errors
     /// are `Err`; a reply that fails the schema is an `Ok` call whose `result` is the reason (the passage is then
     /// skipped, not retried).
@@ -985,6 +1033,8 @@ mod tests {
         assert_eq!(entity_key("vLLM"), "vllm");
         assert_eq!(entity_key("Qwen3.5"), "qwen3.5");
         assert_eq!(entity_key("the"), "the");
+        assert_eq!(entity_key("The Acme Ltd."), "acme");
+        assert_eq!(entity_key("Inc"), "inc");
         assert_ne!(entity_id("kb1", "vllm"), entity_id("kb2", "vllm"));
         assert!(entity_id("kb1", "vllm").starts_with('e'));
     }

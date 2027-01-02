@@ -1,0 +1,179 @@
+{
+  "accepted_by": {
+    "quote": 88,
+    "sentence": 2,
+    "table": 11,
+    "window": 6
+  },
+  "check_ms_per_passage": 2.1,
+  "docs": 24,
+  "domains": {
+    "contracts": {
+      "entities": {
+        "f1": 0.757,
+        "fn": 25,
+        "fp": 11,
+        "precision": 0.836,
+        "recall": 0.691,
+        "tp": 56
+      },
+      "mean_f1": 0.615,
+      "relations": {
+        "f1": 0.474,
+        "fn": 59,
+        "fp": 1,
+        "precision": 0.964,
+        "recall": 0.314,
+        "tp": 27
+      },
+      "relations_untyped": {
+        "f1": 0.474,
+        "fn": 59,
+        "fp": 1,
+        "precision": 0.964,
+        "recall": 0.314,
+        "tp": 27
+      },
+      "unsupported": {
+        "entities": 0,
+        "rate": 0.0105,
+        "relations": 1
+      }
+    },
+    "medical": {
+      "entities": {
+        "f1": 0.593,
+        "fn": 30,
+        "fp": 25,
+        "precision": 0.615,
+        "recall": 0.571,
+        "tp": 40
+      },
+      "mean_f1": 0.431,
+      "relations": {
+        "f1": 0.269,
+        "fn": 69,
+        "fp": 7,
+        "precision": 0.667,
+        "recall": 0.169,
+        "tp": 14
+      },
+      "relations_untyped": {
+        "f1": 0.269,
+        "fn": 69,
+        "fp": 7,
+        "precision": 0.667,
+        "recall": 0.169,
+        "tp": 14
+      },
+      "unsupported": {
+        "entities": 0,
+        "rate": 0.0814,
+        "relations": 7
+      }
+    },
+    "meetings": {
+      "entities": {
+        "f1": 0.576,
+        "fn": 38,
+        "fp": 15,
+        "precision": 0.706,
+        "recall": 0.486,
+        "tp": 36
+      },
+      "mean_f1": 0.372,
+      "relations": {
+        "f1": 0.167,
+        "fn": 80,
+        "fp": 10,
+        "precision": 0.474,
+        "recall": 0.101,
+        "tp": 9
+      },
+      "relations_untyped": {
+        "f1": 0.178,
+        "fn": 73,
+        "fp": 10,
+        "precision": 0.474,
+        "recall": 0.11,
+        "tp": 9
+      },
+      "unsupported": {
+        "entities": 0,
+        "rate": 0.0,
+        "relations": 0
+      }
+    },
+    "orders": {
+      "entities": {
+        "f1": 0.906,
+        "fn": 10,
+        "fp": 3,
+        "precision": 0.955,
+        "recall": 0.863,
+        "tp": 63
+      },
+      "mean_f1": 0.749,
+      "relations": {
+        "f1": 0.592,
+        "fn": 51,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.42,
+        "tp": 37
+      },
+      "relations_untyped": {
+        "f1": 0.592,
+        "fn": 51,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.42,
+        "tp": 37
+      },
+      "unsupported": {
+        "entities": 0,
+        "rate": 0.0,
+        "relations": 0
+      }
+    }
+  },
+  "held": 82,
+  "model_calls": 59,
+  "model_s": 2178,
+  "onto": "v2",
+  "passages": 59,
+  "replies_invalid": 3,
+  "tokens": 17424,
+  "total": {
+    "entities": {
+      "f1": 0.713,
+      "fn": 103,
+      "fp": 54,
+      "precision": 0.783,
+      "recall": 0.654,
+      "tp": 195
+    },
+    "mean_f1": 0.55,
+    "relations": {
+      "f1": 0.386,
+      "fn": 259,
+      "fp": 18,
+      "precision": 0.829,
+      "recall": 0.251,
+      "tp": 87
+    },
+    "relations_untyped": {
+      "f1": 0.392,
+      "fn": 252,
+      "fp": 18,
+      "precision": 0.829,
+      "recall": 0.257,
+      "tp": 87
+    },
+    "unsupported": {
+      "entities": 0,
+      "rate": 0.0226,
+      "relations": 8
+    }
+  }
+}

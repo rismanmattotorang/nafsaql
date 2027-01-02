@@ -28,7 +28,7 @@ pub const COMMANDS: &[Spec] = &[
     Spec {
         name: "kb",
         args: "[name|off] [question]",
-        help: "Answer from a knowledge base, or search one",
+        help: "Answer from a knowledge pack, or search one",
     },
     Spec {
         name: "memory",
@@ -250,9 +250,9 @@ pub fn complete(input: &str, ctx: Context<'_>) -> Vec<Completion> {
             let mut v: Vec<(String, String)> = ctx
                 .knowledge_bases
                 .iter()
-                .map(|k| (k.clone(), "Knowledge base".to_string()))
+                .map(|k| (k.clone(), "Knowledge pack".to_string()))
                 .collect();
-            v.push(("off".into(), "Answer without a knowledge base".into()));
+            v.push(("off".into(), "Answer without a knowledge pack".into()));
             v
         }
         "model" | "models" | "engine" => ctx

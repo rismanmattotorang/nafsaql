@@ -31,6 +31,34 @@ pub struct StoreConfig {
     pub password: String,
 }
 
+/// What the store says when a transaction lost against another one and may simply be run again.
+const CONFLICT: &str = "can be retried";
+
+/// Run `f` again, up to five times with a growing wait, while the store answers that the transaction can be retried.
+async fn retry_conflicts<T, F, R>(f: F) -> Result<T, KbError>
+where
+    F: Fn() -> R,
+    R: std::future::Future<Output = Result<T, KbError>>,
+{
+    let mut wait = Duration::from_millis(50);
+    for _ in 0..5 {
+        match f().await {
+            Err(KbError::Store(m)) if m.contains(CONFLICT) => {
+                tokio::time::sleep(wait).await;
+                wait *= 2;
+            }
+            other => return other,
+        }
+    }
+    f().await
+}
+
+/// The result of the statement before COMMIT.
+fn last_result(mut r: Vec<Value>) -> Value {
+    r.pop();
+    r.pop().unwrap_or(Value::Null)
+}
+
 #[derive(Clone)]
 pub struct Store {
     http: reqwest::Client,
@@ -141,9 +169,39 @@ DEFINE FIELD IF NOT EXISTS quote      ON held TYPE string;
 DEFINE FIELD IF NOT EXISTS created_at ON held TYPE datetime;
 DEFINE INDEX IF NOT EXISTS held_kb  ON held FIELDS kb;
 DEFINE INDEX IF NOT EXISTS held_doc ON held FIELDS doc;
+-- Phase 48 (SPECS.md section 7): knowledge packs. All fields are optional, so a 0.4.0 database opens unchanged.
+DEFINE FIELD IF NOT EXISTS criteria ON kb TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS unit          ON document TYPE option<record<unit>>;
+DEFINE FIELD IF NOT EXISTS url           ON document TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS depth         ON document TYPE option<int>;
+DEFINE FIELD IF NOT EXISTS etag          ON document TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS last_modified ON document TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS fetched_at    ON document TYPE option<datetime>;
+DEFINE FIELD IF NOT EXISTS changed_at    ON document TYPE option<datetime>;
+DEFINE FIELD IF NOT EXISTS gone          ON document TYPE option<bool>;
+-- The person named the document: reading it again keeps that title.
+DEFINE FIELD IF NOT EXISTS renamed       ON document TYPE option<bool>;
+DEFINE INDEX IF NOT EXISTS document_unit ON document FIELDS unit;
+DEFINE TABLE IF NOT EXISTS unit SCHEMAFULL;
+DEFINE FIELD IF NOT EXISTS kb         ON unit TYPE record<kb>;
+DEFINE FIELD IF NOT EXISTS url        ON unit TYPE string;
+DEFINE FIELD IF NOT EXISTS title      ON unit TYPE string;
+DEFINE FIELD IF NOT EXISTS summary    ON unit TYPE string DEFAULT "";
+-- What the person asked for, how far the crawl is and how it ended, each a JSON object in a string.
+DEFINE FIELD IF NOT EXISTS plan       ON unit TYPE string;
+DEFINE FIELD IF NOT EXISTS progress   ON unit TYPE string DEFAULT "{}";
+DEFINE FIELD IF NOT EXISTS outcome    ON unit TYPE string DEFAULT "{}";
+DEFINE FIELD IF NOT EXISTS refresh    ON unit TYPE string DEFAULT "manual";
+DEFINE FIELD IF NOT EXISTS status     ON unit TYPE string;
+DEFINE FIELD IF NOT EXISTS error      ON unit TYPE option<string>;
+DEFINE FIELD IF NOT EXISTS created_at ON unit TYPE datetime;
+DEFINE FIELD IF NOT EXISTS started_at ON unit TYPE option<datetime>;
+DEFINE FIELD IF NOT EXISTS checked_at ON unit TYPE option<datetime>;
+DEFINE FIELD IF NOT EXISTS changed_at ON unit TYPE option<datetime>;
+DEFINE INDEX IF NOT EXISTS unit_kb ON unit FIELDS kb;
 "#;
 
-/// A knowledge base with its counts (IF-K01 `KbSummary`).
+/// A knowledge pack with its counts (IF-K01 `KbSummary`).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct KbSummary {
     pub id: String,
@@ -203,6 +261,34 @@ pub struct Document {
     pub updated_at: String,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub duplicate: bool,
+    /// Phase 48: the crawled unit this page belongs to, where it came from and how fresh it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unit: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(default, skip_serializing)]
+    pub depth: Option<u64>,
+    #[serde(default, skip_serializing)]
+    pub etag: Option<String>,
+    #[serde(default, skip_serializing)]
+    pub last_modified: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fetched_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changed_at: Option<String>,
+    /// The page does not exist at its source any more; the last good text is kept (FR-P33).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gone: Option<bool>,
+    #[serde(default, skip_serializing)]
+    pub renamed: Option<bool>,
+}
+
+/// What `sync_chunks` did to a document's passages.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Synced {
+    pub kept: usize,
+    pub added: usize,
+    pub removed: usize,
 }
 
 /// A stored chunk as listed for one document.
@@ -239,6 +325,11 @@ pub struct Hit {
     /// Cosine similarity to the query when the vector search found it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vector_score: Option<f64>,
+    /// The web page this passage is from, and when it was last read (`Kb::add_sources`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fetched_at: Option<String>,
 }
 
 /// New-document fields supplied by the upload.
@@ -250,10 +341,24 @@ pub struct NewDocument {
     pub bytes: u64,
     pub sha256: String,
     pub path: String,
+    /// Phase 48: where a crawled page came from; `None` for an upload.
+    pub source: Option<Source>,
+}
+
+/// The web address a document was read from.
+#[derive(Debug, Clone, Default, Serialize)]
+pub struct Source {
+    pub unit: String,
+    pub url: String,
+    pub depth: usize,
+    pub etag: Option<String>,
+    pub last_modified: Option<String>,
 }
 
 const DOC_FIELDS: &str = "record::id(id) AS id, record::id(kb) AS kb, title, filename, kind, bytes, sha256, path, status, \
-    error, pages, n_chunks, n_chars, n_embedded, n_graphed, parse_ms, <string> created_at AS created_at, <string> updated_at AS updated_at";
+    error, pages, n_chunks, n_chars, n_embedded, n_graphed, parse_ms, <string> created_at AS created_at, <string> updated_at AS updated_at, \
+    IF unit THEN record::id(unit) ELSE NONE END AS unit, url, depth, etag, last_modified, gone, renamed, \
+    IF fetched_at THEN <string> fetched_at ELSE NONE END AS fetched_at, IF changed_at THEN <string> changed_at ELSE NONE END AS changed_at";
 
 /// English function words: they appear in nearly every passage, carry no information for ranking, and (the words
 /// being OR-ed) make the store score all of those passages. Measured at 50,000 passages: a query with one very
@@ -297,6 +402,26 @@ impl Store {
     /// Run SurrealQL with bound variables in this store's namespace and database; returns each statement's result.
     pub async fn query(&self, sql: &str, vars: Value) -> Result<Vec<Value>, KbError> {
         self.query_within(sql, vars, None).await
+    }
+
+    /// Writes that collide with the store's own background work, or with another write, are refused with a "Transaction
+    /// write conflict ... can be retried": seen when a document was deleted just after it was embedded, and by the
+    /// 50,000-passage scale test. This runs the statements as one transaction, so that a refused one leaves nothing
+    /// behind, and tries again after a short wait. Returns what the last statement returned.
+    pub(crate) async fn write(&self, sql: &str, vars: Value) -> Result<Value, KbError> {
+        self.write_within(sql, vars, None).await
+    }
+
+    async fn write_within(
+        &self,
+        sql: &str,
+        vars: Value,
+        secs: Option<u64>,
+    ) -> Result<Value, KbError> {
+        let sql = format!("BEGIN; {sql} COMMIT;");
+        retry_conflicts(|| self.query_within(&sql, vars.clone(), secs))
+            .await
+            .map(last_result)
     }
 
     /// `query` with its own client limit in seconds, for work that is slow by nature (deleting passages one by one out
@@ -376,19 +501,27 @@ impl Store {
             .and_then(Value::as_array)
             .cloned()
             .unwrap_or_default();
-        let mut out = Vec::with_capacity(results.len());
-        for r in results {
-            if r.get("status").and_then(Value::as_str) != Some("OK") {
-                let msg = r.get("result").map(|m| {
-                    m.as_str()
-                        .map(str::to_string)
-                        .unwrap_or_else(|| m.to_string())
-                });
-                return Err(KbError::Store(msg.unwrap_or_else(|| "query failed".into())));
-            }
-            out.push(r.get("result").cloned().unwrap_or(Value::Null));
+        let failed: Vec<String> = results
+            .iter()
+            .filter(|r| r.get("status").and_then(Value::as_str) != Some("OK"))
+            .map(|r| match r.get("result") {
+                Some(Value::String(m)) => m.clone(),
+                Some(m) => m.to_string(),
+                None => "query failed".into(),
+            })
+            .collect();
+        // In a transaction every statement fails with it, and only one says why: a conflict is the reason to report.
+        if let Some(m) = failed
+            .iter()
+            .find(|m| m.contains(CONFLICT))
+            .or(failed.first())
+        {
+            return Err(KbError::Store(m.clone()));
         }
-        Ok(out)
+        Ok(results
+            .into_iter()
+            .map(|r| r.get("result").cloned().unwrap_or(Value::Null))
+            .collect())
     }
 
     /// The server's version string, or an error when it is down.
@@ -450,7 +583,7 @@ impl Store {
         .map(|_| ())
     }
 
-    // ------------------------------------------------------------ knowledge bases
+    // ------------------------------------------------------------ knowledge packs
 
     pub async fn list_kbs(&self) -> Result<Vec<KbSummary>, KbError> {
         let r = self
@@ -472,7 +605,7 @@ impl Store {
             .await?
             .into_iter()
             .find(|k| k.id == id)
-            .ok_or(KbError::NotFound("knowledge base"))
+            .ok_or(KbError::NotFound("knowledge pack"))
     }
 
     pub async fn create_kb(&self, name: &str, description: &str) -> Result<KbSummary, KbError> {
@@ -489,18 +622,18 @@ impl Store {
             .any(|k| k.name.eq_ignore_ascii_case(name))
         {
             return Err(KbError::Conflict(format!(
-                "a knowledge base called \"{name}\" already exists"
+                "a knowledge pack called \"{name}\" already exists"
             )));
         }
         let r = self
-            .query(
+            .write(
                 "CREATE kb SET name = $name, description = $description, created_at = time::now(), updated_at = time::now() \
                  RETURN VALUE record::id(id);",
                 json!({ "name": name, "description": description.trim() }),
             )
             .await?;
-        let id = first_string(r.into_iter().next())
-            .ok_or_else(|| KbError::Store("create returned no id".into()))?;
+        let id =
+            first_string(Some(r)).ok_or_else(|| KbError::Store("create returned no id".into()))?;
         self.get_kb(&id).await
     }
 
@@ -524,14 +657,14 @@ impl Store {
             .any(|k| k.id != id && k.name.eq_ignore_ascii_case(&name))
         {
             return Err(KbError::Conflict(format!(
-                "a knowledge base called \"{name}\" already exists"
+                "a knowledge pack called \"{name}\" already exists"
             )));
         }
         let description = description
             .map(str::trim)
             .unwrap_or(&current.description)
             .to_string();
-        self.query(
+        self.write(
             "UPDATE type::record('kb', $id) SET name = $name, description = $description, updated_at = time::now();",
             json!({ "id": id, "name": name, "description": description }),
         )
@@ -539,7 +672,7 @@ impl Store {
         self.get_kb(id).await
     }
 
-    /// Delete a knowledge base with its documents and chunks, and return when it is gone; returns (documents, chunks)
+    /// Delete a knowledge pack with its documents and chunks, and return when it is gone; returns (documents, chunks)
     /// removed. A large base takes long (each passage leaves the HNSW index: about 16 passages a second on the
     /// reference machine, under an hour for 50,000), so the service uses `mark_kb_deleting` and finishes in the background.
     pub async fn delete_kb(&self, id: &str) -> Result<(u64, u64), KbError> {
@@ -552,7 +685,7 @@ impl Store {
     /// Take a base out of use at once: it disappears from lists and searches, and its name is freed for a new base. Its
     /// rows go in `finish_delete_kb`, which a restart resumes (`deleting_kbs`).
     pub async fn mark_kb_deleting(&self, id: &str) -> Result<(), KbError> {
-        self.query(
+        self.write(
             "UPDATE type::record('kb', $id) SET deleting = true, name = string::concat(name, ' (deleting ', $id, ')');",
             json!({ "id": id }),
         )
@@ -582,22 +715,22 @@ impl Store {
     pub async fn finish_delete_kb(&self, id: &str) -> Result<(), KbError> {
         loop {
             let r = self
-                .query_within(
+                .write_within(
                     "LET $ids = SELECT VALUE id FROM chunk WHERE kb = type::record('kb', $id) LIMIT 500; \
                      DELETE $ids; RETURN array::len($ids);",
                     json!({ "id": id }),
                     Some(600),
                 )
                 .await?;
-            let left = r.last().and_then(|v| v.as_u64()).unwrap_or(0);
+            let left = r.as_u64().unwrap_or(0);
             if left < 500 {
                 break;
             }
         }
-        self.query(
+        self.write(
             "LET $k = type::record('kb', $id); DELETE related WHERE kb = $k; DELETE mentions WHERE kb = $k; \
              DELETE entity WHERE kb = $k; DELETE community WHERE kb = $k; DELETE held WHERE kb = $k; DELETE chunk WHERE kb = $k; \
-             DELETE document WHERE kb = $k; DELETE $k;",
+             DELETE document WHERE kb = $k; DELETE unit WHERE kb = $k; DELETE $k;",
             json!({ "id": id }),
         )
         .await?;
@@ -641,16 +774,19 @@ impl Store {
 
     pub async fn create_document(&self, kb: &str, d: &NewDocument) -> Result<Document, KbError> {
         let r = self
-            .query(
+            .write(
                 "CREATE document SET kb = type::record('kb', $kb), title = $title, filename = $filename, kind = $kind, \
                  bytes = $bytes, sha256 = $sha256, path = $path, status = 'queued', created_at = time::now(), \
+                 unit = IF $src THEN type::record('unit', $src.unit) ELSE NONE END, url = $src.url ?? NONE, \
+                 depth = $src.depth ?? NONE, etag = $src.etag ?? NONE, last_modified = $src.last_modified ?? NONE, \
+                 fetched_at = IF $src THEN time::now() ELSE NONE END, \
                  updated_at = time::now() RETURN VALUE record::id(id);",
                 json!({ "kb": kb, "title": d.title, "filename": d.filename, "kind": d.kind, "bytes": d.bytes,
-                        "sha256": d.sha256, "path": d.path }),
+                        "sha256": d.sha256, "path": d.path, "src": d.source }),
             )
             .await?;
-        let id = first_string(r.into_iter().next())
-            .ok_or_else(|| KbError::Store("create returned no id".into()))?;
+        let id =
+            first_string(Some(r)).ok_or_else(|| KbError::Store("create returned no id".into()))?;
         self.get_document(kb, &id).await
     }
 
@@ -660,7 +796,7 @@ impl Store {
         status: &str,
         error: Option<&str>,
     ) -> Result<(), KbError> {
-        self.query(
+        self.write(
             "UPDATE type::record('document', $id) SET status = $status, error = $error ?? NONE, updated_at = time::now();",
             json!({ "id": id, "status": status, "error": error }),
         )
@@ -668,7 +804,10 @@ impl Store {
         .map(|_| ())
     }
 
-    /// Replace a document's chunks and record the parse results, in one request.
+    /// Bring a document's passages to `chunks` and record the parse results (FR-P32). A passage whose heading path and
+    /// text did not change keeps its row, and with it its vector, sentence windows, context line and graph facts; only
+    /// its position is updated. When the title changed every passage is made again, because the title is part of the
+    /// text that is indexed.
     pub async fn store_chunks(
         &self,
         kb: &str,
@@ -677,22 +816,82 @@ impl Store {
         pages: Option<usize>,
         parse_ms: u64,
         chunks: &[Chunk],
-    ) -> Result<(), KbError> {
-        let n_chars: usize = chunks.iter().map(|c| c.chars).sum();
+    ) -> Result<Synced, KbError> {
+        let r = self
+            .query(
+                "LET $d = type::record('document', $doc); RETURN $d.title; \
+                 SELECT record::id(id) AS id, ord, page, heading, text FROM chunk WHERE doc = $d ORDER BY ord ASC;",
+                json!({ "doc": doc }),
+            )
+            .await?;
+        let same_title = r.get(1).and_then(Value::as_str) == Some(title);
+        let old: Vec<StoredChunk> = rows::<Value>(r.into_iter().nth(2))?
+            .into_iter()
+            .filter_map(|mut v| {
+                v["chars"] = json!(0);
+                serde_json::from_value(v).ok()
+            })
+            .collect();
+        // Repeated passages are matched in order, each to one row.
+        let mut by_text: HashMap<(&str, &str), std::collections::VecDeque<&StoredChunk>> =
+            HashMap::new();
+        if same_title {
+            for c in &old {
+                by_text
+                    .entry((c.heading.as_str(), c.text.as_str()))
+                    .or_default()
+                    .push_back(c);
+            }
+        }
+        let (mut moved, mut fresh, mut kept) =
+            (Vec::new(), Vec::new(), std::collections::HashSet::new());
+        for c in chunks {
+            match by_text
+                .get_mut(&(c.heading.as_str(), c.text.as_str()))
+                .and_then(|q| q.pop_front())
+            {
+                Some(o) => {
+                    kept.insert(o.id.as_str());
+                    if o.ord != c.ord as u64 || o.page != c.page.map(|p| p as u64) {
+                        moved.push(json!({ "id": o.id, "ord": c.ord, "page": c.page }));
+                    }
+                }
+                None => fresh.push(c),
+            }
+        }
+        let gone: Vec<&str> = old
+            .iter()
+            .map(|c| c.id.as_str())
+            .filter(|id| !kept.contains(id))
+            .collect();
+        let done = Synced {
+            kept: kept.len(),
+            added: fresh.len(),
+            removed: gone.len(),
+        };
         // Large documents go in batches so no single request grows without bound.
-        self.query(
-            "DELETE chunk WHERE doc = type::record('document', $doc);",
-            json!({ "doc": doc }),
-        )
-        .await?;
-        for batch in chunks.chunks(500) {
+        for batch in gone.chunks(500) {
+            self.write(
+                "DELETE $ids.map(|$x| type::record('chunk', $x));",
+                json!({ "ids": batch }),
+            )
+            .await?;
+        }
+        for batch in moved.chunks(500) {
+            self.write(
+                "FOR $r IN $rows { UPDATE type::record('chunk', $r.id) SET ord = $r.ord, page = $r.page ?? NONE; };",
+                json!({ "rows": batch }),
+            )
+            .await?;
+        }
+        for batch in fresh.chunks(500) {
             let rows: Vec<Value> = batch
                 .iter()
                 .map(|c| json!({ "ord": c.ord, "text": c.text, "heading": c.heading, "page": c.page, "chars": c.chars,
                     // FR-K51: the words are indexed over the same text the passage is embedded as.
                     "search_text": crate::embed::passage_text(title, &c.heading, "", &c.text) }))
                 .collect();
-            self.query(
+            self.write(
                 "LET $k = type::record('kb', $kb); LET $d = type::record('document', $doc); \
                  FOR $r IN $rows { CREATE chunk CONTENT { kb: $k, doc: $d, ord: $r.ord, text: $r.text, heading: $r.heading, \
                  page: $r.page ?? NONE, chars: $r.chars, search_text: $r.search_text }; };",
@@ -700,10 +899,46 @@ impl Store {
             )
             .await?;
         }
-        self.query(
-            "UPDATE type::record('document', $doc) SET title = $title, pages = $pages ?? NONE, parse_ms = $ms, n_chunks = $n, n_graphed = 0, \
-             n_chars = $chars, updated_at = time::now(); UPDATE type::record('kb', $kb) SET updated_at = time::now();",
+        let n_chars: usize = chunks.iter().map(|c| c.chars).sum();
+        self.write(
+            "LET $d = type::record('document', $doc); \
+             UPDATE $d SET title = $title, pages = $pages ?? NONE, parse_ms = $ms, n_chunks = $n, n_chars = $chars, \
+               n_graphed = (SELECT VALUE count() FROM chunk WHERE doc = $d AND graph_done = true GROUP ALL)[0] ?? 0, \
+               n_embedded = (SELECT VALUE count() FROM chunk WHERE doc = $d AND embedding != NONE GROUP ALL)[0] ?? 0, \
+               updated_at = time::now(); \
+             UPDATE type::record('kb', $kb) SET updated_at = time::now();",
             json!({ "doc": doc, "kb": kb, "title": title, "pages": pages, "ms": parse_ms, "n": chunks.len(), "chars": n_chars }),
+        )
+        .await?;
+        Ok(done)
+    }
+
+    /// Give a document another title. The title is part of the text each passage is indexed as, so the words index is
+    /// rewritten and the vectors are cleared for the caller to make again; the graph's facts stay.
+    pub async fn rename_document(&self, doc: &str, title: &str) -> Result<(), KbError> {
+        let r = self
+            .query(
+                "SELECT record::id(id) AS id, heading, context, text FROM chunk WHERE doc = type::record('document', $doc);",
+                json!({ "doc": doc }),
+            )
+            .await?;
+        let done: Vec<Value> = rows::<Value>(r.into_iter().next())?
+            .iter()
+            .map(|c| {
+                let s = |k: &str| c[k].as_str().unwrap_or("");
+                json!({ "id": s("id"), "st": crate::embed::passage_text(title, s("heading"), s("context"), s("text")) })
+            })
+            .collect();
+        for batch in done.chunks(200) {
+            self.write(
+                "FOR $r IN $rows { UPDATE type::record('chunk', $r.id) SET search_text = $r.st, embedding = NONE, pieces = NONE; };",
+                json!({ "rows": batch }),
+            )
+            .await?;
+        }
+        self.write(
+            "UPDATE type::record('document', $doc) SET title = $t, renamed = true, n_embedded = 0, updated_at = time::now();",
+            json!({ "doc": doc, "t": title }),
         )
         .await
         .map(|_| ())
@@ -712,7 +947,7 @@ impl Store {
     /// Delete one document and its chunks; returns the number of chunks removed.
     pub async fn delete_document(&self, kb: &str, id: &str) -> Result<u64, KbError> {
         let d = self.get_document(kb, id).await?;
-        self.query(
+        self.write(
             "LET $d = type::record('document', $id); DELETE chunk WHERE doc = $d; DELETE $d; \
              UPDATE type::record('kb', $kb) SET updated_at = time::now();",
             json!({ "id": id, "kb": kb }),
@@ -746,7 +981,7 @@ impl Store {
         Ok((chunks, total))
     }
 
-    /// Full-text BM25 search within one knowledge base (FR-K07, lexical mode). Terms are OR-ed and ranked by score.
+    /// Full-text BM25 search within one knowledge pack (FR-K07, lexical mode). Terms are OR-ed and ranked by score.
     pub async fn search_lexical(
         &self,
         kb: &str,
@@ -915,7 +1150,7 @@ impl Store {
             .iter()
             .map(|(id, v)| json!({ "id": id, "v": v }))
             .collect();
-        self.query(
+        self.write(
             "FOR $r IN $rows { UPDATE type::record('chunk', $r.id) SET pieces = $r.v; };",
             json!({ "rows": rows }),
         )
@@ -928,29 +1163,15 @@ impl Store {
             .iter()
             .map(|(id, v)| json!({ "id": id, "v": v }))
             .collect();
-        // Setting a vector is idempotent, and the HNSW index it updates can collide with the store's own background
-        // work ("Transaction write conflict ... can be retried", seen by the 50,000-passage scale test), so a conflict
-        // is retried with a short wait instead of failing the document.
-        let mut wait = Duration::from_millis(100);
-        for attempt in 0..6 {
-            let r = self
-                .query(
-                    "FOR $r IN $rows { UPDATE type::record('chunk', $r.id) SET embedding = $r.v; };",
-                    json!({ "rows": rows }),
-                )
-                .await;
-            match r {
-                Err(KbError::Store(m)) if m.contains("can be retried") && attempt < 5 => {
-                    tokio::time::sleep(wait).await;
-                    wait *= 2;
-                }
-                other => return other.map(|_| ()),
-            }
-        }
-        unreachable!("the last attempt returns")
+        self.write(
+            "FOR $r IN $rows { UPDATE type::record('chunk', $r.id) SET embedding = $r.v; };",
+            json!({ "rows": rows }),
+        )
+        .await
+        .map(|_| ())
     }
 
-    /// The embedding model recorded on a knowledge base, if a vector was ever written for it.
+    /// The embedding model recorded on a knowledge pack, if a vector was ever written for it.
     pub async fn embedder_of(&self, kb: &str) -> Result<Option<String>, KbError> {
         let r = self
             .query(
@@ -964,7 +1185,7 @@ impl Store {
             .map(String::from))
     }
 
-    /// Recount a document's vectors and record the embedder on its knowledge base. The first model to write a vector
+    /// Recount a document's vectors and record the embedder on its knowledge pack. The first model to write a vector
     /// names the base; it changes only when every vector is cleared (`clear_vectors`), so vectors of two models are
     /// never taken for one index.
     pub async fn finish_vectors(
@@ -975,7 +1196,7 @@ impl Store {
         dims: usize,
     ) -> Result<u64, KbError> {
         let r = self
-            .query(
+            .write(
                 "LET $d = type::record('document', $doc); \
                  LET $n = (SELECT VALUE count() FROM chunk WHERE doc = $d AND embedding != NONE GROUP ALL)[0] ?? 0; \
                  UPDATE $d SET n_embedded = $n, updated_at = time::now(); \
@@ -984,7 +1205,7 @@ impl Store {
                 json!({ "doc": doc, "kb": kb, "model": model, "dims": dims }),
             )
             .await?;
-        Ok(r.last().and_then(Value::as_u64).unwrap_or(0))
+        Ok(r.as_u64().unwrap_or(0))
     }
 
     /// Ready documents whose passages are not all embedded (indexed again when the embedder is back).
@@ -1006,7 +1227,7 @@ impl Store {
         rows(r.into_iter().next())
     }
 
-    /// Every passage vector of a knowledge base, in document and passage order, as one row-major buffer: (floats, rows).
+    /// Every passage vector of a knowledge pack, in document and passage order, as one row-major buffer: (floats, rows).
     pub async fn vectors_of(&self, kb: &str, dims: usize) -> Result<(Vec<f32>, usize), KbError> {
         let r = self
             .query(
@@ -1032,7 +1253,7 @@ impl Store {
         Ok((out, n))
     }
 
-    /// Passages of a knowledge base that have a vector.
+    /// Passages of a knowledge pack that have a vector.
     pub async fn vector_count(&self, kb: &str) -> Result<u64, KbError> {
         let r = self
             // The documents carry their own count (`finish_vectors`, `clear_vectors`), so this reads one row per document
@@ -1046,36 +1267,6 @@ impl Store {
         Ok(r.last()
             .and_then(|v| v.as_u64().or_else(|| v.as_f64().map(|x| x as u64)))
             .unwrap_or(0))
-    }
-
-    /// FR-K73: the text each embedded passage of a document was embedded as (heading and body; the title is the
-    /// document's) and its vector, for passages with no context line (one written later is not in the vector, and one
-    /// written before is not in a re-read passage's text).
-    pub async fn embedded_texts(&self, doc: &str) -> Result<Vec<(String, Vec<f32>)>, KbError> {
-        let r = self
-            .query(
-                "SELECT heading, text, embedding FROM chunk \
-                 WHERE doc = type::record('document', $doc) AND embedding != NONE AND context = '';",
-                json!({ "doc": doc }),
-            )
-            .await?;
-        let mut out = Vec::new();
-        for row in r
-            .into_iter()
-            .next()
-            .and_then(|v| v.as_array().cloned())
-            .unwrap_or_default()
-        {
-            let s = |k: &str| row.get(k).and_then(Value::as_str).unwrap_or("");
-            let Some(e) = row["embedding"].as_array() else {
-                continue;
-            };
-            out.push((
-                format!("{}\u{1f}{}", s("heading"), s("text")),
-                e.iter().map(|x| x.as_f64().unwrap_or(0.0) as f32).collect(),
-            ));
-        }
-        Ok(out)
     }
 
     /// What the in-process index holds of a passage (Phase 25, FR-K67): (document, row), for one document or, with
@@ -1171,7 +1362,7 @@ impl Store {
         Ok(out)
     }
 
-    /// Nearest passages by cosine similarity. `exact` scans the knowledge base's vectors (exact, and fast for a few
+    /// Nearest passages by cosine similarity. `exact` scans the knowledge pack's vectors (exact, and fast for a few
     /// thousand passages); otherwise the HNSW index answers (approximate, for large bases).
     pub async fn search_vector(
         &self,
@@ -1229,7 +1420,7 @@ impl Store {
             .collect())
     }
 
-    /// Which of these entity keys already exist in the knowledge base: key -> (record key, type).
+    /// Which of these entity keys already exist in the knowledge pack: key -> (record key, type).
     pub async fn existing_entities(
         &self,
         kb: &str,
@@ -1298,7 +1489,7 @@ impl Store {
         rels: &[Value],
         held: &[Value],
     ) -> Result<(), KbError> {
-        self.query(
+        self.write(
             "LET $k = type::record('kb', $kb); LET $c = type::record('chunk', $chunk); LET $d = type::record('document', $doc); \
              FOR $e IN $ents { \
                LET $id = type::record('entity', $e.id); \
@@ -1414,7 +1605,7 @@ impl Store {
         Ok((ents, rels))
     }
 
-    /// FR-K54: the ontology a knowledge base's graph is built under; `None` means the default types.
+    /// FR-K54: the ontology a knowledge pack's graph is built under; `None` means the default types.
     pub async fn get_ontology(&self, kb: &str) -> Result<Option<crate::graph::Ontology>, KbError> {
         let r = self
             .query(
@@ -1436,7 +1627,7 @@ impl Store {
             .map_err(|e| KbError::Store(format!("the stored ontology could not be read: {e}")))
     }
 
-    /// FR-K54: set a knowledge base's ontology (an empty one restores the default).
+    /// FR-K54: set a knowledge pack's ontology (an empty one restores the default).
     pub async fn set_ontology(
         &self,
         kb: &str,
@@ -1446,7 +1637,7 @@ impl Store {
             Some(o) => serde_json::to_string(o).unwrap_or_default(),
             None => String::new(),
         };
-        self.query(
+        self.write(
             "UPDATE type::record('kb', $kb) SET ontology = $o, updated_at = time::now();",
             json!({ "kb": kb, "o": raw }),
         )
@@ -1454,11 +1645,11 @@ impl Store {
         .map(|_| ())
     }
 
-    /// FR-K53: forget a knowledge base's vectors so a reindex embeds every passage again - with the context lines
+    /// FR-K53: forget a knowledge pack's vectors so a reindex embeds every passage again - with the context lines
     /// the graph pass has written since. Returns how many passages were cleared.
     pub async fn clear_vectors(&self, kb: &str) -> Result<u64, KbError> {
         let r = self
-            .query(
+            .write(
                 "LET $k = type::record('kb', $kb); \
                  LET $n = (SELECT VALUE count() FROM chunk WHERE kb = $k AND embedding != NONE GROUP ALL)[0] ?? 0; \
                  UPDATE chunk SET embedding = NONE, pieces = NONE WHERE kb = $k; \
@@ -1468,7 +1659,7 @@ impl Store {
                 json!({ "kb": kb }),
             )
             .await?;
-        Ok(r.into_iter().last().and_then(|v| v.as_u64()).unwrap_or(0))
+        Ok(r.as_u64().unwrap_or(0))
     }
 
     /// FR-K51: fill `search_text` for passages stored before the words index moved to it, in batches. Returns how
@@ -1498,7 +1689,7 @@ impl Store {
                 })
                 .collect();
             done += rows_in.len();
-            self.query(
+            self.write(
                 "FOR $r IN $rows { UPDATE type::record('chunk', $r.id) SET search_text = $r.st; };",
                 json!({ "rows": rows_in }),
             )
@@ -1527,7 +1718,7 @@ impl Store {
         };
         let s = |k: &str| c.get(k).and_then(Value::as_str).unwrap_or("");
         let search_text = crate::embed::passage_text(doc_title, s("heading"), context, s("text"));
-        self.query(
+        self.write(
             "UPDATE type::record('chunk', $chunk) SET context = $ctx, search_text = $st;",
             json!({ "chunk": chunk, "ctx": context, "st": search_text }),
         )
@@ -1535,9 +1726,9 @@ impl Store {
         .map(|_| ())
     }
 
-    /// Forget a knowledge base's graph: entities, relations, mentions, communities; every passage unread again.
+    /// Forget a knowledge pack's graph: entities, relations, mentions, communities; every passage unread again.
     pub async fn reset_graph(&self, kb: &str) -> Result<(), KbError> {
-        self.query(
+        self.write(
             "LET $k = type::record('kb', $kb); DELETE related WHERE kb = $k; DELETE mentions WHERE kb = $k; \
              DELETE entity WHERE kb = $k; DELETE community WHERE kb = $k; DELETE held WHERE kb = $k; \
              UPDATE chunk SET graph_done = false WHERE kb = $k; UPDATE document SET n_graphed = 0 WHERE kb = $k;",
@@ -1561,7 +1752,7 @@ impl Store {
     /// Remove what deleted passages leave behind: evidence pointing at them, relations without evidence, entities no
     /// passage mentions any more.
     pub async fn prune_graph(&self, kb: &str) -> Result<(), KbError> {
-        self.query(
+        self.write(
             "LET $k = type::record('kb', $kb); \
              DELETE mentions WHERE kb = $k AND !record::exists(in); \
              UPDATE related SET evidence = evidence.filter(|$c| record::exists($c)) WHERE kb = $k; \
@@ -1575,7 +1766,7 @@ impl Store {
         .map(|_| ())
     }
 
-    /// Entity, relation and community counts of a knowledge base.
+    /// Entity, relation and community counts of a knowledge pack.
     pub async fn graph_stats(&self, kb: &str) -> Result<Value, KbError> {
         let r = self
             .query(
@@ -1648,7 +1839,7 @@ impl Store {
             .iter()
             .map(|(n, size, label)| json!({ "n": n, "size": size, "label": label }))
             .collect();
-        self.query(
+        self.write(
             "LET $k = type::record('kb', $kb); DELETE community WHERE kb = $k; \
              FOR $a IN $assign { UPDATE type::record('entity', $a.id) SET community = $a.c; }; \
              FOR $c IN $comms { CREATE community CONTENT { kb: $k, n: $c.n, size: $c.size, label: $c.label }; };",
@@ -1831,7 +2022,7 @@ fn ident(s: &str) -> String {
     }
 }
 
-fn rows<T: for<'de> Deserialize<'de>>(v: Option<Value>) -> Result<Vec<T>, KbError> {
+pub(crate) fn rows<T: for<'de> Deserialize<'de>>(v: Option<Value>) -> Result<Vec<T>, KbError> {
     match v {
         None | Some(Value::Null) => Ok(Vec::new()),
         Some(v) => serde_json::from_value(v)
@@ -1839,7 +2030,7 @@ fn rows<T: for<'de> Deserialize<'de>>(v: Option<Value>) -> Result<Vec<T>, KbErro
     }
 }
 
-fn first_string(v: Option<Value>) -> Option<String> {
+pub(crate) fn first_string(v: Option<Value>) -> Option<String> {
     match v? {
         Value::Array(a) => a
             .into_iter()

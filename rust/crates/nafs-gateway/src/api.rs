@@ -39,6 +39,8 @@ pub struct AppStateInner {
     pub(crate) rooms: Mutex<HashMap<Uuid, Arc<crate::rooms::RoomHub>>>,
     /// Phase 47: admission, rate limits, shutdown and readiness (limits.rs).
     pub limits: crate::limits::Limits,
+    /// Phase 49: the calibration in progress (speed.rs).
+    pub calibration: crate::speed::Calibration,
     cancels: Mutex<HashMap<Uuid, Arc<AtomicBool>>>,
     /// Recent request outcomes (time, ok) for the error-rate alert (OR-004).
     outcomes: Mutex<std::collections::VecDeque<(Instant, bool)>>,
@@ -76,7 +78,7 @@ pub fn new_state(
                 .filter(|s| !s.is_empty()),
         );
     }
-    let kb = crate::kb::from_config(&cfg.knowledge);
+    let kb = crate::kb::from_config(&cfg.knowledge, &cfg.crawl);
     let mut knowledge_memory = false;
     let mut knowledge_memory_global = false;
     if let Some(k) = &kb {
@@ -94,6 +96,7 @@ pub fn new_state(
         orch.set_knowledge(Arc::new(ck));
     }
     Arc::new(AppStateInner {
+        calibration: Default::default(),
         limits: crate::limits::Limits::new(&cfg),
         kb,
         knowledge_memory,
@@ -260,6 +263,7 @@ pub fn router(state: AppState) -> Router {
         .merge(crate::fs::routes())
         .merge(crate::learn::routes())
         .merge(crate::models::routes())
+        .merge(crate::speed::routes())
         .layer(middleware::from_fn_with_state(state.clone(), auth));
     Router::new()
         .route("/", get(|s: State<AppState>| serve_asset(s, "index.html")))
@@ -286,6 +290,10 @@ pub fn router(state: AppState) -> Router {
         .route(
             "/learn.js",
             get(|s: State<AppState>| serve_asset(s, "learn.js")),
+        )
+        .route(
+            "/packs.js",
+            get(|s: State<AppState>| serve_asset(s, "packs.js")),
         )
         .route(
             "/learn.css",
@@ -776,6 +784,7 @@ async fn delete_conversation(
     Path(id): Path<Uuid>,
 ) -> ApiResult<StatusCode> {
     s.store.delete_conversation(id)?;
+    s.orch.forget_saved(id);
     Ok(StatusCode::NO_CONTENT)
 }
 // ---------------- Phase 26: the memory of earlier conversations ----------------

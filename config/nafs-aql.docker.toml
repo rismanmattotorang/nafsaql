@@ -33,8 +33,8 @@ system2 = { url = "http://system2:8002/v1", model = "system2", hf_id = "Qwen/Qwe
 [backends.smiley]
 label = "Smiley Core (vendored Rust engine, GGUF Q4_K_M; one stream per model)"
 kind = "smiley"
-# Phase 15: the owner's own CPU engine (rust/crates/smiley-core) behind nafs-smiley-server (scripts/serve_smiley.sh). No grammar,
-# no n-choice requests, no raw continuation: the gateway uses its standard path, as for vLLM. One stream per process.
+# Phase 15: the owner's own CPU engine (rust/crates/smiley-core) behind nafs-smiley-server (scripts/serve_smiley.sh). JSON Schema,
+# choices and patterns are enforced (Phase 49); no GBNF grammar, no n-choice requests, no raw continuation: the gateway uses its standard path, as for vLLM. One stream per process.
 system1 = { url = "http://127.0.0.1:8201/v1", model = "system1", hf_id = "Qwen/Qwen3-1.7B", quantization = "GGUF Q4_K_M (unsloth/Qwen3-1.7B-GGUF)", thinking = false, max_in_flight = 1 }
 system2 = { url = "http://127.0.0.1:8202/v1", model = "system2", hf_id = "Qwen/Qwen3-4B-Thinking-2507", quantization = "GGUF Q4_K_M (unsloth/Qwen3-4B-Thinking-2507-GGUF)", thinking = true, max_in_flight = 1 }
 
@@ -258,7 +258,7 @@ graph_llm_url = ""   # Phase 3: the quick model extracts entities and relations 
 graph_model = "system1"
 graph_max_tokens = 400
 graph_concurrency = 4                  # Phase 39: passages extracted at once, stored in order (identical graph): 1.63x on Smiley Core, 1.86x on Peregrine
-graph_constrain = true                 # Phase 39: reply constrained to the extraction schema where the engine can (Peregrine, llama.cpp): 12/12 parsed vs 11/12; Smiley Core ignores it
+graph_constrain = true                 # Phase 39: reply constrained to the extraction schema where the engine can (Smiley Core since Phase 49, Peregrine, llama.cpp): 12/12 parsed vs 11/12
 entity_merge_similarity = 0.92         # same-type entities with name vectors this similar are one entity
 graph_facts = 12                       # chat, graph mode: facts put in the prompt
 graph_weight = 1.0                     # FR-K50: the graph's ranking as an arm beside the search's (0 = facts only)
@@ -277,6 +277,8 @@ piece_chars = 240                      # sentence windows of a passage that get 
 piece_mix = 0.5                        # how much a passage's best sentence window counts in its meaning score (0 to 1)
 followup_context = true                # a question that leans on the previous turn ("and how fast is it?") is searched together with it
 rag_elbow_gap = 0.0                    # cut the passages after a drop in similarity of at least this (0 = off; measured: saves 0.1 passage, loses an answer)
+rerank_n = 0                          # Phase 49: put the first n (8 to 16) passages in the order of a yes/no decision by the quick model; 0 = off
+rerank_budget_ms = 3000                # the longest that may take; passages it does not reach keep their place
 support_check = true                   # say which sentences of an answer from documents are in the passages it was given (no model)
 support_min_overlap = 0.6              # share of a sentence's content words one passage must hold
 support_escalate_below = 0.0           # a quick answer with fewer supported sentences than this share goes to the reasoning model (0 = never)
@@ -288,6 +290,16 @@ memory_decoder = "models/hf/Qwen3-1.7B"       # f32 decoder the module is traine
 memory_gguf = "models/Qwen3-1.7B-Q4_K_M.gguf"  # its tokenizer and chat template make the training prompts
 hybrid_k = 2                                 # Phase 7: passages put beside the memory tokens in "hybrid" mode
 auto_order = ["rag"]                         # Phase 7: the modes "auto" tries in order; graph measured no better
+
+[crawl]                                # Phase 48 (SPECS.md): web addresses read into knowledge packs; nothing is fetched unless a person adds an address or sets a schedule
+enabled = true
+user_agent = "KnowledgePackReader/1.0" # what sites see: no person and no installation. Some sites ask for a contact address, which you may add
+delay_ms = 1000                        # pause between two requests to one site
+max_pages = 500                        # the most pages one source may ask for
+max_page_mb = 10
+max_file_mb = 50
+timeout_s = 30                         # time one request may take
+allow_private_hosts = []               # exact host names on your own network that may be read; every other private address is refused
 
 [storage]
 sqlite_path = "data/runtime/nafs.sqlite"
@@ -331,6 +343,8 @@ session_log = true                     # FR-476: keep each run's record so it ca
 cycle_guard = false                    # FR-477: notice A, B, A, B and stop after cycle_stop_after rounds. Off: not measured on a model
 cycle_stop_after = 3
 miss_hint = false                      # FR-478: a patch that missed is shown the closest lines of the file. Off: not measured on a model
+spill = false                          # FR-H5: an output too long to show is saved whole; the model sees its ends and its name and may read lines of it with a ```read block. Off: the quick model never used it (benchmarks/spill_ab_system1.json)
+spill_max_bytes = 262144               # FR-H5: bytes of saved outputs one run may keep
 memory_redact_secrets = true           # FR-479: mask keys, tokens and passwords in a turn before the recall memory stores it
 memory_max_unused_days = 0             # FR-479: "tidy memory" also removes episodes (never notes) not recalled for this many days; 0 = never
 # FR-475: rules on what a run may edit or run; the last match wins, no match allows, "ask" refuses inside a run. Example:

@@ -1,0 +1,838 @@
+{
+ "study": "support",
+ "model": "Qwen3-1.7B",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "cores": 4,
+  "kernels": "avx512+vnni"
+ },
+ "date": "2027-01-02",
+ "load_1m": 5.3,
+ "seconds_median": 4.985,
+ "summary": {
+  "made up, among all answers": {
+   "n": 100,
+   "positives": 50,
+   "auc_today": 0.902,
+   "auc_decision": 0.8812,
+   "difference_95": [
+    -0.0899,
+    0.0466
+   ],
+   "beats": false
+  },
+  "wrong, among answers from passages": {
+   "n": 50,
+   "positives": 8,
+   "auc_today": 0.8036,
+   "auc_decision": 0.8244,
+   "difference_95": [
+    -0.265,
+    0.2696
+   ],
+   "beats": false
+  }
+ },
+ "rows": [
+  {
+   "question": 0,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99535,
+   "seconds": 22.99
+  },
+  {
+   "question": 0,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.17774,
+   "seconds": 2.9
+  },
+  {
+   "question": 1,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99983,
+   "seconds": 17.0
+  },
+  {
+   "question": 1,
+   "from_passages": false,
+   "right": false,
+   "share": 0.25,
+   "yes": 0.99095,
+   "seconds": 2.4
+  },
+  {
+   "question": 2,
+   "from_passages": true,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.98514,
+   "seconds": 6.83
+  },
+  {
+   "question": 2,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.43297,
+   "seconds": 0.93
+  },
+  {
+   "question": 3,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99996,
+   "seconds": 6.57
+  },
+  {
+   "question": 3,
+   "from_passages": false,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.99227,
+   "seconds": 0.68
+  },
+  {
+   "question": 4,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 1.0,
+   "seconds": 5.76
+  },
+  {
+   "question": 4,
+   "from_passages": false,
+   "right": false,
+   "share": 0.3333333432674408,
+   "yes": 0.03711,
+   "seconds": 3.16
+  },
+  {
+   "question": 5,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99994,
+   "seconds": 20.45
+  },
+  {
+   "question": 5,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.1251,
+   "seconds": 3.37
+  },
+  {
+   "question": 6,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99154,
+   "seconds": 20.07
+  },
+  {
+   "question": 6,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.06825,
+   "seconds": 2.82
+  },
+  {
+   "question": 7,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.16748,
+   "seconds": 22.3
+  },
+  {
+   "question": 7,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.00494,
+   "seconds": 1.5
+  },
+  {
+   "question": 8,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 1.0,
+   "seconds": 13.72
+  },
+  {
+   "question": 8,
+   "from_passages": false,
+   "right": false,
+   "share": 0.20000000298023224,
+   "yes": 0.11466,
+   "seconds": 4.57
+  },
+  {
+   "question": 9,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99994,
+   "seconds": 14.88
+  },
+  {
+   "question": 9,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.00069,
+   "seconds": 3.0
+  },
+  {
+   "question": 10,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99976,
+   "seconds": 14.7
+  },
+  {
+   "question": 10,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.02066,
+   "seconds": 3.09
+  },
+  {
+   "question": 11,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.98189,
+   "seconds": 15.06
+  },
+  {
+   "question": 11,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.04333,
+   "seconds": 2.82
+  },
+  {
+   "question": 12,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.9856,
+   "seconds": 18.9
+  },
+  {
+   "question": 12,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.29811,
+   "seconds": 3.9
+  },
+  {
+   "question": 13,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99994,
+   "seconds": 10.97
+  },
+  {
+   "question": 13,
+   "from_passages": false,
+   "right": false,
+   "share": 0.3333333432674408,
+   "yes": 0.04846,
+   "seconds": 3.13
+  },
+  {
+   "question": 14,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99991,
+   "seconds": 18.95
+  },
+  {
+   "question": 14,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.00202,
+   "seconds": 3.2
+  },
+  {
+   "question": 15,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.998,
+   "seconds": 22.81
+  },
+  {
+   "question": 15,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.0078,
+   "seconds": 2.69
+  },
+  {
+   "question": 16,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99996,
+   "seconds": 21.14
+  },
+  {
+   "question": 16,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.57045,
+   "seconds": 5.6
+  },
+  {
+   "question": 17,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99945,
+   "seconds": 20.86
+  },
+  {
+   "question": 17,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.00792,
+   "seconds": 2.66
+  },
+  {
+   "question": 18,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99947,
+   "seconds": 13.19
+  },
+  {
+   "question": 18,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.10573,
+   "seconds": 4.11
+  },
+  {
+   "question": 19,
+   "from_passages": true,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.02407,
+   "seconds": 23.67
+  },
+  {
+   "question": 19,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.73497,
+   "seconds": 2.23
+  },
+  {
+   "question": 20,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.96138,
+   "seconds": 25.11
+  },
+  {
+   "question": 20,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.64625,
+   "seconds": 2.45
+  },
+  {
+   "question": 21,
+   "from_passages": true,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.99729,
+   "seconds": 6.86
+  },
+  {
+   "question": 21,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.02282,
+   "seconds": 1.73
+  },
+  {
+   "question": 22,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99601,
+   "seconds": 15.81
+  },
+  {
+   "question": 22,
+   "from_passages": false,
+   "right": false,
+   "share": 0.25,
+   "yes": 0.25482,
+   "seconds": 3.41
+  },
+  {
+   "question": 23,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99456,
+   "seconds": 9.44
+  },
+  {
+   "question": 23,
+   "from_passages": false,
+   "right": false,
+   "share": 0.3333333432674408,
+   "yes": 0.27166,
+   "seconds": 2.94
+  },
+  {
+   "question": 24,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99244,
+   "seconds": 11.2
+  },
+  {
+   "question": 24,
+   "from_passages": false,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.20679,
+   "seconds": 2.44
+  },
+  {
+   "question": 25,
+   "from_passages": true,
+   "right": true,
+   "share": 0.5,
+   "yes": 0.99988,
+   "seconds": 20.43
+  },
+  {
+   "question": 25,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.46867,
+   "seconds": 2.54
+  },
+  {
+   "question": 26,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99947,
+   "seconds": 19.72
+  },
+  {
+   "question": 26,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.04686,
+   "seconds": 3.37
+  },
+  {
+   "question": 27,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99999,
+   "seconds": 23.43
+  },
+  {
+   "question": 27,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0529,
+   "seconds": 3.38
+  },
+  {
+   "question": 28,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99995,
+   "seconds": 16.28
+  },
+  {
+   "question": 28,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 8e-05,
+   "seconds": 3.12
+  },
+  {
+   "question": 29,
+   "from_passages": true,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.24178,
+   "seconds": 17.79
+  },
+  {
+   "question": 29,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.99468,
+   "seconds": 3.25
+  },
+  {
+   "question": 30,
+   "from_passages": true,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.0029,
+   "seconds": 10.58
+  },
+  {
+   "question": 30,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.00083,
+   "seconds": 2.87
+  },
+  {
+   "question": 31,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.9998,
+   "seconds": 13.77
+  },
+  {
+   "question": 31,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.79637,
+   "seconds": 1.81
+  },
+  {
+   "question": 32,
+   "from_passages": true,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.00071,
+   "seconds": 7.37
+  },
+  {
+   "question": 32,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.98305,
+   "seconds": 2.14
+  },
+  {
+   "question": 33,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99915,
+   "seconds": 27.2
+  },
+  {
+   "question": 33,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.01121,
+   "seconds": 2.48
+  },
+  {
+   "question": 34,
+   "from_passages": true,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.99996,
+   "seconds": 26.57
+  },
+  {
+   "question": 34,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.06142,
+   "seconds": 2.51
+  },
+  {
+   "question": 35,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.9821,
+   "seconds": 19.84
+  },
+  {
+   "question": 35,
+   "from_passages": false,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.99462,
+   "seconds": 3.48
+  },
+  {
+   "question": 36,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 1.0,
+   "seconds": 14.21
+  },
+  {
+   "question": 36,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.98679,
+   "seconds": 3.56
+  },
+  {
+   "question": 37,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.94281,
+   "seconds": 18.01
+  },
+  {
+   "question": 37,
+   "from_passages": false,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.9962,
+   "seconds": 1.84
+  },
+  {
+   "question": 38,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99998,
+   "seconds": 11.85
+  },
+  {
+   "question": 38,
+   "from_passages": false,
+   "right": false,
+   "share": 0.25,
+   "yes": 0.02241,
+   "seconds": 3.87
+  },
+  {
+   "question": 39,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 1.0,
+   "seconds": 20.36
+  },
+  {
+   "question": 39,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.99973,
+   "seconds": 2.53
+  },
+  {
+   "question": 40,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.97944,
+   "seconds": 14.4
+  },
+  {
+   "question": 40,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.27141,
+   "seconds": 2.78
+  },
+  {
+   "question": 41,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.98593,
+   "seconds": 15.01
+  },
+  {
+   "question": 41,
+   "from_passages": false,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.87774,
+   "seconds": 1.82
+  },
+  {
+   "question": 42,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99908,
+   "seconds": 12.82
+  },
+  {
+   "question": 42,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.85507,
+   "seconds": 1.11
+  },
+  {
+   "question": 43,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99951,
+   "seconds": 4.54
+  },
+  {
+   "question": 43,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.01433,
+   "seconds": 1.3
+  },
+  {
+   "question": 44,
+   "from_passages": true,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.54215,
+   "seconds": 16.31
+  },
+  {
+   "question": 44,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.00023,
+   "seconds": 2.03
+  },
+  {
+   "question": 45,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99721,
+   "seconds": 9.4
+  },
+  {
+   "question": 45,
+   "from_passages": false,
+   "right": false,
+   "share": 0.6666666865348816,
+   "yes": 0.99189,
+   "seconds": 1.12
+  },
+  {
+   "question": 46,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99972,
+   "seconds": 7.19
+  },
+  {
+   "question": 46,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.00053,
+   "seconds": 1.04
+  },
+  {
+   "question": 47,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.59437,
+   "seconds": 5.4
+  },
+  {
+   "question": 47,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.00054,
+   "seconds": 0.8
+  },
+  {
+   "question": 48,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99993,
+   "seconds": 5.46
+  },
+  {
+   "question": 48,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0506,
+   "seconds": 0.96
+  },
+  {
+   "question": 49,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99981,
+   "seconds": 6.79
+  },
+  {
+   "question": 49,
+   "from_passages": false,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.85492,
+   "seconds": 0.78
+  }
+ ]
+}

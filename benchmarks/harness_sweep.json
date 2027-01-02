@@ -1,8 +1,8 @@
 {
-  "when": "2026-12-25T21:43:43",
-  "seconds": 1980,
-  "passed": 53,
-  "total": 53,
+  "when": "2027-01-02T09:49:45",
+  "seconds": 107,
+  "passed": 35,
+  "total": 38,
   "checks": [
     {
       "name": "info: GET /v1/harness",
@@ -11,8 +11,8 @@
     },
     {
       "name": "info: Lean toolchain is available",
-      "pass": true,
-      "detail": "/Users/rismanadnan/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lean"
+      "pass": false,
+      "detail": "None"
     },
     {
       "name": "info: both sources are named with revisions",
@@ -50,81 +50,6 @@
       "detail": ""
     },
     {
-      "name": "lean: omega proof is verified",
-      "pass": true,
-      "detail": "passed=True kind=None"
-    },
-    {
-      "name": "lean: term proof is verified",
-      "pass": true,
-      "detail": "passed=True kind=None"
-    },
-    {
-      "name": "lean: helper lemma before the theorem is verified",
-      "pass": true,
-      "detail": "passed=True kind=None"
-    },
-    {
-      "name": "lean: a partial proof (sorry) is not verified",
-      "pass": true,
-      "detail": "passed=False kind=sorry_ax"
-    },
-    {
-      "name": "lean: a Lean error is reported with a position",
-      "pass": true,
-      "detail": "passed=False kind=elaboration"
-    },
-    {
-      "name": "lean: a hidden sorryAx is rejected",
-      "pass": true,
-      "detail": "passed=False kind=sorry_ax"
-    },
-    {
-      "name": "lean: a user axiom is refused before Lean runs",
-      "pass": true,
-      "detail": "passed=False kind=forbidden"
-    },
-    {
-      "name": "lean: native_decide is refused",
-      "pass": true,
-      "detail": "passed=False kind=forbidden"
-    },
-    {
-      "name": "lean: code that runs at elaboration (#eval) is refused",
-      "pass": true,
-      "detail": "passed=False kind=forbidden"
-    },
-    {
-      "name": "lean: a changed statement is refused",
-      "pass": true,
-      "detail": "passed=False kind=statement_mismatch"
-    },
-    {
-      "name": "lean: a shadowed instance is rejected by the type check",
-      "pass": true,
-      "detail": "passed=False kind=type_mismatch"
-    },
-    {
-      "name": "lean: evidence names the probe, not the sandbox path",
-      "pass": true,
-      "detail": ""
-    },
-    {
-      "name": "lean: partial proof scores 0.5",
-      "pass": true,
-      "detail": "0.5"
-    },
-    {
-      "name": "lean: a statement not proved by sorry is a 400",
-      "pass": true,
-      "detail": "bad request: verification.lean: the frozen statement's proof must be exactly `so"
-    },
-    {
-      "name": "lean: a statement containing an axiom is a 400",
-      "pass": true,
-      "detail": "bad request: verification.lean: the Lean statement contains the forbidden token "
-    },
-    {
       "name": "code: per-assert credit (2 of 3)",
       "pass": true,
       "detail": "{'tests_passed': 2, 'tests_total': 3}"
@@ -152,7 +77,7 @@
     {
       "name": "validate: a chat Lean task with a bad statement",
       "pass": true,
-      "detail": "bad request: verification.lean: the Lean statement has no `theorem <name> ... :="
+      "detail": "bad request: verification.lean needs a Lean toolchain; none is configured on thi"
     },
     {
       "name": "validate: parallel 0 is a 400",
@@ -232,7 +157,7 @@
     {
       "name": "model: on a 1-slot backend a failed draft escalates without the rescue",
       "pass": true,
-      "detail": "56s verdicts=[False] escalate=True backend=smiley"
+      "detail": "7s verdicts=[False] escalate=True backend=smiley"
     },
     {
       "name": "model: rescue 0 escalates the failed draft at once",
@@ -241,18 +166,18 @@
     },
     {
       "name": "model: easy theorem: a Lean task gets the maths caps and the Lean verifier",
-      "pass": true,
-      "detail": "abstained domain=math calls=1 895s"
+      "pass": false,
+      "detail": "None domain=None calls=None 0s"
     },
     {
       "name": "model: easy theorem: verified, or abstained with a notice (never an unchecked proof)",
-      "pass": true,
-      "detail": "abstained domain=math calls=1 895s"
+      "pass": false,
+      "detail": "None domain=None calls=None 0s"
     },
     {
       "name": "model: code agent fixes a function and the verifier accepts",
       "pass": true,
-      "detail": "verified calls=2 actions=['run', 'write'] 329s"
+      "detail": "verified calls=1 actions=['write'] 6s"
     },
     {
       "name": "model: the agent's step records are complete",
@@ -267,7 +192,7 @@
     {
       "name": "model: a verified code chat on System 2 records its candidate tree",
       "pass": true,
-      "detail": "verified ['candidate 1 (whole) fresh from the task; score 1.00'] 594s"
+      "detail": "verified ['candidate 1 (whole) fresh from the task; score 1.00'] 87s"
     }
   ]
 }

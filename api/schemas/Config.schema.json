@@ -991,6 +991,13 @@
         "rag_elbow_gap": {
           "type": "number"
         },
+        "rerank_n": {
+          "type": "integer"
+        },
+        "rerank_budget_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
         "support_check": {
           "type": "boolean"
         },
@@ -1026,6 +1033,39 @@
           "items": {
             "type": "string"
           }
+        }
+      },
+      "additionalProperties": false
+    },
+    "crawl": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "user_agent": {
+          "type": "string"
+        },
+        "delay_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_pages": {
+          "type": "integer"
+        },
+        "max_page_mb": {
+          "type": "integer"
+        },
+        "max_file_mb": {
+          "type": "integer"
+        },
+        "timeout_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "allow_private_hosts": {
+          "type": "array",
+          "items": {}
         }
       },
       "additionalProperties": false
@@ -1155,6 +1195,12 @@
             },
             "miss_hint": {
               "type": "boolean"
+            },
+            "spill": {
+              "type": "boolean"
+            },
+            "spill_max_bytes": {
+              "type": "integer"
             },
             "memory_redact_secrets": {
               "type": "boolean"

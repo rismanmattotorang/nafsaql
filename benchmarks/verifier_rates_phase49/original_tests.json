@@ -1,0 +1,820 @@
+{
+  "measured_at": "unix:1798853322",
+  "rates": {
+    "code_tests": {
+      "measured_at": "unix:1798853322",
+      "n_correct": 210,
+      "n_mutants": 512,
+      "phi": 0.05859375,
+      "phi_upper95": 0.08259239428705273,
+      "r": 1.0
+    },
+    "json_schema": {
+      "measured_at": "unix:1798853322",
+      "n_correct": 24,
+      "n_mutants": 53,
+      "phi": 0.0,
+      "phi_upper95": 0.06723454630630116,
+      "r": 1.0
+    },
+    "math_numeric": {
+      "measured_at": "unix:1798853322",
+      "n_correct": 1050,
+      "n_mutants": 1470,
+      "phi": 0.0,
+      "phi_upper95": 0.002506295788564372,
+      "r": 1.0
+    },
+    "math_symbolic": {
+      "measured_at": "unix:1798853322",
+      "n_correct": 1050,
+      "n_mutants": 1470,
+      "phi": 0.0,
+      "phi_upper95": 0.002506295788564372,
+      "r": 1.0
+    }
+  },
+  "request": {
+    "code_datasets": [
+      "mbpp",
+      "humaneval"
+    ],
+    "concurrency": 2,
+    "include_judge": false,
+    "items_per_dataset": 210,
+    "judge_only": false
+  },
+  "total_cases": 3347,
+  "verifiers": {
+    "code_tests": {
+      "accepted_correct": 210,
+      "accepted_wrong": 30,
+      "by_label": {
+        "canonical": {
+          "accepted": 210,
+          "excluded": 0,
+          "n": 210
+        },
+        "eq_to_ne": {
+          "accepted": 7,
+          "excluded": 6,
+          "n": 79
+        },
+        "false_to_true": {
+          "accepted": 2,
+          "excluded": 0,
+          "n": 31
+        },
+        "ge_to_gt": {
+          "accepted": 2,
+          "excluded": 0,
+          "n": 6
+        },
+        "gt_to_ge": {
+          "accepted": 8,
+          "excluded": 7,
+          "n": 20
+        },
+        "le_to_lt": {
+          "accepted": 7,
+          "excluded": 3,
+          "n": 11
+        },
+        "lt_to_le": {
+          "accepted": 9,
+          "excluded": 1,
+          "n": 23
+        },
+        "minus_to_plus": {
+          "accepted": 8,
+          "excluded": 5,
+          "n": 46
+        },
+        "ne_to_eq": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 13
+        },
+        "plus_to_minus": {
+          "accepted": 2,
+          "excluded": 1,
+          "n": 52
+        },
+        "range_shift": {
+          "accepted": 8,
+          "excluded": 2,
+          "n": 53
+        },
+        "return_none": {
+          "accepted": 1,
+          "excluded": 0,
+          "n": 175
+        },
+        "true_to_false": {
+          "accepted": 4,
+          "excluded": 3,
+          "n": 31
+        }
+      },
+      "equivalent_filter": {
+        "excluded": 28,
+        "excluded_accepted": 28,
+        "excluded_mutants": [
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "mbpp-69",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "mbpp-101",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "eq_to_ne",
+            "task": "mbpp-101",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "range_shift",
+            "task": "mbpp-101",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "lt_to_le",
+            "task": "mbpp-125",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "mbpp-141",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "le_to_lt",
+            "task": "mbpp-227",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "minus_to_plus",
+            "task": "humaneval-10",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "minus_to_plus",
+            "task": "humaneval-17",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 1500,
+            "label": "minus_to_plus",
+            "task": "humaneval-18",
+            "verdict": "same"
+          },
+          {
+            "inputs": 195,
+            "label": "le_to_lt",
+            "task": "humaneval-25",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "humaneval-35",
+            "verdict": "same"
+          },
+          {
+            "inputs": 1500,
+            "label": "range_shift",
+            "task": "humaneval-38",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "true_to_false",
+            "task": "humaneval-56",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "gt_to_ge",
+            "task": "humaneval-59",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "true_to_false",
+            "task": "humaneval-61",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "plus_to_minus",
+            "task": "humaneval-62",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "le_to_lt",
+            "task": "humaneval-68",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "eq_to_ne",
+            "task": "humaneval-69",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "eq_to_ne",
+            "task": "humaneval-70",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "eq_to_ne",
+            "task": "humaneval-71",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "eq_to_ne",
+            "task": "humaneval-73",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "minus_to_plus",
+            "task": "humaneval-87",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 0,
+            "label": "eq_to_ne",
+            "task": "humaneval-90",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 1500,
+            "label": "gt_to_ge",
+            "task": "humaneval-94",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "true_to_false",
+            "task": "humaneval-95",
+            "verdict": "identical"
+          },
+          {
+            "inputs": 848,
+            "label": "gt_to_ge",
+            "task": "humaneval-99",
+            "verdict": "same"
+          },
+          {
+            "inputs": 0,
+            "label": "minus_to_plus",
+            "task": "humaneval-100",
+            "verdict": "identical"
+          }
+        ],
+        "note": "Excluded means that no generated input separated the mutant from the reference solution, which is evidence of equivalence and not a proof. Undecided mutants stay counted as wrong.",
+        "sensitivity": {
+          "by_label": {
+            "eq_to_ne": {
+              "found_by_search": 71,
+              "shown_wrong_by_tests": 72
+            },
+            "false_to_true": {
+              "found_by_search": 26,
+              "shown_wrong_by_tests": 29
+            },
+            "ge_to_gt": {
+              "found_by_search": 4,
+              "shown_wrong_by_tests": 4
+            },
+            "gt_to_ge": {
+              "found_by_search": 12,
+              "shown_wrong_by_tests": 12
+            },
+            "le_to_lt": {
+              "found_by_search": 4,
+              "shown_wrong_by_tests": 4
+            },
+            "lt_to_le": {
+              "found_by_search": 13,
+              "shown_wrong_by_tests": 14
+            },
+            "minus_to_plus": {
+              "found_by_search": 38,
+              "shown_wrong_by_tests": 38
+            },
+            "ne_to_eq": {
+              "found_by_search": 13,
+              "shown_wrong_by_tests": 13
+            },
+            "plus_to_minus": {
+              "found_by_search": 49,
+              "shown_wrong_by_tests": 50
+            },
+            "range_shift": {
+              "found_by_search": 41,
+              "shown_wrong_by_tests": 45
+            },
+            "return_none": {
+              "found_by_search": 174,
+              "shown_wrong_by_tests": 174
+            },
+            "true_to_false": {
+              "found_by_search": 26,
+              "shown_wrong_by_tests": 27
+            }
+          },
+          "ci95": [
+            0.9595333968016695,
+            0.9885537768649701
+          ],
+          "found_by_search": 471,
+          "share": 0.9771784232365145,
+          "shown_wrong_by_tests": 482
+        },
+        "verdicts": {
+          "different": 500,
+          "identical": 15,
+          "same": 16,
+          "undecided": 9
+        }
+      },
+      "false_accepts": [
+        {
+          "answer": "```python\ndef is_woodall(x): \n\tif (x % 2 == 0): \n\t\treturn False\n\tif (x == 1): \n\t\treturn True\n\tx = x + 1 \n\tp = 0\n\twhile (x % 2 == 0): \n\t\tx = x/2\n\t\tp = p + 1\n\t\tif (p != x): \n\t\t\treturn True\n\treturn False\n```",
+          "compared": {
+            "expected": "False",
+            "got": "True",
+            "input": "(-3,)",
+            "inputs": 1,
+            "verdict": "different"
+          },
+          "label": "eq_to_ne",
+          "task": "mbpp-20"
+        },
+        {
+          "answer": "```python\ndef is_woodall(x): \n\tif (x % 2 == 0): \n\t\treturn False\n\tif (x == 1): \n\t\treturn True\n\tx = x + 1 \n\tp = 0\n\twhile (x % 2 == 0): \n\t\tx = x/2\n\t\tp = p + 1\n\t\tif (p == x): \n\t\t\treturn True\n\treturn True\n```",
+          "compared": {
+            "expected": "False",
+            "got": "True",
+            "input": "(-3,)",
+            "inputs": 1,
+            "verdict": "different"
+          },
+          "label": "false_to_true",
+          "task": "mbpp-20"
+        },
+        {
+          "answer": "```python\ndef pos_count(list):\n  pos_count= 0\n  for num in list: \n    if num > 0: \n      pos_count += 1\n  return pos_count\n```",
+          "compared": {
+            "expected": "4",
+            "got": "3",
+            "input": "([3, 0, 4, -3, 4, -1],)",
+            "inputs": 16,
+            "verdict": "different"
+          },
+          "label": "ge_to_gt",
+          "task": "mbpp-66"
+        },
+        {
+          "answer": "…      if patterns[i] not in sdict.keys():\n            sdict[patterns[i]] = []\n\n        keys = sdict[patterns[i]]\n        keys.append(colors[i])\n        sdict[patterns[i]] = keys\n\n    if len(pset) != len(sset):\n        return False   \n\n    for values in sdict.values():\n\n        for i in range(len(values) - 1):\n            if values[i] != values[i+1]:\n                return True\n\n    return True\n```",
+          "compared": {
+            "expected": "False",
+            "got": "True",
+            "input": "(['green', 'red', 'green'], ['a', 'b', 'b'])",
+            "inputs": 3,
+            "verdict": "different"
+          },
+          "label": "false_to_true",
+          "task": "mbpp-74"
+        },
+        {
+          "answer": "```python\ndef is_undulating(n): \n\tn = str(n)\n\tif (len(n) < 2): \n\t\treturn False\n\tfor i in range(2, len(n)): \n\t\tif (n[i - 2] != n[i]): \n\t\t\treturn False\n\treturn True\n```",
+          "compared": {
+            "expected": "False",
+            "got": "True",
+            "input": "(-3,)",
+            "inputs": 1,
+            "verdict": "different"
+          },
+          "label": "le_to_lt",
+          "task": "mbpp-92"
+        },
+        {
+          "answer": "```python\ndef is_undulating(n): \n\tn = str(n)\n\tif (len(n) <= 2): \n\t\treturn False\n\tfor i in range(1 + 2, len(n)): \n\t\tif (n[i - 2] != n[i]): \n\t\t\treturn False\n\treturn True\n```",
+          "compared": {
+            "expected": "False",
+            "got": "True",
+            "input": "(100,)",
+            "inputs": 104,
+            "verdict": "different"
+          },
+          "label": "range_shift",
+          "task": "mbpp-92"
+        },
+        {
+          "answer": "```python\ndef eulerian_num(n, m): \n\tif (m > n or n == 0): \n\t\treturn 0 \n\tif (m == 0): \n\t\treturn 1 \n\treturn ((n - m) * eulerian_num(n - 1, m - 1) +(m + 1) * eulerian_num(n - 1, m))\n```",
+          "compared": {
+            "expected": "0",
+            "got": "RecursionError",
+            "input": "(-2, -2)",
+            "inputs": 1,
+            "verdict": "different"
+          },
+          "label": "ge_to_gt",
+          "task": "mbpp-103"
+        },
+        {
+          "answer": "```python\ndef check_integer(text):\n text = text.strip()\n if len(text) < 1:\n    return None\n else:\n     if all(text[i] in \"0123456789\" for i in range(len(text))):\n          return True\n     elif (text[0] in \"+-\") and \\\n         all(text[i] in \"0123456789\" for i in range(1,len(text))):\n         return False\n     else:\n        return False\n```",
+          "compared": {
+            "expected": "True",
+            "got": "False",
+            "input": "('-',)",
+            "inputs": 15,
+            "verdict": "different"
+          },
+          "label": "true_to_false",
+          "task": "mbpp-113"
+        },
+        {
+          "answer": "```python\ndef check_integer(text):\n text = text.strip()\n if len(text) < 1:\n    return None\n else:\n     if all(text[i] in \"0123456789\" for i in range(len(text))):\n          return True\n     elif (text[0] in \"+-\") and \\\n         all(text[i] in \"0123456789\" for i in range(1 + 1,len(text))):\n         return True\n     else:\n        return False\n```",
+          "compared": {
+            "expected": "False",
+            "got": "True",
+            "input": "('+-34512',)",
+            "inputs": 333,
+            "verdict": "different"
+          },
+          "label": "range_shift",
+          "task": "mbpp-113"
+        },
+        {
+          "answer": "… set()\n    for num in range(2, limit+1):\n        if num in amicables:\n            continue\n        sum_fact = sum([fact for fact in range(1, num) if num % fact == 0])\n        sum_fact2 = sum([fact for fact in range(1, sum_fact) if sum_fact % fact == 0])\n        if num == sum_fact2 and num != sum_fact:\n            amicables.add(num)\n            amicables.add(sum_fact2)\n    return sum(amicables)\n```",
+          "compared": {
+            "expected": "0",
+            "got": "'Input must be bigger than 0!'",
+            "input": "(1,)",
+            "inputs": 5,
+            "verdict": "different"
+          },
+          "label": "lt_to_le",
+          "task": "mbpp-123"
+        },
+        {
+          "answer": "```python\ndef multiply_int(x, y):\n    if y <= 0:\n        return -multiply_int(x, -y)\n    elif y == 0:\n        return 0\n    elif y == 1:\n        return x\n    else:\n        return x + multiply_int(x, y - 1)\n```",
+          "compared": {
+            "expected": "0",
+            "got": "RecursionError",
+            "input": "(-2, 0)",
+            "inputs": 3,
+            "verdict": "different"
+          },
+          "label": "lt_to_le",
+          "task": "mbpp-127"
+        },
+        {
+          "answer": "```python\ndef long_words(n, str):\n    word_len = []\n    txt = str.split(\" \")\n    for x in txt:\n        if len(x) >= n:\n            word_len.append(x)\n    return word_len\n```",
+          "compared": {
+            "expected": "['python', 'programming', 'language']",
+            "got": "['python', 'is', 'programming', 'language']",
+            "input": "(2, 'python is a programming language')",
+            "inputs": 7,
+            "verdict": "different"
+          },
+          "label": "gt_to_ge",
+          "task": "mbpp-128"
+        },
+        {
+          "answer": "```python\ndef find_solution(a, b, n):\n\ti = 0\n\twhile i * a < n:\n\t\tif (n - (i * a)) % b == 0: \n\t\t\treturn (i, (n - (i * a)) // b)\n\t\ti = i + 1\n\treturn None\n```",
+          "compared": {
+            "expected": "(0, 0)",
+            "got": "('args', (-1, -1, 0))",
+            "input": "(-1, -1, 0)",
+            "inputs": 2,
+            "verdict": "different"
+          },
+          "label": "le_to_lt",
+          "task": "mbpp-160"
+        },
+        {
+          "answer": "```python\ndef next_power_of_2(n): \n  if n and not n & (n + 1):\n    return n\n\n  count = 0\n  while n != 0: \n    n >>= 1\n    count += 1\n\n  return 1 << count;\n```",
+          "compared": {
+            "expected": "2",
+            "got": "4",
+            "input": "(2,)",
+            "inputs": 2,
+            "verdict": "different"
+          },
+          "label": "minus_to_plus",
+          "task": "mbpp-167"
+        },
+        {
+          "answer": "```python\ndef next_power_of_2(n): \n  if n and not n & (n - 1):\n    return None\n    return n\n\n  count = 0\n  while n != 0: \n    n >>= 1\n    count += 1\n\n  return 1 << count;\n```",
+          "compared": {
+            "expected": "1",
+            "got": "('args', (1,))",
+            "input": "(1,)",
+            "inputs": 1,
+            "verdict": "different"
+          },
+          "label": "return_none",
+          "task": "mbpp-167"
+        }
+      ],
+      "false_rejects": [],
+      "n_correct": 210,
+      "n_wrong": 512,
+      "phi": 0.05859375,
+      "phi_ci95": [
+        0.03987841979893464,
+        0.08259239428705273
+      ],
+      "r": 1.0,
+      "r_ci95": [
+        0.9825872917321365,
+        1.0
+      ],
+      "unfiltered": {
+        "accepted_wrong": 58,
+        "n_wrong": 540,
+        "phi": 0.10740740740740741,
+        "phi_ci95": [
+          0.0825745603088342,
+          0.13663053356828764
+        ]
+      }
+    },
+    "json_schema": {
+      "accepted_correct": 24,
+      "accepted_wrong": 0,
+      "by_label": {
+        "dropped_item": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 2
+        },
+        "extra_field": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 10
+        },
+        "missing_answer": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_author": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_celsius": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_error": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_fahrenheit": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_green": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_id": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_matrix": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_name": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_price": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_primes": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_red": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_sku": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_start": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_status": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "missing_title": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 2
+        },
+        "not_json": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 12
+        },
+        "valid_fenced": {
+          "accepted": 12,
+          "excluded": 0,
+          "n": 12
+        },
+        "valid_plain": {
+          "accepted": 12,
+          "excluded": 0,
+          "n": 12
+        },
+        "wrong_item_type": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 2
+        },
+        "wrong_type_answer": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_celsius": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_id": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_matrix": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_primes": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_red": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_sku": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_status": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 1
+        },
+        "wrong_type_title": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 2
+        }
+      },
+      "false_accepts": [],
+      "false_rejects": [],
+      "n_correct": 24,
+      "n_wrong": 53,
+      "phi": 0.0,
+      "phi_ci95": [
+        0.0,
+        0.06723454630630116
+      ],
+      "r": 1.0,
+      "r_ci95": [
+        0.8575264022774736,
+        1.0
+      ]
+    },
+    "math": {
+      "accepted_correct": 1050,
+      "accepted_wrong": 0,
+      "by_label": {
+        "answer_line": {
+          "accepted": 210,
+          "excluded": 0,
+          "n": 210
+        },
+        "bare": {
+          "accepted": 210,
+          "excluded": 0,
+          "n": 210
+        },
+        "boxed": {
+          "accepted": 210,
+          "excluded": 0,
+          "n": 210
+        },
+        "corrected_later_wrong": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 210
+        },
+        "currency_commas": {
+          "accepted": 210,
+          "excluded": 0,
+          "n": 210
+        },
+        "equation_chain": {
+          "accepted": 210,
+          "excluded": 0,
+          "n": 210
+        },
+        "halved": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 210
+        },
+        "minus_one": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 210
+        },
+        "negated": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 210
+        },
+        "plus_half": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 210
+        },
+        "plus_one": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 210
+        },
+        "times_ten": {
+          "accepted": 0,
+          "excluded": 0,
+          "n": 210
+        }
+      },
+      "false_accepts": [],
+      "false_rejects": [],
+      "n_correct": 1050,
+      "n_wrong": 1470,
+      "phi": 0.0,
+      "phi_ci95": [
+        0.0,
+        0.002506295788564372
+      ],
+      "r": 1.0,
+      "r_ci95": [
+        0.9964929456037164,
+        1.0
+      ]
+    }
+  }
+}

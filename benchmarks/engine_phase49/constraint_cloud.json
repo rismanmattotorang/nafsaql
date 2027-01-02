@@ -1,0 +1,86 @@
+{
+ "what": "constraint",
+ "model": "Qwen3-1.7B-Q4_K_M.gguf",
+ "date": "2027-01-02",
+ "threads": 3,
+ "prefill_threads": 4,
+ "load_1m_before_and_after": [
+  3.5,
+  3.1
+ ],
+ "summary": {
+  "held over free, time for a token": {
+   "ratio_median": 0.9971,
+   "ratios": [
+    1.0625,
+    1.006,
+    0.9834,
+    1.0072,
+    0.9947,
+    0.9958,
+    0.9984,
+    0.8999
+   ]
+  },
+  "same_replies": true,
+  "holds": true
+ },
+ "rows": [
+  {
+   "round": 0,
+   "ask": 0,
+   "free_ms": 35.631,
+   "held_ms": 37.858,
+   "same": true
+  },
+  {
+   "round": 0,
+   "ask": 1,
+   "free_ms": 34.119,
+   "held_ms": 34.325,
+   "same": true
+  },
+  {
+   "round": 0,
+   "ask": 2,
+   "free_ms": 35.239,
+   "held_ms": 34.653,
+   "same": true
+  },
+  {
+   "round": 0,
+   "ask": 3,
+   "free_ms": 34.563,
+   "held_ms": 34.811,
+   "same": true
+  },
+  {
+   "round": 1,
+   "ask": 0,
+   "free_ms": 34.473,
+   "held_ms": 34.29,
+   "same": true
+  },
+  {
+   "round": 1,
+   "ask": 1,
+   "free_ms": 34.033,
+   "held_ms": 33.889,
+   "same": true
+  },
+  {
+   "round": 1,
+   "ask": 2,
+   "free_ms": 34.05,
+   "held_ms": 33.996,
+   "same": true
+  },
+  {
+   "round": 1,
+   "ask": 3,
+   "free_ms": 37.527,
+   "held_ms": 33.769,
+   "same": true
+  }
+ ]
+}

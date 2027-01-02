@@ -24,6 +24,7 @@ use crate::attn;
 use crate::gguf::{f16, Format, Gguf, TensorInfo};
 use crate::kv::KvCache;
 use crate::lbq::Slb;
+use crate::panel;
 use crate::pool::{share, Claims, Pool};
 use crate::quant::{dot_batch, row_bytes, QuantAct};
 use crate::tokenizer::Tokenizer;
@@ -470,11 +471,45 @@ fn claim_rows(nb: usize) -> usize {
     }
 }
 
+thread_local! {
+    /// The calling thread's packed activations, kept between products so that they are allocated once.
+    static PANEL: std::cell::Cell<panel::Panel> = std::cell::Cell::default();
+}
+
 /// One matrix of a fused matmul group, and where its output goes.
 #[derive(Clone, Copy)]
 struct MatJob<'a> {
     w: &'a TensorInfo,
     out: OutPtr,
+}
+
+/// Rows `lo..hi` of one job against the packed activations. A function of its own, never inlined: inside `matmul_group`
+/// its buffer and code made the loop beside it, which writes tokens, slower (`benchmarks/engine_phase49`).
+///
+/// # Safety
+/// No other thread writes these rows of the job's output, and the output outlives the call.
+#[inline(never)]
+unsafe fn packed_rows(
+    panel: &panel::Panel,
+    j: &MatJob,
+    bytes: &[u8],
+    rb: usize,
+    lo: usize,
+    hi: usize,
+) {
+    let rows = j.w.dims[1] as usize;
+    let mut tmp = [0.0f32; panel::ROWS * panel::ACTS];
+    for r0 in (lo..hi).step_by(panel::ROWS) {
+        let r1 = (r0 + panel::ROWS).min(hi);
+        for g in 0..panel.groups() {
+            let (b0, width) = (g * panel::ACTS, panel.width(g));
+            panel.dot_rows(j.w.kind, &bytes[r0 * rb..r1 * rb], rb, g, &mut tmp);
+            for (i, &v) in tmp[..(r1 - r0) * width].iter().enumerate() {
+                let (r, b) = (r0 + i / width, b0 + i % width);
+                j.out.set(b * rows + r, v);
+            }
+        }
+    }
 }
 
 // nafs-aql: where each row of a batch writes and reads its attention cache.
@@ -996,6 +1031,14 @@ impl Model {
         // the system has descheduled does not hold the whole pass back (`pool::Claims`). A block is a few tens of
         // microseconds of work: 64 rows against one activation, fewer as the batch widens.
         let claims = Claims::new(total, pool.width(), claim_rows(nb));
+        // nafs-aql (Phase 49): a prompt chunk's activations are packed once for all the jobs, which share them.
+        let n_in = jobs[0].w.dims[0] as usize;
+        let packed = jobs.iter().any(|j| panel::applies(j.w.kind, n_in, nb));
+        let mut store = PANEL.take();
+        if packed {
+            store.fill(acts);
+        }
+        let panel = &store;
         pool.run(|wk, _| {
             let mut tmp = [0.0f32; MAX_BATCH];
             claims.drain(wk, |lo, hi| {
@@ -1007,6 +1050,12 @@ impl Model {
                     if a < z {
                         let rb = row_bytes(j.w.kind, n);
                         let bytes = self.g.bytes(j.w);
+                        if packed && panel::applies(j.w.kind, n, nb) {
+                            // SAFETY: as below.
+                            unsafe { packed_rows(panel, j, bytes, rb, a - off, z - off) };
+                            off += rows;
+                            continue;
+                        }
                         for r in (a - off)..(z - off) {
                             dot_batch(j.w.kind, &bytes[r * rb..(r + 1) * rb], acts, &mut tmp[..nb]);
                             for (b, &v) in tmp[..nb].iter().enumerate() {
@@ -1023,6 +1072,7 @@ impl Model {
                 }
             });
         });
+        PANEL.set(store);
         // Counted once per matrix: the bytes crossed the memory interface once,
         // however many activations reused them.
         for j in jobs {
@@ -1390,7 +1440,11 @@ impl Model {
             // element by element), then quantised once, vectorised, on this thread.
             let g = SharedBuf(st8.hb.as_mut_ptr());
             pool.run(|wk, nw| {
-                let (lo, hi) = share(f, wk, nw);
+                // nafs-aql: whole vectors only (`f` is a multiple of 32, which `fill` asserts). With a ragged split the
+                // ends went through the scalar `exp`, so a row's last bits, and after activation quantising its
+                // logits, depended on the thread count and on whether another row shared the step.
+                let (lo, hi) = share(f / 32, wk, nw);
+                let (lo, hi) = (lo * 32, hi * 32);
                 // SAFETY: `share` gives each worker a disjoint range of the row.
                 let gs = unsafe { g.slice(lo, hi - lo) };
                 crate::vmath::swiglu(gs, &up[lo..hi]);

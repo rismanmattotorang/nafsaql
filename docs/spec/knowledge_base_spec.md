@@ -13,7 +13,8 @@ from them by vector RAG, GraphRAG, Memorilla memory tokens, or a hybrid. A Memor
 fine-tuned on a knowledge base. Everything runs on the reference CPU machine.
 
 Out of scope: OCR of scanned PDFs and images, spreadsheets, audio and video, multi-tenant permissions beyond the
-gateway's existing token auth, and Stage 1–2 Memorilla pre-training on this machine (a GPU recipe is delivered instead).
+gateway's existing token auth, and Stage 1–2 Memorilla pre-training, on this machine or on a GPU (a recipe is delivered for reference; dropped from scope
+on 2 January 2027 because Nafs-Aql is CPU only, [decision 036](../decisions/036-cpu-only-scope.md)).
 
 ## 2. Components
 
@@ -118,7 +119,7 @@ gateway's existing token auth, and Stage 1–2 Memorilla pre-training on this ma
   base's. Initialisation: zero projection weights and the placeholder's embedding as bias (the untrained module returns
   the plain prompt). Not built: resume after a crash.
 - **FR-K43** A GPU recipe (`training/memorilla/`) to pre-train Stages 1–2 for our encoder/decoder pair with the
-  reference PyTorch code, with a cost estimate derived from measured per-example times.
+  reference PyTorch code, with a cost estimate derived from measured per-example times. Delivered; running it is out of scope (decision 036).
 
 Phase 21 (retrieval and graph upgrade; the gap analysis and the reasoning are in
 [`graph_rag_upgrade_spec.md`](graph_rag_upgrade_spec.md)):

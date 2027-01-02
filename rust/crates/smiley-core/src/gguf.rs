@@ -305,6 +305,11 @@ impl Gguf {
         Ok(g)
     }
 
+    // nafs-aql: the whole file, for the identity of what was computed from it (Phase 49, `store::Identity`).
+    pub fn raw(&self) -> &[u8] {
+        &self.map
+    }
+
     /// The raw block bytes of a tensor, straight out of the map. No copy.
     pub fn bytes(&self, t: &TensorInfo) -> &[u8] {
         let s = self.data_start + t.offset as usize;

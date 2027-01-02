@@ -30,9 +30,11 @@
     <nav class="site-nav" id="site-nav" aria-label="Main">
       <ul>
         <li><a href="index.html">Product</a></li>
+        <li><a href="serving.html">Serving</a></li>
         <li><a href="how-it-works.html">How it works</a></li>
         <li><a href="use-cases.html">Use cases</a></li>
         <li><a href="evidence.html" aria-current="page">Evidence</a></li>
+        <li><a href="research.html">Research</a></li>
         <li><a href="docs.html">Docs</a></li>
         <li><a class="nav-gh" href="https://github.com/rismanmattotorang/nafsaql">GitHub</a></li>
       </ul>
@@ -53,6 +55,7 @@
       <li><a href="#method">Method</a></li>
       <li><a href="#headline">Headline numbers</a></li>
       <li><a href="#release">The 0.2.0 engine</a></li>
+      <li><a href="#packs-050">Knowledge packs 0.5.0</a></li>
       <li><a href="#release-040">Release 0.4.0</a></li>
       <li><a href="#checkers">Checker quality</a></li>
       <li><a href="#compare">How it compares</a></li>
@@ -261,6 +264,28 @@
   </div>
 </section>
 
+<section class="section section-tight section-alt" id="packs-050" aria-labelledby="p050-title">
+  <div class="wrap">
+    <div class="section-head">
+      <span class="eyebrow">Version 0.5.0 · Knowledge packs</span>
+      <h2 id="p050-title">Questions about real web pages.</h2>
+      <p>Two groups of Wikipedia articles, nine pages of a web book and a research paper: 22 pages, 647 passages. Forty questions were written before the run, four of which the pages do not cover.</p>
+    </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Knowledge packs measured">
+      <table class="data">
+        <thead><tr><th scope="col">What</th><th scope="col">Result</th><th scope="col">Note</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Right passage in the first four</th><td class="n">30 of 36</td><td>31 in the first eight; words and meaning together</td></tr>
+          <tr><th scope="row">Right answer, quick model alone</th><td class="n">31 of 36</td><td>32 in the two runs before; judged by patterns written beforehand; median 11 s on a four-core cloud machine</td></tr>
+          <tr><th scope="row">Questions not covered, declined</th><td class="n">4 of 4</td><td>0 of 4 before a fix made because of this test</td></tr>
+          <tr><th scope="row">Passages kept after an edit</th><td class="n">96.7&nbsp;%</td><td>One sentence added to a page, ten places, 13 pages</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">A small sample with questions of our own. Sources: <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/decisions/033-knowledge-packs-phase48.md">decision 033</a> and the <a href="https://github.com/rismanmattotorang/nafsaql/tree/main/benchmarks/packs_phase48">stored runs</a>.</p>
+  </div>
+</section>
+
 <section class="section section-tight" id="release-040" aria-labelledby="r040-title">
   <div class="wrap">
     <div class="section-head">
@@ -341,7 +366,7 @@
       <table class="data">
         <thead><tr><th scope="col">Idea</th><th scope="col">What was measured</th><th scope="col">Verdict</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Speculative decoding</th><td>EAGLE-3 heads: 1.04× and 0.99× decode at about 50&nbsp;% acceptance. A draft model and n-gram drafts: 6.5 against 7.3 tokens a second. n-gram self-speculation: best 1.12×, worst 0.84×.</td><td>Verifying drafts costs real compute on four cores. Not adopted.</td></tr>
+          <tr><th scope="row">Speculative decoding</th><td>EAGLE-3 heads: 1.04× and 0.99× decode at about 50&nbsp;% acceptance. A draft model and n-gram drafts: 6.5 against 7.3 tokens a second. n-gram self-speculation: best 1.12×, worst 0.84×.</td><td>Verifying drafts costs real compute on four cores. Not adopted in these forms. The engine's own version, which guesses only from the text already in the conversation and pauses itself, is on: 1.05× to 1.78× with the quick model on a cloud machine, with the same replies.</td></tr>
           <tr><th scope="row">1-bit weights</th><td>Qwen3-1.7B at 0.98 bits per weight answers 0 of 12 exact-answer prompts, against 9 for the dense model.</td><td>Off until trained factors exist.</td></tr>
           <tr><th scope="row">Concurrent hedging on the reasoning model</th><td>Batched decoding gains fall from 2.7× to 1.5× between a short context and 1,600 tokens. On 8 hard code items: 4 of 8 hedged against 4 of 8 and 3 of 8 sequential, no faster on failing items.</td><td>Implemented, off by default.</td></tr>
           <tr><th scope="row">A larger embedding model</th><td>A 4B embedder improves search by meaning alone (reworded questions first 0.25 to 0.45) but not the combined search that ships: best pooled score over 69 questions 0.804 for the 0.6B model against 0.787, at about four times the embedding time.</td><td>The 0.6B embedder stays. See <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/decisions/017-embedder-and-headtohead.md">decision 017</a>.</td></tr>
@@ -414,15 +439,17 @@ ROUNDS=5 benchmarks/headtohead/run.sh   # the comparison above</code></pre>
     <div class="footer-grid">
       <div class="footer-brand">
         <a class="brand" href="index.html"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
-        <p>An AI assistant on four CPU cores: a quick model, a careful model, and a checker that decides where one exists.</p>
+        <p>Semantic Duo LLM serving on the CPU: a quick model, a careful model, and a checker that decides where one exists.</p>
       </div>
       <div>
         <h2>Site</h2>
         <ul>
           <li><a href="index.html">Product</a></li>
+          <li><a href="serving.html">Serving</a></li>
           <li><a href="how-it-works.html">How it works</a></li>
           <li><a href="use-cases.html">Use cases</a></li>
           <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="research.html">Research</a></li>
           <li><a href="docs.html">Docs</a></li>
         </ul>
       </div>
@@ -446,7 +473,7 @@ ROUNDS=5 benchmarks/headtohead/run.sh   # the comparison above</code></pre>
       </div>
     </div>
     <div class="footer-legal">
-      <p>Nafs-Aql version 0.4.0 (2026-12-25), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
+      <p>Nafs-Aql version 0.5.0 (2027-01-02), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
       <p>This site sets no cookies and loads nothing from third parties. It is hosted on GitHub Pages, which logs visitors' IP addresses.</p>
     </div>
   </div>

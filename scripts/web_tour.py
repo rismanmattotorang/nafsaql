@@ -19,7 +19,7 @@ import websocket
 args = sys.argv[1:]
 BASE = args[args.index("--base") + 1] if "--base" in args else "http://127.0.0.1:8080"
 OUT = args[args.index("--out") + 1] if "--out" in args else "web_tour"
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 PORT = 9341
 W, H = 1280, 820
 
@@ -49,7 +49,7 @@ class Tab:
         end = time.time() + secs
         while time.time() < end:
             try:
-                if self.js(expr):
+                if self.js(f"!!({expr})"):  # an element itself comes back as {}, which Python reads as false
                     return True
             except RuntimeError:
                 pass
@@ -135,6 +135,53 @@ def ask(tab, text, secs):
     return done, answer(tab), time.time() - t
 
 
+PACK_URL = "https://en.wikipedia.org/wiki/Western_barn_owl"  # the page both tours read (desktop/src/tour.rs)
+
+
+def packs(tab):
+    """Knowledge packs (Phase 48): look at a web page, add it, study it, search and ask within it."""
+    kb = api("POST", "/v1/kb", {"name": "Tour pack", "description": "Made by the tour; deleted at its end"})["id"]
+    q = lambda s: f"document.querySelector({json.dumps(s)})"
+    tab.go("#/")
+    tab.go("#/knowledge")
+    tab.until(f"[...document.querySelectorAll('#kbList .kb-item')].some(x => x.innerText.includes('Tour pack'))", 20)
+    tab.js("[...document.querySelectorAll('#kbList .kb-item')].find(x => x.innerText.includes('Tour pack')).click()")
+    tab.until(q("#pkUrl"), 20)
+    tab.js(f"{q('#pkUrl')}.value = {json.dumps(PACK_URL)}; {q('#pkLook')}.click()")
+    ok = tab.until(q("#pkAdd"), 90)
+    title = tab.js(f"{q('#pkPlan h4')}?.innerText || {q('#pkPlan')}?.innerText || ''")
+    check(tab, "packs-look", ok, f"a web address was read and a plan suggested: {short(title)}")
+    tab.js(q("[data-scope=page]") + ".click()")
+    tab.js(q("#pkAdd") + ".click()")
+    ok = tab.until("/Ready|Indexing/.test(document.querySelector('#pkUnits .kb-state')?.innerText || '')", 120)
+    unit = api("GET", f"/v1/kb/{kb}/units")["units"][0]
+    tab.js(q("#pkUnits [data-a=open]") + ".click()")
+    time.sleep(1.2)
+    check(tab, "packs-add", ok and unit["pages"] > 0, f"the source is ready with {unit['pages']} page(s)")
+    tab.js(q("#pkUnits [data-a=study]") + ".click()")
+    ok = tab.until("document.querySelectorAll('.pk-terms .rchip').length > 4", 30)
+    k = tab.js("document.querySelectorAll('.pk-terms .rchip').length")
+    check(tab, "packs-study", ok, f"the source shows its outline and {k} key terms")
+    tab.js(q("#modal") + ".close()")
+    tab.js(f"(() => {{ const w = {q('#kbWithin')}; w.value = {json.dumps(unit['id'])}; w.dispatchEvent(new Event('change', {{bubbles: true}})); const i = {q('#kbQ')}; i.value = 'what do barn owls eat'; i.closest('form').requestSubmit(); }})()")
+    ok = tab.until("document.querySelectorAll('#kbResults .kb-hit').length > 0", 60)
+    k = tab.js("document.querySelectorAll('#kbResults .kb-hit').length")
+    check(tab, "packs-search", ok, f"a search within that source found {k} passages")
+    tab.js(q("#kbCriteria") + ".click()")
+    ok = tab.until(q("#crAbout"), 20)
+    check(tab, "packs-rules", ok, "the rules for what belongs in the pack")
+    tab.js(q("#modal") + ".close()")
+    tab.js(q("#pkUnits [data-a=ask]") + ".click()")
+    time.sleep(1.5)
+    done, a, secs = ask(tab, "What do barn owls mostly eat?", 240)
+    k = tab.js("(() => { const m = [...document.querySelectorAll('#inner .msg.bot')].pop(); return m ? m.querySelectorAll('a[href*=\"wikipedia.org\"]').length : 0; })()")
+    check(tab, "packs-ask", done and k > 0 and has(a, ["rodent", "mammal", "vole", "mice", "mouse"]), f"{secs:.0f} s, {k} passages with their web page: {short(a)}")
+    api("DELETE", f"/v1/kb/{kb}")
+    tab.go("#/knowledge")
+    ok = tab.until("document.querySelector('#kbList') && ![...document.querySelectorAll('#kbList .kb-item')].some(x => x.innerText.includes('Tour pack'))", 20)
+    check(tab, "packs-delete", ok, "the pack was deleted again")
+
+
 def run(tab):
     ok = tab.until("document.querySelector('#backendPill')?.textContent.includes('Ready')", 60)
     check(tab, "start", ok, "the page opened and the gateway answered its health check" if ok else "not ready in 60 s")
@@ -200,7 +247,8 @@ def run(tab):
     time.sleep(0.4)
     k = tab.js("document.querySelectorAll('#palList [role=option], #palList > *').length")
     check(tab, "palette", k > 0, f"the palette lists {k} entries for “learn”")
-    tab.js("document.querySelector('#palette')?.remove()")
+    # Closed as a person would: removing the element would leave its Enter key listening and open Learn later.
+    tab.js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))")
 
     # ---- Learn ----
     tab.go("#/learn")
@@ -277,7 +325,9 @@ def run(tab):
     tab.js("(() => { const a = [...document.querySelectorAll('#kbList .kb-item')]; const b = a.find(x => /nafs/i.test(x.innerText)) || a[0]; if (b && !b.classList.contains('on')) b.click(); })()")
     tab.until("document.querySelectorAll('#kbDocs tr, #kbDocs .doc, #kbDocs li, #kbDocs [data-doc]').length > 0", 30)
     nd = tab.js("document.querySelectorAll('#kbDocs tbody tr, #kbDocs .doc, #kbDocs li, #kbDocs [data-doc]').length")
-    check(tab, "knowledge", ok and nd > 0, f"{nb} knowledge bases; the one opened lists {nd} documents")
+    check(tab, "knowledge", ok and nd > 0, f"{nb} knowledge packs; the one opened lists {nd} documents")
+
+    packs(tab)
 
     tab.go("#/files")
     tab.until("document.querySelectorAll('#fsList [data-u]').length > 0", 20)
@@ -322,6 +372,34 @@ def run(tab):
         if r.get("name") == "Web tour room":
             api("DELETE", f"/v1/rooms/{r['room_id']}")
 
+    # ---- Speed and Decide (Phase 49) ----
+    def insight(route):
+        tab.go(route)
+        time.sleep(0.8)
+        if tab.js("!!document.querySelector('#stubAdv')"):  # the Insights pages ask for Advanced mode first
+            tab.js("document.querySelector('#stubAdv').click()")
+    insight("#/bench")
+    ok = tab.until("document.querySelectorAll('#spCard dl').length > 0 && !document.querySelector('#spCard .card-b.empty')", 20)
+    speed = api("GET", "/v1/system/speed")["models"]
+    check(tab, "speed-this-computer", ok and all(m.get("ok") for m in speed), f"{speed[0].get('cpu')}: {speed[0].get('kernels')}")
+    tab.js("document.querySelector('#spCal').click()")
+    time.sleep(0.5)
+    tab.js("[...document.querySelectorAll('dialog[open] button')].find(b => b.textContent === 'Calibrate').click()")
+    started = tab.until("!!document.querySelector('#spStop')", 20)
+    ended = tab.until("!!document.querySelector('#spCal')", 1800)
+    done = all(m.get("calibrated") for m in api("GET", "/v1/system/speed")["models"])
+    check(tab, "speed-calibrated", started and ended and done, "both models were timed, and the page shows before and after")
+    tab.go("#/decide")
+    tab.until("!!document.querySelector('#dcText')", 10)
+    tab.js("document.querySelector('#dcAdd').click()")
+    tab.js("""(() => { const q = [...document.querySelectorAll('.dcq')]; const set = (r, k, v) => { r.querySelector(`[data-k=${k}]`).value = v; };
+      document.querySelector('#dcText').value = 'The parcel came two weeks late and nobody answered my emails. I want my money back.';
+      set(q[0], 'question', 'Is the writer unhappy?'); set(q[1], 'question', 'What is it about?'); set(q[1], 'type', 'choice');
+      q[1].querySelector('[data-k=type]').onchange(); set(q[1], 'options', 'a late parcel, a recipe, praise'); document.querySelector('#dcGo').click(); })()""")
+    done = tab.until("document.querySelectorAll('#dcOut section').length === 2", 120)
+    a = tab.js("[...document.querySelectorAll('#dcOut section p b')].map(x => x.textContent)") or ["", ""]
+    check(tab, "decide", done and a == ["Yes", "a late parcel"], f"unhappy: {a[0]}; about: {a[-1]}")
+
     # ---- Status, Settings ----
     tab.go("#/system")
     time.sleep(2.5)
@@ -338,13 +416,17 @@ def run(tab):
     tab.js("document.querySelector('#mdlRole [data-r=system2]').click()")
     time.sleep(0.5)
     n2 = tab.js("document.querySelectorAll('#mdlRoot h4 + .mdl-list .mdl').length") or 0
-    defaults = tab.js("document.querySelectorAll('#mdlRoot .tag').length && [...document.querySelectorAll('#mdlRoot .tag')].filter(x => x.textContent === 'Default').length")
+    defaults = tab.js("document.querySelectorAll('#mdlRoot .tag').length && [...document.querySelectorAll('#mdlRoot .tag')].filter(x => /^(Default|Best fit)/.test(x.textContent)).length")
     check(tab, "models-catalog", ok and n2 >= 4 and defaults == 1, f"Settings lists models for the reasoning model ({n2}); one default shown per role")
     tab.js("document.querySelector('#mdlRole [data-r=system1]').click()")
     time.sleep(0.4)
     tab.js("document.querySelector('#mdlQ').value = 'qwen3 gguf'; document.querySelector('#mdlGo').click()")
     found = tab.until("document.querySelectorAll('#mdlRoot [data-repo]').length > 0", 40)
     check(tab, "models-search", found, "a Hugging Face search lists models a processor can run, with each engine's verdict")
+    tab.js("document.querySelector('#mdlUpd').click()")
+    time.sleep(0.5)
+    ok = tab.until("!document.querySelector('#mdlUpd').disabled && /Up to date|Update \\(|Could not be checked|No longer listed|Source not known/.test(document.querySelector('#mdlRoot').textContent)", 90)
+    check(tab, "models-updates", ok, "each model on this computer was compared with the file Hugging Face lists now")
     tab.js(f"document.querySelector('[data-dl][data-file=\"{TEST_FILE}\"]').click()")
     time.sleep(6)
     prog = tab.js("!!document.querySelector('#mdlRoot .mdl-dl .progress') || /downloaded and checked/.test(document.querySelector('#mdlRoot')?.textContent || '')")
@@ -370,7 +452,7 @@ def run(tab):
 def main():
     os.makedirs(OUT, exist_ok=True)
     prof = tempfile.mkdtemp(prefix="nafs-webtour-")
-    chrome = subprocess.Popen([CHROME, "--headless=new", f"--remote-debugging-port={PORT}", f"--user-data-dir={prof}",
+    chrome = subprocess.Popen([CHROME, "--headless=new", *(["--no-sandbox"] if os.geteuid() == 0 else []), f"--remote-debugging-port={PORT}", f"--user-data-dir={prof}",
                                "--no-first-run", "--no-default-browser-check", f"--window-size={W},{H}", "about:blank"],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:

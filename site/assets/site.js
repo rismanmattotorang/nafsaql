@@ -56,6 +56,7 @@
     }
 
     reveals();
+    runs();
 
     var blocks = document.querySelectorAll("[data-copy]");
     Array.prototype.forEach.call(blocks, function (block) {
@@ -77,6 +78,49 @@
       });
       bar.appendChild(btn);
     });
+  }
+
+  /* The recorded runs on the home page become tabs. Without this script they stand one after the other. */
+  function runs() {
+    var box = document.querySelector(".runs");
+    if (!box) { return; }
+    var panels = Array.prototype.slice.call(box.querySelectorAll(".run"));
+    var bar = document.createElement("div");
+    bar.className = "run-tabs";
+    bar.setAttribute("role", "tablist");
+    bar.setAttribute("aria-label", "Recorded runs");
+    var tabs = panels.map(function (p, i) {
+      var steps = p.querySelectorAll(".lane li");
+      Array.prototype.forEach.call(steps, function (li, k) { li.style.setProperty("--i", k); });
+      p.style.setProperty("--n", steps.length);
+      p.setAttribute("role", "tabpanel");
+      p.setAttribute("aria-labelledby", "tab-" + i);
+      p.tabIndex = 0;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.id = "tab-" + i;
+      b.textContent = p.getAttribute("data-tab");
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-controls", p.id);
+      b.addEventListener("click", function () { pick(i, true); });
+      b.addEventListener("keydown", function (ev) {
+        var d = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
+        if (d) { ev.preventDefault(); var n = (i + d + tabs.length) % tabs.length; pick(n, true); tabs[n].focus(); }
+      });
+      bar.appendChild(b);
+      return b;
+    });
+    function pick(n, play) {
+      panels.forEach(function (p, i) {
+        p.hidden = i !== n;
+        p.classList.remove("play");
+        tabs[i].setAttribute("aria-selected", i === n ? "true" : "false");
+        tabs[i].tabIndex = i === n ? 0 : -1;
+      });
+      if (play) { void panels[n].offsetWidth; panels[n].classList.add("play"); }
+    }
+    box.parentNode.insertBefore(bar, box);
+    pick(Math.min(1, panels.length - 1), false);
   }
 
   /* Sections rise into place as they are scrolled to. Without IntersectionObserver, or when the visitor asked

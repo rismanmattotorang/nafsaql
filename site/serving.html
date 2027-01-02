@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serving two models on a CPU: the Nafs-Aql engine</title>
+<meta name="description" content="How Nafs-Aql serves a quick and a careful language model from four CPU cores: reuse, formats held token by token, decisions, conversations kept on disk, and what each is worth.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://rismanmattotorang.github.io/nafsaql/serving.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Nafs-Aql">
+<meta property="og:url" content="https://rismanmattotorang.github.io/nafsaql/serving.html">
+<meta property="og:title" content="Serving two models on a CPU: the Nafs-Aql engine">
+<meta property="og:description" content="How Nafs-Aql serves a quick and a careful language model from four CPU cores: reuse, formats held token by token, decisions, conversations kept on disk, and what each is worth.">
+<meta property="og:image" content="https://rismanmattotorang.github.io/nafsaql/assets/img/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Nafs-Aql: two linked rings, teal and amber, and the words Fast when it can. Careful when it must.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/site.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<!-- HEADER -->
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="index.html" aria-label="Nafs-Aql home"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Menu">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <nav class="site-nav" id="site-nav" aria-label="Main">
+      <ul>
+        <li><a href="index.html">Product</a></li>
+        <li><a href="serving.html" aria-current="page">Serving</a></li>
+        <li><a href="how-it-works.html">How it works</a></li>
+        <li><a href="use-cases.html">Use cases</a></li>
+        <li><a href="evidence.html">Evidence</a></li>
+        <li><a href="research.html">Research</a></li>
+        <li><a href="docs.html">Docs</a></li>
+        <li><a class="nav-gh" href="https://github.com/rismanmattotorang/nafsaql">GitHub</a></li>
+      </ul>
+    </nav>
+    <button class="icon-btn theme-toggle" type="button" aria-label="Switch theme">
+      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+<!-- /HEADER -->
+<main id="main">
+
+<section class="page-hero">
+  <div class="wrap">
+    <p class="eyebrow"><b>Serving</b> Smiley Core</p>
+    <h1>Two models on one CPU, without doing the same work twice.</h1>
+    <p class="lead">A duo of language models is only useful if the second one is ready when it is needed. On a CPU, writing tokens is limited by memory speed, so the gains come from reading once, reusing it, and asking the careful model only when it pays.</p>
+    <ul class="toc" aria-label="On this page">
+      <li><a href="#path">One question, step by step</a></li>
+      <li><a href="#engine">What the engine does</a></li>
+      <li><a href="#measured">Measured</a></li>
+      <li><a href="#api">Serve your own app</a></li>
+      <li><a href="#not">What did not pay</a></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section section-tight section-alt" id="path" aria-labelledby="path-t">
+  <div class="wrap">
+    <div class="section-head"><h2 id="path-t">One question, step by step.</h2></div>
+    <ol class="flow">
+      <li class="s1"><b>Read once</b><p>The start of the conversation is already in memory, or on disk after a restart. Only the new words are read.</p></li>
+      <li class="s1"><b>Draft</b><p>Qwen3-1.7B writes an answer. If you asked for a form, each token is held to it.</p></li>
+      <li class="chk"><b>Check</b><p>Maths, tests and schemas are checked exactly. The gate weighs the error it expects against the wait.</p></li>
+      <li class="s2"><b>Reason</b><p>Only when it pays: Qwen3-4B-Thinking, which read the conversation while you were reading.</p></li>
+      <li class="chk"><b>Check again</b><p>The answer is labelled by what was actually checked, or the assistant says it is not sure.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="engine" aria-labelledby="engine-t">
+  <div class="wrap">
+    <div class="section-head"><p class="eyebrow">What the engine does</p><h2 id="engine-t">Built for the processor you already have.</h2>
+    <p>Smiley Core is ParagonCorp's inference engine, written in Rust and built into this repository. It reads GGUF files and needs no GPU.</p></div>
+    <div class="ruled g3 grid">
+      <div><span class="num">PROCESSORS</span><h3>The right arithmetic, and proof of it</h3><p>AVX2, AVX-512 with VNNI, and NEON. Each set is compared with plain code at every start, and the engine steps down by itself if one does not agree.</p></div>
+      <div><span class="num">FORM</span><h3>Replies that keep their format</h3><p>JSON Schema, a list of choices or a pattern is enforced token by token. A reply cut short is reported as cut short, never as complete JSON.</p></div>
+      <div><span class="num">DECISIONS</span><h3>Probabilities instead of prose</h3><p>Up to 64 questions about one text: yes or no, a choice, or a score. The text is read once and nothing is written.</p></div>
+      <div><span class="num">GUESSING AHEAD</span><h3>Faster where text repeats</h3><p>Wording already in the conversation is tried first, several tokens at a time. A gate measures whether it helps and stops when it does not. The reply is the same.</p></div>
+      <div><span class="num">CONVERSATIONS</span><h3>Kept over a restart</h3><p>What was read is saved to disk, with a checksum, and read back. Private chats and rooms are never saved. Deleting a chat deletes its copy.</p></div>
+      <div><span class="num">CALIBRATION</span><h3>Tuned on your computer</h3><p>It tries a few settings in turns and keeps one only if it is more than 3&nbsp;% faster. It refuses to run while answers are being written.</p></div>
+    </div>
+    <div class="split" style="margin-top:88px">
+      <div><h3>See it on the Speed page</h3><p>Settings, then Speed, shows the processor that was found, whether guessing ahead is helping, and how much is saved on disk.</p><p>Decide, in the same place, turns a text and a few questions into probabilities.</p></div>
+      <figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>127.0.0.1:8080</span></div><img src="assets/img/decide.png" width="1440" height="900" loading="lazy" decoding="async" alt="The Decide page: a text, three questions about it, and a probability bar for each possible answer."></div><figcaption>@@DECIDE@@</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="measured" aria-labelledby="measured-t">
+  <div class="wrap">
+    <div class="section-head"><p class="eyebrow">Measured</p><h2 id="measured-t">What each idea is worth.</h2><p>These were measured on a cloud virtual machine with 4 cores of an Intel Xeon with AVX-512, with nothing else running. They are not figures of the i3 reference machine used elsewhere on this site.</p></div>
+    <div class="grid g2">
+      <div><ul class="bars">
+        <li><div class="bar-label">Code edits <span>quick model, speed with guessing ahead</span></div><div class="bar-row"><span>off</span><span class="bar-track"><span class="bar-fill" style="width:56%"></span></span><span class="bar-val">1.00×</span></div><div class="bar-row"><span>on</span><span class="bar-track"><span class="bar-fill after" style="width:100%"></span></span><span class="bar-val">1.78×</span></div></li>
+        <li><div class="bar-label">Extraction <span>quick model</span></div><div class="bar-row"><span>off</span><span class="bar-track"><span class="bar-fill" style="width:79%"></span></span><span class="bar-val">1.00×</span></div><div class="bar-row"><span>on</span><span class="bar-track"><span class="bar-fill after" style="width:100%"></span></span><span class="bar-val">1.26×</span></div></li>
+        <li><div class="bar-label">Answers from passages <span>quick model</span></div><div class="bar-row"><span>off</span><span class="bar-track"><span class="bar-fill" style="width:87%"></span></span><span class="bar-val">1.00×</span></div><div class="bar-row"><span>on</span><span class="bar-track"><span class="bar-fill after" style="width:100%"></span></span><span class="bar-val">1.15×</span></div></li>
+        <li><div class="bar-label">New text <span>quick model</span></div><div class="bar-row"><span>off</span><span class="bar-track"><span class="bar-fill" style="width:95%"></span></span><span class="bar-val">1.00×</span></div><div class="bar-row"><span>on</span><span class="bar-track"><span class="bar-fill after" style="width:100%"></span></span><span class="bar-val">1.05×</span></div></li>
+      </ul><p class="table-note">36 of 36 replies were the same with it on and off. On the careful model the gains were 1.04, 1.19, 1.15 and 1.01.</p></div>
+      <div><ul class="bars">
+        <li><div class="bar-label">Next turn after a restart, 285 tokens <span>time; lower is better</span></div><div class="bar-row"><span>again</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="bar-val">1.00</span></div><div class="bar-row"><span>saved</span><span class="bar-track"><span class="bar-fill after" style="width:14%"></span></span><span class="bar-val">0.14</span></div></li>
+        <li><div class="bar-label">The same, 835 tokens <span></span></div><div class="bar-row"><span>again</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="bar-val">1.00</span></div><div class="bar-row"><span>saved</span><span class="bar-track"><span class="bar-fill after" style="width:5%"></span></span><span class="bar-val">0.05</span></div></li>
+        <li><div class="bar-label">The same, 2,435 tokens <span></span></div><div class="bar-row"><span>again</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="bar-val">1.00</span></div><div class="bar-row"><span>saved</span><span class="bar-track"><span class="bar-fill after" style="width:2%"></span></span><span class="bar-val">0.02</span></div></li>
+        <li><div class="bar-label">Reading a prompt <span>against the 0.4.0 engine</span></div><div class="bar-row"><span>0.4.0</span><span class="bar-track"><span class="bar-fill" style="width:100%"></span></span><span class="bar-val">1.00</span></div><div class="bar-row"><span>0.5.0</span><span class="bar-track"><span class="bar-fill after" style="width:81%"></span></span><span class="bar-val">0.79–0.83</span></div></li>
+      </ul><p class="table-note">Writing speed is the same as in 0.4.0, and holding a reply to a pattern added nothing measurable.</p></div>
+    </div>
+    <div class="table-wrap" style="margin-top:40px"><table class="data"><caption>Decisions, on 128 questions in five held-out parts</caption>
+      <thead><tr><th scope="col">Model</th><th scope="col">Right</th><th scope="col">Calibration error before</th><th scope="col">After</th></tr></thead>
+      <tbody><tr><th scope="row">Qwen3-1.7B (quick)</th><td class="n">92.2 %</td><td class="n">0.071</td><td class="n">0.050</td></tr>
+      <tr><th scope="row">Qwen3-4B-Thinking (careful)</th><td class="n">98.4 %</td><td class="n">0.014</td><td class="n">0.014</td></tr></tbody></table></div>
+    <p class="table-note">Runs: <a href="https://github.com/rismanmattotorang/nafsaql/tree/main/benchmarks/engine_phase49">engine</a>, <a href="https://github.com/rismanmattotorang/nafsaql/tree/main/benchmarks/decide">decisions</a>. The specification, with the state of each requirement: <a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/spec/cpu_engine.md">cpu_engine.md</a>.</p>
+  </div>
+</section>
+
+<section class="section band" id="api" aria-labelledby="api-t">
+  <div class="wrap"><div class="cols" style="align-items:center">
+    <div class="c5"><p class="eyebrow">Serve your own app</p><h2 id="api-t">An API on your own machine.</h2><p class="lead" style="margin-top:20px">The gateway chooses the model, checks the answer and returns the label. The engines also speak the usual chat-completions format, each on its own port.</p>
+    <p style="margin-top:22px"><a class="card-link" href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/api/api_reference.md">API reference</a></p></div>
+    <div class="c7"><div class="terminal" data-copy><div class="terminal-bar"><i></i><i></i><i></i><span>Ask, with a check</span></div>
+<pre tabindex="0" role="region" aria-label="Two example requests"><code><span class="c"># The duo: a draft, a check, and the careful model only if needed</span>
+<span class="p">$ </span><span data-cmd>curl -s 127.0.0.1:8080/v1/chat -H 'Content-Type: application/json' -d '{
+  "messages": [{"role": "user", "content": "What is 17 * 23?"}],
+  "verification": {"reference_answer": "391"} }'</span>
+
+<span class="c"># A decision: probabilities, no text</span>
+<span class="p">$ </span><span data-cmd>curl -s 127.0.0.1:8080/v1/decide -H 'Content-Type: application/json' -d '{
+  "input": "The parcel arrived broken and I want my money back.",
+  "questions": [{"id": "refund", "question": "Does the writer ask for a refund?", "kind": "yes_no"}] }'</span></code></pre></div></div>
+  </div></div>
+</section>
+
+<section class="section" id="not" aria-labelledby="not-t">
+  <div class="wrap"><div class="cols">
+    <div class="c5"><p class="eyebrow">What did not pay</p><h2 id="not-t">Tried, measured, left off.</h2></div>
+    <div class="c7"><ul class="limits">
+      <li><strong>A second drafting model.</strong> On a CPU the draft model competes for the same memory. Guessing from the conversation needs no second model.</li>
+      <li><strong>1-bit weights.</strong> The sidecars made after training were not accurate.</li>
+      <li><strong>Reranking passages by decisions.</strong> The right passage came first in 89.3&nbsp;% of 131 searches against 78.6&nbsp;%, but it took a median of 7.4&nbsp;s. It is off by default.</li>
+      <li><strong>Routing and support checks by decisions.</strong> Neither beat the method in use, so neither replaced it.</li>
+      <li><strong>Open:</strong> the engine's limits on the i3 reference machine, and memory use with 100,000 passages.</li>
+    </ul></div>
+  </div></div>
+</section>
+
+</main>
+<!-- FOOTER -->
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="index.html"><svg viewBox="0 0 300 190" aria-hidden="true" focusable="false" fill="none"><circle class="r1" cx="100" cy="95" r="70" stroke-width="26"/><circle class="r2" cx="200" cy="95" r="70" stroke-width="26"/><path class="r1" d="M129.6 31.6A70 70 0 0 1 163.4 65.4" stroke-width="26"/></svg><span>Nafs-Aql</span></a>
+        <p>Semantic Duo LLM serving on the CPU: a quick model, a careful model, and a checker that decides where one exists.</p>
+      </div>
+      <div>
+        <h2>Site</h2>
+        <ul>
+          <li><a href="index.html">Product</a></li>
+          <li><a href="serving.html">Serving</a></li>
+          <li><a href="how-it-works.html">How it works</a></li>
+          <li><a href="use-cases.html">Use cases</a></li>
+          <li><a href="evidence.html">Evidence</a></li>
+          <li><a href="research.html">Research</a></li>
+          <li><a href="docs.html">Docs</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Project</h2>
+        <ul>
+          <li><a href="https://github.com/rismanmattotorang/nafsaql">GitHub</a></li>
+          <li><a href="https://github.com/rismanmattotorang/nafsaql/blob/main/docs/report/nafs_aql_report.pdf">The paper (PDF)</a></li>
+          <li><a href="https://github.com/rismanmattotorang/nafsaql/blob/main/LICENSE">Licence: Apache-2.0</a></li>
+          <li><a href="https://github.com/rismanmattotorang/nafsaql/blob/main/NOTICE">Notices</a></li>
+          <li><a href="llms.txt">llms.txt</a></li>
+        </ul>
+      </div>
+      <div>
+        <h2>Dirac</h2>
+        <ul>
+          <li><a href="https://dirac.id">dirac.id</a></li>
+        </ul>
+        <p>Nafs-Aql is a product of Dirac, built by the Dirac R&amp;D Team. Dirac is an Indonesian deep-tech startup focused on quantum computing.</p>
+        <p>Inference engines: Smiley Core by ParagonCorp and Peregrine by <a href="https://rantai.dev">RantAI</a>.</p>
+      </div>
+    </div>
+    <div class="footer-legal">
+      <p>Nafs-Aql version 0.5.0 (2027-01-02), a research preview. Apache License 2.0. Qwen3 model weights, Peregrine, llama.cpp, vLLM and the evaluation datasets keep their own licences.</p>
+      <p>This site sets no cookies and loads nothing from third parties. It is hosted on GitHub Pages, which logs visitors' IP addresses.</p>
+    </div>
+  </div>
+</footer>
+<!-- /FOOTER -->
+</body>
+</html>

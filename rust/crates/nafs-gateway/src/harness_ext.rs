@@ -69,6 +69,7 @@ pub fn record_start(s: &AppState, id: Uuid, task: &str, files: &Workspace, keep:
         s,
         id,
         &SessionItem::Meta {
+            version: session::FORMAT_VERSION,
             task: task.to_string(),
             files: files.clone(),
         },
@@ -89,6 +90,11 @@ pub fn record_step(s: &AppState, id: Uuid, step: &CodeAgentStep) {
             changed: Default::default(),
         },
     );
+}
+
+/// A line the run wrote itself: a model request (FR-H6) or an output kept whole (FR-H5).
+pub fn record_item(s: &AppState, id: Uuid, item: &SessionItem) {
+    append(s, id, item);
 }
 
 pub fn record_end(s: &AppState, id: Uuid, status: &str) {

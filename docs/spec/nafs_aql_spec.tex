@@ -38,7 +38,7 @@ This specification covers the gateway, orchestrator, controller, verifier hub, c
 \begin{enumerate}[label=G\arabic*.]
 \item Answer chat requests with a fast path by default and a deliberate, verified path when the expected value of deliberation exceeds its cost.
 \item Attach an honest assurance level to every reply and never present unverified agreement as verification.
-\item Run end to end on a single CPU-only machine of the reference class (four cores, AVX2, 32\,GB) with bounded latency, and scale out to a GPU without changing the application.
+\item Run end to end on a single CPU-only machine of the reference class (four cores, AVX2, 32\,GB) with bounded latency. Serving on a GPU is out of scope (decision 036).
 \item Improve the fast path over time from verified deliberation traces under a statistically sized promotion gate.
 \item Measure itself: routing quality, calibration, cost, verifier error rates and drift, through an evaluation harness and dashboard.
 \end{enumerate}
@@ -97,7 +97,7 @@ Figure~\ref{fig:components} shows the components and their interfaces; Table~\re
 \subsection{Data flow}
 A request enters the gateway, is authenticated and rate-limited, and is passed to \texttt{nafs-core} with the conversation identifier. The context manager assembles the prompt. The fast backend returns a draft and $k$ samples with log-probabilities. The gate computes features and decides. On keep, verifiable drafts are verified; on escalation, the slow backend is sampled and verified sequentially. The reply, the decision record and the trace are persisted; tokens and controller events are streamed to the client as they occur. The ledger consumes traces offline. The harness drives the same API.
 \subsection{Deployment topology}
-\begin{figure}[h]\centering\input{../shared/figures/fig_deploy.tikz}\caption{Deployment topology: single-node CPU baseline (left) and optional GPU scale-out (right).}\label{fig:deploy}\end{figure}
+\begin{figure}[h]\centering\input{../shared/figures/fig_deploy.tikz}\caption{Deployment topology: single-node CPU baseline (left) and a GPU variant (right), dropped from scope on 2 January 2027 (decision 036).}\label{fig:deploy}\end{figure}
 On the CPU baseline all processes run on one host. The two model servers are pinned to the physical cores; the gateway, web UI and verifiers share the remaining capacity (bursty). Resident memory in Profile~A is about 1.3\,GB (S1) + 2.5\,GB (S2) + KV caches (bounded by the context cap) + the gateway (tens of MB), under the 8\,GB budget of NFR-005. The GPU variant keeps every component except the model servers.
 
 \section{Component Specifications}
@@ -397,7 +397,7 @@ Assets: user conversations, traces, model artefacts, the host. Adversaries: a ma
 \item \textbf{vLLM on the reference machine is untested} (requires Docker on Linux); the vLLM configuration is documented, not measured.
 \item \textbf{Judge reliability.} The soft verifier shares weights with \Stwo; its $(r,\varphi)$ may be poor on open domains, which would keep assurance at \texttt{consensus} for most non-verifiable replies.
 \item \textbf{Budget forcing on vLLM} requires a re-issued completion with a partial reasoning prefix; the exact chat-template handling must be validated for each checkpoint.
-\item \textbf{Slow-path latency on CPU} (minutes) limits interactive use; the GPU profile is the mitigation.
+\item \textbf{Slow-path latency on CPU} (minutes) limits interactive use; the quick path and the calibrated gate are the mitigation, since a GPU profile is out of scope (decision 036).
 \item \textbf{Licence of LiveCodeBench data} and gating of GPQA must be confirmed before inclusion in the release suite.
 \item \textbf{Unsloth version churn.} The training skeleton targets Unsloth 2026.10.x and transformers v5; pin both.
 \item \textbf{Scholar review} of the analogy text (SR-005) is a release dependency with an external owner.
