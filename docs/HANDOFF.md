@@ -24,7 +24,7 @@ Order of work, each merged only when its checks pass:
    included: two changes to a memory written almost together could be put in the wrong order, and an undo allowed that
    should be refused.
 2. PR 24, then PR 25, then PR 26 into PR 22's branch, then PR 22.
-3. The model promotion fix, after PR 24, where it conflicts least with PR 25, 26 and 22.
+3. The model promotion fix, straight after PR 24: trial merges with PR 24, 25, 26 and 22 had no conflicts.
 4. What no pull request covers, below.
 
 **A check that reads "cancelled" on 1 January did not fail.** GitHub had no Apple silicon Mac free for an hour, so the
@@ -58,7 +58,7 @@ One at a time. After each merge, bring the next branch up to date with `main` an
 | 4 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written; all checks pass except one Mac kernel job that never ran | studies on real models, in the cloud |
 | 5 | [22](https://github.com/rismanmattotorang/nafsaql/pull/22) CPU engine | `claude/project-thread-gqtbyc` | checks pass; waits for 24, 25 and 26 | catching up with `main` |
 | done | [8](https://github.com/rismanmattotorang/nafsaql/pull/8) Rooms test | `fix/rooms-join-count-deterministic` (branch kept) | **merged**, commit `30b3d65` | nothing |
-| after 24 | no pull request yet: promoted models take effect | `claude/project-thread-vzeddo`, built on PR 24 | written, not fully tested | full Rust tests and lint, desktop build, trial merges with 25, 26 and 22, then open the pull request |
+| straight after 24 | no pull request yet: promoted models take effect | `claude/project-thread-vzeddo` (`e5a790f`), built on PR 24 | written | open the pull request once PR 24 is on `main`, then its checks |
 | done | [28](https://github.com/rismanmattotorang/nafsaql/pull/28) this handoff, with PR 27 | `claude/project-thread-0skgol` | **merged**, commit `64461a1` | later edits come from the same branch |
 | not merged | [3](https://github.com/rismanmattotorang/nafsaql/pull/3) live latency cost | `claude/live-delta-c` | conflicts with `main` | stays open until it is tested; see below |
 
@@ -136,6 +136,18 @@ all recorded figures were measured.
 - **Merged** as `30b3d65`. The fix had 200 of 200 repeated runs passing after the conflicts were resolved.
 - **Test:** `cargo test -p nafs-gateway --release rooms` in `rust/`.
 
+### Promoted models take effect (no pull request yet)
+
+- **Done:** the start scripts of Smiley Core and Peregrine, and Smiley Core's systemd and launchd files, ask
+  `scripts/active_model.sh` which model to load: `S1_MODEL` or `S2_MODEL` first, then the choice in Settings, the registry, and
+  the default. `tazkiya.py promote` sets an earlier Settings choice aside and `rollback` restores it, each when the model next
+  restarts. Promote refuses a file that is not on the computer, and the Models page does not delete files a rollback needs.
+  CI runs the training tool's tests.
+- **Not covered:** the installed desktop app, which uses only its own Settings, and the llama-server service files, which still
+  name their model.
+- **Not checked:** builds of the combined branches; the trial merges compared text only.
+- G3 is still pending. This is not evidence for it.
+
 ### PR 3: live latency cost
 
 **Recommendation: keep it open and unmerged until it has been tested on more questions.** A calibration is in force, so
@@ -156,7 +168,7 @@ The full reasons are in the comment on the pull request.
 | Item | Where it is described | Needs |
 |---|---|---|
 | Gate runs G1, G2 and G0, in that order | [closing_the_gates.md](release/closing_the_gates.md) | the reference machine: one short run, about 113 h, about 134 h |
-| G3: the default engine, Smiley Core, does not read `config/models.registry.json`, so a promotion or rollback does not change the model it serves | same file, "Risks" | code only; on `claude/project-thread-vzeddo`, see the merge order |
+| G3: the default engine, Smiley Core, does not read `config/models.registry.json`, so a promotion or rollback does not change the model it serves | same file, "Risks" | fixed on `claude/project-thread-vzeddo`, see "Promoted models" |
 | G3: pilot data, training, promotion and rollback | same file | started: training on a CPU, see "Decided by the owner" |
 | G6: the scholar's decision | `docs/release/scholar_review_packet.md` | a person |
 | Budget curve P0-T05 and the rest of P7-T06 | `docs/roadmap/STATUS.md` | the reference machine |
