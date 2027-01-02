@@ -10,7 +10,7 @@ import websocket
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "docs", "shared", "screenshots")
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 PORT, W, H = 9343, 1360, 900
 
 
@@ -56,7 +56,7 @@ def main():
     base = a[a.index("--base") + 1] if "--base" in a else "http://127.0.0.1:8095"
     os.makedirs(OUT, exist_ok=True)
     prof = tempfile.mkdtemp(prefix="nafs-learn-shots-")
-    chrome = subprocess.Popen([CHROME, "--headless=new", f"--remote-debugging-port={PORT}", f"--user-data-dir={prof}", "--no-first-run",
+    chrome = subprocess.Popen([CHROME, "--headless=new", *(["--no-sandbox"] if os.geteuid() == 0 else []), f"--remote-debugging-port={PORT}", f"--user-data-dir={prof}", "--no-first-run",
                                "--hide-scrollbars", f"--window-size={W},{H}", "about:blank"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(100):

@@ -22,7 +22,7 @@ HARNESS = os.path.join(ROOT, "tools", "learn", "harness")
 SMILEY_UI = os.path.join(ROOT, "third_party", "smiley-learn", "smiley", "ui")
 OUT = os.path.join(ROOT, "learn", "figures")
 MANIFEST = os.path.join(ROOT, "tools", "learn", "figures_manifest.json")
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
 HTTP_PORT, CDP_PORT = 8097, 9341
 WIDTH = 720
 
@@ -187,7 +187,7 @@ def main():
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", HTTP_PORT), Handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     prof = tempfile.mkdtemp(prefix="nafs-learn-chrome-")
-    chrome = subprocess.Popen([CHROME, "--headless=new", f"--remote-debugging-port={CDP_PORT}", f"--user-data-dir={prof}",
+    chrome = subprocess.Popen([CHROME, "--headless=new", *(["--no-sandbox"] if os.geteuid() == 0 else []), f"--remote-debugging-port={CDP_PORT}", f"--user-data-dir={prof}",
                                "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--window-size=900,1200",
                                "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "about:blank"],
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

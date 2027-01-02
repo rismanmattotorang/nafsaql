@@ -31,6 +31,34 @@ pub struct StoreConfig {
     pub password: String,
 }
 
+/// What the store says when a transaction lost against another one and may simply be run again.
+const CONFLICT: &str = "can be retried";
+
+/// Run `f` again, up to five times with a growing wait, while the store answers that the transaction can be retried.
+async fn retry_conflicts<T, F, R>(f: F) -> Result<T, KbError>
+where
+    F: Fn() -> R,
+    R: std::future::Future<Output = Result<T, KbError>>,
+{
+    let mut wait = Duration::from_millis(50);
+    for _ in 0..5 {
+        match f().await {
+            Err(KbError::Store(m)) if m.contains(CONFLICT) => {
+                tokio::time::sleep(wait).await;
+                wait *= 2;
+            }
+            other => return other,
+        }
+    }
+    f().await
+}
+
+/// The result of the statement before COMMIT.
+fn last_result(mut r: Vec<Value>) -> Value {
+    r.pop();
+    r.pop().unwrap_or(Value::Null)
+}
+
 #[derive(Clone)]
 pub struct Store {
     http: reqwest::Client,
@@ -376,6 +404,26 @@ impl Store {
         self.query_within(sql, vars, None).await
     }
 
+    /// Writes that collide with the store's own background work, or with another write, are refused with a "Transaction
+    /// write conflict ... can be retried": seen when a document was deleted just after it was embedded, and by the
+    /// 50,000-passage scale test. This runs the statements as one transaction, so that a refused one leaves nothing
+    /// behind, and tries again after a short wait. Returns what the last statement returned.
+    pub(crate) async fn write(&self, sql: &str, vars: Value) -> Result<Value, KbError> {
+        self.write_within(sql, vars, None).await
+    }
+
+    async fn write_within(
+        &self,
+        sql: &str,
+        vars: Value,
+        secs: Option<u64>,
+    ) -> Result<Value, KbError> {
+        let sql = format!("BEGIN; {sql} COMMIT;");
+        retry_conflicts(|| self.query_within(&sql, vars.clone(), secs))
+            .await
+            .map(last_result)
+    }
+
     /// `query` with its own client limit in seconds, for work that is slow by nature (deleting passages one by one out
     /// of an HNSW index).
     pub async fn query_within(
@@ -453,19 +501,27 @@ impl Store {
             .and_then(Value::as_array)
             .cloned()
             .unwrap_or_default();
-        let mut out = Vec::with_capacity(results.len());
-        for r in results {
-            if r.get("status").and_then(Value::as_str) != Some("OK") {
-                let msg = r.get("result").map(|m| {
-                    m.as_str()
-                        .map(str::to_string)
-                        .unwrap_or_else(|| m.to_string())
-                });
-                return Err(KbError::Store(msg.unwrap_or_else(|| "query failed".into())));
-            }
-            out.push(r.get("result").cloned().unwrap_or(Value::Null));
+        let failed: Vec<String> = results
+            .iter()
+            .filter(|r| r.get("status").and_then(Value::as_str) != Some("OK"))
+            .map(|r| match r.get("result") {
+                Some(Value::String(m)) => m.clone(),
+                Some(m) => m.to_string(),
+                None => "query failed".into(),
+            })
+            .collect();
+        // In a transaction every statement fails with it, and only one says why: a conflict is the reason to report.
+        if let Some(m) = failed
+            .iter()
+            .find(|m| m.contains(CONFLICT))
+            .or(failed.first())
+        {
+            return Err(KbError::Store(m.clone()));
         }
-        Ok(out)
+        Ok(results
+            .into_iter()
+            .map(|r| r.get("result").cloned().unwrap_or(Value::Null))
+            .collect())
     }
 
     /// The server's version string, or an error when it is down.
@@ -570,13 +626,13 @@ impl Store {
             )));
         }
         let r = self
-            .query(
+            .write(
                 "CREATE kb SET name = $name, description = $description, created_at = time::now(), updated_at = time::now() \
                  RETURN VALUE record::id(id);",
                 json!({ "name": name, "description": description.trim() }),
             )
             .await?;
-        let id = first_string(r.into_iter().next())
+        let id = first_string(Some(r))
             .ok_or_else(|| KbError::Store("create returned no id".into()))?;
         self.get_kb(&id).await
     }
@@ -608,7 +664,7 @@ impl Store {
             .map(str::trim)
             .unwrap_or(&current.description)
             .to_string();
-        self.query(
+        self.write(
             "UPDATE type::record('kb', $id) SET name = $name, description = $description, updated_at = time::now();",
             json!({ "id": id, "name": name, "description": description }),
         )
@@ -629,7 +685,7 @@ impl Store {
     /// Take a base out of use at once: it disappears from lists and searches, and its name is freed for a new base. Its
     /// rows go in `finish_delete_kb`, which a restart resumes (`deleting_kbs`).
     pub async fn mark_kb_deleting(&self, id: &str) -> Result<(), KbError> {
-        self.query(
+        self.write(
             "UPDATE type::record('kb', $id) SET deleting = true, name = string::concat(name, ' (deleting ', $id, ')');",
             json!({ "id": id }),
         )
@@ -659,19 +715,19 @@ impl Store {
     pub async fn finish_delete_kb(&self, id: &str) -> Result<(), KbError> {
         loop {
             let r = self
-                .query_within(
+                .write_within(
                     "LET $ids = SELECT VALUE id FROM chunk WHERE kb = type::record('kb', $id) LIMIT 500; \
                      DELETE $ids; RETURN array::len($ids);",
                     json!({ "id": id }),
                     Some(600),
                 )
                 .await?;
-            let left = r.last().and_then(|v| v.as_u64()).unwrap_or(0);
+            let left = r.as_u64().unwrap_or(0);
             if left < 500 {
                 break;
             }
         }
-        self.query(
+        self.write(
             "LET $k = type::record('kb', $id); DELETE related WHERE kb = $k; DELETE mentions WHERE kb = $k; \
              DELETE entity WHERE kb = $k; DELETE community WHERE kb = $k; DELETE held WHERE kb = $k; DELETE chunk WHERE kb = $k; \
              DELETE document WHERE kb = $k; DELETE unit WHERE kb = $k; DELETE $k;",
@@ -718,7 +774,7 @@ impl Store {
 
     pub async fn create_document(&self, kb: &str, d: &NewDocument) -> Result<Document, KbError> {
         let r = self
-            .query(
+            .write(
                 "CREATE document SET kb = type::record('kb', $kb), title = $title, filename = $filename, kind = $kind, \
                  bytes = $bytes, sha256 = $sha256, path = $path, status = 'queued', created_at = time::now(), \
                  unit = IF $src THEN type::record('unit', $src.unit) ELSE NONE END, url = $src.url ?? NONE, \
@@ -729,7 +785,7 @@ impl Store {
                         "sha256": d.sha256, "path": d.path, "src": d.source }),
             )
             .await?;
-        let id = first_string(r.into_iter().next())
+        let id = first_string(Some(r))
             .ok_or_else(|| KbError::Store("create returned no id".into()))?;
         self.get_document(kb, &id).await
     }
@@ -740,7 +796,7 @@ impl Store {
         status: &str,
         error: Option<&str>,
     ) -> Result<(), KbError> {
-        self.query(
+        self.write(
             "UPDATE type::record('document', $id) SET status = $status, error = $error ?? NONE, updated_at = time::now();",
             json!({ "id": id, "status": status, "error": error }),
         )
@@ -815,14 +871,14 @@ impl Store {
         };
         // Large documents go in batches so no single request grows without bound.
         for batch in gone.chunks(500) {
-            self.query(
+            self.write(
                 "DELETE $ids.map(|$x| type::record('chunk', $x));",
                 json!({ "ids": batch }),
             )
             .await?;
         }
         for batch in moved.chunks(500) {
-            self.query(
+            self.write(
                 "FOR $r IN $rows { UPDATE type::record('chunk', $r.id) SET ord = $r.ord, page = $r.page ?? NONE; };",
                 json!({ "rows": batch }),
             )
@@ -835,7 +891,7 @@ impl Store {
                     // FR-K51: the words are indexed over the same text the passage is embedded as.
                     "search_text": crate::embed::passage_text(title, &c.heading, "", &c.text) }))
                 .collect();
-            self.query(
+            self.write(
                 "LET $k = type::record('kb', $kb); LET $d = type::record('document', $doc); \
                  FOR $r IN $rows { CREATE chunk CONTENT { kb: $k, doc: $d, ord: $r.ord, text: $r.text, heading: $r.heading, \
                  page: $r.page ?? NONE, chars: $r.chars, search_text: $r.search_text }; };",
@@ -844,7 +900,7 @@ impl Store {
             .await?;
         }
         let n_chars: usize = chunks.iter().map(|c| c.chars).sum();
-        self.query(
+        self.write(
             "LET $d = type::record('document', $doc); \
              UPDATE $d SET title = $title, pages = $pages ?? NONE, parse_ms = $ms, n_chunks = $n, n_chars = $chars, \
                n_graphed = (SELECT VALUE count() FROM chunk WHERE doc = $d AND graph_done = true GROUP ALL)[0] ?? 0, \
@@ -874,13 +930,13 @@ impl Store {
             })
             .collect();
         for batch in done.chunks(200) {
-            self.query(
+            self.write(
                 "FOR $r IN $rows { UPDATE type::record('chunk', $r.id) SET search_text = $r.st, embedding = NONE, pieces = NONE; };",
                 json!({ "rows": batch }),
             )
             .await?;
         }
-        self.query(
+        self.write(
             "UPDATE type::record('document', $doc) SET title = $t, renamed = true, n_embedded = 0, updated_at = time::now();",
             json!({ "doc": doc, "t": title }),
         )
@@ -891,7 +947,7 @@ impl Store {
     /// Delete one document and its chunks; returns the number of chunks removed.
     pub async fn delete_document(&self, kb: &str, id: &str) -> Result<u64, KbError> {
         let d = self.get_document(kb, id).await?;
-        self.query(
+        self.write(
             "LET $d = type::record('document', $id); DELETE chunk WHERE doc = $d; DELETE $d; \
              UPDATE type::record('kb', $kb) SET updated_at = time::now();",
             json!({ "id": id, "kb": kb }),
@@ -1094,7 +1150,7 @@ impl Store {
             .iter()
             .map(|(id, v)| json!({ "id": id, "v": v }))
             .collect();
-        self.query(
+        self.write(
             "FOR $r IN $rows { UPDATE type::record('chunk', $r.id) SET pieces = $r.v; };",
             json!({ "rows": rows }),
         )
@@ -1107,26 +1163,12 @@ impl Store {
             .iter()
             .map(|(id, v)| json!({ "id": id, "v": v }))
             .collect();
-        // Setting a vector is idempotent, and the HNSW index it updates can collide with the store's own background
-        // work ("Transaction write conflict ... can be retried", seen by the 50,000-passage scale test), so a conflict
-        // is retried with a short wait instead of failing the document.
-        let mut wait = Duration::from_millis(100);
-        for attempt in 0..6 {
-            let r = self
-                .query(
-                    "FOR $r IN $rows { UPDATE type::record('chunk', $r.id) SET embedding = $r.v; };",
-                    json!({ "rows": rows }),
-                )
-                .await;
-            match r {
-                Err(KbError::Store(m)) if m.contains("can be retried") && attempt < 5 => {
-                    tokio::time::sleep(wait).await;
-                    wait *= 2;
-                }
-                other => return other.map(|_| ()),
-            }
-        }
-        unreachable!("the last attempt returns")
+        self.write(
+            "FOR $r IN $rows { UPDATE type::record('chunk', $r.id) SET embedding = $r.v; };",
+            json!({ "rows": rows }),
+        )
+        .await
+        .map(|_| ())
     }
 
     /// The embedding model recorded on a knowledge pack, if a vector was ever written for it.
@@ -1154,7 +1196,7 @@ impl Store {
         dims: usize,
     ) -> Result<u64, KbError> {
         let r = self
-            .query(
+            .write(
                 "LET $d = type::record('document', $doc); \
                  LET $n = (SELECT VALUE count() FROM chunk WHERE doc = $d AND embedding != NONE GROUP ALL)[0] ?? 0; \
                  UPDATE $d SET n_embedded = $n, updated_at = time::now(); \
@@ -1163,7 +1205,7 @@ impl Store {
                 json!({ "doc": doc, "kb": kb, "model": model, "dims": dims }),
             )
             .await?;
-        Ok(r.last().and_then(Value::as_u64).unwrap_or(0))
+        Ok(r.as_u64().unwrap_or(0))
     }
 
     /// Ready documents whose passages are not all embedded (indexed again when the embedder is back).
@@ -1447,7 +1489,7 @@ impl Store {
         rels: &[Value],
         held: &[Value],
     ) -> Result<(), KbError> {
-        self.query(
+        self.write(
             "LET $k = type::record('kb', $kb); LET $c = type::record('chunk', $chunk); LET $d = type::record('document', $doc); \
              FOR $e IN $ents { \
                LET $id = type::record('entity', $e.id); \
@@ -1595,7 +1637,7 @@ impl Store {
             Some(o) => serde_json::to_string(o).unwrap_or_default(),
             None => String::new(),
         };
-        self.query(
+        self.write(
             "UPDATE type::record('kb', $kb) SET ontology = $o, updated_at = time::now();",
             json!({ "kb": kb, "o": raw }),
         )
@@ -1607,7 +1649,7 @@ impl Store {
     /// the graph pass has written since. Returns how many passages were cleared.
     pub async fn clear_vectors(&self, kb: &str) -> Result<u64, KbError> {
         let r = self
-            .query(
+            .write(
                 "LET $k = type::record('kb', $kb); \
                  LET $n = (SELECT VALUE count() FROM chunk WHERE kb = $k AND embedding != NONE GROUP ALL)[0] ?? 0; \
                  UPDATE chunk SET embedding = NONE, pieces = NONE WHERE kb = $k; \
@@ -1617,7 +1659,7 @@ impl Store {
                 json!({ "kb": kb }),
             )
             .await?;
-        Ok(r.into_iter().last().and_then(|v| v.as_u64()).unwrap_or(0))
+        Ok(r.as_u64().unwrap_or(0))
     }
 
     /// FR-K51: fill `search_text` for passages stored before the words index moved to it, in batches. Returns how
@@ -1647,7 +1689,7 @@ impl Store {
                 })
                 .collect();
             done += rows_in.len();
-            self.query(
+            self.write(
                 "FOR $r IN $rows { UPDATE type::record('chunk', $r.id) SET search_text = $r.st; };",
                 json!({ "rows": rows_in }),
             )
@@ -1676,7 +1718,7 @@ impl Store {
         };
         let s = |k: &str| c.get(k).and_then(Value::as_str).unwrap_or("");
         let search_text = crate::embed::passage_text(doc_title, s("heading"), context, s("text"));
-        self.query(
+        self.write(
             "UPDATE type::record('chunk', $chunk) SET context = $ctx, search_text = $st;",
             json!({ "chunk": chunk, "ctx": context, "st": search_text }),
         )
@@ -1686,7 +1728,7 @@ impl Store {
 
     /// Forget a knowledge pack's graph: entities, relations, mentions, communities; every passage unread again.
     pub async fn reset_graph(&self, kb: &str) -> Result<(), KbError> {
-        self.query(
+        self.write(
             "LET $k = type::record('kb', $kb); DELETE related WHERE kb = $k; DELETE mentions WHERE kb = $k; \
              DELETE entity WHERE kb = $k; DELETE community WHERE kb = $k; DELETE held WHERE kb = $k; \
              UPDATE chunk SET graph_done = false WHERE kb = $k; UPDATE document SET n_graphed = 0 WHERE kb = $k;",
@@ -1710,7 +1752,7 @@ impl Store {
     /// Remove what deleted passages leave behind: evidence pointing at them, relations without evidence, entities no
     /// passage mentions any more.
     pub async fn prune_graph(&self, kb: &str) -> Result<(), KbError> {
-        self.query(
+        self.write(
             "LET $k = type::record('kb', $kb); \
              DELETE mentions WHERE kb = $k AND !record::exists(in); \
              UPDATE related SET evidence = evidence.filter(|$c| record::exists($c)) WHERE kb = $k; \
@@ -1797,7 +1839,7 @@ impl Store {
             .iter()
             .map(|(n, size, label)| json!({ "n": n, "size": size, "label": label }))
             .collect();
-        self.query(
+        self.write(
             "LET $k = type::record('kb', $kb); DELETE community WHERE kb = $k; \
              FOR $a IN $assign { UPDATE type::record('entity', $a.id) SET community = $a.c; }; \
              FOR $c IN $comms { CREATE community CONTENT { kb: $k, n: $c.n, size: $c.size, label: $c.label }; };",

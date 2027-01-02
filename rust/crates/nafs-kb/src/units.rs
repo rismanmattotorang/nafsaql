@@ -590,7 +590,7 @@ impl Sink for PackSink<'_> {
                 let _ = self
                     .kb
                     .store()
-                    .query(
+                    .write(
                         "UPDATE type::record('document', $d) SET gone = true;",
                         json!({ "d": d.id }),
                     )
@@ -616,7 +616,7 @@ impl Sink for PackSink<'_> {
 impl Store {
     /// A page was checked and is as it was.
     async fn touch_document(&self, id: &str, s: &Source) -> Result<(), KbError> {
-        self.query(
+        self.write(
             "UPDATE type::record('document', $id) SET fetched_at = time::now(), gone = NONE, etag = $s.etag ?? NONE, \
              last_modified = $s.last_modified ?? NONE;",
             json!({ "id": id, "s": s }),
@@ -627,7 +627,7 @@ impl Store {
 
     /// A page has new text: the record keeps its id, and reading it again keeps the passages that did not change.
     async fn replace_document(&self, id: &str, d: &NewDocument) -> Result<(), KbError> {
-        self.query(
+        self.write(
             "UPDATE type::record('document', $id) SET filename = $d.filename, kind = $d.kind, bytes = $d.bytes, sha256 = $d.sha256, \
              path = $d.path, status = 'queued', etag = $s.etag ?? NONE, last_modified = $s.last_modified ?? NONE, gone = NONE, \
              fetched_at = time::now(), changed_at = time::now(), updated_at = time::now();",
@@ -651,7 +651,7 @@ impl Store {
                 sets.push(format!("{k} = time::now()"));
             }
         }
-        self.query(
+        self.write(
             &format!("UPDATE type::record('unit', $id) SET {};", sets.join(", ")),
             json!({ "id": id, "f": fields }),
         )
@@ -713,7 +713,7 @@ impl Kb {
         self.store.get_kb(kb).await?;
         let c = c.cleaned().map_err(KbError::BadInput)?;
         self.store
-            .query(
+            .write(
                 "UPDATE type::record('kb', $kb) SET criteria = $c, updated_at = time::now();",
                 json!({ "kb": kb, "c": serde_json::to_string(&c).unwrap_or_default() }),
             )
@@ -871,15 +871,15 @@ impl Kb {
         };
         let r = self
             .store
-            .query(
-                "CREATE unit SET kb = type::record('kb', $kb), url = $url, title = $title, summary = $summary, plan = $plan, \
-                 refresh = $refresh, status = 'queued', created_at = time::now() RETURN VALUE record::id(id); \
-                 UPDATE type::record('kb', $kb) SET updated_at = time::now();",
+            .write(
+                "UPDATE type::record('kb', $kb) SET updated_at = time::now(); \
+                 CREATE unit SET kb = type::record('kb', $kb), url = $url, title = $title, summary = $summary, plan = $plan, \
+                 refresh = $refresh, status = 'queued', created_at = time::now() RETURN VALUE record::id(id);",
                 json!({ "kb": kb, "url": url.as_str(), "title": title, "summary": n.summary.trim().chars().take(600).collect::<String>(),
                         "plan": serde_json::to_string(&plan).unwrap_or_default(), "refresh": n.refresh }),
             )
             .await?;
-        let id = first_string(r.into_iter().next())
+        let id = first_string(Some(r))
             .ok_or_else(|| KbError::Store("create returned no id".into()))?;
         self.queue_crawl(kb, &id, false);
         self.get_unit(kb, &id).await
@@ -1151,7 +1151,7 @@ impl Kb {
             let _ = tokio::fs::remove_file(sidecar(&d.path)).await;
         }
         self.store
-            .query("DELETE type::record('unit', $id);", json!({ "id": id }))
+            .write("DELETE type::record('unit', $id);", json!({ "id": id }))
             .await?;
         if self.store.prune_graph(kb).await.is_ok() {
             let _ = self.recompute_communities(kb).await;
