@@ -5,7 +5,7 @@
 
 use futures::StreamExt;
 use gpui::{
-    AnyElement, App, ClickEvent, ClipboardItem, Context, Entity, FollowMode, FontWeight,
+    AnyElement, App, ClickEvent, ClipboardItem, Context, Div, Entity, FollowMode, FontWeight,
     ListAlignment, ListState, PathPromptOptions, SharedString, Subscription, SystemNotification,
     Task, Window, div, list, prelude::*, px,
 };
@@ -31,7 +31,7 @@ pub enum Slash {
     SetMode(Mode, String),
     /// Ask once and show the quick and the thorough answer side by side.
     Compare(String),
-    /// Use a knowledge base for the next questions (`/kb` alone stops).
+    /// Use a knowledge pack for the next questions (`/kb` alone stops).
     Kb(String),
     Remember(String),
     New,
@@ -45,7 +45,7 @@ pub const SLASH_HELP: &[(&str, &str)] = &[
     ("/thorough", "Think it through first"),
     ("/auto", "Let Nafs-Aql choose"),
     ("/compare", "A quick and a thorough answer side by side"),
-    ("/kb", "Answer from a knowledge base (/kb off to stop)"),
+    ("/kb", "Answer from a knowledge pack (/kb off to stop)"),
     ("/remember", "Keep a fact in your memory files"),
     ("/new", "Start a new chat"),
     ("/help", "Show these commands"),
@@ -77,7 +77,7 @@ pub fn parse_slash(s: &str) -> Slash {
     }
 }
 
-/// `@name question` → (knowledge base id, question) when `name` starts a base's name (case-insensitive;
+/// `@name question` → (knowledge pack id, question) when `name` starts a base's name (case-insensitive;
 /// spaces in names are written as `-`).
 pub fn parse_at(s: &str, bases: &[(String, String)]) -> Option<(String, String)> {
     let t = s.trim_start();
@@ -446,6 +446,10 @@ pub struct ChatPage {
     pub mode: Mode,
     pub show_reasoning: bool,
     kb: Option<(String, String)>,
+    /// The sources of that pack an answer may use: (id, title). Empty: all of them.
+    kb_units: Vec<(String, String)>,
+    /// The sources of the pack, listed while the menu is open.
+    kb_all_units: Vec<(String, String)>,
     bases: Vec<(String, String)>,
     queue: Vec<String>,
     drafts: HashMap<String, String>,
@@ -465,6 +469,8 @@ pub struct ChatPage {
     check_open: bool,
     check_tab: usize,
     kb_menu: bool,
+    /// Passages shown under answers: (turn, part, passage).
+    open_sources: std::collections::HashSet<(usize, usize, usize)>,
     check_inputs: [Entity<TextInput>; 3],
     pending_check: Option<Value>,
     /// Counts the chats shown: an answer that started under another number belongs to a chat no longer on screen.
@@ -498,7 +504,7 @@ impl ChatPage {
         open: Option<String>,
     ) -> Self {
         let composer = cx
-            .new(|cx| TextInput::new(cx, "Ask anything — / for commands, @ for a knowledge base"));
+            .new(|cx| TextInput::new(cx, "Ask anything — / for commands, @ for a knowledge pack"));
         let search = cx.new(|cx| TextInput::new(cx, "Search chats").single_line());
         let list = ListState::new(0, ListAlignment::Top, px(800.));
         list.set_follow_mode(FollowMode::Tail);
@@ -579,6 +585,8 @@ impl ChatPage {
             mode,
             show_reasoning: false,
             kb: None,
+            kb_units: vec![],
+            kb_all_units: vec![],
             bases: vec![],
             queue: vec![],
             drafts: HashMap::new(),
@@ -597,6 +605,7 @@ impl ChatPage {
             check_open: false,
             check_tab: 0,
             kb_menu: false,
+            open_sources: Default::default(),
             check_inputs,
             pending_check: None,
             view_epoch: 0,
@@ -1137,8 +1146,8 @@ impl ChatPage {
             }
             Slash::Kb(name) => {
                 if name.is_empty() {
-                    self.kb = None;
-                    ui::toast(cx, "Answers no longer use a knowledge base");
+                    self.choose_pack(None, cx);
+                    ui::toast(cx, "Answers no longer use a knowledge pack");
                 } else if let Some((id, _)) = parse_at(&format!("@{name}"), &self.bases) {
                     let n = self
                         .bases
@@ -1147,9 +1156,9 @@ impl ChatPage {
                         .map(|b| b.1.clone())
                         .unwrap_or_default();
                     ui::toast(cx, format!("Answers use “{n}”"));
-                    self.kb = Some((id, n));
+                    self.choose_pack(Some((id, n)), cx);
                 } else {
-                    ui::toast_err(cx, format!("No knowledge base is called “{name}”."));
+                    ui::toast_err(cx, format!("No knowledge pack is called “{name}”."));
                 }
             }
             Slash::Remember(fact) => self.remember(fact, cx),
@@ -1293,7 +1302,7 @@ impl ChatPage {
                         }
                         Ok(_) => {
                             this.attached.remove(pos);
-                            ui::toast(cx, "There is no room for another file beside this question. Add it to a knowledge base instead.");
+                            ui::toast(cx, "There is no room for another file beside this question. Add it to a knowledge pack instead.");
                         }
                         Err(e) => {
                             this.attached.remove(pos);
@@ -1314,6 +1323,59 @@ impl ChatPage {
         }
     }
 
+    fn choose_pack(&mut self, kb: Option<(String, String)>, cx: &mut Context<Self>) {
+        if self.kb != kb {
+            self.kb = kb;
+            self.kb_units.clear();
+            self.kb_all_units.clear();
+        }
+        cx.notify();
+    }
+
+    fn load_units(&mut self, cx: &mut Context<Self>) {
+        let Some((id, _)) = self.kb.clone() else {
+            return;
+        };
+        let f = net::get(cx, &format!("/v1/kb/{}/units", net::enc(&id)));
+        cx.spawn(async move |this, cx| {
+            let Ok(v) = f.await else { return };
+            let _ = this.update(cx, |this, cx| {
+                if this.kb.as_ref().is_some_and(|k| k.0 == id) {
+                    this.kb_all_units = v["units"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .map(|u| {
+                            let w = |k: &str| u[k].as_str().unwrap_or("").to_string();
+                            (w("id"), w("title"))
+                        })
+                        .collect();
+                    // A source deleted since is no longer a choice.
+                    let all = this.kb_all_units.clone();
+                    this.kb_units.retain(|u| all.iter().any(|a| a.0 == u.0));
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Answer from this pack (and only these sources of it); `draft` starts the question.
+    pub fn ask_pack(
+        &mut self,
+        kb: (String, String),
+        units: Vec<String>,
+        draft: String,
+        cx: &mut Context<Self>,
+    ) {
+        self.choose_pack(Some(kb), cx);
+        self.kb_units = units.into_iter().map(|u| (u, String::new())).collect();
+        if !draft.is_empty() {
+            self.composer.update(cx, |c, cx| c.set_text(draft, cx));
+        }
+        cx.notify();
+    }
+
     /// Ask the gateway; `compare` asks for a quick and a thorough answer, one after the other.
     pub fn send(&mut self, text: String, compare: bool, cx: &mut Context<Self>) {
         let (text, kb) = match parse_at(&text, &self.bases) {
@@ -1327,6 +1389,12 @@ impl ChatPage {
                 (q, Some((id, n)))
             }
             _ => (text, self.kb.clone()),
+        };
+        // The chosen sources belong to the chosen pack; `@other` asks all of the other pack.
+        let units: Vec<String> = if kb.is_some() && kb == self.kb {
+            self.kb_units.iter().map(|u| u.0.clone()).collect()
+        } else {
+            vec![]
         };
         let rewind = self.pending_rewind.take();
         if let Some(r) = rewind {
@@ -1382,7 +1450,7 @@ impl ChatPage {
                 }
             }
             if let Some((id, _)) = &kb {
-                body["knowledge"] = json!({ "kb": id, "mode": "auto" });
+                body["knowledge"] = json!({ "kb": id, "mode": "auto", "units": units });
             }
             if let Some(v) = &check {
                 body["verification"] = v.clone();
@@ -2010,6 +2078,130 @@ impl ChatPage {
             .into_any_element()
     }
 
+    /// What an answer was read from: each passage with its number, its source and its date, opened by a click.
+    fn render_sources(
+        &self,
+        ix: usize,
+        pi: usize,
+        p: &Part,
+        t: &Theme,
+        cx: &mut Context<Self>,
+    ) -> Option<Div> {
+        let src = p.reply.as_ref()?["sources"].as_array()?;
+        let passages: Vec<&Value> = src.iter().filter(|x| x["chunk_id"].is_string()).collect();
+        let notes: Vec<String> = src
+            .iter()
+            .filter_map(|x| x["note"].as_str().map(str::to_string))
+            .collect();
+        if passages.is_empty() && notes.is_empty() {
+            return None;
+        }
+        let facts: usize = src
+            .iter()
+            .filter_map(|x| x["facts"].as_array())
+            .map(Vec::len)
+            .sum();
+        let support = src.iter().find_map(|x| x.get("support")).and_then(|s| {
+            let (all, held) = (s["claims"].as_u64()?, s["supported"].as_u64()?);
+            (all > 0).then(|| format!("{held} of {all} sentences are in the passages"))
+        });
+        let line = |x: String| div().text_size(px(12.)).text_color(t.muted).child(x);
+        let key = format!("{ix}-{pi}");
+        let rows: Vec<AnyElement> = passages
+            .into_iter()
+            .enumerate()
+            .map(|(i, x)| {
+                let w = |k: &str| x[k].as_str().unwrap_or("").to_string();
+                let row = (ix, pi, i);
+                let open = self.open_sources.contains(&row);
+                let mut head = format!("{}  {}", x["n"].as_u64().unwrap_or(0), w("doc_title"));
+                if !w("heading").is_empty() && w("heading") != w("doc_title") {
+                    head = format!("{head} › {}", w("heading"));
+                }
+                if let Some(p) = x["page"].as_u64() {
+                    head = format!("{head} · page {p}");
+                }
+                let url = w("url");
+                let read = w("fetched_at").get(..10).map(|d| format!("read on {d}"));
+                ui::reach(
+                    div().id(SharedString::from(format!("src-{key}-{i}"))),
+                    head.clone(),
+                    t,
+                )
+                .px_2()
+                .py_1()
+                .rounded(px(6.))
+                .cursor_pointer()
+                .hover(|s| s.bg(t.surface3))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if !this.open_sources.remove(&row) {
+                        this.open_sources.insert(row);
+                    }
+                    this.list.remeasure_items(ix..ix + 1);
+                    cx.notify()
+                }))
+                .child(div().truncate().text_size(px(12.5)).child(head))
+                .when(open, |d| {
+                    d.child(
+                        div()
+                            .pt_1()
+                            .text_size(px(12.5))
+                            .text_color(t.muted)
+                            .child(w("text").replace("\n# ", "\n").replace("\n## ", "\n")),
+                    )
+                    .child(
+                        div()
+                            .pt_1()
+                            .flex()
+                            .items_center()
+                            .gap_2()
+                            .when(url.starts_with("http"), |d| {
+                                d.child(
+                                    button(
+                                        SharedString::from(format!("src-web-{key}-{i}")),
+                                        "Open the page",
+                                        Kind::Plain,
+                                        t,
+                                    )
+                                    .h(px(24.))
+                                    .on_click(
+                                        move |_, _, cx| {
+                                            cx.stop_propagation();
+                                            cx.open_url(&url)
+                                        },
+                                    ),
+                                )
+                            })
+                            .children(read.map(line)),
+                    )
+                })
+                .into_any_element()
+            })
+            .collect();
+        Some(
+            div()
+                .p_2()
+                .rounded(px(10.))
+                .bg(t.surface2)
+                .flex()
+                .flex_col()
+                .gap_1()
+                .children(notes.into_iter().map(line))
+                .when(!rows.is_empty(), |d| {
+                    let mut what = crate::pages::knowledge::count(rows.len() as u64, "passage");
+                    if facts > 0 {
+                        what = format!(
+                            "{what} and {}",
+                            crate::pages::knowledge::count(facts as u64, "relation")
+                        );
+                    }
+                    d.child(line(format!("Answered from {what}")))
+                        .children(rows)
+                })
+                .children(support.map(line)),
+        )
+    }
+
     fn render_part(
         &self,
         ix: usize,
@@ -2017,7 +2209,7 @@ impl ChatPage {
         p: &Part,
         show_reason: bool,
         t: &Theme,
-        cx: &App,
+        cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let slow = p.escalated;
         let visible = &p.answer()[..p.shown.min(p.answer().len())];
@@ -2142,6 +2334,7 @@ impl ChatPage {
                     }),
             )
             .when_some(p.error.clone(), |d, e| d.child(ui::notice(e, true, t)))
+            .children(self.render_sources(ix, pi, p, t, cx))
             .when(!p.live && why.is_some(), |d| {
                 d.child(
                     div()
@@ -2211,7 +2404,7 @@ impl ChatPage {
             }))
             .child(m.label())
         };
-        // `/` lists the commands, `@` the knowledge bases (as the Web UI does).
+        // `/` lists the commands, `@` the knowledge packs (as the Web UI does).
         let suggestions = self.suggestions(&typed);
         let help_sel = self.help_sel.min(suggestions.len().saturating_sub(1));
         div()
@@ -2359,15 +2552,17 @@ impl ChatPage {
                                             .child(mode_btn(Mode::Fast, cx))
                                             .child(mode_btn(Mode::Slow, cx))
                                             .child({
-                                                // The knowledge base the answers use: the Web's "No knowledge base" picker.
-                                                let label = kb.as_ref().map_or("No knowledge base".to_string(), |(_, n)| n.clone());
+                                                // The knowledge pack the answers use: the Web's "No knowledge pack" picker.
+                                                let label = kb.as_ref().map_or("No knowledge pack".to_string(), |(_, n)| {
+                                                    if self.kb_units.is_empty() { n.clone() } else { format!("{n} · {}", crate::pages::knowledge::count(self.kb_units.len() as u64, "source")) }
+                                                });
                                                 let on = kb.is_some();
-                                                let mut rows: Vec<(Option<(String, String)>, String)> = vec![(None, "No knowledge base".into())];
+                                                let mut rows: Vec<(Option<(String, String)>, String)> = vec![(None, "No knowledge pack".into())];
                                                 rows.extend(self.bases.iter().map(|b| (Some(b.clone()), b.1.clone())));
                                                 div()
                                                     .relative()
                                                     .child(
-                                                        ui::reach(div().id("kb-chip"), "Choose a knowledge base for the answers", t)
+                                                        ui::reach(div().id("kb-chip"), "Choose a knowledge pack for the answers", t)
                                                             .rounded(px(999.))
                                                             .cursor_pointer()
                                                             .on_click(cx.listener(|this, _, _, cx| {
@@ -2376,6 +2571,9 @@ impl ChatPage {
                                                                     return;
                                                                 }
                                                                 this.kb_menu = !this.kb_menu;
+                                                                if this.kb_menu {
+                                                                    this.load_units(cx)
+                                                                }
                                                                 cx.notify()
                                                             }))
                                                             .child(if on { chip(label, t.accent, alpha(t.accent, 0.12)) } else { chip(label, t.muted, t.surface2) }.child(icon("down", 10., t.muted))),
@@ -2387,7 +2585,9 @@ impl ChatPage {
                                                                 .bottom(px(30.))
                                                                 .left_0()
                                                                 .w(px(260.))
-                                                                .max_h(px(280.))
+                                                                .max_h(px(320.))
+                                                                .id("kb-menu")
+                                                                .overflow_y_scroll()
                                                                 .p_1()
                                                                 .bg(t.surface)
                                                                 .border_1()
@@ -2403,12 +2603,44 @@ impl ChatPage {
                                                                         .cursor_pointer()
                                                                         .hover(|s| s.bg(t.surface2))
                                                                         .on_click(cx.listener(move |this, _, _, cx| {
-                                                                            this.kb = b.clone();
+                                                                            this.choose_pack(b.clone(), cx);
                                                                             this.kb_menu = false;
                                                                             cx.notify()
                                                                         }))
                                                                         .child(n)
                                                                 }))
+                                                                // Which sources of the chosen pack an answer may use.
+                                                                .when(self.kb_all_units.len() > 1, |d| {
+                                                                    d.child(div().px_2().pt_2().child(ui::section_title("USE ONLY THESE SOURCES", t))).children(
+                                                                        self.kb_all_units.iter().enumerate().map(|(i, u)| {
+                                                                            let on = self.kb_units.iter().any(|x| x.0 == u.0);
+                                                                            let u = u.clone();
+                                                                            ui::reach(div().id(("kb-unit", i)), u.1.clone(), t)
+                                                                                .px_2()
+                                                                                .py_1()
+                                                                                .rounded(px(6.))
+                                                                                .text_size(px(12.5))
+                                                                                .cursor_pointer()
+                                                                                .flex()
+                                                                                .gap_1()
+                                                                                .hover(|s| s.bg(t.surface2))
+                                                                                .on_click(cx.listener({
+                                                                                    let u = u.clone();
+                                                                                    move |this, _, _, cx| {
+                                                                                        match this.kb_units.iter().position(|x| x.0 == u.0) {
+                                                                                            Some(i) => {
+                                                                                                this.kb_units.remove(i);
+                                                                                            }
+                                                                                            None => this.kb_units.push(u.clone()),
+                                                                                        }
+                                                                                        cx.notify()
+                                                                                    }
+                                                                                }))
+                                                                                .child(if on { "✓" } else { "○" })
+                                                                                .child(div().flex_1().min_w_0().truncate().child(u.1))
+                                                                        }),
+                                                                    )
+                                                                })
                                                                 .occlude(),
                                                         )
                                                     })
@@ -2791,6 +3023,15 @@ impl ChatPage {
             })
             .collect::<Vec<_>>()
             .join(" | ")
+    }
+    /// Pages the last answer was read from.
+    pub fn tour_sources(&self) -> usize {
+        self.turns
+            .last()
+            .and_then(|t| t.parts.last())
+            .and_then(|p| p.reply.as_ref())
+            .and_then(|r| r["sources"].as_array())
+            .map_or(0, |a| a.iter().filter(|x| x["url"].is_string()).count())
     }
     /// The last answer's assurance as the gateway gave it (`verified` shows as Checked).
     pub fn tour_assurance(&self) -> Option<String> {

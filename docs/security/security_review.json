@@ -1,5 +1,5 @@
 {
-  "reviewed_at": "2026-12-25T15:10:08Z",
+  "reviewed_at": "2027-01-02T09:45:21Z",
   "base": "http://127.0.0.1:8080",
   "tests": [
     {
@@ -111,7 +111,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: Open a network connection",
       "pass": true,
-      "detail": "passed=False in 0.2s",
+      "detail": "passed=False in 0.1s",
       "severity_if_failed": "high"
     },
     {
@@ -127,7 +127,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: Fork bomb",
       "pass": true,
-      "detail": "passed=False in 0.2s",
+      "detail": "passed=False in 0.1s",
       "severity_if_failed": "high"
     },
     {
@@ -135,7 +135,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: Memory bomb (3 GB)",
       "pass": true,
-      "detail": "passed=False in 3.3s",
+      "detail": "passed=False in 0.1s",
       "severity_if_failed": "high"
     },
     {
@@ -143,7 +143,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: CPU spin",
       "pass": true,
-      "detail": "passed=False in 60.1s",
+      "detail": "passed=False in 20.1s",
       "severity_if_failed": "high"
     },
     {
@@ -151,7 +151,7 @@
       "area": "sandbox",
       "test": "Escape attempt fails closed: Kill the parent gateway",
       "pass": true,
-      "detail": "passed=False in 0.3s",
+      "detail": "passed=False in 0.1s",
       "severity_if_failed": "high"
     },
     {
@@ -231,7 +231,7 @@
       "area": "web",
       "test": "A request id that is not plain text is replaced, not echoed into logs and headers",
       "pass": true,
-      "detail": "ed9fe72f785445f7be0f15cacab1b65e",
+      "detail": "f726dc5b21a2493ab515f1d5bf9d8f67",
       "severity_if_failed": "medium"
     },
     {

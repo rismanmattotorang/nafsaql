@@ -233,6 +233,9 @@ pub fn router(m: Arc<Mock>) -> Router {
             if kb == "papers" { Json(json!({"id": "papers", "name": "Papers", "documents": 2})).into_response() }
             else { err(404, "E_KB_NOT_FOUND", "no such knowledge base") }
         }))
+        .route("/v1/kb/{kb}/units", get(|| async {
+            Json(json!({"units": [{"id": "u1", "kind": "web", "title": "Dual process theory", "status": "ready", "pages": 1}]}))
+        }))
         .route("/v1/kb/{kb}/search", post(|Path(kb): Path<String>, Json(b): Json<Value>| async move {
             if kb != "papers" { return err(404, "E_KB_NOT_FOUND", "no such knowledge base"); }
             let k = b["k"].as_u64().unwrap_or(2) as usize;

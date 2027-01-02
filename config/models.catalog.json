@@ -225,6 +225,22 @@
    "thinking": true,
    "default": false,
    "note": "Microsoft's maths-focused reasoner. Runs on Peregrine only."
+  },
+  {
+   "id": "emb-qwen3-0.6b-q8",
+   "role": "embedding",
+   "name": "Qwen3 Embedding 0.6B",
+   "repo": "Qwen/Qwen3-Embedding-0.6B-GGUF",
+   "file": "Qwen3-Embedding-0.6B-Q8_0.gguf",
+   "bytes": 639150592,
+   "sha256": "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439",
+   "arch": "qwen3",
+   "quant": "Q8_0",
+   "license": "apache-2.0",
+   "gated": false,
+   "thinking": false,
+   "default": true,
+   "note": "Makes the vectors that find passages by meaning in your knowledge packs. It does not answer questions."
   }
  ]
 }

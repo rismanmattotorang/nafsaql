@@ -101,7 +101,15 @@ impl Tour {
                     None => "(not saved: bad size)".into(),
                 }
             }
-            Some(Err(e)) => format!("(not rendered: {e})"),
+            // GPUI cannot render to an image on Linux: photograph the (virtual) screen with ImageMagick instead.
+            Some(Err(e)) => match std::process::Command::new("import")
+                .args(["-silent", "-window", "root"])
+                .arg(&path)
+                .status()
+            {
+                Ok(s) if s.success() => file,
+                _ => format!("(not rendered: {e})"),
+            },
             None => "(window gone)".into(),
         }
     }
@@ -153,6 +161,34 @@ impl Tour {
     async fn http_delete(&self, cx: &mut AsyncApp, path: &str) -> bool {
         let f = cx.update(|cx| crate::net::call(cx, crate::net::Method::Delete, path, None));
         f.await.is_ok()
+    }
+
+    async fn http_post(&self, cx: &mut AsyncApp, path: &str, body: Value) -> Option<Value> {
+        let f = cx.update(|cx| crate::net::post(cx, path, body));
+        f.await.ok()
+    }
+
+    fn pack<R>(
+        &self,
+        cx: &mut AsyncApp,
+        f: impl FnOnce(
+            &mut crate::pages::knowledge::KnowledgePage,
+            &mut Context<crate::pages::knowledge::KnowledgePage>,
+        ) -> R,
+    ) -> Option<R> {
+        self.page(cx, |ws| ws.tour_knowledge(), |k, _, cx| f(k, cx))
+    }
+
+    async fn until_pack(
+        &self,
+        cx: &mut AsyncApp,
+        secs: u64,
+        ok: impl Fn(&crate::pages::knowledge::KnowledgePage) -> bool,
+    ) -> bool {
+        self.until(cx, secs, |ws, _, cx| {
+            ws.tour_knowledge().is_some_and(|k| ok(k.read(cx)))
+        })
+        .await
     }
 
     fn go(&self, cx: &mut AsyncApp, p: Page) {
@@ -229,6 +265,117 @@ fn typed(ans: &Value) -> String {
         Value::Array(a) => a.first().map(typed).unwrap_or_default(),
         _ => String::new(),
     }
+}
+
+/// The page both tours read (`scripts/web_tour.py`).
+const PACK_URL: &str = "https://en.wikipedia.org/wiki/Western_barn_owl";
+
+async fn packs(t: &mut Tour, cx: &mut AsyncApp) {
+    use crate::pages::knowledge::Tab;
+    let made = t
+        .http_post(
+            cx,
+            "/v1/kb",
+            json!({ "name": "Tour pack", "description": "Made by the tour; deleted at its end" }),
+        )
+        .await;
+    let id = made
+        .as_ref()
+        .and_then(|v| v["id"].as_str())
+        .unwrap_or("")
+        .to_string();
+    t.pack(cx, |k, cx| k.tour_reload(cx));
+    t.until_pack(cx, 20, |k| k.tour_bases().iter().any(|b| b.0 == id))
+        .await;
+    t.pack(cx, |k, cx| {
+        k.tour_select(&id, cx);
+        k.tour_look(PACK_URL, cx)
+    });
+    let ok = t.until_pack(cx, 90, |k| k.tour_plan().is_some()).await;
+    let plan = t.pack(cx, |k, _| k.tour_plan()).flatten();
+    t.check(
+        cx,
+        "packs-look",
+        ok && matches!(&plan, Some(Ok(_))),
+        match &plan {
+            Some(Ok(title)) => format!("a web address was read and a plan suggested: {title}"),
+            Some(Err(e)) => format!("the page could not be read: {e}"),
+            None => "no answer in 90 s".into(),
+        },
+    )
+    .await;
+    t.pack(cx, |k, cx| k.tour_add_page(cx));
+    let ok = t
+        .until_pack(cx, 120, |k| k.tour_unit_state().as_deref() == Some("ready"))
+        .await;
+    let unit = t.pack(cx, |k, cx| k.tour_unit(cx)).flatten();
+    Tour::sleep(cx, 1200).await;
+    t.check(
+        cx,
+        "packs-add",
+        ok && unit.is_some(),
+        format!(
+            "the source is ready with {} page(s)",
+            unit.as_ref().map_or(0, |u| u.1)
+        ),
+    )
+    .await;
+    let unit = unit.map(|u| u.0).unwrap_or_default();
+    t.pack(cx, |k, cx| k.tour_study(&unit, cx));
+    let ok = t.until_pack(cx, 30, |k| k.tour_studied() > 0).await;
+    let n = t.pack(cx, |k, _| k.tour_studied()).unwrap_or(0);
+    t.check(
+        cx,
+        "packs-study",
+        ok && n > 4,
+        format!("the source shows its outline and {n} key terms"),
+    )
+    .await;
+    t.pack(cx, |k, cx| {
+        k.tour_search("what do barn owls eat", Some(unit.clone()), cx)
+    });
+    let ok = t
+        .until_pack(cx, 60, |k| k.tour_hits().is_some_and(|n| n > 0))
+        .await;
+    let n = t.pack(cx, |k, _| k.tour_hits()).flatten().unwrap_or(0);
+    t.check(
+        cx,
+        "packs-search",
+        ok,
+        format!("a search within that source found {n} passages"),
+    )
+    .await;
+    t.pack(cx, |k, cx| k.tour_tab(Tab::Rules, cx));
+    let ok = t.until_pack(cx, 20, |k| k.tour_rules()).await;
+    t.check(
+        cx,
+        "packs-rules",
+        ok,
+        "the rules for what belongs in the pack",
+    )
+    .await;
+    t.pack(cx, |k, cx| k.tour_ask(&unit, "", cx));
+    Tour::sleep(cx, 1500).await;
+    let (done, a, secs) = t.ask(cx, "What do barn owls mostly eat?", 240).await;
+    let n = t.chat(cx, |c, _, _| c.tour_sources()).unwrap_or(0);
+    t.check(
+        cx,
+        "packs-ask",
+        done && n > 0 && has(&a, &["rodent", "mammal", "vole", "mice", "mouse"]),
+        format!(
+            "{secs:.0} s, {n} passages with their web page: {}",
+            short(&a)
+        ),
+    )
+    .await;
+    let gone = t.http_delete(cx, &format!("/v1/kb/{id}")).await;
+    t.go(cx, Page::Knowledge);
+    t.pack(cx, |k, cx| k.tour_reload(cx));
+    let ok = t
+        .until_pack(cx, 20, |k| !k.tour_bases().iter().any(|b| b.0 == id))
+        .await;
+    t.check(cx, "packs-delete", gone && ok, "the pack was deleted again")
+        .await;
 }
 
 pub fn start(handle: WindowHandle<Workspace>, dir: PathBuf, cx: &mut gpui::App) {
@@ -760,11 +907,14 @@ async fn run(t: &mut Tour, cx: &mut AsyncApp) {
             "knowledge",
             ok && docs > 0,
             format!(
-                "{} knowledge bases; the one opened lists {docs} documents",
+                "{} knowledge packs; the one opened lists {docs} documents",
                 bases.len()
             ),
         )
         .await;
+
+        // Knowledge packs (Phase 48): look at a web page, add it, study it, search and ask within it.
+        packs(t, cx).await;
 
         t.go(cx, Page::Files);
         let ok = t
@@ -934,7 +1084,7 @@ async fn run(t: &mut Tour, cx: &mut AsyncApp) {
         t.check(
             cx,
             "models-catalog",
-            ready && cat.0 >= 4 && cat.1 >= 4 && cat.2 == 2,
+            ready && cat.0 >= 4 && cat.1 >= 4 && cat.2 == 3,
             format!(
                 "Settings lists {} models for the quick model and {} for the reasoning model, one default each",
                 cat.0, cat.1
@@ -964,6 +1114,26 @@ async fn run(t: &mut Tour, cx: &mut AsyncApp) {
             "models-search",
             found,
             "a Hugging Face search lists models a processor can run, with each engine's verdict",
+        )
+        .await;
+        t.page(
+            cx,
+            |ws| ws.tour_settings(),
+            |s, _, cx| s.tour_models().update(cx, |m, cx| m.tour_updates(cx)),
+        );
+        let checked = t
+            .until(cx, 90, |ws, _, cx| {
+                ws.tour_settings().is_some_and(|s| {
+                    let c = s.read(cx).tour_models().read(cx).tour_checked();
+                    c.0 > 0 && !c.1
+                })
+            })
+            .await;
+        t.check(
+            cx,
+            "models-updates",
+            checked,
+            "each model on this computer was compared with the file Hugging Face lists now",
         )
         .await;
         const TEST_FILE: &str = "Qwen3-0.6B-Q8_0.gguf";

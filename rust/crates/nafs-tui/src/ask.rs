@@ -19,7 +19,7 @@ pub struct AskOptions {
     pub live: bool,
     /// `Some(false)` System 1 only, `Some(true)` System 2 only.
     pub force_slow: Option<bool>,
-    /// Knowledge base, by name or id.
+    /// Knowledge pack, by name or id.
     pub kb: Option<String>,
     pub conversation: Option<String>,
     /// Keep the question and answer as a chat.
@@ -70,7 +70,7 @@ pub async fn ask(
                     let names: Vec<&str> = bases.iter().map(|b| b.name.as_str()).collect();
                     let _ = writeln!(
                         err,
-                        "nafs: There is no knowledge base named \"{name}\". Known: {}.",
+                        "nafs: There is no knowledge pack named \"{name}\". Known: {}.",
                         if names.is_empty() {
                             "none".into()
                         } else {

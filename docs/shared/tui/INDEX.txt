@@ -12,8 +12,8 @@ The .txt files are plain text; the .ans files carry colours (view with `cat`).
 09-commands  Typing / lists the commands; Tab completes.
 10-chats  The list of chats.
 11-delete-confirm  Deleting a chat asks first.
-12-knowledge  Knowledge bases: use one for the chat, or search it.
-13-knowledge-search  Searching a knowledge base, with the passage that was found.
+12-knowledge  Knowledge packs: use one for the chat, or search it.
+13-knowledge-search  Searching a knowledge pack, with the passage that was found.
 14-memory  What is remembered; notes can be added and forgotten.
 15-files  The context files (nafs://).
 16-file  Reading a file.

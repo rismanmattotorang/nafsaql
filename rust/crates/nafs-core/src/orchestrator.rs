@@ -205,7 +205,7 @@ fn passage_sources(kb: &str, found: &crate::knowledge::Retrieved) -> Vec<Value> 
         .enumerate()
         .map(|(i, p)| json!({"n": i + 1, "kb": kb, "kb_name": found.kb_name, "chunk_id": p.chunk_id, "doc_id": p.doc_id,
             "doc_title": p.doc_title, "heading": p.heading, "page": p.page, "text": p.text, "score": p.score,
-            "lexical_score": p.lexical_score, "vector_score": p.vector_score, "mode": found.mode}))
+            "lexical_score": p.lexical_score, "vector_score": p.vector_score, "mode": found.mode, "url": p.url, "fetched_at": p.fetched_at}))
         .collect()
 }
 
@@ -932,7 +932,19 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
         } else {
             None
         };
-        let dom = if visual.is_some() { Domain::Open } else { dom };
+        let dom = if visual.is_some() {
+            Domain::Open
+        } else if req.domain_hint.is_none()
+            && !verifiable
+            && req
+                .knowledge
+                .as_ref()
+                .is_some_and(|k| k.mode.as_deref() != Some("off"))
+        {
+            domain::of_documents(asked, dom)
+        } else {
+            dom
+        };
         let conditioned = req.ablation_draft_conditioned == Some(true);
 
         // Context (FR-003): stored history for persistent conversations; the client's history for ephemeral ones.
@@ -1032,7 +1044,12 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                 Some(r) => r.resolve_mode(&kq.kb, asked).await,
                 None => asked.to_string(),
             };
-            let kmode = kmode.as_str();
+            let mut kmode = kmode.as_str();
+            // The memory tokens are read from the whole pack, so an answer limited to some units uses passages.
+            if !kq.units.is_empty() && matches!(kmode, "memory" | "hybrid") {
+                sources.push(json!({"note": "Memory tokens hold the whole pack, so the passages of the chosen sources were used instead.", "kb": kq.kb}));
+                kmode = "rag";
+            }
             let k = kq.k.unwrap_or(cfg.knowledge.rag_k).clamp(1, 12);
             let want_memory = kmode == "memory" || kmode == "hybrid";
             // FR-K23: Memorilla's memory tokens for the quick model (the module is trained for its embedding space;
@@ -1091,7 +1108,7 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                         } else {
                             (user.content.clone(), false)
                         };
-                        match r.retrieve(&kq.kb, &search_text, pk, pmode).await {
+                        match r.retrieve(&kq.kb, &search_text, pk, pmode, &kq.units).await {
                             Ok(found) => {
                                 if joined {
                                     sources.push(json!({"note": "This question was read together with your previous one.", "kb": kq.kb}));
@@ -1133,17 +1150,17 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
                                     sources.push(json!({"facts": found.facts, "kb": kq.kb, "kb_name": found.kb_name}));
                                 }
                                 // FR-K59: which arms ran, and why any did not. One row, read by the Details panel.
-                                sources.push(json!({"arms": found.arms, "arm_notes": found.notes, "kb": kq.kb,
+                                sources.push(json!({"arms": found.arms, "arm_notes": found.notes, "kb": kq.kb, "units": kq.units,
                                 "embed_ms": found.embed_ms, "search_ms": found.search_ms}));
                                 if found.passages.is_empty() && found.facts.is_empty() {
-                                    sources.push(json!({"note": format!("The knowledge base \"{}\" has no passage about this question.", found.kb_name), "kb": kq.kb}));
+                                    sources.push(json!({"note": format!("The knowledge pack \"{}\" has no passage about this question.", found.kb_name), "kb": kq.kb}));
                                 }
                                 metrics::counter!("nafs_knowledge_passages_total")
                                     .increment(found.passages.len() as u64);
                             }
                             Err(e) => {
                                 tracing::warn!(kb = %kq.kb, error = %e, "knowledge retrieval failed; answering without it");
-                                sources.push(json!({"note": format!("The knowledge base could not be searched: {e}"), "kb": kq.kb}));
+                                sources.push(json!({"note": format!("The knowledge pack could not be searched: {e}"), "kb": kq.kb}));
                             }
                         }
                     }
@@ -2776,6 +2793,9 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
             }
         }
 
+        if source_texts.iter().any(|t| !t.is_empty()) {
+            final_text = crate::support::tidy_citations(&final_text);
+        }
         // Phase 26: which sentences of the answer the passages support. Reported, never used to change the text.
         if cfg.knowledge.support_check
             && source_texts.iter().any(|t| !t.is_empty())

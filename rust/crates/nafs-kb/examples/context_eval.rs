@@ -161,6 +161,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         graph_decay: 0.6,
         index: IndexConfig::default(),
         limits: Limits::default(),
+        crawl: None,
     });
     let base = loop {
         if let Some(b) = kb.index_of(&kb_id).await? {

@@ -11,6 +11,7 @@ mod learn;
 mod limits;
 mod memory_runs;
 mod models;
+mod packs;
 mod persona;
 mod rooms;
 mod security;

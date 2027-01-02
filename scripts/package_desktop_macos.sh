@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Build the macOS installer (Phase 45): Nafs-Aql.app with the desktop app, the gateway, Smiley Core, the configuration
-# and the Learn course inside, packed into a drag-to-Applications disk image.
+# Build the macOS installer (Phases 45 and 48): Nafs-Aql.app with the desktop app, the gateway, Smiley Core, the
+# knowledge store (SurrealDB, unmodified, with its licence), the configuration and the Learn course inside, packed into a drag-to-Applications disk image.
 #   dist/Nafs-Aql-<version>-macos-<arch>.dmg   (+ .sha256)
 # The app starts its bundled gateway when nothing answers on 127.0.0.1:8080, and the models it finds in
 # ~/Library/Application Support/Nafs-Aql/models (desktop/src/local.rs). Models are not bundled (several GB):
-# `Nafs-Aql.app/Contents/Resources/scripts/fetch_models.sh` downloads them there.
+# Settings > Models downloads them there.
 # The bundle is signed ad hoc (codesign -s -), not notarised: the first launch is refused, and is then allowed in System
 # Settings > Privacy & Security > Open Anyway (on macOS 14 and earlier, right-click > Open also works).
 # Usage: scripts/package_desktop_macos.sh [--skip-build]
@@ -22,6 +22,8 @@ APP="dist/macos/Nafs-Aql.app"; C="$APP/Contents"; R="$C/Resources"
 rm -rf dist/macos; mkdir -p "$C/MacOS" "$R/bin" "$R/config" "$R/scripts"
 cp desktop/target/release/nafs-aql-desktop "$C/MacOS/Nafs-Aql"
 cp rust/target/release/nafs-gateway rust/target/release/nafs-smiley-server "$R/bin/"
+scripts/serve_surreal.sh install >/dev/null
+cp tools/surrealdb/surreal "$R/bin/"; cp desktop/packaging/SurrealDB-LICENSE.txt "$R/"
 cp desktop/packaging/macos/AppIcon.icns "$R/"
 cp config/nafs-aql.toml config/models.manifest.json "$R/config/"
 cp -R learn "$R/learn"

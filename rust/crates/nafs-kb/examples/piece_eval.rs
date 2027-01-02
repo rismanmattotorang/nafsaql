@@ -141,6 +141,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         graph_decay: 0.6,
         index: IndexConfig::default(),
         limits: Limits::default(),
+        crawl: None,
     });
     let mut bases: Vec<(String, Arc<Base>)> = Vec::new();
     for id in &kbs {
