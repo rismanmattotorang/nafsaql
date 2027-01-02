@@ -193,7 +193,7 @@
   "at_1": 20,
   "at_4": 29,
   "at_8": 31,
-  "median_ms": 228,
+  "median_ms": 71,
   "rows": [
    {
     "q": "Who formally described the western barn owl, and in which year?",
@@ -202,7 +202,7 @@
    },
    {
     "q": "What do western barn owls mostly eat?",
-    "first": 3,
+    "first": 2,
     "fallback": null
    },
    {
@@ -252,7 +252,7 @@
    },
    {
     "q": "Who supervised Alan Turing's PhD at Princeton?",
-    "first": 2,
+    "first": 3,
     "fallback": null
    },
    {
@@ -312,7 +312,7 @@
    },
    {
     "q": "What does Rust call the action of creating a reference?",
-    "first": 5,
+    "first": 6,
     "fallback": null
    },
    {

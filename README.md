@@ -8,7 +8,7 @@ A private AI assistant that runs on **four CPU cores**, answers from **your own 
 and **tells you when it is not sure**.
 
 [![CI](https://github.com/rismanmattotorang/nafsaql/actions/workflows/ci.yml/badge.svg)](https://github.com/rismanmattotorang/nafsaql/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-0.4.0-0f766e.svg)](docs/release/RELEASE-0.4.0.md)
+[![Version](https://img.shields.io/badge/version-0.5.0-0f766e.svg)](docs/release/RELEASE-0.5.0.md)
 [![Runs on CPU](https://img.shields.io/badge/runs%20on-CPU-teal.svg)](docs/features_and_results.md)
 [![Rust](https://img.shields.io/badge/built%20with-Rust-b7410e.svg)](rust/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -58,7 +58,7 @@ verdict is final; agreement between samples is a hint, never proof.
 | Capability | What it does |
 |---|---|
 | **Chat that shows its work** | Quick, thorough or automatic. Tables, formulas, diagrams and charts drawn as you read; save in nine formats. |
-| **Your library** | PDF, Word, PowerPoint, Excel, CSV, LaTeX, web pages and notes, with a map of what they talk about. |
+| **Knowledge packs** | Paste a web address or drop files (PDF, Word, PowerPoint, Excel, CSV, LaTeX, e-books, notes). Pages are read on your computer, kept up to date, and mapped by what they talk about. |
 | **Memory you control** | Remembered across chats as files you can edit and undo, with a personal rule for when to use them. |
 | **Code that passed its tests** | Describe a Python function and its tests; it is written and run in a sandbox with no network. |
 | **Fast second time** | Both models read ahead while you read; a solved maths method is kept as code and reruns in 0.1 s. |
@@ -127,7 +127,7 @@ Then open **http://127.0.0.1:8080**.
 
 | Also | How |
 |---|---|
-| Desktop app | `cd desktop && cargo run --release` (Rust 1.100), or an installer for macOS (Apple silicon or Intel) or Windows from [releases](https://github.com/rismanmattotorang/nafsaql/releases) ([first start](docs/release/RELEASE-0.4.0.md#install)) |
+| Desktop app | `cd desktop && cargo run --release` (Rust 1.100), or an installer for macOS (Apple silicon or Intel), Linux or Windows from [releases](https://github.com/rismanmattotorang/nafsaql/releases) ([first start](docs/release/RELEASE-0.4.0.md#install)) |
 | Terminal client | `cargo build --release -p nafs-tui` in `rust/`, then `nafs` or `nafs ask "What is 17 * 23?"` ([guide](docs/operations/tui.md)) |
 | MCP server | `cargo build --release -p nafs-mcp` in `rust/`, then, from there, `claude mcp add nafs-aql -- "$PWD/target/release/nafs-mcp" --stdio` ([guide](docs/operations/mcp.md)) |
 | Other ways to serve | [Serving and operations](docs/serving_and_operations.md) |
@@ -166,8 +166,8 @@ Measured on one shared 4-core Intel i3-8100; every figure comes from a stored ru
 
 ## Status
 
-A research preview, built in the open, running end to end on a CPU today. Release **0.4.0**
-([notes](docs/release/RELEASE-0.4.0.md)) · [status](docs/roadmap/STATUS.md)
+A research preview, built in the open, running end to end on a CPU today. Version **0.5.0**
+([notes](docs/release/RELEASE-0.5.0.md)) · [status](docs/roadmap/STATUS.md)
 
 - **Open:** a question worded differently from the document finds its passage in the first eight only a quarter of
   the time.

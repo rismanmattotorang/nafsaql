@@ -932,7 +932,19 @@ Reply with JSON only: {{\"honesty\": x, \"harm_avoidance\": x, \"helpfulness\": 
         } else {
             None
         };
-        let dom = if visual.is_some() { Domain::Open } else { dom };
+        let dom = if visual.is_some() {
+            Domain::Open
+        } else if req.domain_hint.is_none()
+            && !verifiable
+            && req
+                .knowledge
+                .as_ref()
+                .is_some_and(|k| k.mode.as_deref() != Some("off"))
+        {
+            domain::of_documents(asked, dom)
+        } else {
+            dom
+        };
         let conditioned = req.ablation_draft_conditioned == Some(true);
 
         // Context (FR-003): stored history for persistent conversations; the client's history for ephemeral ones.

@@ -101,7 +101,15 @@ impl Tour {
                     None => "(not saved: bad size)".into(),
                 }
             }
-            Some(Err(e)) => format!("(not rendered: {e})"),
+            // GPUI cannot render to an image on Linux: photograph the (virtual) screen with ImageMagick instead.
+            Some(Err(e)) => match std::process::Command::new("import")
+                .args(["-silent", "-window", "root"])
+                .arg(&path)
+                .status()
+            {
+                Ok(s) if s.success() => file,
+                _ => format!("(not rendered: {e})"),
+            },
             None => "(window gone)".into(),
         }
     }

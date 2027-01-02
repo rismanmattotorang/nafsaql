@@ -85,7 +85,7 @@ def answers():
     kb, rows = pack(), []
     for q in questions():
         t = time.time()
-        r = call("POST", "/v1/chat", {"messages": [{"role": "user", "content": q["q"]}], "mode": "fast", "stream": False, "ephemeral": True,
+        r = call("POST", "/v1/chat", {"messages": [{"role": "user", "content": q["q"]}], "force_mode": "fast", "stream": False, "ephemeral": True,
                                       "knowledge": {"kb": kb, "mode": "rag"}})
         text = r.get("content") or (r.get("message") or {}).get("content") or ""
         ok = bool(re.search(q["answer"], text, re.I)) if q["answer"] else bool(NO.search(text))
@@ -108,6 +108,7 @@ def page_text():
         name = urllib.parse.unquote(d["url"].rsplit("/wiki/", 1)[1])
         api = "https://en.wikipedia.org/w/api.php?" + urllib.parse.urlencode({"action": "query", "prop": "extracts", "explaintext": 1, "format": "json", "titles": name, "redirects": 1})
         req = urllib.request.Request(api, headers={"user-agent": "KnowledgePackReader/1.0"})
+        ref = None
         for wait in (6, 30, 60):
             time.sleep(wait)
             try:
@@ -116,6 +117,10 @@ def page_text():
             except urllib.error.HTTPError as e:
                 if e.code != 429:
                     raise
+        if ref is None:
+            rows.append({"page": d["title"], "not_compared": "the encyclopedia's API answered 429 three times"})
+            print(rows[-1])
+            continue
         mine = open(glob.glob(f"data/runtime/kb/{kb}/{d['sha256'][:32]}.md")[0]).read()
         bag = lambda s: Counter(re.findall(r"\w+", s.lower()))
         a, b = bag(cut.sub("", ref)), bag(mine)

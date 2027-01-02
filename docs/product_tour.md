@@ -4,6 +4,7 @@ Everything behind the [front page](../README.md): what the product does, the mea
 added, and the full set of screens.
 
 **On this page:** [The product](#the-product) · [Proof](#proof) · [Routing](#the-routing-rule) ·
+[0.5.0](#new-in-050-knowledge-packs-from-web-addresses) ·
 [0.4.0](#new-in-040-a-terminal-client-an-mcp-server-and-a-harder-gateway) ·
 [0.3.0](#new-in-030-a-desktop-app-and-a-course) · [Ontology](#new-an-ontology-for-the-knowledge-graph) ·
 [Personal harness](#new-a-personal-harness-for-the-memory) ·
@@ -76,6 +77,22 @@ flowchart LR
 ```
 
 The gate escalates only when the error it expects to save is worth the waiting time. Where a checker exists its verdict is final; agreement between samples is a hint, never proof.
+
+## New in 0.5.0: knowledge packs from web addresses
+
+Paste an address, see what the page is, choose how much of it to read, and ask. Every model runs on your computer.
+
+- **Look before you add.** The page is read by rules in about a second: what kind of page it is, its outline, the facts in its side table, and the further pages worth reading. The quick model can suggest which links to follow. Nothing is stored until you say so.
+- **Only what belongs.** Say what the pack is about, words a page must or must not have, its length and language. Every page left out is listed with the reason.
+- **Kept up to date.** By hand, daily, weekly or monthly. An unchanged passage keeps its index and its graph facts.
+- **Ask one source, or a few.** Each cited passage shows its page and the date it was read.
+- **Study it.** Key terms, the outline, and questions whose answers must quote the passage word for word, or they are not shown.
+- **Where sources disagree.** Two values for something that can have only one are listed with both sentences.
+- **More ways in.** `.ppt` and `.epub` files, three more MCP tools, and Mac and Linux installers with the knowledge store inside.
+
+TOUR_RESULTS
+
+[Release notes](release/RELEASE-0.5.0.md) · [Specification](../SPECS.md) · [What was learned from Open Ontologies and Auto Ontology](research/open_ontologies_auto_ontology_assessment.md)
 
 ## New in 0.4.0: a terminal client, an MCP server, and a harder gateway
 
@@ -221,7 +238,7 @@ PDFs are read by their layout, not line by line: two-column papers come out in r
 
 ## Status
 
-A research preview, built in the open, running end to end on a CPU today. Current release: **0.4.0** ([notes](release/RELEASE-0.4.0.md)); before it, [0.3.0](release/RELEASE-0.3.0.md), [0.2.0](release/RELEASE-0.2.0.md) and [0.1.0](release/RELEASE-0.1.0.md).
+A research preview, built in the open, running end to end on a CPU today. Current version: **0.5.0** ([notes](release/RELEASE-0.5.0.md)); before it, [0.4.0](release/RELEASE-0.4.0.md), [0.3.0](release/RELEASE-0.3.0.md), [0.2.0](release/RELEASE-0.2.0.md) and [0.1.0](release/RELEASE-0.1.0.md).
 
 - **Open:** questions worded differently from the document are found in the first eight passages only a quarter of the time. A problem that is both reworded and re-numbered is recognised by the reasoning cache only 4 times in 12; the rest go to the models. The remedies need larger models than this release ships.
 - **Not done:** the release-scale evaluation, the first distillation cycle and the pre-training of the memory-token module need a faster machine. The learned gate waits for its ledger: 1,294 of the 2,900 checked answers it asks for.

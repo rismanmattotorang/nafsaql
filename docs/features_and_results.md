@@ -256,6 +256,20 @@ Ontology Anything's hosted multi-view strategies, its symbolic extractor, schema
 Details: [assessment](research/ontology_anything_assessment.md), [specification](spec/ontology_upgrade_spec.md),
 [decision 031](decisions/031-ontology-phase41.md).
 
+## Phase 48: knowledge packs from web addresses (2027-01-02)
+
+A web address or files become a pack that can be questioned, studied and kept up to date (`nafs-crawl`, `nafs-kb`). The
+page is read by rules and shown before it is added; the crawler obeys robots.txt and refuses private addresses on every
+redirect; a changed page keeps the index and graph facts of its unchanged passages; questions can be limited to chosen
+sources; two sources that disagree are shown side by side. Measured on 22 real pages (Wikipedia, the Rust book, a
+paper; `benchmarks/packs_phase48/`):
+
+FEATURES_RESULTS
+
+Not built: pages that need scripts, pages behind a sign-in, OCR. Details: [specification](../SPECS.md),
+[decision 033](decisions/033-knowledge-packs-phase48.md),
+[assessment](research/open_ontologies_auto_ontology_assessment.md).
+
 ## The numbers at a glance (moved from the README, Phase 25)
 
 Measured on one 4-core Intel i3-8100 with no GPU, shared with other work, so absolute speeds are lower bounds. Every figure comes from a stored run in [`benchmarks/`](../benchmarks/).

@@ -646,7 +646,8 @@ impl Workspace {
             .py(px(8.))
             .rounded(px(10.))
             .cursor_pointer()
-            .text_size(px(11.))
+            // Linux falls back to wider fonts, and "Knowledge" must stay on one line.
+            .text_size(px(if cfg!(target_os = "linux") { 10. } else { 11. }))
             .text_color(if active {
                 gpui::white().into()
             } else {
@@ -664,7 +665,7 @@ impl Workspace {
                     t.rail_text.into()
                 },
             ))
-            .child(p.title())
+            .child(div().whitespace_nowrap().child(p.title()))
         };
         let health = self.health;
         div()

@@ -1,5 +1,6 @@
 {
- "seconds_waited": 4390,
+ "note": "Cloud machine, 4-core Intel Xeon, 15 GB, 2027-01-02. The build was interrupted by a restart of the machine and went on by itself from where it was; seconds_waited covers only the part after the restart, and other work ran beside it, so it is not an indexing speed. The sites were reached through a local relay, because the crawler does not read proxy settings.",
+ "seconds_waited": 289,
  "units": [
   {
    "title": "Attention Is All You Need",
