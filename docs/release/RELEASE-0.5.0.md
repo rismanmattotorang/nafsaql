@@ -54,9 +54,32 @@ connected to. Body size is capped while it arrives and after decompression. No c
 nothing about you is sent: the agent name is generic. Text from a page reaches a model only as marked data. Also fixed:
 a presentation file whose index repeats one slide can no longer multiply its text.
 
+**Answers that stay with the pack.** A question the chosen pack does not cover is declined, with the advice to ask it
+without the pack. Before, the quick model answered from general knowledge and was wrong two times in four.
+
 ## How it was checked
 
-CHECKS
+On 2 January 2027, on a four-core cloud machine (Intel Xeon, 15 GB, Linux) with the real models:
+
+| Check | Result |
+|---|---|
+| Questions about 22 real web pages | the right passage in the first four for 30 of 36; the quick model answers 31 of 36; 4 of 4 questions the pages do not cover declined |
+| Scripted tour of the Web app | 44 of 45 steps, all knowledge pack steps among them. Missed: a second question was to wait in the queue, but the first was answered before it was sent; it passed in the run before |
+| The same tour of the desktop app, on Linux | 44 of 45. Missed: 95 % of frames within 16.7 ms (18.6 ms, a debug build drawing without a graphics card) |
+| Security suite | 34 of 34, no open high-severity finding |
+| Knowledge security sweep | 33 of 33 |
+| Knowledge sweep | 77 passed, 2 skipped |
+| End-to-end sweep | 115 of 115 |
+| Rooms, contract | 59 of 59, passed |
+| Harness sweep | 35 of 38: the three that need the Lean proof checker, which that machine does not have |
+| Acceptance tests | 9 of 9 |
+| Web accessibility and layout | 81 of 81 |
+| Unit and integration tests | 958 passed, 0 failed, with the knowledge store and the search model running |
+
+The installers are built and checked by CI on every change: on an Apple silicon and an Intel Mac, on Ubuntu and on Windows
+Server. On Mac and Linux the installed app's own gateway must also reach its own knowledge store. **Not checked:** the first
+start on a real Mac or Windows computer, a web address read through an installed app, other Linux distributions than
+Ubuntu, and the desktop tour on a Mac for this version. Numbers and method: [decision 033](../decisions/033-knowledge-packs-phase48.md).
 
 ## Known limits
 
