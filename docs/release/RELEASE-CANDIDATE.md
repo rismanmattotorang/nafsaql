@@ -13,7 +13,7 @@ read from `GET /v1/gates`. This replaces the November table below.
 | G3 adapter and rollback | pending | no adapter, no registry | [decision 034](../decisions/034-first-adapter-pilot-data.md), then a GPU run |
 | G4 evaluation suite and load tests | pass | load tests from October, on the previous default engine | |
 | G5 security and deployment | pass | 0 open high-severity findings in the review record | |
-| G6 release | pending | regression baseline met; 133 of 6,200 pairs; no scholar's decision | the fallback to the 3-point result (owner), and the [review packet](scholar_review_packet.md) |
+| G6 release | pending | regression baseline met; 133 of 6,200 pairs; no scholar's decision | G2's 3-point result, which the owner accepted on 2027-01-02 as the basis for release with the limitation documented (not stored yet, and the dashboard still asks for 6,200 pairs); and the [review packet](scholar_review_packet.md) |
 
 The label ledger has gone round its 3,363 tasks about three times. A refit on the first pass alone (3,160 drafts) gives
 a held-out ECE of 0.012, so the calibration result does not rest on repeats.
