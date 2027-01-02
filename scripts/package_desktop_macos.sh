@@ -23,7 +23,7 @@ rm -rf dist/macos; mkdir -p "$C/MacOS" "$R/bin" "$R/config" "$R/scripts"
 cp desktop/target/release/nafs-aql-desktop "$C/MacOS/Nafs-Aql"
 cp rust/target/release/nafs-gateway rust/target/release/nafs-smiley-server "$R/bin/"
 cp desktop/packaging/macos/AppIcon.icns "$R/"
-cp config/nafs-aql.toml config/models.manifest.json "$R/config/"
+cp config/nafs-aql.toml config/models.manifest.json config/decide_calibration.json "$R/config/"
 cp -R learn "$R/learn"
 cp scripts/fetch_models.sh "$R/scripts/"
 cp LICENSE NOTICE "$R/" 2>/dev/null || true

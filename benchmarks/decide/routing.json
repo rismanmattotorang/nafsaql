@@ -1,0 +1,1477 @@
+{
+ "study": "routing",
+ "model": "Qwen3-1.7B",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "cores": 4,
+  "kernels": "avx512+vnni"
+ },
+ "date": "2027-01-02",
+ "load_1m": 3.9,
+ "seconds_median": 2.625,
+ "summary": {
+  "before the draft: the domain's rate against the decision": {
+   "n": 204,
+   "positives": 52,
+   "auc_today": 0.5171,
+   "auc_decision": 0.4901,
+   "difference_95": [
+    -0.1268,
+    0.0726
+   ],
+   "beats": false
+  },
+  "after the draft: its signals against signals and decision": {
+   "n": 204,
+   "positives": 52,
+   "auc_today": 0.8086,
+   "auc_decision": 0.8111,
+   "difference_95": [
+    -0.0006,
+    0.0067
+   ],
+   "beats": false
+  },
+  "before the draft, math": {
+   "n": 191,
+   "positives": 44,
+   "auc_today": 0.4495,
+   "auc_decision": 0.4898,
+   "difference_95": [
+    -0.0604,
+    0.1345
+   ],
+   "beats": false
+  }
+ },
+ "rows": [
+  {
+   "task": "gsm8k-train-0005",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.7
+  },
+  {
+   "task": "gsm8k-train-0006",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 4.19
+  },
+  {
+   "task": "gsm8k-train-0069",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 5.44
+  },
+  {
+   "task": "gsm8k-train-0083",
+   "domain": "math",
+   "wrong": false,
+   "yes": 1e-05,
+   "seconds": 5.18
+  },
+  {
+   "task": "gsm8k-train-0127",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.77
+  },
+  {
+   "task": "gsm8k-train-0133",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.54
+  },
+  {
+   "task": "gsm8k-train-0160",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 4.14
+  },
+  {
+   "task": "gsm8k-train-0161",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.4
+  },
+  {
+   "task": "gsm8k-train-0172",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.0
+  },
+  {
+   "task": "gsm8k-train-0178",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.34
+  },
+  {
+   "task": "gsm8k-train-0182",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.49
+  },
+  {
+   "task": "gsm8k-train-0186",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.57
+  },
+  {
+   "task": "gsm8k-train-0190",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.96
+  },
+  {
+   "task": "gsm8k-train-0201",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.44
+  },
+  {
+   "task": "gsm8k-train-0221",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.8
+  },
+  {
+   "task": "gsm8k-train-0228",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.27
+  },
+  {
+   "task": "gsm8k-train-0248",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.33
+  },
+  {
+   "task": "gsm8k-train-0278",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.19
+  },
+  {
+   "task": "gsm8k-train-0322",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.7
+  },
+  {
+   "task": "gsm8k-train-0327",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.46
+  },
+  {
+   "task": "gsm8k-train-0374",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 4.12
+  },
+  {
+   "task": "gsm8k-train-0379",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.05
+  },
+  {
+   "task": "gsm8k-train-0384",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.04
+  },
+  {
+   "task": "gsm8k-train-0387",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.86
+  },
+  {
+   "task": "gsm8k-train-0438",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.68
+  },
+  {
+   "task": "gsm8k-train-0458",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.52
+  },
+  {
+   "task": "gsm8k-train-0503",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.44
+  },
+  {
+   "task": "gsm8k-train-0504",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.94
+  },
+  {
+   "task": "gsm8k-train-0511",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.91
+  },
+  {
+   "task": "gsm8k-train-0529",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.01
+  },
+  {
+   "task": "gsm8k-train-0547",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.89
+  },
+  {
+   "task": "gsm8k-train-0564",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.51
+  },
+  {
+   "task": "gsm8k-train-0578",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.79
+  },
+  {
+   "task": "gsm8k-train-0586",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.88
+  },
+  {
+   "task": "gsm8k-train-0656",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.02
+  },
+  {
+   "task": "gsm8k-train-0664",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.85
+  },
+  {
+   "task": "gsm8k-train-0668",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.07
+  },
+  {
+   "task": "gsm8k-train-0670",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.13
+  },
+  {
+   "task": "gsm8k-train-0677",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.46
+  },
+  {
+   "task": "gsm8k-train-0697",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.24
+  },
+  {
+   "task": "gsm8k-train-0703",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.83
+  },
+  {
+   "task": "gsm8k-train-0712",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.52
+  },
+  {
+   "task": "gsm8k-train-0714",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.73
+  },
+  {
+   "task": "gsm8k-train-0718",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.47
+  },
+  {
+   "task": "gsm8k-train-0721",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.13
+  },
+  {
+   "task": "gsm8k-train-0735",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.87
+  },
+  {
+   "task": "gsm8k-train-0743",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.92
+  },
+  {
+   "task": "gsm8k-train-0773",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.21
+  },
+  {
+   "task": "gsm8k-train-0783",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.23
+  },
+  {
+   "task": "gsm8k-train-0853",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.45
+  },
+  {
+   "task": "gsm8k-train-0862",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.73
+  },
+  {
+   "task": "gsm8k-train-0871",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.33
+  },
+  {
+   "task": "gsm8k-train-0889",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.6
+  },
+  {
+   "task": "gsm8k-train-0893",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 4.1
+  },
+  {
+   "task": "gsm8k-train-0921",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 1.5
+  },
+  {
+   "task": "gsm8k-train-0984",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 4.01
+  },
+  {
+   "task": "gsm8k-train-1005",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.17
+  },
+  {
+   "task": "gsm8k-train-1027",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.58
+  },
+  {
+   "task": "gsm8k-train-1031",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.23
+  },
+  {
+   "task": "gsm8k-train-1032",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.25
+  },
+  {
+   "task": "gsm8k-train-1057",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.43
+  },
+  {
+   "task": "gsm8k-train-1068",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.0
+  },
+  {
+   "task": "gsm8k-train-1071",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 4.05
+  },
+  {
+   "task": "gsm8k-train-1101",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.15
+  },
+  {
+   "task": "gsm8k-train-1138",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.07
+  },
+  {
+   "task": "gsm8k-train-1139",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.08
+  },
+  {
+   "task": "gsm8k-train-1143",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.41
+  },
+  {
+   "task": "gsm8k-train-1165",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.17
+  },
+  {
+   "task": "gsm8k-train-1168",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.1
+  },
+  {
+   "task": "gsm8k-train-1172",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.07
+  },
+  {
+   "task": "gsm8k-train-1180",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.69
+  },
+  {
+   "task": "gsm8k-train-1190",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.57
+  },
+  {
+   "task": "gsm8k-train-1198",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.83
+  },
+  {
+   "task": "gsm8k-train-1206",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.93
+  },
+  {
+   "task": "gsm8k-train-1210",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.57
+  },
+  {
+   "task": "gsm8k-train-1211",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.5
+  },
+  {
+   "task": "gsm8k-train-1228",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.3
+  },
+  {
+   "task": "gsm8k-train-1241",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.03
+  },
+  {
+   "task": "gsm8k-train-1253",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.36
+  },
+  {
+   "task": "gsm8k-train-1259",
+   "domain": "math",
+   "wrong": false,
+   "yes": 1e-05,
+   "seconds": 3.16
+  },
+  {
+   "task": "gsm8k-train-1270",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.77
+  },
+  {
+   "task": "gsm8k-train-1273",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.55
+  },
+  {
+   "task": "gsm8k-train-1282",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.86
+  },
+  {
+   "task": "gsm8k-train-1292",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.28
+  },
+  {
+   "task": "gsm8k-train-1312",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.2
+  },
+  {
+   "task": "gsm8k-train-1313",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.3
+  },
+  {
+   "task": "gsm8k-train-1320",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.3
+  },
+  {
+   "task": "gsm8k-train-1337",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.62
+  },
+  {
+   "task": "gsm8k-train-1363",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.0
+  },
+  {
+   "task": "gsm8k-train-1365",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.28
+  },
+  {
+   "task": "gsm8k-train-1391",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.96
+  },
+  {
+   "task": "gsm8k-train-1403",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.89
+  },
+  {
+   "task": "gsm8k-train-1428",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.9
+  },
+  {
+   "task": "gsm8k-train-1440",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.55
+  },
+  {
+   "task": "gsm8k-train-1442",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.16
+  },
+  {
+   "task": "gsm8k-train-1451",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.05
+  },
+  {
+   "task": "gsm8k-train-1461",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.82
+  },
+  {
+   "task": "gsm8k-train-1492",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.11
+  },
+  {
+   "task": "gsm8k-train-1501",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.26
+  },
+  {
+   "task": "gsm8k-train-1518",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.0
+  },
+  {
+   "task": "gsm8k-train-1528",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.92
+  },
+  {
+   "task": "gsm8k-train-1545",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.93
+  },
+  {
+   "task": "gsm8k-train-1558",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.37
+  },
+  {
+   "task": "gsm8k-train-1578",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.92
+  },
+  {
+   "task": "gsm8k-train-1623",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.03
+  },
+  {
+   "task": "gsm8k-train-1625",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.43
+  },
+  {
+   "task": "gsm8k-train-1633",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.87
+  },
+  {
+   "task": "gsm8k-train-1643",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.57
+  },
+  {
+   "task": "gsm8k-train-1670",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.83
+  },
+  {
+   "task": "gsm8k-train-1704",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 4.59
+  },
+  {
+   "task": "gsm8k-train-1733",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.87
+  },
+  {
+   "task": "gsm8k-train-1736",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.88
+  },
+  {
+   "task": "gsm8k-train-1745",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.06
+  },
+  {
+   "task": "gsm8k-train-1785",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.73
+  },
+  {
+   "task": "gsm8k-train-1795",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.9
+  },
+  {
+   "task": "gsm8k-train-1800",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 1.23
+  },
+  {
+   "task": "gsm8k-train-1802",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.49
+  },
+  {
+   "task": "gsm8k-train-1809",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.2
+  },
+  {
+   "task": "gsm8k-train-1816",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.78
+  },
+  {
+   "task": "gsm8k-train-1828",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.18
+  },
+  {
+   "task": "gsm8k-train-1829",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 1.36
+  },
+  {
+   "task": "gsm8k-train-1837",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.32
+  },
+  {
+   "task": "gsm8k-train-1871",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.76
+  },
+  {
+   "task": "gsm8k-train-1908",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.21
+  },
+  {
+   "task": "gsm8k-train-1948",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 4.29
+  },
+  {
+   "task": "gsm8k-train-1966",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.94
+  },
+  {
+   "task": "gsm8k-train-1972",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.3
+  },
+  {
+   "task": "gsm8k-train-2012",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.8
+  },
+  {
+   "task": "gsm8k-train-2017",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.92
+  },
+  {
+   "task": "gsm8k-train-2050",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 4.74
+  },
+  {
+   "task": "gsm8k-train-2052",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.4
+  },
+  {
+   "task": "gsm8k-train-2057",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.33
+  },
+  {
+   "task": "gsm8k-train-2109",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.36
+  },
+  {
+   "task": "gsm8k-train-2114",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.71
+  },
+  {
+   "task": "gsm8k-train-2119",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.62
+  },
+  {
+   "task": "gsm8k-train-2146",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.68
+  },
+  {
+   "task": "gsm8k-train-2197",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.77
+  },
+  {
+   "task": "gsm8k-train-2278",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.2
+  },
+  {
+   "task": "gsm8k-train-2280",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.94
+  },
+  {
+   "task": "gsm8k-train-2284",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.43
+  },
+  {
+   "task": "gsm8k-train-2318",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 4.23
+  },
+  {
+   "task": "gsm8k-train-2379",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.96
+  },
+  {
+   "task": "gsm8k-train-2383",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.76
+  },
+  {
+   "task": "gsm8k-train-2395",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.22
+  },
+  {
+   "task": "gsm8k-train-2396",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.97
+  },
+  {
+   "task": "gsm8k-train-2398",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.48
+  },
+  {
+   "task": "gsm8k-train-2413",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.71
+  },
+  {
+   "task": "gsm8k-train-2430",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.09
+  },
+  {
+   "task": "gsm8k-train-2510",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.26
+  },
+  {
+   "task": "gsm8k-train-2550",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.15
+  },
+  {
+   "task": "gsm8k-train-2555",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.36
+  },
+  {
+   "task": "gsm8k-train-2598",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.29
+  },
+  {
+   "task": "gsm8k-train-2613",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.12
+  },
+  {
+   "task": "gsm8k-train-2618",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.62
+  },
+  {
+   "task": "gsm8k-train-2628",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.35
+  },
+  {
+   "task": "gsm8k-train-2646",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.07
+  },
+  {
+   "task": "gsm8k-train-2671",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.45
+  },
+  {
+   "task": "gsm8k-train-2678",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.73
+  },
+  {
+   "task": "gsm8k-train-2680",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.4
+  },
+  {
+   "task": "gsm8k-train-2703",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.51
+  },
+  {
+   "task": "gsm8k-train-2729",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.34
+  },
+  {
+   "task": "gsm8k-train-2740",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.42
+  },
+  {
+   "task": "gsm8k-train-2749",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.37
+  },
+  {
+   "task": "gsm8k-train-2754",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.0
+  },
+  {
+   "task": "gsm8k-train-2757",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.08
+  },
+  {
+   "task": "gsm8k-train-2790",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.49
+  },
+  {
+   "task": "gsm8k-train-2791",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.26
+  },
+  {
+   "task": "gsm8k-train-2822",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.15
+  },
+  {
+   "task": "gsm8k-train-2823",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.44
+  },
+  {
+   "task": "gsm8k-train-2838",
+   "domain": "math",
+   "wrong": false,
+   "yes": 1e-05,
+   "seconds": 2.68
+  },
+  {
+   "task": "gsm8k-train-2851",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.87
+  },
+  {
+   "task": "gsm8k-train-2881",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.04
+  },
+  {
+   "task": "gsm8k-train-2882",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.88
+  },
+  {
+   "task": "gsm8k-train-2888",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.02
+  },
+  {
+   "task": "gsm8k-train-2891",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 1.99
+  },
+  {
+   "task": "gsm8k-train-2899",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.45
+  },
+  {
+   "task": "gsm8k-train-2900",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.72
+  },
+  {
+   "task": "gsm8k-train-2935",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.57
+  },
+  {
+   "task": "gsm8k-train-2957",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.81
+  },
+  {
+   "task": "gsm8k-train-2959",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.05
+  },
+  {
+   "task": "gsm8k-train-2972",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.63
+  },
+  {
+   "task": "gsm8k-train-3033",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.84
+  },
+  {
+   "task": "gsm8k-train-3040",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.13
+  },
+  {
+   "task": "gsm8k-train-3052",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.68
+  },
+  {
+   "task": "gsm8k-train-3086",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.04
+  },
+  {
+   "task": "gsm8k-train-3109",
+   "domain": "math",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.32
+  },
+  {
+   "task": "gsm8k-train-3131",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.23
+  },
+  {
+   "task": "gsm8k-train-3159",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.38
+  },
+  {
+   "task": "gsm8k-train-3175",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 3.35
+  },
+  {
+   "task": "gsm8k-train-3184",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.25
+  },
+  {
+   "task": "gsm8k-train-3188",
+   "domain": "math",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.0
+  },
+  {
+   "task": "mbpp-train-562",
+   "domain": "code",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.91
+  },
+  {
+   "task": "mbpp-train-565",
+   "domain": "code",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.94
+  },
+  {
+   "task": "mbpp-train-572",
+   "domain": "code",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 3.81
+  },
+  {
+   "task": "mbpp-train-576",
+   "domain": "code",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.23
+  },
+  {
+   "task": "mbpp-train-578",
+   "domain": "code",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.24
+  },
+  {
+   "task": "mbpp-train-593",
+   "domain": "code",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.18
+  },
+  {
+   "task": "mbpp-train-622",
+   "domain": "code",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.29
+  },
+  {
+   "task": "mbpp-train-630",
+   "domain": "code",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.47
+  },
+  {
+   "task": "mbpp-train-643",
+   "domain": "code",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 2.14
+  },
+  {
+   "task": "mbpp-train-765",
+   "domain": "code",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 1.21
+  },
+  {
+   "task": "mbpp-train-781",
+   "domain": "code",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 2.12
+  },
+  {
+   "task": "mbpp-train-786",
+   "domain": "code",
+   "wrong": false,
+   "yes": 0.0,
+   "seconds": 1.22
+  },
+  {
+   "task": "mbpp-train-791",
+   "domain": "code",
+   "wrong": true,
+   "yes": 0.0,
+   "seconds": 1.27
+  }
+ ]
+}

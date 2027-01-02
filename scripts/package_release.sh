@@ -10,7 +10,7 @@ NAME="nafs-aql-${VER}-${OS}-${ARCH}"; OUT="dist/$NAME"
 (cd rust && cargo build --release -p nafs-gateway -p nafs-eval -p nafs-smiley-server >/dev/null)
 rm -rf "$OUT"; mkdir -p "$OUT"/{bin,config,api,deploy,training,docs,data}
 cp rust/target/release/nafs-gateway rust/target/release/nafs-eval rust/target/release/nafs-smiley-server "$OUT/bin/"
-cp config/nafs-aql.sample.toml config/nafs-aql.docker.toml config/models.manifest.json config/vllm_launch.yaml "$OUT/config/"
+cp config/nafs-aql.sample.toml config/nafs-aql.docker.toml config/models.manifest.json config/decide_calibration.json config/vllm_launch.yaml "$OUT/config/"
 cp -R api/openapi.yaml api/openapi.json api/schemas "$OUT/api/"
 cp -R deploy/docker deploy/systemd deploy/launchd deploy/tls deploy/monitoring deploy/lima "$OUT/deploy/"
 rm -f "$OUT/deploy/docker/secrets/nafs_tokens"

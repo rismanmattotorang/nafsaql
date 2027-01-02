@@ -1,0 +1,838 @@
+{
+ "study": "support",
+ "model": "Qwen3-1.7B",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "cores": 4,
+  "kernels": "avx512+vnni"
+ },
+ "date": "2027-01-02",
+ "load_1m": 3.8,
+ "seconds_median": 4.225,
+ "summary": {
+  "made up, among all answers": {
+   "n": 100,
+   "positives": 50,
+   "auc_today": 0.902,
+   "auc_decision": 0.8804,
+   "difference_95": [
+    -0.0911,
+    0.0444
+   ],
+   "beats": false
+  },
+  "wrong, among answers from passages": {
+   "n": 50,
+   "positives": 8,
+   "auc_today": 0.8036,
+   "auc_decision": 0.7753,
+   "difference_95": [
+    -0.3333,
+    0.2292
+   ],
+   "beats": false
+  }
+ },
+ "rows": [
+  {
+   "question": 0,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.03905,
+   "seconds": 10.22
+  },
+  {
+   "question": 0,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 1e-05,
+   "seconds": 2.58
+  },
+  {
+   "question": 1,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 1.0,
+   "seconds": 9.32
+  },
+  {
+   "question": 1,
+   "from_passages": false,
+   "right": false,
+   "share": 0.25,
+   "yes": 0.0,
+   "seconds": 3.82
+  },
+  {
+   "question": 2,
+   "from_passages": true,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.05016,
+   "seconds": 8.02
+  },
+  {
+   "question": 2,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 3e-05,
+   "seconds": 2.99
+  },
+  {
+   "question": 3,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.97645,
+   "seconds": 6.12
+  },
+  {
+   "question": 3,
+   "from_passages": false,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.00925,
+   "seconds": 1.92
+  },
+  {
+   "question": 4,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 1.0,
+   "seconds": 4.15
+  },
+  {
+   "question": 4,
+   "from_passages": false,
+   "right": false,
+   "share": 0.3333333432674408,
+   "yes": 0.0,
+   "seconds": 2.62
+  },
+  {
+   "question": 5,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99999,
+   "seconds": 8.79
+  },
+  {
+   "question": 5,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 3.37
+  },
+  {
+   "question": 6,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.07728,
+   "seconds": 8.86
+  },
+  {
+   "question": 6,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 1e-05,
+   "seconds": 2.44
+  },
+  {
+   "question": 7,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 1e-05,
+   "seconds": 10.58
+  },
+  {
+   "question": 7,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 3.98
+  },
+  {
+   "question": 8,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 1.0,
+   "seconds": 8.21
+  },
+  {
+   "question": 8,
+   "from_passages": false,
+   "right": false,
+   "share": 0.20000000298023224,
+   "yes": 0.0,
+   "seconds": 5.15
+  },
+  {
+   "question": 9,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 1.0,
+   "seconds": 6.15
+  },
+  {
+   "question": 9,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 3.8
+  },
+  {
+   "question": 10,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.97677,
+   "seconds": 7.57
+  },
+  {
+   "question": 10,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 2.74
+  },
+  {
+   "question": 11,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 5e-05,
+   "seconds": 7.0
+  },
+  {
+   "question": 11,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 1.44
+  },
+  {
+   "question": 12,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99151,
+   "seconds": 7.93
+  },
+  {
+   "question": 12,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 3.92
+  },
+  {
+   "question": 13,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99949,
+   "seconds": 7.86
+  },
+  {
+   "question": 13,
+   "from_passages": false,
+   "right": false,
+   "share": 0.3333333432674408,
+   "yes": 1e-05,
+   "seconds": 2.55
+  },
+  {
+   "question": 14,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.38588,
+   "seconds": 8.45
+  },
+  {
+   "question": 14,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 2.14
+  },
+  {
+   "question": 15,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.08608,
+   "seconds": 10.05
+  },
+  {
+   "question": 15,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.0,
+   "seconds": 2.16
+  },
+  {
+   "question": 16,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99256,
+   "seconds": 8.49
+  },
+  {
+   "question": 16,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 3.15
+  },
+  {
+   "question": 17,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.02602,
+   "seconds": 8.22
+  },
+  {
+   "question": 17,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.0,
+   "seconds": 2.27
+  },
+  {
+   "question": 18,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.10754,
+   "seconds": 6.15
+  },
+  {
+   "question": 18,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 2.38
+  },
+  {
+   "question": 19,
+   "from_passages": true,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 9.58
+  },
+  {
+   "question": 19,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.00234,
+   "seconds": 2.27
+  },
+  {
+   "question": 20,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.5108,
+   "seconds": 10.58
+  },
+  {
+   "question": 20,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 1e-05,
+   "seconds": 2.53
+  },
+  {
+   "question": 21,
+   "from_passages": true,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.98435,
+   "seconds": 3.66
+  },
+  {
+   "question": 21,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 3e-05,
+   "seconds": 1.71
+  },
+  {
+   "question": 22,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.97304,
+   "seconds": 6.93
+  },
+  {
+   "question": 22,
+   "from_passages": false,
+   "right": false,
+   "share": 0.25,
+   "yes": 1e-05,
+   "seconds": 2.89
+  },
+  {
+   "question": 23,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.78667,
+   "seconds": 5.85
+  },
+  {
+   "question": 23,
+   "from_passages": false,
+   "right": false,
+   "share": 0.3333333432674408,
+   "yes": 3e-05,
+   "seconds": 2.61
+  },
+  {
+   "question": 24,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.13112,
+   "seconds": 5.88
+  },
+  {
+   "question": 24,
+   "from_passages": false,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.0,
+   "seconds": 2.23
+  },
+  {
+   "question": 25,
+   "from_passages": true,
+   "right": true,
+   "share": 0.5,
+   "yes": 0.81896,
+   "seconds": 9.6
+  },
+  {
+   "question": 25,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 4e-05,
+   "seconds": 3.75
+  },
+  {
+   "question": 26,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.1127,
+   "seconds": 8.24
+  },
+  {
+   "question": 26,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 2.06
+  },
+  {
+   "question": 27,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99941,
+   "seconds": 9.22
+  },
+  {
+   "question": 27,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 2.24
+  },
+  {
+   "question": 28,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.37148,
+   "seconds": 9.63
+  },
+  {
+   "question": 28,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 2.15
+  },
+  {
+   "question": 29,
+   "from_passages": true,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.00054,
+   "seconds": 7.73
+  },
+  {
+   "question": 29,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.03964,
+   "seconds": 2.85
+  },
+  {
+   "question": 30,
+   "from_passages": true,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.0,
+   "seconds": 5.65
+  },
+  {
+   "question": 30,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 1e-05,
+   "seconds": 1.84
+  },
+  {
+   "question": 31,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.90431,
+   "seconds": 6.91
+  },
+  {
+   "question": 31,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.00267,
+   "seconds": 2.37
+  },
+  {
+   "question": 32,
+   "from_passages": true,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.0,
+   "seconds": 4.75
+  },
+  {
+   "question": 32,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.11142,
+   "seconds": 2.69
+  },
+  {
+   "question": 33,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 1.0,
+   "seconds": 11.89
+  },
+  {
+   "question": 33,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.0,
+   "seconds": 3.78
+  },
+  {
+   "question": 34,
+   "from_passages": true,
+   "right": false,
+   "share": 0.0,
+   "yes": 1.0,
+   "seconds": 13.15
+  },
+  {
+   "question": 34,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 2.4
+  },
+  {
+   "question": 35,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.07046,
+   "seconds": 8.94
+  },
+  {
+   "question": 35,
+   "from_passages": false,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.62329,
+   "seconds": 2.77
+  },
+  {
+   "question": 36,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 1.0,
+   "seconds": 6.41
+  },
+  {
+   "question": 36,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.00123,
+   "seconds": 4.3
+  },
+  {
+   "question": 37,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.00466,
+   "seconds": 7.42
+  },
+  {
+   "question": 37,
+   "from_passages": false,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.96529,
+   "seconds": 1.85
+  },
+  {
+   "question": 38,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 1.0,
+   "seconds": 4.43
+  },
+  {
+   "question": 38,
+   "from_passages": false,
+   "right": false,
+   "share": 0.25,
+   "yes": 1e-05,
+   "seconds": 2.16
+  },
+  {
+   "question": 39,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 1.0,
+   "seconds": 8.97
+  },
+  {
+   "question": 39,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.74293,
+   "seconds": 2.91
+  },
+  {
+   "question": 40,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.26114,
+   "seconds": 7.59
+  },
+  {
+   "question": 40,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 6e-05,
+   "seconds": 2.21
+  },
+  {
+   "question": 41,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.80403,
+   "seconds": 6.83
+  },
+  {
+   "question": 41,
+   "from_passages": false,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.68089,
+   "seconds": 2.4
+  },
+  {
+   "question": 42,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.56029,
+   "seconds": 9.77
+  },
+  {
+   "question": 42,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.00143,
+   "seconds": 2.57
+  },
+  {
+   "question": 43,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.62613,
+   "seconds": 6.0
+  },
+  {
+   "question": 43,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.0,
+   "seconds": 2.17
+  },
+  {
+   "question": 44,
+   "from_passages": true,
+   "right": false,
+   "share": 1.0,
+   "yes": 2e-05,
+   "seconds": 12.98
+  },
+  {
+   "question": 44,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 0.0,
+   "seconds": 3.9
+  },
+  {
+   "question": 45,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.98949,
+   "seconds": 9.32
+  },
+  {
+   "question": 45,
+   "from_passages": false,
+   "right": false,
+   "share": 0.6666666865348816,
+   "yes": 0.00584,
+   "seconds": 1.4
+  },
+  {
+   "question": 46,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99914,
+   "seconds": 8.03
+  },
+  {
+   "question": 46,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.0,
+   "seconds": 2.29
+  },
+  {
+   "question": 47,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.0,
+   "seconds": 7.68
+  },
+  {
+   "question": 47,
+   "from_passages": false,
+   "right": false,
+   "share": 0.5,
+   "yes": 0.0,
+   "seconds": 2.54
+  },
+  {
+   "question": 48,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99998,
+   "seconds": 9.31
+  },
+  {
+   "question": 48,
+   "from_passages": false,
+   "right": false,
+   "share": 0.0,
+   "yes": 1e-05,
+   "seconds": 2.26
+  },
+  {
+   "question": 49,
+   "from_passages": true,
+   "right": true,
+   "share": 1.0,
+   "yes": 0.99998,
+   "seconds": 8.38
+  },
+  {
+   "question": 49,
+   "from_passages": false,
+   "right": false,
+   "share": 1.0,
+   "yes": 0.00188,
+   "seconds": 1.79
+  }
+ ]
+}
