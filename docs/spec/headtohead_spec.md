@@ -37,15 +37,14 @@ both sides do on every request, who pays more?** The answer sets the order:
   upstream Go benchmarks that compile offline and the Rust counterparts, records the load average per round, and
   `summarise.py` writes the median per pair to `summary.json`. Every row of the research note comes from that file.
 
-## 3. Requirements specified and not built, with the reason
+## 3. Requirements first specified and not built, with the reason or what became of them
 
-- **FR-H6 — replay.** Every model request of a run can be rebuilt from the run's trace: the trace stores the message list
-  as appended (task, actions, observations, notices, prune and compaction markers with the replaced ranges), and
-  `nafs-harness replay <run>` prints the request the model saw at step *n* byte for byte. Why not yet: a `Step` records the
-  action, the observation and two booleans (`pruned`, `compacted`), not the text that replaced the older messages, so a
-  replay after a prune or compaction cannot be exact; the fix is a record per replacement, which is cheap but changes the trace format and must be versioned. Acceptance: for 20
-  recorded runs, `replay` at every step equals the logged request hash.
-- **FR-R5 — difficulty prior** and **FR-H5 — spill:** see the router/harness spec §5; unchanged.
+- **FR-H6 — replay. Implemented on 2 January 2027** (`nafs-harness/src/replay.rs`). Every model request of a run can be rebuilt
+  from the run's record: each model call adds one line with what changed since the request before it, the settings that differ and the
+  SHA-256 of the bytes sent. `nafs-harness replay <run> --step N` prints the request the model saw at step *n* byte for byte.
+  Acceptance was that for 20 recorded runs every request equals the logged hash. Met: 116 of 116 requests in 22 runs with Qwen3-1.7B,
+  against hashes taken by a separate proxy (`scripts/spill_replay_check.py`, `benchmarks/spill_ab_system1.json`).
+- **FR-R5 — difficulty prior:** see the router/harness spec §5; unchanged. **FR-H5 — spill** is implemented and off, see §3 there.
 - **Signal breadth, trained jailbreak/PII classifiers.** Not adopted: a ≥ 0.3B classifier per request costs more than the
   quick model's own answer on four cores (their own measurement: 9.8 s median on 4 cores). Our patterns and structure
   checks stay; a classifier is reconsidered when a GPU is present.
