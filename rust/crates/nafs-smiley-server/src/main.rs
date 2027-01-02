@@ -83,7 +83,9 @@ struct Args {
     dspark: Option<std::path::PathBuf>,
     /// Phase 44: suffix speculation (prompt lookup, `smiley_core::suffix`) while one user is served alone, at any
     /// temperature: drafts are verified against the slot's own position-keyed draw, so the answer is unchanged.
-    #[arg(long, default_value_t = false)]
+    /// On since Phase 49 (`benchmarks/engine_phase49`); `--speculate=false` turns it off, and the engine pauses it by
+    /// itself where it does not pay.
+    #[arg(long, action = clap::ArgAction::Set, default_value_t = true, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     speculate: bool,
     /// Memory (MB) for snapshots of finished conversations' caches, so a prompt that shares a long beginning with an
     /// earlier one (not only the last) is not prefilled again; 0 = off. Not used with a DSpark drafter.

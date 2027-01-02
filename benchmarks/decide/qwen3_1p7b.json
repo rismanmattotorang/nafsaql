@@ -1,9 +1,14 @@
 {
  "model": "Qwen3-1.7B",
+ "machine": {
+  "cpu": "Intel(R) Xeon(R) Processor",
+  "cores": 4,
+  "kernels": "avx512+vnni"
+ },
  "set": "benchmarks/decide/questions.json",
  "questions": 128,
  "texts": 32,
- "seconds": 62.6,
+ "seconds": 121.6,
  "tokens_read": 7716,
  "temperature": 4.6897,
  "held_out": {

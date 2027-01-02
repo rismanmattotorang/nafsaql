@@ -8,7 +8,7 @@
 # THREADS, PREFILL_THREADS, S1_MODEL, S2_MODEL, KV (f16|i8),
 # DSPARK (a drafter directory for System 2, greedy requests only) override the defaults. LITTLEBIT=1 runs the
 # projections a <model>.gguf.slb sidecar covers from it (experimental: post-training sidecars are not accurate).
-# Phase 49: SPECULATE=1 guesses ahead on text that repeats (the answers are the same; see the Speed page). Conversations are
+# Phase 49: the engine guesses ahead on text that repeats (the answers are the same; see the Speed page); SPECULATE=0 turns it off. Conversations are
 # kept on disk for the next start in KV_DIR (data/runtime/kv; empty = off), at most KV_DISK_MB (2048) for each model, and
 # what "Calibrate" on the Speed page found is read back at the next start.
 set -euo pipefail
@@ -22,6 +22,7 @@ THREADS=${THREADS:-3}
 # tokens are still written by THREADS. Default: every core. The embedding server only reads, so it uses this width too.
 PREFILL_THREADS=${PREFILL_THREADS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 KV_DIR=${KV_DIR-data/runtime/kv}
+case "${SPECULATE:-1}" in 0|false|off|no) SPECULATE=false ;; *) SPECULATE=true ;; esac
 RUN=run; mkdir -p "$RUN" logs
 start_one() { # name port model ctx extra...
   local name=$1 port=$2 model=$3 ctx=$4; shift 4
@@ -31,7 +32,7 @@ start_one() { # name port model ctx extra...
   local kept=(--calibration "data/runtime/calibration-$name.json")
   if [ -n "$KV_DIR" ]; then kept+=(--kv-dir "$KV_DIR/$name" --kv-disk-mb "${KV_DISK_MB:-2048}"); fi
   if [ -f config/decide_calibration.json ]; then kept+=(--decide-calibration config/decide_calibration.json); fi
-  nohup "$BIN" -m "$model" --alias "$name" -t "$THREADS" --prefill-threads "$PREFILL_THREADS" -c "$ctx" --port "$port" --kv "${KV:-f16}" --slots "${SLOTS:-4}" ${LITTLEBIT:+--littlebit} ${SPECULATE:+--speculate} "${kept[@]}" "$@" > "logs/smiley-$name.log" 2>&1 &
+  nohup "$BIN" -m "$model" --alias "$name" -t "$THREADS" --prefill-threads "$PREFILL_THREADS" -c "$ctx" --port "$port" --kv "${KV:-f16}" --slots "${SLOTS:-4}" ${LITTLEBIT:+--littlebit} --speculate="$SPECULATE" "${kept[@]}" "$@" > "logs/smiley-$name.log" 2>&1 &
   echo $! > "$RUN/smiley-$name.pid"; echo "started smiley $name on :$port (pid $!)"
 }
 # Phase 46: the file Settings chose for a role (models/selection.json, written by the gateway), else the default.

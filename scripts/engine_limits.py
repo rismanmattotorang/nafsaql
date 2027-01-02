@@ -99,7 +99,7 @@ def restart(a):
 
 def constraint(a):
     asks = ["Write a short story about a lighthouse keeper.", "Explain why the sky is blue.", "Describe a market in the morning.", "Give advice on learning to cook."]
-    s, rows = Server(a, a.bin), []
+    s, rows = Server(a, a.bin, "--speculate=false"), []
     try:
         for ask in asks:  # read once, so that both arms find the prompt in the cache
             s.chat(user(ask), 1)
@@ -124,7 +124,7 @@ def before(a):
     arms = {"old": Server(a, os.path.abspath(a.old)), "new": None}
     rows = []
     try:
-        arms["new"] = Server(a, a.bin)
+        arms["new"] = Server(a, a.bin, "--speculate=false")  # the older build does not guess ahead
 
         def read(s, words, salt):
             r, _ = s.chat(user(text(words, salt)), 1)

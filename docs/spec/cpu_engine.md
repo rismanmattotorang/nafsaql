@@ -10,8 +10,9 @@ Phase 49, the release after 0.5.0. To be added to `SPECS.md` beside the knowledg
 
 - **FR-E01** aarch64 runs NEON kernels for Q4_K, Q6_K, Q5_0, Q8_0, activation quantising, the F16 cache, attention and the
   exponential; FEAT_DotProd is used when the CPU has it.
-- **FR-E02** x86 CPUs with AVX-512 (F, BW, VL, VNNI) run 512-bit Q4_K, Q6_K and Q8_0 kernels for batches; AVX-VNNI is used
-  where it is measured faster.
+- **FR-E02** x86 CPUs with AVX-512 (F, BW, VL, VNNI) run 512-bit Q4_K and Q6_K kernels where several rows read packed
+  activations (prompts), and VNNI for Q8_0. A single row, which is how tokens are written, keeps the AVX2 kernels: the
+  wider ones were measured three times as slow there.
 - **FR-E03** The tier is chosen once at start. `NAFS_ISA=scalar|avx2|avx512|neon|neon-dotprod` can lower it, never raise it.
 - **FR-E04** At start each kernel of the tier is checked against the scalar code on fixed data. A mismatch lowers the tier
   and is reported in the log, `/health` and the Speed page.
@@ -158,17 +159,17 @@ engines and the gateway as real processes.
 | FR-E01 to E05 kernels | built |
 | FR-E10 to E14 replies held to a form | built: `nafs-smiley-server/src/constrain.rs`. Spaces between values are fixed, so a reply cannot pad |
 | FR-E20 to E22 gate | built: `smiley-core/src/gate.rs`, `serve.rs` |
-| FR-E23 default of speculation | off until the interleaved comparison is stored; "Calibrate" turns it on where it pays |
+| FR-E23 default of speculation | on since the comparison of both models on a cloud machine: quick model 1.78 on code edits, 1.26 extraction, 1.15 answers from passages, 1.05 new text; careful model 1.04, 1.19, 1.15, 1.01; every reply the same (`benchmarks/engine_phase49`) |
 | FR-E30 to E33 decisions | built: `nafs-smiley-server/src/decide.rs`, gateway route, both apps |
 | FR-E34 fitted temperature | tool and question set built (`scripts/decide_calibrate.py`, `benchmarks/decide/`); needs a run on each model |
 | FR-E35 routing, reranking, support | reranking is built and off (`[knowledge] rerank_n`); all three need their studies on real models |
 | FR-E40 to E42 conversations on disk | built: `smiley-core/src/store.rs`, `prefix.rs`; a chat's deletion is retried for a day if the engine is down |
-| FR-E43 faster than reading again | the 256-token floor is built; the time needs a run on real models |
+| FR-E43 faster than reading again | holds: 0.14, 0.05 and 0.02 of the time at 285, 835 and 2,435 tokens (cloud machine) |
 | FR-E50 to E53 calibration | built: `calibrate.rs`, `nafs-gateway/src/speed.rs` |
 | FR-E60 graph extraction | the schema is enforced on the default engine; graph F1 needs a run on real models |
 | FR-E61 optional reranking | built, off by default |
 | FR-E70, E71 Speed and Decide | built in Web and Desktop; both tours have the steps |
-| NFR-E01 to E03 | need runs on the reference machine |
+| NFR-E01 to E03 | open on the reference machine. On a cloud machine with AVX-512: reading takes about 20 % less time than the engine of 0.4.0, writing the same (1.00 alone and with four users), and a constraint adds nothing measurable |
 
 On Windows an engine is ended rather than asked to stop when the desktop app quits, so its conversations are saved only
 when memory has no room for them.

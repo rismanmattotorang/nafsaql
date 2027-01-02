@@ -1,0 +1,10 @@
+{
+  "models": {
+    "Qwen3-1.7B": {
+      "calibration_error_after": 0.0435,
+      "calibration_error_before": 0.0835,
+      "questions": 128,
+      "temperature": 4.6897
+    }
+  }
+}
