@@ -88,7 +88,7 @@ The mathematics behind the gate (threshold rule, verifier-bounded precision, Bet
 
 ## Where the project stands
 
-Phases 0–13 of the roadmap are implemented on the CPU reference machine; GPU training and scale-out are deliberately deferred. Gates are computed from stored evidence, and today they say:
+Phases 0–13 of the roadmap are implemented on the CPU reference machine; GPU training has not been done, and GPU scale-out is out of scope ([decision 036](decisions/036-cpu-only-scope.md)). Gates are computed from stored evidence, and today they say:
 
 | Gate | Status | Why |
 |:--:|:--:|---|

@@ -61,7 +61,7 @@ Estimates are person-weeks (PW) and are estimates, not commitments.
 |---|---|---|---|---|---|---|
 | P5-T01 | E5.1 Hardening | Security review, TLS and secrets, sandbox escape tests, packaging with manifest | 2.0 | P4-T02 | SR-006, OR-002, SR-002 | Must |
 | P5-T02 | E5.2 Deployment | docker-compose (vLLM-CPU) and service files (llama-server); monitoring and alerts | 1.5 | P5-T01 | OR-003, OR-004 | Must |
-| P5-T03 | E5.3 GPU scale-out | vLLM CUDA profile with both models resident, higher N and budget, speculative decoding | 1.5 | P5-T02 | MR-003 | Could |
+| P5-T03 | E5.3 GPU scale-out | Dropped from scope, CPU only (decision 036): vLLM CUDA profile with both models resident, higher N and budget, speculative decoding | 1.5 | P5-T02 | MR-003 | Won't |
 | P5-T04 | E5.4 Upgrade decision | Profile C (Qwen3.5) evaluation on full suite; optional retrieval memory | 1.5 | P0-T06, P4-T01 | MR-005, FR-061 | Could |
 
 ## Phase 6

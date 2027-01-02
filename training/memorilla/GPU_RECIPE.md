@@ -1,5 +1,8 @@
 # Pre-training a Memorilla module for Nafs-Aql's System 1 on a GPU
 
+**For reference only.** Running this is out of scope since 2 January 2027, because Nafs-Aql is CPU only
+([decision 036](../../docs/decisions/036-cpu-only-scope.md)).
+
 A module learns to read memory in two general stages before it is fine-tuned on a knowledge base (paper, section 2.6):
 Stage 1 restates 1.98 M Wikipedia passages, Stage 2 answers 1.34 M reading-comprehension, summarisation and QA questions.
 On this CPU that is out of reach (measured below), so it runs on a GPU with the reference PyTorch code, and the result is

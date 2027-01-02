@@ -57,10 +57,10 @@ Phases overlap where their work packages are independent (for example, fine-tuni
 \par\medskip\noindent\TasksPhaseE
 \par\medskip\noindent\textbf{Dependencies.} P2-T06 (evaluation data), P1-T01 (gateway). \textbf{Exit criteria (measurable).} All metrics of the specification implemented with unit tests on synthetic data; load tests at concurrency 1, 2, 4 reported with p50/p95/p99 and NFR-007 verdict; dashboard shows G0--G4 status from stored runs; CUSUM raises an alarm on an injected shift of $2\sigma$ within 50 observations and none on the negative control over 500.
 
-\section{Phase 5: Hardening and Optional GPU Scale-Out (weeks 20--25)}
+\section{Phase 5: Hardening (weeks 20--25)}
 \textbf{Objectives.} Production readiness and the upgrade decisions. \textbf{Scope.} Security review and tests, TLS and secrets, packaging, deployment recipes, monitoring and alerts, vLLM CUDA profile, Profile-C evaluation, optional retrieval memory. \textbf{Requirements satisfied.} \ReqsPhaseF.
 \par\medskip\noindent\TasksPhaseF
-\par\medskip\noindent\textbf{Dependencies.} P4-T02, P3-T04, P0-T06. \textbf{Exit criteria (measurable).} Zero findings of severity high or above open from the security review; sandbox escape tests pass; one-command deployment on a clean Linux host (vLLM-CPU) and on the reference machine (llama-server); alerts fire in a drill; GPU profile (if pursued) reaches slow-path p95 $\le20$\,s with $N$ and $b$ at least doubled; Profile-C decision recorded with data.
+\par\medskip\noindent\textbf{Dependencies.} P4-T02, P3-T04, P0-T06. \textbf{Exit criteria (measurable).} Zero findings of severity high or above open from the security review; sandbox escape tests pass; one-command deployment on a clean Linux host (vLLM-CPU) and on the reference machine (llama-server); alerts fire in a drill; Profile-C decision recorded with data.
 
 \section{Phase 6: Release and Research Publication (weeks 25--28)}
 \textbf{Objectives.} Release and publish. \textbf{Scope.} One-point non-inferiority gate, full regression, scholar review, documentation, research write-up with measured results. \textbf{Requirements satisfied.} \ReqsPhaseG.
@@ -121,7 +121,7 @@ Rust engineer (second) & verifiers, sandbox, bench, dashboard, security & 12 & w
 Research lead (part time) & formal model, Phase-0 analysis, publication, scholar liaison & 4 & 20\% over the programme\\
 \midrule Total & & \PWGrand & matches the task estimates by phase\\
 \bottomrule\end{tabular}\end{table}
-\textbf{Compute.} CPU: the reference machine (or a 16-core AVX-512 Linux server for faster baselines; a 4\,600-task slow-path run at about 150\,s per item is 190 machine-hours on the reference machine and about 25 hours on a 16-core AVX-512 host). GPU: about one GPU-day per training cycle on a 16\,GB T4 class card (QLoRA on 1.7B/4B); three cycles planned; an optional 24\,GB GPU for the scale-out profile in Phase~5. Storage: under 50\,GB (models, traces, datasets).
+\textbf{Compute.} CPU: the reference machine (or a 16-core AVX-512 Linux server for faster baselines; a 4\,600-task slow-path run at about 150\,s per item is 190 machine-hours on the reference machine and about 25 hours on a 16-core AVX-512 host). GPU: about one GPU-day per training cycle on a 16\,GB T4 class card (QLoRA on 1.7B/4B); three cycles planned. Storage: under 50\,GB (models, traces, datasets).
 
 \section{Risk Register}
 \begin{longtable}{@{}p{2.8cm}p{0.6cm}p{0.6cm}p{3.0cm}p{4.6cm}p{1.8cm}@{}}
@@ -146,7 +146,7 @@ Unsloth or transformers API churn & M & L & training skeleton fails on a new ver
 The critical path is P0-T01 $\to$ P0-T03 $\to$ P0-T04 $\to$ P2-T01 $\to$ P3-T01 $\to$ P3-T03 $\to$ P3-T04 $\to$ P5-T01 $\to$ P6-T01: the measurement baseline gates the calibrated gate, which gates the quality of the traces that feed training, which gates promotion, hardening and release. Work off the critical path (UI, bench console, dashboard, GPU profile) can absorb slack. Phase~1 overlaps Phase~0's baseline run because the baseline is machine-bound, not people-bound.
 
 \section{Prioritised Backlog}
-The full backlog (\NTasks\ tasks with MoSCoW priority, estimates, dependencies and requirement IDs) is exported to \texttt{backlog.csv} and \texttt{roadmap.md}. \textbf{Must} items are the critical path and the MVP; \textbf{Should} items are the judge hard gate, synthetic data, dashboard, drift monitor, replay mixing; \textbf{Could} items are budget mode, concurrency target, GPU scale-out, Profile~C and retrieval memory; \textbf{Won't} (this release): multimodal input, autonomous tool use beyond verifiers, diffusion decoding.
+The full backlog (\NTasks\ tasks with MoSCoW priority, estimates, dependencies and requirement IDs) is exported to \texttt{backlog.csv} and \texttt{roadmap.md}. \textbf{Must} items are the critical path and the MVP; \textbf{Should} items are the judge hard gate, synthetic data, dashboard, drift monitor, replay mixing; \textbf{Could} items are budget mode, concurrency target, Profile~C and retrieval memory; \textbf{Won't} (this release): GPU scale-out (dropped on 2 January 2027, because the product serves on a CPU only; decision 036), multimodal input, autonomous tool use beyond verifiers, diffusion decoding.
 
 \section{Research-to-Engineering Plan}
 \begin{table}[h]\centering\small\caption{Hypotheses from the formal model and their validation}
@@ -170,7 +170,7 @@ Additional checks scheduled: the self-refinement fixed point of Theorem~4 (measu
 8 Evidence at scale & An idle or faster CPU host, or nightly slices: the 4\,600-task baseline, 700 paired items for G2, 2\,900 labelled drafts, 6\,200 pairs for G6; promote the calibrated gate and budget mode & G0, G2 and G6 closed with stored runs; ECE $\le0.05$; routing accuracy $\ge0.70$\\
 9 Tazkiya cycle & 5\,000 verified traces (live and synthetic); the first Unsloth LoRA on a rented GPU; promotion under TR-007; rollback drill; re-fit the EAGLE-3 head to the distilled System~1 & G3 closed; LCB gain $>0$ without regression\\
 10 Engine & EAGLE-3 or MTP speculation for both models; repacked 4-bit formats; adaptive early exit from System~2 reasoning; a router learned from the policy map and Both-trial preferences & decode speed-up $\ge1.2\times$ with identical greedy output; no accuracy loss on regression\_500\\
-11 Product and review & Scholar review of the analogy text (SR-005); GPU profile for interactive deliberation; multilingual interface (Indonesian, Arabic); retrieval-grounded checks for open-domain answers & SR-005 signed off; slow-path p95 $\le20$\,s on the GPU profile\\
+11 Product and review & Scholar review of the analogy text (SR-005); multilingual interface (Indonesian, Arabic); retrieval-grounded checks for open-domain answers & SR-005 signed off\\
 \bottomrule\end{tabular}\end{table}
 
 \section{Success Metrics}
