@@ -59,11 +59,12 @@ impl VerifierHub {
         limits.memory_mb = limits.memory_mb.max(1024);
         limits.max_output_bytes = limits.max_output_bytes.max(256 << 10);
         let mut out = vec![Comparison::default(); job.mutants.len()];
-        let mut next = 0;
-        while next < job.mutants.len() {
+        let mut pending: Vec<usize> = (0..job.mutants.len()).collect();
+        while !pending.is_empty() {
             let nonce = format!("NAFS-EQ-{}", uuid::Uuid::new_v4().simple());
-            let mutants: Vec<_> = (next..job.mutants.len())
-                .map(|i| json!({"id": i, "code": job.mutants[i]}))
+            let mutants: Vec<_> = pending
+                .iter()
+                .map(|&i| json!({"id": i, "code": job.mutants[i]}))
                 .collect();
             let input = json!({"task": job.task, "entry": job.entry, "reference": job.reference,
                 "tests": job.tests, "mutants": mutants})
@@ -80,17 +81,18 @@ impl VerifierHub {
                 break;
             };
             let rows = parse(&run.stdout, &nonce);
-            // The last mutant named is either judged or the one that stopped the run. None named means that
+            // The run goes on without the mutant that stopped it. With none to blame, either all are judged or
             // the reference itself could not be run, which no retry changes.
-            let Some(last) = rows.keys().next_back().copied() else {
-                break;
-            };
+            let stopped_by_a_mutant = rows.values().any(|c| c.is_none());
+            pending.retain(|i| !rows.contains_key(i));
             for (i, c) in rows {
                 if let (Some(slot), Some(c)) = (out.get_mut(i), c) {
                     *slot = c;
                 }
             }
-            next = last.max(next) + 1;
+            if !stopped_by_a_mutant {
+                break;
+            }
         }
         out
     }

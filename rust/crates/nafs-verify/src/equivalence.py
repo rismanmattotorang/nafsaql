@@ -344,10 +344,15 @@ def reference_runs(job, tree):
     return runs
 
 
-def judge(code, job, tree, runs):
+def unchanged(code, tree):
     try:
-        if ast.dump(strip(code)) == ast.dump(tree):
-            return {'verdict': 'identical'}
+        return ast.dump(strip(code)) == ast.dump(tree)
+    except SyntaxError:
+        return False
+
+
+def judge(code, job, runs):
+    try:
         fn = load(code)[job['entry']]
     except Exception as e:
         return {'verdict': 'different', 'got': type(e).__name__, 'inputs': 0}
@@ -383,11 +388,20 @@ def main():
         job = json.load(f)
     sys.stdout = sys.stderr = io.StringIO()
     tree = strip(job['reference'])
+    # Needs no run of the reference, so it also settles tasks whose reference is too slow to compare.
+    changed = []
+    for m in job['mutants']:
+        if unchanged(m['code'], tree):
+            say({'id': m['id'], 'verdict': 'identical'})
+        else:
+            changed.append(m)
+    if not changed:
+        return
     job['entry'] = job['entry'] or find_entry(tree, job['tests'])
     runs = reference_runs(job, tree)
-    for m in job['mutants']:
+    for m in changed:
         say({'id': m['id'], 'verdict': 'started'})
-        say(dict(judge(m['code'], job, tree, runs), id=m['id']))
+        say(dict(judge(m['code'], job, runs), id=m['id']))
 
 
 main()

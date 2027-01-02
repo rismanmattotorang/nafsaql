@@ -702,6 +702,12 @@ async fn a_comparison_that_cannot_finish_decides_nothing() {
     let picky = "def f(xs, k):\n    if (xs, k) != ([3, 1, 2], 2):\n        raise ValueError\n    return k\n";
     let got = h.compare_mutants(&comparison_job(picky, &[wrong])).await;
     assert_eq!(verdicts(got), [Undecided]);
+    // A reference that brings the run down leaves an unchanged mutant recognisable.
+    let noted = format!("{crash}    # note\n");
+    let got = h
+        .compare_mutants(&comparison_job(crash, &[wrong, &noted]))
+        .await;
+    assert_eq!(verdicts(got), [Undecided, Identical]);
     let got = h
         .compare_mutants(&comparison_job("def g(:\n", &[wrong]))
         .await;
