@@ -47,6 +47,7 @@ data/bench/core_set.jsonl
 # and with `python3 -I scripts/build_g0_sets.py`
 data/bench/g0_set.jsonl
 data/bench/curve_set.jsonl
+data/bench/baseline_set.jsonl
 # SurrealDB server binary (scripts/serve_surreal.sh fetches it)
 tools/surrealdb/
 

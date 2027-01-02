@@ -18,7 +18,7 @@ cp training/tazkiya.py training/train_unsloth.py training/RUNBOOK.md "$OUT/train
 cp -R data/bench "$OUT/data/"
 cp README.md ASSUMPTIONS.md docs/roadmap/STATUS.md "$OUT/docs/"
 for f in docs/operations/*.md docs/user_guide.md docs/api/api_reference.md docs/security/security_review.json; do [ -f "$f" ] && cp "$f" "$OUT/docs/"; done
-scripts_keep="serve_llama.sh serve_smiley.sh serve_vllm_docker.sh gateway.sh fetch_models.sh verify_deploy.sh security_tests.py mvp_acceptance.py contract_test.py e2e_sweep.py vllm_check.py eagle3_ab.py"
+scripts_keep="serve_llama.sh serve_smiley.sh active_model.sh serve_vllm_docker.sh gateway.sh fetch_models.sh verify_deploy.sh security_tests.py mvp_acceptance.py contract_test.py e2e_sweep.py vllm_check.py eagle3_ab.py"
 mkdir -p "$OUT/scripts"; for s in $scripts_keep; do cp "scripts/$s" "$OUT/scripts/"; done
 "$OUT/bin/nafs-gateway" --version > "$OUT/VERSION"
 (cd "$OUT" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 shasum -a 256 > SHA256SUMS)

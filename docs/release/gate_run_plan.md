@@ -123,7 +123,7 @@ in MBPP+.
 1. Now: the tools, `gate-slices.yml`, `scripts/gate_slices.py` and the import script, with their manifests in
    `benchmarks/gate_runs/`, and test them with a two-slice rehearsal that is not stored as evidence.
    The workflow's last job checks all slices together, and that an import would refuse the rehearsal.
-2. Built, and needs `gsm8k_train_baseline.jsonl` from PR 24: the G0 and curve questions and the harness change. Then the timing test.
+2. Built: the G0 and curve questions and the harness change. Next: the timing test.
 3. After PR 22: freeze the commit, then G2, G0 and the curve. PR 22 replaces the engine, so results taken earlier would describe
    an engine that is no longer shipped.
 4. Import on the iMac, read the gates, and commit the evidence. A gate that fails is reported as failed.
