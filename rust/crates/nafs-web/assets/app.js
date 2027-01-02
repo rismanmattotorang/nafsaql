@@ -1777,7 +1777,7 @@ routes.chat = { title: 'Chat', async render(view, alive) {
   const hooks = {
     onStart(L) { if (inner.contains(L.turn.el) && !convId) { convId = L.convId; store.set('conv', convId); showBar({ title: L.text.slice(0, 60), training_opt_out: false }); } loadConvs(); },
     onDone(L) { if (busy === L.ctrl) setBusy(null); loadConvs(); if (L.turn.reply && L.convId === convId) pendingRewind = null;
-      if (queue.length && inner.contains(L.turn.el) && !L.stopped) { const q = queue.shift(); drawQueue(); setTimeout(() => { if (!busy) send(q.text, q.mode); else queue.unshift(q); drawQueue(); }, 60); }
+      if (queue.length && inner.contains(L.turn.el) && !L.stopped) setTimeout(() => { if (!busy && queue.length) { const q = queue.shift(); send(q.text, q.mode); } drawQueue(); }, 60); // it stays on the chip until it is sent
       if (inner.contains(L.turn.el)) { LIVE.cur = null; if (!document.activeElement || document.activeElement === document.body || document.activeElement.id === 'sendBtn') input.focus(); }
       else if (!L.stopped && L.convId) toast(L.turn.reply ? 'The answer in your other chat is ready' : 'The answer in your other chat stopped early.', { kind: L.turn.reply ? 'ok' : 'error', ms: 8000, action: { label: 'Show it', fn: () => openConv(L.convId) } }); },
     convsChanged() { loadConvs(); },
