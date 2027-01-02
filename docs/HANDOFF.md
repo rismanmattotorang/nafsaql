@@ -73,9 +73,9 @@ One at a time. After each merge, bring the next branch up to date with `main` an
 | 1 | [23](https://github.com/rismanmattotorang/nafsaql/pull/23) release 0.4.0 | `claude/project-thread-369d30` | **merged**, commit `01f5096` | nothing; the release is not published |
 | 2 | [29](https://github.com/rismanmattotorang/nafsaql/pull/29) memory undo fix | `claude/project-thread-xgsdsk` | written | its Mac check |
 | 3 | [30](https://github.com/rismanmattotorang/nafsaql/pull/30) release notes for 0.4.0 | `claude/project-thread-c3atuk` | written | PR 29, then its checks |
-| 4 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written, has `30b3d65` merged in | the undo fix on `main`, then its Mac check, which has not run on the current code |
-| 6 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, unfinished; all checks pass except one Mac installer job that never ran | the list below |
-| 7 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written; all checks pass except one Mac kernel job that never ran | studies on real models, in the cloud |
+| 4 | [24](https://github.com/rismanmattotorang/nafsaql/pull/24) release gates | `claude/project-thread-znlhtj` | written | PR 29 and 30 on `main`, then its checks |
+| 6 | [25](https://github.com/rismanmattotorang/nafsaql/pull/25) knowledge packs, 0.5.0 | `claude/project-thread-6xea4s` | draft, unfinished | its description, then its checks |
+| 7 | [26](https://github.com/rismanmattotorang/nafsaql/pull/26) engine features, **into PR 22's branch** | `claude/project-thread-r3bozu` | written; studies on real models under way | its description, then its checks |
 | 8 | [22](https://github.com/rismanmattotorang/nafsaql/pull/22) CPU engine | `claude/project-thread-gqtbyc` | checks pass; waits for 24, 25 and 26 | catching up with `main` |
 | 9 | [31](https://github.com/rismanmattotorang/nafsaql/pull/31) gate run tools | `claude/project-thread-di6ae6` | tools being built | PR 22 |
 | done | [8](https://github.com/rismanmattotorang/nafsaql/pull/8) Rooms test | `fix/rooms-join-count-deterministic` (branch kept) | **merged**, commit `30b3d65` | nothing |
@@ -301,7 +301,8 @@ Snapshots of work that had existed only on the owner's computer. Do not merge or
 
 - Write access to this repository for the session.
 - For real models in a cloud session (the default, see "Where to work"), network access to `huggingface.co`, `cas-bridge.xethub.hf.co`, `us.aws.cdn.hf.co` and
-  `datasets-server.huggingface.co`.
+  `datasets-server.huggingface.co`. The owner also allowed `en.wikipedia.org`, `doc.rust-lang.org` and `arxiv.org`, for the tests
+  of knowledge packs on real pages.
 - The checkout on the reference machine, only for work marked as needing it.
 - Only one session on each branch. Stop sessions from the earlier account first.
 
