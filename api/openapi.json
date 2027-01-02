@@ -3501,7 +3501,7 @@
           "harness"
         ],
         "operationId": "getCodeAgentRunRollout",
-        "summary": "Phase 47: the run's record, one item per event (meta, step, end), written as the run went",
+        "summary": "Phase 47: the run's record, one item per event (meta, request, output, step, end), written as the run went",
         "parameters": [
           {
             "name": "run_id",
@@ -11250,6 +11250,7 @@
               "patch",
               "write",
               "run",
+              "read",
               "submit",
               "none",
               "rejected",

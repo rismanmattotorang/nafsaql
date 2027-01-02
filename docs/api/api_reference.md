@@ -551,7 +551,7 @@ Responses: `202`, `400`, `409`, `403`, `404`.
 
 ### `GET /v1/harness/runs/{run_id}/rollout`
 
-Phase 47: the run's record, one item per event (meta, step, end), written as the run went
+Phase 47: the run's record, one item per event (meta, request, output, step, end), written as the run went
 
 Parameters: `run_id` (path, required).
 

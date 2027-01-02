@@ -301,6 +301,16 @@ pub struct Backend {
     sem: Arc<Semaphore>,
 }
 
+/// Choice `i` of a request whose choices are sent one by one: the same request with a seed of its own.
+fn nth_choice(req: &GenRequest, i: usize) -> GenRequest {
+    let mut r = req.clone();
+    r.seed = Some(match req.seed {
+        Some(s) => s.wrapping_add(i as u64),
+        None => fastrand::u32(..) as u64,
+    });
+    r
+}
+
 impl Backend {
     pub fn new(role: &str, kind: &str, cfg: EndpointCfg, retry: RetryCfg) -> Self {
         let client = reqwest::Client::builder()
@@ -366,6 +376,26 @@ impl Backend {
             }
         }
         b
+    }
+
+    /// The bodies `stream` (`n` = 1) or `stream_n` posts for a seeded `req`, for a record of what was sent (FR-H6):
+    /// one, or one per choice on a server without streamed `n`.
+    pub fn stream_bodies(&self, req: &GenRequest, n: usize) -> Vec<Value> {
+        if n <= 1 {
+            vec![self.body(req, true)]
+        } else if self.supports_stream_n() {
+            vec![self.body_n(req, n)]
+        } else {
+            (0..n)
+                .map(|i| self.body(&nth_choice(req, i), true))
+                .collect()
+        }
+    }
+
+    fn body_n(&self, req: &GenRequest, n: usize) -> Value {
+        let mut body = self.body(req, true);
+        body["n"] = json!(n);
+        body
     }
 
     /// Slots this backend can run at once (`max_in_flight`).
@@ -483,8 +513,7 @@ impl Backend {
         }
         let _g = InflightGuard::new(&self.role);
         let t0 = Instant::now();
-        let mut body = self.body(req, true);
-        body["n"] = json!(n);
+        let body = self.body_n(req, n);
         let resp = cancellable(req, self.post(&body)).await?;
         let mut events = nafs_sse::events(resp.bytes_stream());
         let idle = Duration::from_millis(
@@ -630,11 +659,7 @@ impl Backend {
         let _g = InflightGuard::new(&self.role);
         let t0 = Instant::now();
         let runs = (0..n).map(|i| {
-            let mut r = req.clone();
-            r.seed = Some(match req.seed {
-                Some(s) => s.wrapping_add(i as u64),
-                None => fastrand::u32(..) as u64,
-            });
+            let r = nth_choice(req, i);
             let tx = tx.clone();
             async move {
                 let mut sink = |_: &str, _: bool| {};
